@@ -35,14 +35,14 @@ flowchart LR
 
 ## 2. What makes Eldritch Horror work
 
-Eldritch Horror is a co-op board game. Players travel the world and race an Ancient One that wakes up when the doom track reaches zero. Six engines make it tense:
+Eldritch Horror is a co-op board game. Players travel the world and race an Ancient One that wakes up when the doom track reaches zero. Six engines make it tense (checked 2026-11-29 against the official [Reference Guide](https://images-cdn.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf) and a [copy of the Rulebook](https://cdn.1j1ju.com/medias/b4/2e/17-eldritch-horror-rulebook.pdf)):
 
-1. **One villain per game sets the rules.** Each Ancient One has its own mysteries, its own special cards and its own final fight. The same board plays differently.
-2. **A doom track that always moves.** Each round moves it. Open gates and some events move it more.
+1. **One villain per game sets the rules.** Each Ancient One has its own Mystery and Research decks; some also have a Special Encounter deck. When it awakens, most add a Final Mystery; Azathoth ends the game at once. The same board plays differently.
+2. **A doom track that moves.** Each round one Mythos card resolves. Doom moves when the card advances the omen (1 for each open gate of the new omen), and through card text, reckoning effects, the Ancient One sheet and a defeated investigator. At 0 the Ancient One awakens; that is not a loss by itself.
 3. **Gates that grow when you ignore them.** Gates open on the map. An open gate spawns monsters and adds doom. Players close gates, or let them grow.
-4. **The omen track cycles colors.** Each round the omen moves one step (green, blue, red, blue). When the omen matches the color of an open gate, that gate adds doom. Players see the next omen and plan for it.
+4. **The omen track cycles colors.** A Mythos card with the omen icon moves the omen one step. Each open gate of the new omen adds 1 doom (Reference Guide). The track starts on green; the order green, blue, red, blue comes from fan pages that we could not open, so it is not confirmed. Players see the next omen and plan for it.
 5. **Clues are a currency with two uses.** A clue rerolls one die, or it pays for a step of a mystery. Each spend now is a spend that the mystery does not get.
-6. **Mysteries are the way to win.** Solve three mysteries before doom reaches zero, and you win. Each mystery asks for a different kind of action.
+6. **Mysteries are the way to win.** Solve three mysteries (the Ancient One sheet sets the number), and you win. Each mystery asks for a different kind of action. Other ways to lose: all investigators out, a card effect (often a Rumor), or an empty Mythos deck.
 
 Two smaller engines fit too:
 
@@ -146,7 +146,7 @@ stateDiagram-v2
 
 **Main version.** A marker cycles the 4 archetypes, one step per jump: Trade Hub, Mining Belt, Solar Zone, Deep Space. Assets in systems of the current sweep type report twice as hard, and favors tied to that type come due. The galaxy map shows the current and the next sweep type, so you plan one jump ahead.
 
-**A closer copy, from Spirit Island.** The sweep has three steps on one archetype: watch, build, strike. On "watch", assets appear in that archetype. On "build", they upgrade. On "strike", they report. You always see the next card. This is clear, but it is a second track.
+**A closer copy, from Spirit Island.** The sweep has three steps on one archetype: watch, build, strike. On "watch", assets appear in that archetype. On "build", they upgrade. On "strike", they report. In Spirit Island the Explore card shows only when it acts; players see where the next Build and Ravage come ([rulebook text](https://www.rulespal.com/spirit-island/rulebook)). So you see the next two steps, not the first. This is clear, but it is a second track.
 
 **Alternatives.**
 
@@ -379,7 +379,7 @@ The corporation put beacons in its own prototypes. You carry them.
 ### 5.10 Out there
 
 - ⚪ **The Rival.** Not a Director, a second thief crew with its own stolen tech, on the same map, going to the same Buyer. It follows the players' rules (requirement 2207): the lockdown line closes behind it too, hunters chase it, and its heat shows on the map. Whoever reaches the Buyer first gets the price. Close leads to slow it, or ally with it. Big work, strong co-op story. Builds on the Magpies (EVENTS.md 7).
-- ⚪ **Two Directors.** On hard difficulty, two Directors share the case, and their twists stack. Stellaris crises at 25 years.
+- ⚪ **Two Directors.** On hard difficulty, two Directors share the case, and their twists stack. Like the Stellaris end-game crises, which come after the end-game year (default 2400) and a delay that sources give as 25 or 50 years ([overview](https://gamerempire.net/stellaris-when-does-the-crisis-start/); the official wiki did not load, so the delay is not confirmed).
 - ⚪ **The Director remembers you.** The next run's Director names what you did last run. It needs data across runs, which the mod does not keep. Park.
 
 ## 6. A sample run
@@ -433,16 +433,18 @@ flowchart LR
 
 | Game | What it does | What we take |
 |---|---|---|
-| **Eldritch Horror** | Ancient One, doom, gates, omen cycle, clues, mysteries | the whole structure (section 3) |
-| **Arkham Horror: The Card Game** | an agenda deck (the villain's progress) against an act deck (yours); scenarios end in one of several resolutions; a campaign log | graded results (section 4.6); the callbacks memory is our campaign log |
-| **FTL** | the rebel fleet eats the map behind you; the flagship waits at the end and has phases | the lockdown line is the fleet; the final move is the flagship |
-| **Into the Breach** | every enemy move shows one turn ahead | intel use 3: read the Director's next move |
-| **Slay the Spire** | each act shows its boss at the start; you build toward it | the run intro names the Director, and you plan the run around its twist |
-| **Stellaris** | end-game crises, each with its own rules and its own way to beat it | one Director per run, each a crisis with its own rules |
-| **XCOM 2** | the Avatar Project: a doom bar that fills; raids on facilities on the map knock it back | assets on the map, and taking them down is the way to slow the Director |
-| **Darkest Dungeon** | stress, quirks, and the cost of pushing on | favors: help now that leaves a mark |
-| **Spirit Island** | invader cards cycle land types (explore, build, ravage), always one step visible | the sweep, if we build it (section 4.4) |
-| **Pandemic** | epidemics come at known intervals and hit the worst spots | notoriety thresholds at known points |
+| **Eldritch Horror** | Ancient One, doom, gates, omen cycle, clues, mysteries ([Reference Guide](https://images-cdn.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf)) | the whole structure (section 3) |
+| **Arkham Horror: The Card Game** | an agenda deck (the villain's progress, 1 doom each Mythos phase) against an act deck (advanced with clues); scenarios end in one of several numbered resolutions; a campaign log ([Rules Reference](https://cdn.1j1ju.com/medias/7b/15/e6-arkham-horror-the-card-game-rules-reference.pdf)) | graded results (section 4.6); the callbacks memory is our campaign log |
+| **FTL** | the rebel fleet advances with each jump, in every sector; in the last sector the flagship moves on the map, and its fight has three stages ([Wikipedia](https://en.wikipedia.org/wiki/FTL:_Faster_Than_Light): "a multi-stage fight") | the lockdown line is the fleet; the final move is the flagship |
+| **Into the Breach** | enemies move and show their attacks; the player acts; then the attacks land ([Wikipedia](https://en.wikipedia.org/wiki/Into_the_Breach)) | intel use 3: read the Director's next move |
+| **Slay the Spire** | the act boss's portrait shows at the top of the map; you build toward it ([wiki](https://slaythespire.wiki.gg/wiki/Bosses)) | the run intro names the Director, and you plan the run around its twist |
+| **Stellaris** | end-game crises (Prethoryn Scourge, Contingency, Unbidden), each with its own rules and its own way to beat it ([overview](https://gamerempire.net/stellaris-end-game-crisis-explained/)) | one Director per run, each a crisis with its own rules |
+| **XCOM 2** | the Avatar Project: a bar of 12 blocks that facilities fill; destroying a facility removes its blocks; a full bar starts a countdown to defeat ([UFOpaedia](https://www.ufopaedia.org/index.php/Avatar_Project_(XCOM2))) | assets on the map, and taking them down is the way to slow the Director |
+| **Darkest Dungeon** | stress 0 to 200, an affliction (or a virtue) at 100, positive and negative quirks ([wiki](https://darkestdungeon.wiki.gg/wiki/Stress)) | favors: help now that leaves a mark |
+| **Spirit Island** | invader cards name land types and move through ravage, build and explore; the build and ravage lands show a step ahead ([rulebook text](https://www.rulespal.com/spirit-island/rulebook)) | the sweep, if we build it (section 4.4) |
+| **Pandemic** | one epidemic in each equal pile of the player deck, so they come at known intervals; intensify puts the infection discards back on top, so the worst spots hit again ([rules](http://images-cdn.zmangames.com/us-east-1/filer_public/25/12/251252dd-1338-4f78-b90d-afe073c72363/zm7101_pandemic_rules.pdf)) |
+| **Left 4 Dead** | the AI Director paces the threat in four phases: build up, sustain peak, peak fade, relax (30 to 45 s), then again ([Booth, Valve 2009](https://steamcdn-a.akamaihd.net/apps/valve/2009/ai_systems_of_l4d_mike_booth.pdf)) | the Pacer gaps and the arrival grace already give the relax phase; the Director needs no fifth clock |
+| **Shadow of Mordor** | the Nemesis system: an enemy that survives a fight remembers it ([Wikipedia](https://en.wikipedia.org/wiki/Nemesis_system)) | the Hound and the callbacks memory: a hunter that got away comes back knowing you | notoriety thresholds at known points |
 
 ## 8. Risks to the pillars
 
@@ -517,6 +519,7 @@ Each one is fixed in place above.
 - The Tracker: hunters already spawn near the ship with the most tech (requirement 2242) and prefer vault ships × 3 (requirement 34). The twist adds only the near spawn and the per-ship count.
 - Notoriety: waiting adds notoriety only below heat 100 (`Run.AddHeat`).
 - The listening post asset: the mission's post is a faction scout, not a corporate post.
+- The games of sections 2, 4.4, 5.10 and 7, checked against their sources on 2026-11-29: Eldritch Horror doom does not move every round, and doom at 0 is not a loss by itself; Spirit Island shows the next build and ravage, not the next explore; the FTL flagship moves on the map in the last sector; the Stellaris "25 years" is a crisis delay that sources disagree on.
 
 ## 11. Overlaps with the other pressure systems
 
@@ -543,7 +546,7 @@ What exists and needs no new design: the in-system clock (heat and stages), the 
 
 ## 12. One direction with the storyteller
 
-The Operation and the parked step 2 of the storyteller are one system seen from two sides. The proposal: build one, not two. The full proposal, with its layers, is in `docs/storyteller.md`, section 11. In short:
+The Operation and the parked step 2 of the storyteller are one system seen from two sides. The proposal: build one, not two. The full proposal, with its layers, is in `docs/storyteller.md`, section 11 (draft PR [#424](https://github.com/game-design-driven/cosmoteer-hot-cargo/pull/424) "docs(storyteller): ground step 2 and join it with The Operation"). In short:
 
 1. **The Director is the storyteller's name in the fiction.** It answers storyteller question 1 (a name) and question 8 (presets): each Director is a preset. Code names stay: the area stays `Storyteller`, and `Pursuit.Director` keeps its name.
 2. **The notoriety clock times the plan.** A move is planned when notoriety passes a step, and it lands at the next system arrival. So the plan changes only at an arrival, as the storyteller draft asks (ST24).
