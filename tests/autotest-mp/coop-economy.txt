@@ -192,6 +192,8 @@ expect ev_hulk_yarden_zamir.hunter_recorder == 1
 on 1 expect ev_hulk_yarden_zamir.hunter_recorder == 1
 mp heat 40
 mp ev_storage_room 2
+# The marks must come after the sim set the heat, or the heat change counts in ev_heat_gain.
+wait 2
 ev_mark
 on 1 ev_mark
 as 1 item_give yarden_zamir.hunter_recorder
