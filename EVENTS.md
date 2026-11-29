@@ -16,7 +16,7 @@ FTL-style choice events for the Hot Cargo run. Spec requirements 67 to 87 (`spec
 | Trigger | When | Limits |
 |---|---|---|
 | Arrival | `ArrivalDelaySeconds` (6 s) after the first arrival in a system, with chance `ArrivalEventChance` (60 %). | Cooldown, per-system cap. |
-| Signal | A player ship comes within `SignalTriggerDistance` (900) of a signal POI ("?" icon). The POI goes away. | None: the player chose to go there. 1 to 2 signals spawn in 80 % of systems. |
+| Signal | A player ship comes within `SignalTriggerDistance` (900) of a signal POI ("?" icon). The POI goes away. A signal wreck (13, 15) opens no page: a real wreck spawns at the signal (spec 2353). | None: the player chose to go there. 1 to 2 signals spawn in 80 % of systems. |
 | Station | The first trade station that a player ship comes within `StationTriggerDistance` (1,500) of, once per system visit, with chance `StationEventChance` (50 %). | Cooldown, per-system cap. The Buyer station never triggers it. |
 | Callback | The Arrival point of a new sector, before the Arrival roll, while a memory waits (spec 2504). The picked callback rolls its own `CallbackChance`. | The pacer kind `Callback` (4 per run, 900 s gap), each kind once per run, cooldown, per-system cap. |
 
@@ -30,7 +30,7 @@ FTL-style choice events for the Hot Cargo run. Spec requirements 67 to 87 (`spec
 
 - 1 to 4 choices. Each choice has an optional sure **Cost** (shown on the button and always paid), an optional **Need** (greys the button out with the reason, or hides it), and 1 or more weighted **Outcomes**.
 - The game rolls the outcome when a player chooses. Weight = `Weight + WeightPerHeat × heat + WeightPerTech × fleet tech`, never below 0. The roll seed comes from the sim when the page opens, so all co-op clients get the same result.
-- Outcome effects: money, money in tech value, fame (gain or loss), heat, reputation with the system's faction, the Buyer price, tech units (through the vaults), crew, vanilla resources, hull damage, spawned ships (from `spawns.rules`, some with a mission), story flags, and a follow-up page (`Next`).
+- Outcome effects: money, money in tech value, fame (gain or loss), heat, reputation with the system's faction, the Buyer price, tech units (through the vaults), crew, vanilla resources (what a full hold does not take drifts loose beside the chooser's ship, spec 2385), hull damage, spawned ships (from `spawns.rules`, some with a mission), story flags, and a follow-up page (`Next`).
 - Needs can also check how old a flag is (`FlagAges`, in sectors) and how many sectors are left before the Buyer (`MinSectorsLeft`, `MaxSectorsLeft`). A cost can grow with heat (`MoneyPerHeat`).
 - After the choice, the window shows the outcome text and one line per effect, in the colors of vanilla reward lines.
 - Co-op: each player sees which option the others hover. A mode button switches between "first pick decides" and a vote (spec requirements 600 to 608, `spec/32-shared-choices-in-co-op.md`).
@@ -152,12 +152,8 @@ Reads as: below market price, but the corporation chases the pieces. The heat dr
 | Lean on him | 3 crew | 55 %: heat −15. 45 %: heat +15. |
 | Get lost | — | Nothing. |
 
-#### 13. Derelict Survey Ship (Signal, any sector)
-| Choice | Need | Outcomes |
-|---|---|---|
-| Salvage team | 2 crew | 50 % steel and coil, 25 % 0.6 money, 25 % −1 crew and some steel. |
-| Cut it open from outside | — | 60 % steel, 40 % hull damage (30 % of max health on up to 6 parts). |
-| Leave | — | Nothing. |
+#### 13. Derelict Survey Ship (Signal, any sector; a wreck, no page)
+The signal spawns a dark survey ship (hulk kind `survey_wreck`, spec 2353, 2354). Wreck or salvage it and tractor in what drops. Loot: 50 % steel and coil, 25 % processors, 25 % less steel and a reactor blast: each player ship within 300 loses 30 % of max health on its 6 parts nearest to the wreck.
 
 #### 14. Old Handshake (Signal, any sector)
 A corporate authentication request, and the stolen tech hums in answer.
@@ -169,12 +165,8 @@ A corporate authentication request, and the stolen tech hums in answer.
 
 Reads as: FTL's mysterious signal. The only event that can give tech back.
 
-#### 15. Hunter Wreck (Signal, sector 3+)
-| Choice | Need | Outcomes |
-|---|---|---|
-| Pull the flight recorder | 1 crew | 75 %: heat −25. 25 %: heat −10, hull damage 20 %. |
-| Strip its armor | — | Steel and tristeel. |
-| Leave | — | Nothing. |
+#### 15. Hunter Wreck (Signal, sector 3+; a wreck, no page)
+The signal spawns a dead corporate hunter and its recorder pod (hulk kind `hunter_wreck`, spec 2353 to 2355). Salvage the hunter for its armor. Break the pod open for a Hunter Recorder and tristeel; 25 %: the pod is wired to a charge (20 % of max health on the 6 nearest parts of each player ship within 300). In the hold, "Read the search pattern" uses the recorder up: heat −25, anywhere and at any time.
 
 #### 16. Ghost Signal (Signal fallback; weight 2, no run limit)
 Debris only: sweep it for a little steel, or move on. A signal always shows something.
@@ -289,7 +281,7 @@ Reads as: tech units are also research currency. Spending one buys parts now and
 
 ### Abandoned ships (spec 764-765)
 
-Vanilla 0.30.5 spawns abandoned civilian ships. 60 % of them hold Hot Cargo loot (spec 1124 to 1126, `mod/events/hulks.rules`). No dialog: the loot is real cargo in the hulk's storage and tanks, rolled when the hulk first shows up live. Flying within 800 shows the hulk's message. Wreck it or salvage it the vanilla way and tractor in what drops (vanilla drop rates). When the hold breaks open, a message names the outcome.
+Vanilla 0.30.5 spawns abandoned civilian ships. 60 % of them hold Hot Cargo loot (spec 1124 to 1126, `mod/events/hulks.rules`). No dialog: the loot is real cargo in the hulk's storage and tanks, rolled when the hulk first shows up live. Flying within 800 shows the hulk's message. Wreck it or salvage it the vanilla way and tractor in what drops (vanilla drop rates). When the hold breaks open, a message names the outcome. The signal wrecks (13, 15) use the same hulk loot, but only a signal spawns them (spec 2353).
 
 #### 30. Abandoned Ship (hulk loot; weight 10; no run limit)
 Loot: 40 % steel and processors, 30 % hyperium, 15 % nothing, 15 % + 0.25 × heat the corporate trap: bait steel and a Tracer Beacon (spec 1116). Shots destroy the beacon; careful salvage drops it, and once aboard it calls home each minute until you space it.
