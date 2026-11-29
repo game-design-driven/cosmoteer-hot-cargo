@@ -103,6 +103,8 @@ Telemetry since the fixes: the main-slot files (`../.telemetry/main`, newest 202
 
 ## Open gaps
 
+Decisions of the user on 2026-11-29: build gap 13 with option A and gap 14 as described. Gap 6 and gap 10 stay as they are.
+
 ### 13. Event resource gains with a full hold (P3)
 
 What exists (checked in code):
@@ -113,6 +115,8 @@ What exists (checked in code):
 Options:
 - 🟢 A: drop the surplus loose beside the ship of the player who chose, with the `DropNear` code and that ship as the anchor. The result line says how many units drift loose. New code: small, in `ChangeResource`, which already knows the units left. No new rules and no new UI.
 - ⚪ B: keep the loss. The result line already shows it (requirement 2211 holds).
+
+Decision (2026-11-29): option A.
 
 Risk: requirement 2208 and `docs/loot-volume-study.md`. Loose cargo once made players build after every fight. A surplus drop comes only with a full hold, so it adds little loose cargo.
 
@@ -131,6 +135,8 @@ Fix:
 - Hulk kind `hunter_wreck`: steel and tristeel, and one Hunter Recorder, a new item. Its item action "Read the search pattern" cuts heat by 25 through a handler. 25 %: the recorder is wired to a charge (`Blast = 0.2`).
 - Size: new code small (the Signal trigger spawns a junk ship with a named kind; one item action handler for a heat cut). New rules: 2 hulk kinds, 1 item, strings. New UI: none, because the item action button exists (requirement 1111). Art: one item icon (`hot-cargo-part-art` skill).
 
+Decision (2026-11-29): build this fix. The pages go. The Hunter Recorder keeps −25 heat and works anywhere and at any time, not only in the system of the wreck. The spec notes the risk of requirement 2230 and when to revisit it.
+
 Why a new item and not the flight recorder: an action on `yarden_zamir.flight_recorder` also shows on The Black Box recorder, and its `Becomes` form would count for that hand-over (requirement 1117).
 
 Risks:
@@ -143,11 +149,15 @@ Test: copy the `events-abandoned` pattern (`ev_hulk_force`, `ev_hulk_wreck`, `ev
 
 The text fix closed the gap. Close the Pass (`src/HotCargo/Worlds/ClosePassObjective.cs`, requirements 2440 to 2444) now flies a raider convoy through a pass, with the module-less mission ship AI. A friendly convoy for Hold the Pass can reuse it: a faction allegiance, the shared arrival rule (requirement 1877) at the exit, and raiders that want the freighters (`EscortRaiderFocus`, requirement 36). Size: new code medium (a second mode of the convoy), new strings.
 
+Decision (2026-11-29): not now.
+
 🟢 Recommendation: do not build it now. Both missions sit at the passes of one Mining Belt system, and a friendly convoy makes them read alike. Revisit when a playtest says that Hold the Pass is a chore (`PLAYTEST.md`, Worlds, point 6).
 
 ### 10. The Informant (kept)
 
 A station page: crew lean on a dock worker. The crew do not leave the ship. Keep it: the station is the stage, and the outcome is a heat change only.
+
+Decision (2026-11-29): kept as an abstraction.
 
 ## Content after the audit
 
