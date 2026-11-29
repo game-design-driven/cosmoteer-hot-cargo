@@ -708,6 +708,78 @@ Relic
 	]
 }
 
+// Spec 2353: the signal wrecks (hulk kinds survey_wreck and hunter_wreck in hulks.rules). The Signal trigger spawns them at the signal.
+// The ship with the label "abandoned" is the hulk that holds the loot.
+SurveyWreck
+{
+	Spawners
+	[
+		{
+			Type = Ships
+			Count = 1
+			Distance = [0, 0]
+			SuppressLocationAssertions = true
+			Allegiance = Junk
+			InitToMax = false
+			SpawnCrew = false
+			RandomHealthRange = [40%, 70%]
+			Labels = ["abandoned"]
+			NameGenerator = { Type = NameList; Names = ["Dark Surveyor"]; }
+			ShipCriteria
+			{
+				UseLocalFactionWeights = true
+				UseTierField = true
+				Tier = -1
+				AllowTierRangeExpansion = true
+				Tags = [civilian]
+			}
+		}
+	]
+}
+
+// A dead corporate hunter and its recorder pod. Combat ships often have no storage, so the loot goes into a pod beside the hunter,
+// like the recorder of The Black Box (spec 1107).
+HunterWreck
+{
+	Spawners
+	[
+		{
+			Type = Ships
+			Count = 1
+			Distance = [0, 0]
+			SuppressLocationAssertions = true
+			Allegiance = Junk
+			InitToMax = false
+			SpawnCrew = false
+			RandomHealthRange = [20%, 50%]
+			ShipCriteria
+			{
+				UseLocalFactionWeights = true
+				UseTierField = true
+				AllowTierRangeExpansion = true
+				Tags = [combat]
+			}
+			SubSpawners
+			[
+				{
+					Type = Ships
+					Count = 1
+					Distance = [150, 300]
+					SuppressLocationAssertions = true
+					Allegiance = Junk
+					SpawnCrew = false
+					Labels = ["abandoned"]
+					NameGenerator = { Type = NameList; Names = ["Recorder Pod"]; }
+					ShipCriteria
+					{
+						Tags = [storage_pod]
+					}
+				}
+			]
+		}
+	]
+}
+
 // The freighter that carries Dead in Space (spec 767): it hails the players and its comms show the page.
 // It needs an AI to answer comms. Its AI has no strategy modules, so it stays where it is, also near enemies (#372 class).
 // Tagged hc_ev_towed too, so the tow choice (TowMission) tows this same ship.

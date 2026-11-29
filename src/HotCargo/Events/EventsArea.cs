@@ -54,6 +54,7 @@ public static class EventsArea
         Hunters.HunterOrders.Overrides.Add(StationAttack.Override);
         StationAttackAutotest.Register();
         ItemActions.Handlers.Add("rescue", new RescueBeacon.Handler());
+        ItemActions.Handlers.Add("read_pattern", new HunterRecorder.Handler());
         Run.Hooks.NewRunStarted += Abandoned.OnNewRun;
         Ui.CommsHail.Providers.Add(new EventHailProvider());
         Run.Hooks.SystemEntered += Abandoned.OnSystemEntered;
@@ -247,11 +248,14 @@ public static class EventsArea
         Autotest.Commands["ev_arrive"] = _ => EventRunner.OnSystemEntered(RequireRun(), firstVisit: true);
         // ev_signal: spawns a signal POI from the system generator group, 3,000 from the first player ship. ev_signal_goto flies there.
         Autotest.Commands["ev_signal"] = _ => SpawnSignal();
+        // ev_signal_next <event id>: the next trigger of that event's kind opens it, eligible or not (all machines in co-op: mp).
+        Autotest.Commands["ev_signal_next"] = arg => EventRunner.ForcedPick = EventLibrary.Get(arg.Trim()).ID;
+        // ev_signal_goto: moves the player ships next to the signal POI that the last ev_signal spawned (older signals can remain).
         Autotest.Commands["ev_signal_goto"] = _ =>
         {
             var sim = RequireSim();
-            var signal = sim.Doodads.Where(d => d.Tags?.Contains(EventRunner.SignalTag) == true).OrderBy(d => d.UniqueID).FirstOrDefault()
-                ?? throw new InvalidOperationException("no signal POI in this system");
+            var signal = (_signal is { } id ? sim.Doodads[id] : null)
+                ?? throw new InvalidOperationException("the signal of the last ev_signal is gone (ev_signal first)");
             foreach (var s in sim.Ships.HumanPlayerSignificantShips.ToList()) Autotest.Teleport(s, signal.Location + new Halfling.Geometry.Vector2(300, 0));
             Autotest.Wait(3);
         };
@@ -899,6 +903,16 @@ public static class EventsArea
             if (found.Count == 0) throw new InvalidOperationException("no relic ship in this system");
             MoveNextTo(sim, found[0].Location, found[0].Radius + float.Parse(arg, CultureInfo.InvariantCulture));
         };
+        // ev_hulk_track: the live abandoned ship that came after the last ev_signal (a signal wreck, spec 2353) becomes the test hulk of the
+        // ev_hulk_ commands and fields. Object IDs are random, so "newest" means "not there at ev_signal".
+        Autotest.Commands["ev_hulk_track"] = _ =>
+        {
+            var sim = RequireSim();
+            var fresh = sim.Ships.Where(s => s.HasLabel(Abandoned.Label) && !s.HasTag(Abandoned.RelicTag) && !_abandonedAtSignal.Contains(s.UniqueID)).ToList();
+            if (fresh.Count != 1) throw new InvalidOperationException($"{fresh.Count} live abandoned ships came after the last ev_signal, not 1");
+            _hulk = fresh[0].UniqueID;
+            AddHulkFields();
+        };
         // ev_abandoned: spawns a vanilla abandoned ship (the sector generator's own spawner) 1,500 from the fleet and marks it as the
         // test hulk. ev_abandoned_goto [distance]: puts the player ships this far from its hull (default 150).
         Autotest.Commands["ev_abandoned"] = _ => SpawnVanillaAbandoned();
@@ -1062,6 +1076,9 @@ public static class EventsArea
 
     /// <summary>The abandoned ship that ev_abandoned spawned last.</summary>
     static Cosmoteer.Game.ObjectID? _hulk;
+    // ev_signal records its signal POI and the abandoned ships that existed before it, for ev_signal_goto and ev_hulk_track.
+    static Cosmoteer.Game.ObjectID? _signal;
+    static HashSet<Cosmoteer.Game.ObjectID> _abandonedAtSignal = [];
     static int _hulkSpawns, _opened = -1;
 
     static Ship TestHulk() =>
@@ -1097,13 +1114,27 @@ public static class EventsArea
         // sun's heat zone where the hold burned. A clear spot (no ship, no heat zone) depends only on the sim state.
         var hulk = TestHulk();
         Autotest.Teleport(hulk, Autotest.ClearSpotNear(sim, at, 1500f, hulk.WorldBoundingRadius));
+        AddHulkFields();
+        Log.Info($"AUTOTEST vanilla abandoned ship {_hulk} spawned; abandoned ships: {sim.Ships.Count(s => s.HasLabel(Abandoned.Label))}");
+        Autotest.Wait(2);
+    }
+
+    /// <summary>
+    /// The fields ev_hulk_&lt;resource&gt; (units in the test hulk's storage and tanks) and ev_hulk_kind_&lt;kind&gt; (1 while the test hulk
+    /// has that loot kind). Added on first use, because rules load after Register.
+    /// </summary>
+    static void AddHulkFields()
+    {
         foreach (var res in GameApp.Rules.Resources)
         {
             var rid = res.ID;
             Autotest.Fields[$"ev_hulk_{rid}"] = () => TestHulk().Resources.GetResourceTotal(rid, includeStored: true, includeCarried: false);
         }
-        Log.Info($"AUTOTEST vanilla abandoned ship {_hulk} spawned; abandoned ships: {sim.Ships.Count(s => s.HasLabel(Abandoned.Label))}");
-        Autotest.Wait(2);
+        foreach (var kind in Hulks.Kinds)
+        {
+            string id = kind.ID;
+            Autotest.Fields[$"ev_hulk_kind_{id}"] = () => _hulk is { } h && RequireRun().State.Events.Hulks.TryGetValue(h, out var st) && st.Kind == id ? 1 : 0;
+        }
     }
 
     static readonly ID<SimObjectSpawner> CourierContactTag = new("hc_courier_contact");
@@ -1248,6 +1279,8 @@ public static class EventsArea
         var group = All(mode.SectorType.SystemGenerator.Spawners).OfType<SimObjectSpawner>().FirstOrDefault(s => s.Tags?.Contains(tag) == true)
             ?? throw new InvalidOperationException("signal spawner group not found in the sector generator; are the event rules loaded?");
         var at = SimQueries.FleetCenter(sim) ?? throw new InvalidOperationException("no player ships");
+        var oldSignals = Signals(sim).Select(d => d.UniqueID).ToHashSet();
+        _abandonedAtSignal = sim.Ships.Where(s => s.HasLabel(Abandoned.Label)).Select(s => s.UniqueID).ToHashSet();
         // Test values for chance, count and distance, restored after, like the Missions test helper does.
         var saved = (group.SpawnChance, group.Count, group.Distance, group.MinDistanceFromTags);
         try
@@ -1259,9 +1292,14 @@ public static class EventsArea
         {
             (group.SpawnChance, group.Count, group.Distance, group.MinDistanceFromTags) = saved;
         }
-        Log.Info($"AUTOTEST signal spawned; signals in system: {sim.Doodads.Count(d => d.Tags?.Contains(EventRunner.SignalTag) == true)}");
+        var spawned = Signals(sim).Where(d => !oldSignals.Contains(d.UniqueID)).ToList();
+        if (spawned.Count != 1) throw new InvalidOperationException($"ev_signal made {spawned.Count} signal POIs, not 1");
+        _signal = spawned[0].UniqueID;
+        Log.Info($"AUTOTEST signal spawned; signals in system: {Signals(sim).Count()}");
         Autotest.Wait(1);
     }
+
+    static IEnumerable<Cosmoteer.Simulation.Doodads.Doodad> Signals(SimRoot sim) => sim.Doodads.Where(d => d.Tags?.Contains(EventRunner.SignalTag) == true);
 
     static IEnumerable<SimSpawner> All(IEnumerable<SimSpawner> roots)
     {

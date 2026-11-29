@@ -62,6 +62,47 @@ ev_hulk_wreck shoot
 wait 2
 expect ev_hulk_stocked == 0
 expect ev_damage_gain == 0
+# 4. Signal wrecks (spec 2353 to 2355): the signal spawns a wreck of a hulk kind at the signal, with no page.
+# Derelict Survey Ship, the cargo (forced).
+ev_signal_next derelict_survey
+ev_hulk_force survey_wreck 1
+ev_signal
+ev_signal_goto
+wait 2
+expect ev_pending == 0
+ev_hulk_track
+expect ev_hulk_kind_survey_wreck == 1
+expect ev_hulk_steel >= 40
+expect ev_hulk_messaged == 1
+ev_mark
+ev_hulk_wreck shoot
+wait 2
+expect ev_hulk_stocked == 0
+expect ev_loose_steel_gain > 0
+# Hunter Wreck, wired to a charge (forced; sector 3 and up in a real run): salvage the recorder pod up close, and the blast hits.
+ev_signal_next hunter_wreck
+ev_hulk_force hunter_wreck 2
+ev_signal
+ev_signal_goto
+wait 2
+expect ev_pending == 0
+ev_hulk_track
+expect ev_hulk_kind_hunter_wreck == 1
+expect ev_hulk_yarden_zamir.hunter_recorder == 1
+ev_abandoned_goto 100
+wait 2
+ev_mark
+ev_hulk_wreck salvage
+wait 2
+expect ev_damage_gain > 0
+expect ev_loose_yarden_zamir.hunter_recorder_gain == 1
+# The Hunter Recorder: "Read the search pattern" uses it up and cuts heat by 25.
+heat 50
+item_give yarden_zamir.hunter_recorder
+ev_mark
+item_action yarden_zamir.hunter_recorder read
+expect ev_res_yarden_zamir.hunter_recorder_gain == -1
+expect ev_heat_gain <= -24
 # 4. The relic: the vault senses it far away, the event opens close up, and it gives 1 tech unit.
 # Chains that started by themselves can have raiders near the relic; they would wreck the vaults before the recovery.
 chain_kill

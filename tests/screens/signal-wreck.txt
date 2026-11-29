@@ -1,0 +1,39 @@
+# Signal wrecks (spec 2353 to 2355): a signal spawns a real wreck. The approach message of the Hunter Wreck and its recorder pod,
+# and the Derelict Survey Ship. Windowed test slot (needs graphics): see the hot-cargo-screenshots skill.
+render on
+newgame run 0
+wait 10
+# Close the run intro.
+closepanel
+wait 1
+ev_set StationEventChance 0
+ev_set ArrivalEventChance 0
+ev_set CourierChance 0
+ev_signal_next hunter_wreck
+ev_hulk_force hunter_wreck 1
+ev_signal
+ev_signal_goto
+wait 2
+ev_hulk_track
+ev_abandoned_goto 250
+ev_hulk_camera
+wait 2
+expect ev_hulk_messaged == 1
+pause on
+wait 1
+screenshot hunter-wreck
+pause off
+ev_signal_next derelict_survey
+ev_hulk_force survey_wreck 1
+ev_signal
+ev_signal_goto
+wait 2
+ev_hulk_track
+ev_abandoned_goto 250
+ev_hulk_camera
+wait 2
+expect ev_hulk_messaged == 1
+pause on
+wait 1
+screenshot survey-wreck
+quit
