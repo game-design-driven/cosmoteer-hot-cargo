@@ -76,15 +76,20 @@ public static class Buyer
     /// <summary>GUI only: a toast after the jump animation ends, and the Buyer mission tracked on the HUD.</summary>
     static async void ShowWhereAsync(Run run)
     {
-        // The jump shows the system name for about 4 s after the switch. Wait so the two texts do not overlap.
-        await App.Clock.UntilElapsed(6f);
-        if (Run.Current != run) return;
-        Ux.UxKit.CenterText(run.Game, Strings.GetText("HotCargoJourney/BuyerHere"));
-        var missions = run.Mode.Missions;
-        var mission = missions.FirstOrDefault(m => m.MetatypeID == MissionType);
-        if (mission is not null && !missions.IsTracked(mission)
-            && missions.TrackedMissions.Count < GameApp.Rules.CareerMode.Gui.Missions.MaxTrackedMissions)
-            missions.TrackMission(mission);
+        // async void: an exception here would end the game, so it reports instead.
+        try
+        {
+            // The jump shows the system name for about 4 s after the switch. Wait so the two texts do not overlap.
+            await App.Clock.UntilElapsed(6f);
+            if (Run.Current != run) return;
+            Ux.UxKit.CenterText(run.Game, Strings.GetText("HotCargoJourney/BuyerHere"));
+            var missions = run.Mode.Missions;
+            var mission = missions.FirstOrDefault(m => m.MetatypeID == MissionType);
+            if (mission is not null && !missions.IsTracked(mission)
+                && missions.TrackedMissions.Count < GameApp.Rules.CareerMode.Gui.Missions.MaxTrackedMissions)
+                missions.TrackMission(mission);
+        }
+        catch (Exception ex) { Errors.Report("buyer where", ex.Message, ex); }
     }
 
     /// <summary>Spec 7: BuyerPriceFactor × the run's Buyer price multiplier (an advance from the Buyer's agent event lowers it).</summary>
@@ -107,7 +112,11 @@ public static class Buyer
         var players = new List<PlayerState>();
         run.Game.GetHumanPlayerStates(players, deterministic: true);
         int held = Run.Hooks.CountFleetTech(run.Game.Sim);
-        s.Score = Run.Hooks.ScoreAdjust(run, Score(players.Sum(p => (long)p.Money), held, UnitPrice(run)));
+        // Spec 7, 2590: the score and its saved parts come from one breakdown.
+        var score = ScoreModel.Terms(players.Sum(p => (long)p.Money), held, UnitPrice(run));
+        Run.Hooks.ScoreTerms(run, score);
+        s.Score = (long)score.Total;
+        s.ScoreParts = [.. score.SumParts().Select(ScorePartState.From)];
         Log.Info($"Buyer delivery: {units} units, {s.DeliveredUnits} in total, {held} still held, score {s.Score}");
         run.Win(Strings.GetText("HotCargoJourney/WinReason"));
     }
@@ -116,7 +125,7 @@ public static class Buyer
     /// Spec 7: money + units still held × the Buyer price of one unit. Delivered units are already in the money (at the Buyer price),
     /// so each unit counts once, and an unsold unit is worth what the Buyer would pay for it.
     /// </summary>
-    internal static long Score(long money, int heldUnits, long unitPrice) => money + heldUnits * unitPrice;
+    internal static long Score(long money, int heldUnits, long unitPrice) => (long)ScoreModel.Terms(money, heldUnits, unitPrice).Total;
 
     /// <summary>What the Buyer pays for one unit now: the tech value × PriceFactor, as PricePatch computes it.</summary>
     internal static long UnitPrice(Run run) => (long)(TechPrice.Sell(run) * PriceFactor(run));
@@ -147,7 +156,7 @@ public static class Buyer
         {
             if (tradeType != TradeType.Sell || amount <= 0 || resourceType != Vaults.TechId || sinkShip is null || !IsBuyer(sinkShip)) return;
             if (Run.Current is not { } run || run.Game.Sim != __instance.Sim) return;
-            OnDelivered(run, amount);
+            Errors.Guard("buyer delivery", () => OnDelivered(run, amount));
         }
     }
 }

@@ -40,8 +40,11 @@ public sealed class Run
         public static event Action<Run, SimRoot, double>? Tick;
         /// <summary>Runs once when the run is won or lost, after State.Result and State.EndReason are set. Sim logic.</summary>
         public static event Action<Run>? RunEnded;
-        /// <summary>Factor on time heat in the current system (spec 24). Set by the Factions area: shelter and corporate ally space.</summary>
-        public static Func<Run, float> TimeHeatFactor = _ => 1f;
+        /// <summary>
+        /// Factors on time heat (spec 24, 2582): each area adds its own step to the breakdown, and chains the step before it.
+        /// The Factions area adds the zone, the Debt area the debt.
+        /// </summary>
+        public static Action<Run, Breakdown> TimeHeatTerms = (_, _) => { };
         /// <summary>Spec 2555: the sector of the run (1 = the start). The Journey area sets it from the run map; else the sector index.</summary>
         public static Func<Run, int> Step = run => run.State.SectorIndex;
         /// <summary>Spec 2555: the sectors of the run, the start and the Buyer counted. The Journey area sets it from the run map.</summary>
@@ -59,8 +62,11 @@ public sealed class Run
         public static event Action<Run, float>? HeatGainBlocked;
         /// <summary>Factor on StrikeWaveIntervalSeconds (spec 30). Set by the Pursuit area: longer early in the run (spec 901).</summary>
         public static Func<Run, float> StrikeWaveIntervalFactor = _ => 1f;
-        /// <summary>Changes the score of requirement 7 (spec 1411). Arguments: run, the score of money and held units. Set by the Debt area.</summary>
-        public static Func<Run, long, long> ScoreAdjust = (_, score) => score;
+        /// <summary>
+        /// Steps of the score of requirement 7 after money and held units (spec 1411, 2590): each area adds its own step and chains the
+        /// step before it. Set by the Debt area.
+        /// </summary>
+        public static Action<Run, Breakdown> ScoreTerms = (_, _) => { };
 
         /// <summary>Runs in each UI frame of the run. UI only: change the sim only through MP inputs or the single-player tunables path.</summary>
         public static event Action<Run>? Frame;
@@ -100,6 +106,7 @@ public sealed class Run
     public bool IsMultiplayer => Game.NetManager.IsMultiplayer;
 
     ObjectID? _nodeBeforeSwitch;
+    EventHandler<ValueChangedEventArgs<int>>? _fameChanged;
 
     /// <summary>A new multiplayer run waits for the host to send its tunables (TunablesInput). Local, not saved.</summary>
     internal bool HostTunablesPending;
@@ -155,9 +162,12 @@ public sealed class Run
         // Validates the vanilla tier table now, so that a data problem shows at game start and not mid-run.
         GameData.StandardMissionFame(1);
         GameData.TierValueMaximum(1);
+        // The boot check of the defaults runs before the game rules load, so the checks against the rules (nebula types, difficulty
+        // levels) run here for the tunables of this run. A failure shows in the overlay; the run goes on.
+        Errors.Guard("tunables check", () => TunablesFile.Validate(run.T));
         run.State.VisitedNodes.Add(mode.Game.CurrentMapNode.UniqueID);
-        mode.Game.EventHub.Tick += run.OnTick;
-        mode.Game.EventHub.PlayerFameChanged += run.OnFameChanged;
+        mode.Game.EventHub.Tick += run.OnTick; // guard: OnTick guards each step itself (State.GameSeconds must count on)
+        mode.Game.EventHub.PlayerFameChanged += run._fameChanged = Errors.Guarded<ValueChangedEventArgs<int>>("fame heat", run.OnFameChanged);
         mode.Game.Popping += (_, _) => Stop(mode.Game);
         Log.Info($"run active: loaded={loaded} sector={state.SectorIndex} heat={state.Heat:0.0} tunables={state.TunablesHash} mp={run.IsMultiplayer}");
         Hooks.RaiseGameStarted(run);
@@ -168,7 +178,7 @@ public sealed class Run
     {
         if (Current?.Game != game) return;
         game.EventHub.Tick -= Current.OnTick;
-        game.EventHub.PlayerFameChanged -= Current.OnFameChanged;
+        game.EventHub.PlayerFameChanged -= Current._fameChanged;
         Current = null;
     }
 
@@ -199,19 +209,45 @@ public sealed class Run
     {
         if (sim != Game.Sim || State.Result != RunResult.Running) return;
         double dt = sim.FixedUpdater.Interval.Seconds;
+        // Outside every guard: a resting step (Errors.Guard) ends when State.GameSeconds passes its time.
         State.GameSeconds += dt;
-        State.FleetTech = Hooks.CountFleetTech(sim);
-        if (CurrentTier > State.PeakTier) State.PeakTier = CurrentTier;
+        Errors.Guard("fleet tech count", () =>
+        {
+            State.FleetTech = Hooks.CountFleetTech(sim);
+            if (CurrentTier > State.PeakTier) State.PeakTier = CurrentTier;
+        });
         Hooks.RaiseTick(this, sim, dt);
-        if (State.HeatBuys > 0f) State.HeatBuys = HeatModel.BuyDecay(State.HeatBuys, dt, T.Heat.HeatBuyHalfLifeMinutes);
-        if (State.Result != RunResult.Running || !State.HeatEnabled) return;
-        AddHeat(TimeHeatPerMinute(State.FleetTech) * (float)(dt / 60.0), sim);
-        TickStrikeWaves(sim, dt);
+        Errors.Guard("heat tick", () =>
+        {
+            if (State.HeatBuys > 0f) State.HeatBuys = HeatModel.BuyDecay(State.HeatBuys, dt, T.Heat.HeatBuyHalfLifeMinutes);
+            if (State.Result != RunResult.Running || !State.HeatEnabled) return;
+            AddHeat(TimeHeatPerMinute(State.FleetTech) * (float)(dt / 60.0), sim);
+            TickStrikeWaves(sim, dt);
+        });
     }
 
-    /// <summary>Time heat per game minute with this fleet tech count, in the current system (spec 24 and the Factions factor).</summary>
-    public float TimeHeatPerMinute(int fleetTech) =>
-        HeatModel.TimeHeat(T.Heat.HeatPerGameMinute, HeatMultiplier(fleetTech), 60.0) * Hooks.TimeHeatFactor(this);
+    /// <summary>Time heat per game minute with this fleet tech count, in the current system (spec 24, 2582).</summary>
+    public float TimeHeatPerMinute(int fleetTech) => (float)TimeHeat(fleetTech).Total;
+
+    /// <summary>
+    /// Spec 24, 2582: the steps of the time heat rate: the base, the heat multiplier, then the factors of the areas. The sim tick and
+    /// the heat rate tooltip both use it.
+    /// </summary>
+    public Breakdown TimeHeat(int fleetTech)
+    {
+        var b = new Breakdown(BreakdownUnit.HeatPerMinute).Base("HeatBase", T.Heat.HeatPerGameMinute);
+        HeatMultiplierTerms(b, fleetTech);
+        Hooks.TimeHeatTerms(this, b);
+        return b;
+    }
+
+    /// <summary>The factor of the time heat that the areas add (zone, debt): 1 without any.</summary>
+    public float TimeHeatFactor()
+    {
+        var b = new Breakdown(BreakdownUnit.HeatPerMinute).Base("HeatBase", 1);
+        Hooks.TimeHeatTerms(this, b);
+        return (float)b.Total;
+    }
 
     void OnFameChanged(object? sender, ValueChangedEventArgs<int> e)
     {
@@ -225,7 +261,17 @@ public sealed class Run
     /// Multiplier of time and fame heat (spec 24, 25) for a fleet tech count: the tech table (spec 26) × the difficulty heat rate (spec 681).
     /// Every heat gain from time or fame and every shown heat rate uses it.
     /// </summary>
-    public float HeatMultiplier(int units) => HeatModel.Multiplier(T.Heat.HeatMultiplierByUnits, units) * this.Pressure().HeatRate;
+    public float HeatMultiplier(int units) => (float)HeatMultiplierTerms(new Breakdown(BreakdownUnit.HeatPerMinute).Base("HeatBase", 1), units).Total;
+
+    /// <summary>Spec 26, 681: the tech table step (with the hint to sell one unit) and the difficulty step.</summary>
+    Breakdown HeatMultiplierTerms(Breakdown b, int units)
+    {
+        var table = T.Heat.HeatMultiplierByUnits;
+        bool sell = units > 0;
+        return b.Times("HeatTech", HeatModel.Multiplier(table, units), units.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                sell ? "HintSellOne" : null, sell ? HeatModel.Multiplier(table, units - 1) : null)
+            .Times("HeatDifficulty", this.Pressure().HeatRate, RunModes.Difficulty.LevelNames(Mode));
+    }
 
     /// <summary>
     /// Fame that a standard mission of the tier pays: the vanilla table value times the same factors as the payout
