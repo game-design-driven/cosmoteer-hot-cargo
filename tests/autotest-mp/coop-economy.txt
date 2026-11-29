@@ -181,6 +181,8 @@ mp ev_signal
 mp ev_signal_goto
 wait 2
 mp ev_hulk_track
+# The sim runs the mp line on the next tick, and the hulk fields exist only after it.
+wait 2
 waitfor ev_hulk_kind_hunter_wreck == 1 20
 on 1 waitfor ev_hulk_kind_hunter_wreck == 1 30
 expect ev_hulk_yarden_zamir.hunter_recorder == 1
