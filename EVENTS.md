@@ -166,7 +166,7 @@ A corporate authentication request, and the stolen tech hums in answer.
 Reads as: FTL's mysterious signal. The only event that can give tech back.
 
 #### 15. Hunter Wreck (Signal, sector 3+; a wreck, no page)
-The signal spawns a dead corporate hunter and its recorder pod (hulk kind `hunter_wreck`, spec 2353 to 2355). Salvage the hunter for its armor. Break the pod open for a Hunter Recorder and tristeel; 25 %: the pod is wired to a charge (20 % of max health on the 6 nearest parts of each player ship within 300). In the hold, "Read the search pattern" uses the recorder up: heat −25, anywhere and at any time.
+The signal spawns a dead corporate hunter (hulk kind `hunter_wreck`, spec 2353 to 2355). Its own hold carries a Hunter Recorder and tristeel; a hull without storage gets one vanilla storage bay. Salvage the hunter for its armor, and break its hold open for the loot; 25 %: the hold is wired to a charge (20 % of max health on the 6 nearest parts of each player ship within 300). In the hold, "Read the search pattern" uses the recorder up: heat −25, anywhere and at any time.
 
 #### 16. Ghost Signal (Signal fallback; weight 2, no run limit)
 Debris only: sweep it for a little steel, or move on. A signal always shows something.
@@ -192,7 +192,7 @@ Rook is back with two friends and wants two crates. Paying once made you a mark.
 
 Reads as: an FTL extortion arc, and a payoff for the Defector chain.
 
-#### 20. Refugee Convoy (Arrival, sector 3+; the lead transport hails, spec 2420)
+#### 20. Refugee Convoy (Arrival, sector 3+; a vanilla crew transport hails, spec 2420)
 Miners fleeing a corporate company town. The corporation searches every convoy.
 | Choice | Cost | Outcomes |
 |---|---|---|
@@ -362,7 +362,7 @@ What you did comes back. A surrender you accept, a hunter you pay off or fool, a
 | Callback | Trigger | Chance | Choices | Tone |
 |---|---|---|---|---|
 | An Old Debt (`cb_spared`) | You accepted a faction ship's surrender. | 40 % | Fly with us: the ship joins your fleet, free or at half the Join Request price. Better standing with its faction makes free likelier (10 % at the worst standing, 50 % at neutral, 90 % at the best); the hail names the price and the odds. Share what you can spare: 0.5 money. Tell the patrols: heat −10. Go in peace. | good |
-| Pirate's Honor (`cb_pirate_debt`) | You accepted a pirate's surrender (an even pick with Unfinished Business). | 40 % | Take the pod: processors and steel drift beside them. Keep your pod. | good |
+| Pirate's Honor (`cb_pirate_debt`) | You accepted a pirate's surrender (an even pick with Unfinished Business). | 40 % | Take the crates: they push processors and steel out of their cargo bay. Keep your crates. | good |
 | Unfinished Business (`cb_pirate_grudge`) | You accepted a pirate's surrender (an even pick with Pirate's Honor). | 25 % | Pay the boss: 0.6 money. Come and take it: three pirates attack. | bad |
 | Sold Out (`cb_route_sold`) | A hunter took your pay-off. | 20 % | Top it: 0.5 money. Come and take it: a corporate patrol. Let them talk: heat +15. | bad |
 | That Wasn't All (`cb_bluff_grudge`) | A hunter believed your bluff. | 15 % | Hand over a crate (one stays). Come and take it: a corporate patrol. | bad |

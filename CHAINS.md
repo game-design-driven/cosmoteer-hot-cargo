@@ -200,7 +200,7 @@ Reads as: the corporation's own data is worth money, safety or a crate. Selling 
 | `ChainMine` | Station | Mining | 15 minutes: deliver 40 to 60 iron to the station. |
 | `ChainSalvageRace` | Station | Salvage | 8 minutes: haul 3 processors from a drifting cargo pod to the station; 2 rival ships guard it (vanilla Normal AI, so they fight only near the pod). |
 | `ChainClearRaiders` | Station | Combat | Defeat 2 to 3 raiders near the station, payment at the station. |
-| `ChainBlackBox` | Station | Combat, salvage | Defeat a tier + 1 security drone at a hunter wreck (vanilla Normal AI, so it fights only near the wreck). Salvage the capsule beside the wreck for the Flight Recorder, hand it to the station's broker in comms, then collect the payment. |
+| `ChainBlackBox` | Station | Combat, salvage | Defeat a tier + 1 security drone at a hunter wreck (vanilla Normal AI, so it fights only near the wreck). Salvage the wreck for the Flight Recorder (a hull without storage gets one vanilla storage bay for it), hand it to the station's broker in comms, then collect the payment. |
 | `ChainStationRaid` | Arrival | Defend | Defeat 2 corporate ships (hunter AI) near the fleet. |
 | `ChainAmbush` | Arrival | Combat | Defeat a rival fleet (hunter AI) that drops in near the fleet. |
 | `ChainDepot` | Arrival | Combat | Destroy 2 defense platforms and a guard ship. |

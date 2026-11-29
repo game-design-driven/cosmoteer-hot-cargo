@@ -45,16 +45,15 @@ Hulks
 			{ Weight = 25; Text = "The reactor housing of {0} ruptures."; Cargo = [{ ID = steel; Amount = 20; PerTier = 4 }]; Blast = 0.3 }
 		]
 	}
-	// Spec 2353, 2354: the Hunter Wreck signal (EVENTS.md 15). The hulk is the recorder pod beside a dead corporate hunter; salvage the
-	// hunter itself for its armor, the vanilla way.
+	// Spec 2353, 2354: the Hunter Wreck signal (EVENTS.md 15). The hulk is the dead corporate hunter: its hold carries the recorder.
 	{
 		ID = hunter_wreck
 		Spawn = HunterWreck
-		Text = "A corporate hunter drifts dead, torn open by weapons you do not recognize. Its {0} still blinks beside it. Salvage the pod."
+		Text = "{0}, a corporate hunter, drifts dead, torn open by weapons you do not recognize. Its flight recorder still blinks. Wreck it and tractor in what drops."
 		Loot
 		[
-			{ Weight = 75; Text = "{0} breaks open. The hunter recorder drifts free."; Cargo = [{ ID = yarden_zamir.hunter_recorder; Amount = 1 }, { ID = tristeel; Amount = 4; PerTier = 1 }] }
-			{ Weight = 25; Text = "{0} was wired to a charge. It blows, and the hunter recorder drifts free."; Cargo = [{ ID = yarden_zamir.hunter_recorder; Amount = 1 }, { ID = tristeel; Amount = 4; PerTier = 1 }]; Blast = 0.2 }
+			{ Weight = 75; Text = "The hold of {0} breaks open. The hunter recorder drifts free."; Cargo = [{ ID = yarden_zamir.hunter_recorder; Amount = 1 }, { ID = tristeel; Amount = 4; PerTier = 1 }] }
+			{ Weight = 25; Text = "The hold of {0} was wired to a charge. It blows, and the hunter recorder drifts free."; Cargo = [{ ID = yarden_zamir.hunter_recorder; Amount = 1 }, { ID = tristeel; Amount = 4; PerTier = 1 }]; Blast = 0.2 }
 		]
 	}
 ]

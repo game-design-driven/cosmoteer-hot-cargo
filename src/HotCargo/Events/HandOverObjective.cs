@@ -243,6 +243,7 @@ internal sealed class HandOverObjective : Objective, Missions.IMissionMarkers, I
     {
         // By ID in this sim: the source is junk, and an objective that is not running yet does not track its target.
         if (Seeded || Source is null || sim.NodeId() != Source.MapNodeID || sim.Ships[Source.ShipID] is not { } ship || ResourceType is not { } item) return;
+        Hulks.EnsureHold(ship, item);
         if (ship.Resources.AddResources(item, 1, excludeConstructionSinks: true) != 1) throw new InvalidOperationException($"{ship.Metadata.PlainShipName} has no storage for {item}");
         Seeded = true;
         Log.Info($"hand-over: {item} placed in {ship.Metadata.PlainShipName}");

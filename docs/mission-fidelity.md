@@ -48,7 +48,7 @@ Checked and true to the text: Convoy Duty, Joint Strike, Drone Siege, Sunside Or
 
 ### 3. The Black Box (P1)
 - New resource `yarden_zamir.flight_recorder` (1 per slot). It can serve Sundive (#11) later.
-- A junk capsule beside the wreck holds exactly one recorder. Salvage it (vanilla salvage), and crew carry the recorder home.
+- The wreck holds exactly one recorder; a hull without storage gets one vanilla storage bay for it. Salvage the wreck (vanilla salvage), and crew carry the recorder home.
 - Hand it to the station's broker in comms. The navigator keeps a copy, so the Playback page sells or uses the copy.
 
 ### 4. Prototype Retrieval (P2)

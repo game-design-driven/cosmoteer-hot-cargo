@@ -79,7 +79,7 @@ ev_hulk_wreck shoot
 wait 2
 expect ev_hulk_stocked == 0
 expect ev_loose_steel_gain > 0
-# Hunter Wreck, wired to a charge (forced; sector 3 and up in a real run): salvage the recorder pod up close, and the blast hits.
+# Hunter Wreck, wired to a charge (forced; sector 3 and up in a real run): salvage the dead hunter up close, and the blast hits.
 ev_signal_next hunter_wreck
 ev_hulk_force hunter_wreck 2
 ev_signal
@@ -103,6 +103,15 @@ ev_mark
 item_action yarden_zamir.hunter_recorder read
 expect ev_res_yarden_zamir.hunter_recorder_gain == -1
 expect ev_heat_gain <= -24
+# A story wreck without storage (spec 1107, 2354): one vanilla bay goes onto its hull and holds the item. The build heals nothing
+# else, and the bay and the item come back from stasis.
+ev_hold_bare yarden_zamir.hunter_recorder
+expect ev_hold_bays == 1
+expect ev_hold_heal == 0
+expect ev_hulk_yarden_zamir.hunter_recorder == 1
+ev_hold_stasis
+expect ev_hold_bays == 1
+expect ev_hulk_yarden_zamir.hunter_recorder == 1
 # 4. The relic: the vault senses it far away, the event opens close up, and it gives 1 tech unit.
 # Chains that started by themselves can have raiders near the relic; they would wreck the vaults before the recovery.
 chain_kill
