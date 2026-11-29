@@ -15,7 +15,9 @@ expect ev_pending == 1
 eventview
 answer
 expect ev_pending == 0
-# Signal: reaching the POI removes it and opens a Signal event.
+# Signal: reaching the POI removes it and opens a Signal event. A signal can also spawn a wreck with no page (spec 2353,
+# test events-abandoned), so this step picks the Ghost Signal page.
+ev_signal_next ghost_signal
 ev_signal
 expect ev_signals >= 1
 ev_signal_goto
