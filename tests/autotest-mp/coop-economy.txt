@@ -178,6 +178,8 @@ step events.signal-wreck
 mp ev_signal_next hunter_wreck
 mp ev_hulk_force hunter_wreck 1
 mp ev_signal
+# Signals fire only while random events are on, and this session turned them off (events.split). On for the signal only.
+mp ev_set Enabled true
 mp ev_signal_goto
 wait 2
 mp ev_hulk_track
@@ -185,10 +187,13 @@ mp ev_hulk_track
 wait 2
 waitfor ev_hulk_kind_hunter_wreck == 1 20
 on 1 waitfor ev_hulk_kind_hunter_wreck == 1 30
+mp ev_set Enabled false
 expect ev_hulk_yarden_zamir.hunter_recorder == 1
 on 1 expect ev_hulk_yarden_zamir.hunter_recorder == 1
 mp heat 40
 mp ev_storage_room 2
+# The marks must come after the sim set the heat, or the heat change counts in ev_heat_gain.
+wait 2
 ev_mark
 on 1 ev_mark
 as 1 item_give yarden_zamir.hunter_recorder
