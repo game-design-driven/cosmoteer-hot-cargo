@@ -31,6 +31,12 @@
 	AddTo = "<resources/resources.rules>/Resources"
 	ToAdd = &<events/tracer_beacon.rules>
 }
+// Spec 2355: the Hunter Recorder.
+{
+	Action = Add
+	AddTo = "<resources/resources.rules>/Resources"
+	ToAdd = &<events/hunter_recorder.rules>
+}
 // Spec 2351: the Rescue Beacon.
 {
 	Action = Add

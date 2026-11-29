@@ -1487,36 +1487,12 @@ Events
 
 	// ---- Signal
 
+	// Spec 2353: the signal wrecks open no page. The signal spawns a wreck of the hulk kind (mod/events/hulks.rules) at the signal.
 	{
 		ID = derelict_survey
 		Trigger = Signal
+		Wreck = survey_wreck
 		Title = "Derelict Survey Ship"
-		Text = "The signal leads to a survey ship, dark and slowly spinning. The hull is intact, but the reactor housing glows a faint, unhealthy blue."
-		Choices
-		[
-			{
-				Text = "Send a salvage team aboard."
-				Need { Crew = 2 }
-				Outcomes
-				[
-					{ Weight = 50; Text = "The team strips the cargo hold clean."; Resources = [{ ID = steel; Amount = 40; PerTier = 8 }, { ID = coil; Amount = 10; PerTier = 2 }] }
-					{ Weight = 25; Text = "Deep in the computer core: survey data that any station will buy."; Money = 0.6 }
-					{ Weight = 25; Text = "The reactor flares while the team is aboard. They get out, but not all of them."; Crew = -1; Resources = [{ ID = steel; Amount = 20; PerTier = 4 }] }
-				]
-			}
-			{
-				Text = "Cut it open from outside."
-				Outcomes
-				[
-					{ Weight = 60; Text = "Your cutters peel armor plating off by the ton."; Resources = [{ ID = steel; Amount = 30; PerTier = 6 }] }
-					{ Weight = 40; Text = "The reactor housing ruptures, and the blast catches your hull."; HullDamage = 0.3 }
-				]
-			}
-			{
-				Text = "Leave it."
-				Outcomes [ { Text = "Some things are better left dark." } ]
-			}
-		]
 	}
 
 	{
@@ -1551,28 +1527,8 @@ Events
 		ID = hunter_wreck
 		Trigger = Signal
 		Need { MinSector = 3 }
+		Wreck = hunter_wreck
 		Title = "Hunter Wreck"
-		Text = "A corporate hunter, freshly dead. Its hull is torn open by weapons you do not recognize. Its flight recorder is still blinking."
-		Choices
-		[
-			{
-				Text = "Pull the flight recorder."
-				Need { Crew = 1 }
-				Outcomes
-				[
-					{ Weight = 75; Text = "The recorder holds the hunters' search pattern for this sector. You plot around it."; Heat = -25 }
-					{ Weight = 25; Text = "The recorder was wired to a charge. You keep the data, and some of the shrapnel."; Heat = -10; HullDamage = 0.2 }
-				]
-			}
-			{
-				Text = "Strip its armor."
-				Outcomes [ { Text = "Corporate plating, still warm."; Resources = [{ ID = steel; Amount = 40; PerTier = 8 }, { ID = tristeel; Amount = 4; PerTier = 1 }] } ]
-			}
-			{
-				Text = "Leave. Whatever killed it may come back."
-				Outcomes [ { Text = "You leave the wreck to its silence." } ]
-			}
-		]
 	}
 
 	// The fallback, so that a signal always shows something.

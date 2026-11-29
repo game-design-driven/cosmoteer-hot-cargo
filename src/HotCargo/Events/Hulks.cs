@@ -31,7 +31,7 @@ public sealed class HulkLootRules
     [Serialize(Optional = true)] public float Blast;
 }
 
-/// <summary>A kind of hulk (spec 1124): Abandoned Ship, Cold Hulk.</summary>
+/// <summary>A kind of hulk (spec 1124): Abandoned Ship, Cold Hulk, and the signal wrecks (spec 2353).</summary>
 [ReflectiveSerialization(Explicit = true)]
 public sealed class HulkKindRules
 {
@@ -42,6 +42,11 @@ public sealed class HulkKindRules
     /// <summary>The approach message. {0} = the hulk's name.</summary>
     [Serialize] public string Text = "";
     [Serialize] public HulkLootRules[] Loot = [];
+    /// <summary>
+    /// Spec 2353: a generator in spawns.rules that makes a signal wreck of this kind. Exactly one of its ships has the label
+    /// "abandoned": the hulk. Vanilla abandoned ships never roll a kind with a Spawn.
+    /// </summary>
+    [Serialize(Optional = true)] public string Spawn = "";
 }
 
 [ReflectiveSerialization(Explicit = true)]
@@ -94,6 +99,7 @@ public static class Hulks
             string at = $"{RulesPath} {k.ID}";
             if (k.ID.Length == 0 || k.Text.Length == 0) throw new InvalidDataException($"{at}: a hulk needs an ID and a Text");
             if (k.Weight < 0 || k.MaxPerRun < 0 || k.Loot.Length == 0) throw new InvalidDataException($"{at}: Weight and MaxPerRun must be 0 or more, and Loot must not be empty");
+            if (k.Spawn.Length > 0) EventLibrary.Spawn(k.Spawn);
             foreach (var l in k.Loot)
             {
                 if (l.Weight < 0 || l.WeightPerHeat < 0 || l.Text.Length == 0) throw new InvalidDataException($"{at}: loot needs a Text and weights of 0 or more");
@@ -129,17 +135,24 @@ public static class Hulks
     /// <summary>
     /// Sim logic, once per hulk. With chance HulkLootChance it rolls a kind and a loot outcome (sim random generator), clears the
     /// vanilla cargo and puts the loot cargo into the storage. Else the hulk keeps its vanilla cargo and stays quiet.
+    /// A signal wreck (spec 2353) gets its kind without the rolls for the chance and the kind.
     /// </summary>
-    internal static void Stock(Run run, SimRoot sim, Ship hulk)
+    internal static void Stock(Run run, SimRoot sim, Ship hulk, HulkKindRules? signalKind = null)
     {
         var s = run.State.Events;
         var forced = Forced;
         Forced = null;
-        float chanceRoll = sim.Rand.Single();
-        if (forced is null && chanceRoll >= run.T.Events.HulkLootChance) return;
+        if (forced is { } fk && signalKind is not null && fk.Kind != signalKind.ID) throw new InvalidOperationException($"forced hulk kind '{fk.Kind}', but the signal wreck is '{signalKind.ID}'");
         var kinds = Kinds;
-        int kindIndex = forced is { } f ? kinds.ToList().FindIndex(k => k.ID == f.Kind)
-            : EventModel.PickWeighted(kinds.Select(k => k.MaxPerRun > 0 && s.HulkKinds.GetValueOrDefault(k.ID) >= k.MaxPerRun ? 0f : k.Weight).ToList(), sim.Rand.Single());
+        int kindIndex;
+        if (signalKind is not null) kindIndex = kinds.ToList().IndexOf(signalKind);
+        else
+        {
+            float chanceRoll = sim.Rand.Single();
+            if (forced is null && chanceRoll >= run.T.Events.HulkLootChance) return;
+            kindIndex = forced is { } f ? kinds.ToList().FindIndex(k => k.ID == f.Kind)
+                : EventModel.PickWeighted(kinds.Select(k => k.Spawn.Length > 0 || k.MaxPerRun > 0 && s.HulkKinds.GetValueOrDefault(k.ID) >= k.MaxPerRun ? 0f : k.Weight).ToList(), sim.Rand.Single());
+        }
         if (kindIndex < 0)
         {
             if (forced is not null) throw new InvalidOperationException($"no hulk kind '{forced.Value.Kind}'");
@@ -176,6 +189,28 @@ public static class Hulks
         Log.Info($"hulk {hulk.Metadata.PlainShipName}: {kind.ID} loot {loot + 1} (heat {run.State.Heat:0}); cargo {string.Join(", ", placed)}; hold {s.Hulks[hulk.UniqueID].Hold.Count} parts");
     }
 
+    /// <summary>
+    /// Spec 2353: sim logic, from the Signal trigger. Spawns the kind's Spawn generator at the signal and records its hulk with the kind.
+    /// The hulk gets its loot when it first shows up live (Check): a spawn can go into stasis when the fleet just arrived.
+    /// Limit: the wreck spawns at the signal without a check for a player ship there. The trigger fires SignalTriggerDistance (900) out,
+    /// so a ship that arrives is clear of it. Revisit if a wreck ever spawns into a ship (a jump in next to a signal).
+    /// </summary>
+    internal static void SpawnSignalWreck(Run run, SimRoot sim, HulkKindRules kind, Vector2 at)
+    {
+        if (kind.Spawn.Length == 0) throw new InvalidOperationException($"hulk kind {kind.ID} has no Spawn");
+        var before = AbandonedIds(sim).ToHashSet();
+        EventLibrary.Spawn(kind.Spawn).Generate(sim, sim.Rand, loadInstantly: true, rootLoc: at, addExistingSpawnTags: true);
+        var spawned = AbandonedIds(sim).Where(id => !before.Contains(id)).ToList();
+        if (spawned.Count != 1) throw new InvalidDataException($"spawn {kind.Spawn} made {spawned.Count} ships with the label {Abandoned.Label}, not 1");
+        run.State.Events.SignalWrecks[spawned[0]] = kind.ID;
+        Log.Info($"signal wreck {kind.ID}: ship {spawned[0]} at {at}{(sim.Ships[spawned[0]] is null ? " (in stasis)" : "")}");
+    }
+
+    /// <summary>Ships with the label "abandoned", live or in stasis.</summary>
+    static IEnumerable<ObjectID> AbandonedIds(SimRoot sim) =>
+        sim.Ships.Where(sh => sh.HasLabel(Abandoned.Label)).Select(sh => sh.UniqueID)
+            .Concat(sim.Stasis.OfType<StasisShipSpawner>().Where(st => st.Labels?.Contains(Abandoned.Label) == true).Select(st => st.ReservedObjectID));
+
     /// <summary>Puts units into storage tiles that take the resource, in tile order. Returns the units placed; the rest does not fit.</summary>
     static int Fill(Ship ship, ID<ResourceRules> id, int amount)
     {
@@ -200,7 +235,7 @@ public static class Hulks
         var players = sim.Ships.HumanPlayerSignificantShips.ToList();
         foreach (var hulk in sim.Ships.Where(sh => sh.HasLabel(Abandoned.Label) && !sh.HasTag(Abandoned.RelicTag)).OrderBy(sh => sh.UniqueID).ToList())
         {
-            if (s.AbandonedSeen.Add(hulk.UniqueID)) Stock(run, sim, hulk);
+            if (s.AbandonedSeen.Add(hulk.UniqueID)) Stock(run, sim, hulk, s.SignalWrecks.Remove(hulk.UniqueID, out var signal) ? Kind(signal) : null);
             if (!s.Hulks.TryGetValue(hulk.UniqueID, out var h)) continue;
             var kind = Kind(h.Kind);
             if (!h.Messaged && players.Count > 0 && players.Min(p => Distance(p, hulk)) <= t.AbandonedTriggerDistance)

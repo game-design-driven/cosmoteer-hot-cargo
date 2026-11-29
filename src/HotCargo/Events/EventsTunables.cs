@@ -69,6 +69,8 @@ public sealed class EventsTunables
     [Serialize(Optional = true)] public float ListenCombatSeconds = 5f;
     /// <summary>A hulk whose tanks blow (spec 1126) damages player ships within this hull-to-hull distance.</summary>
     [Serialize(Optional = true)] public float HulkBlastRadius = 300f;
+    /// <summary>Hunter Recorder (spec 2355): the heat that "Read the search pattern" cuts, times HeatScale.</summary>
+    [Serialize(Optional = true)] public float HunterRecorderHeatCut = 25f;
     /// <summary>Rescue Beacon (spec 2351): its price in a station's trade window, in event money units (before the station's heat markup).</summary>
     [Serialize(Optional = true)] public float RescueBeaconPrice = 0.3f;
     /// <summary>Rescue Beacon (spec 2351): the tug's fee in event money units (standard mission pay at the tier). Too little money: it takes what there is.</summary>

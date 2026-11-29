@@ -152,6 +152,23 @@ def flight_recorder(g, f):
     g.dome(0, -0.5, 2.8, 8, 2, (255, 80, 60) if lit else (96, 24, 20), glow=1.0 if lit else 0.0)
 
 
+
+def hunter_recorder(g, f):
+    """A corporate hunter's recorder: a gunmetal box with red corporate bands, a green sweep screen and an amber lamp that blinks."""
+    g.put(g.rect(-11, -12, 11, 12, round_=2), 6, GUNMETAL, bevel=2)
+    for y0, y1 in ((-13, -8.5), (8.5, 13)):
+        g.put(g.rect(-12, y0, 12, y1, round_=2.5), 7.5, BLACK, bevel=2)
+    for x in (-9.5, 7.5):
+        g.put(g.rect(x, -8.5, x + 2, 8.5), 6.5, RED)
+    g.put(g.rect(-6.5, -6.5, 6.5, 6.5, round_=1.5), 7, DARK, bevel=1)
+    lit = f == 0
+    screen = (90, 230, 150) if lit else (40, 120, 80)
+    for r0, r1 in ((4.6, 5.2), (2.6, 3.2)):  # the search pattern: rings and a sweep line
+        g.put(g.ring(0, 0, r0, r1), 7.6, screen, glow=0.6)
+    g.put(g.segment(0, 0, 4.2, -2.6, 0.4), 7.6, screen, glow=0.6)
+    g.dome(8.5, -10.8, 1.4, 9, 1.2, (255, 180, 60) if lit else (96, 64, 20), glow=1.0 if lit else 0.0)
+
+
 def case_body(g, y0, y1, z):
     g.put(g.rect(-13, y0, 13, y1, round_=2.5), z, ALU, bevel=2)
     g.cut(np.maximum(g.rect(-11.5, y0 + 1.5, 11.5, y1 - 1.5, round_=1.5), -g.rect(-11, y0 + 2, 11, y1 - 2, round_=1)), 1)
@@ -291,7 +308,7 @@ def helion_ore(g, f, seed=0):
 
 
 # Frames per design and the time between them (seconds). One frame means no animation.
-ANIM = {flight_recorder: (4, 0.25), rescue_beacon: (4, 0.3), tracer_beacon: (8, 0.1), prototype_core_cargo: (4, 0.15)}
+ANIM = {flight_recorder: (4, 0.25), hunter_recorder: (4, 0.3), rescue_beacon: (4, 0.3), tracer_beacon: (8, 0.1), prototype_core_cargo: (4, 0.15)}
 # Shapes per stack: ore pieces differ, as in vanilla ore stacks. The design takes the variant as `seed`.
 VARIANTS = {helion_ore: 3}
 NUGGET_OFFSET = ".25+6/64"  # how far ahead of the crew the nugget sits, as vanilla processors
@@ -404,7 +421,7 @@ StackSprites
     return out
 
 
-ITEMS = (flight_recorder, sealed_case, opened_case, prototype_core_cargo, rescue_beacon, tracer_beacon, access_codes,
+ITEMS = (flight_recorder, hunter_recorder, sealed_case, opened_case, prototype_core_cargo, rescue_beacon, tracer_beacon, access_codes,
          stolen_tech, helion_ore)
 
 if __name__ == "__main__":

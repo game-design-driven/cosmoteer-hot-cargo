@@ -23,6 +23,8 @@ public sealed class EventsState
     [Serialize(Optional = true)] public HashSet<ObjectID> AbandonedSeen = new();
     /// <summary>Stocked hulks whose hold has not broken open yet (spec 1124, 1125).</summary>
     [Serialize(Optional = true)] public Dictionary<ObjectID, HulkState> Hulks = new();
+    /// <summary>Spec 2353: signal wrecks that wait to show up live, by ship ID, with their hulk kind. Stocked with that kind, not rolled.</summary>
+    [Serialize(Optional = true)] public Dictionary<ObjectID, string> SignalWrecks = new();
     /// <summary>Stocked hulks per kind in this run, for MaxPerRun.</summary>
     [Serialize(Optional = true)] public Dictionary<string, int> HulkKinds = new();
     /// <summary>The sector of the run's relic ship (spec 765), or -1 when the run has none.</summary>

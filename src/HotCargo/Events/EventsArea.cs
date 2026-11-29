@@ -54,6 +54,7 @@ public static class EventsArea
         Hunters.HunterOrders.Overrides.Add(StationAttack.Override);
         StationAttackAutotest.Register();
         ItemActions.Handlers.Add("rescue", new RescueBeacon.Handler());
+        ItemActions.Handlers.Add("read_pattern", new HunterRecorder.Handler());
         Run.Hooks.NewRunStarted += Abandoned.OnNewRun;
         Ui.CommsHail.Providers.Add(new EventHailProvider());
         Run.Hooks.SystemEntered += Abandoned.OnSystemEntered;
@@ -247,6 +248,8 @@ public static class EventsArea
         Autotest.Commands["ev_arrive"] = _ => EventRunner.OnSystemEntered(RequireRun(), firstVisit: true);
         // ev_signal: spawns a signal POI from the system generator group, 3,000 from the first player ship. ev_signal_goto flies there.
         Autotest.Commands["ev_signal"] = _ => SpawnSignal();
+        // ev_signal_next <event id>: the next trigger of that event's kind opens it, eligible or not (all machines in co-op: mp).
+        Autotest.Commands["ev_signal_next"] = arg => EventRunner.ForcedPick = EventLibrary.Get(arg.Trim()).ID;
         Autotest.Commands["ev_signal_goto"] = _ =>
         {
             var sim = RequireSim();
@@ -899,6 +902,14 @@ public static class EventsArea
             if (found.Count == 0) throw new InvalidOperationException("no relic ship in this system");
             MoveNextTo(sim, found[0].Location, found[0].Radius + float.Parse(arg, CultureInfo.InvariantCulture));
         };
+        // ev_hulk_track: the newest live abandoned ship (a signal wreck, spec 2353) becomes the test hulk of the ev_hulk_ commands and fields.
+        Autotest.Commands["ev_hulk_track"] = _ =>
+        {
+            var sim = RequireSim();
+            _hulk = sim.Ships.Where(s => s.HasLabel(Abandoned.Label) && !s.HasTag(Abandoned.RelicTag)).MaxBy(s => s.UniqueID)?.UniqueID
+                ?? throw new InvalidOperationException("no live abandoned ship");
+            AddHulkFields();
+        };
         // ev_abandoned: spawns a vanilla abandoned ship (the sector generator's own spawner) 1,500 from the fleet and marks it as the
         // test hulk. ev_abandoned_goto [distance]: puts the player ships this far from its hull (default 150).
         Autotest.Commands["ev_abandoned"] = _ => SpawnVanillaAbandoned();
@@ -1097,13 +1108,27 @@ public static class EventsArea
         // sun's heat zone where the hold burned. A clear spot (no ship, no heat zone) depends only on the sim state.
         var hulk = TestHulk();
         Autotest.Teleport(hulk, Autotest.ClearSpotNear(sim, at, 1500f, hulk.WorldBoundingRadius));
+        AddHulkFields();
+        Log.Info($"AUTOTEST vanilla abandoned ship {_hulk} spawned; abandoned ships: {sim.Ships.Count(s => s.HasLabel(Abandoned.Label))}");
+        Autotest.Wait(2);
+    }
+
+    /// <summary>
+    /// The fields ev_hulk_&lt;resource&gt; (units in the test hulk's storage and tanks) and ev_hulk_kind_&lt;kind&gt; (1 while the test hulk
+    /// has that loot kind). Added on first use, because rules load after Register.
+    /// </summary>
+    static void AddHulkFields()
+    {
         foreach (var res in GameApp.Rules.Resources)
         {
             var rid = res.ID;
             Autotest.Fields[$"ev_hulk_{rid}"] = () => TestHulk().Resources.GetResourceTotal(rid, includeStored: true, includeCarried: false);
         }
-        Log.Info($"AUTOTEST vanilla abandoned ship {_hulk} spawned; abandoned ships: {sim.Ships.Count(s => s.HasLabel(Abandoned.Label))}");
-        Autotest.Wait(2);
+        foreach (var kind in Hulks.Kinds)
+        {
+            string id = kind.ID;
+            Autotest.Fields[$"ev_hulk_kind_{id}"] = () => _hulk is { } h && RequireRun().State.Events.Hulks.TryGetValue(h, out var st) && st.Kind == id ? 1 : 0;
+        }
     }
 
     static readonly ID<SimObjectSpawner> CourierContactTag = new("hc_courier_contact");

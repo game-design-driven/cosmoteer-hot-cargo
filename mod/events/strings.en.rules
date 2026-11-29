@@ -91,6 +91,14 @@ HotCargoItems
 	RescueBusyFmt = "A tug already comes for {0}. The beacon is still in the hold."
 	RescueArrivedFmt = "The tug drops {0} at the station and leaves."
 	RescueTugLostFmt = "The tug is gone. Get {0} to the station on your own."
+	// Spec 2355. {0} = the ship, {1} = the heat change.
+	HunterRecorder = "Hunter Recorder"
+	HunterRecorderPlural = "Hunter Recorders"
+	HunterRecorderDesc = "A corporate hunter's flight recorder. It holds the hunters' search pattern. Read it to plot around them."
+	ReadPattern = "Read the search pattern"
+	ReadPatternTip = "Play back the recorder and plot around the hunters' search pattern. The recorder is used up."
+	ReadPatternTipFmt = "Heat −{0}."
+	ReadPatternFmt = "{0} plays back the hunter recorder and plots around the search pattern: heat {1}."
 }
 
 // Patrol listen (spec 1122, 1123). {0} = the listening ship or the faction ship, as each line says.

@@ -134,7 +134,7 @@ public static class EventRunner
             if (!ships.Any(sh => sh.DetWorldCenter.DistanceSquaredTo(doodad.Location) <= r2)) continue;
             sim.Doodads.Remove(doodad, dispose: true);
             Log.Info($"signal reached at {doodad.Location}");
-            TryTrigger(run, sim, EventTrigger.Signal, chance: 1f, limited: false);
+            TryTrigger(run, sim, EventTrigger.Signal, chance: 1f, limited: false, signalAt: doodad.Location);
             return;
         }
     }
@@ -200,11 +200,14 @@ public static class EventRunner
         return true;
     }
 
+    /// <summary>Test only (ev_signal_next): the next trigger of this event's kind picks it. Set on every machine in co-op.</summary>
+    internal static string? ForcedPick;
+
     /// <summary>
-    /// Rolls the chance, then picks an eligible event of the trigger by weight and opens it. True when a page opened.
-    /// limited: the cooldown and the per-system cap apply (Arrival, Station and Callback).
+    /// Rolls the chance, then picks an eligible event of the trigger by weight and opens it. True when a page opened or a signal wreck
+    /// spawned. limited: the cooldown and the per-system cap apply (Arrival, Station and Callback). signalAt: the reached signal.
     /// </summary>
-    static bool TryTrigger(Run run, SimRoot sim, EventTrigger trigger, float chance, bool limited, ObjectID? carrier = null)
+    static bool TryTrigger(Run run, SimRoot sim, EventTrigger trigger, float chance, bool limited, ObjectID? carrier = null, Vector2? signalAt = null)
     {
         var t = run.T.Events;
         var s = State(run);
@@ -228,16 +231,26 @@ public static class EventRunner
         var weights = candidates.Select(e => EventModel.EffectiveWeight(e.Weight, e.WeightPerHeat, e.WeightPerTech, run.State.Heat, run.State.FleetTech)
             * (e.Offer == OfferKind.None ? 1f : Math.Max(0f, t.ResearchWeightScale))).ToList();
         int pick = EventModel.PickWeighted(weights, sim.Rand.Single());
-        if (pick < 0) { Log.Info($"events: no eligible {trigger} event"); return false; }
-        if (candidates[pick].Recalls != MemoryKind.None && sim.Rand.Single() is var own && own >= candidates[pick].CallbackChance)
+        // Test only: a forced event opens even when it is not eligible now (a Hunter Wreck in sector 1). The roll above still runs.
+        EventRules? chosen = pick >= 0 ? candidates[pick] : null;
+        if (ForcedPick is { } forced && EventLibrary.Get(forced) is { } f && f.Trigger == trigger) (chosen, ForcedPick) = (f, null);
+        if (chosen is null) { Log.Info($"events: no eligible {trigger} event"); return false; }
+        if (chosen.Recalls != MemoryKind.None && sim.Rand.Single() is var own && own >= chosen.CallbackChance)
         {
-            Log.Info($"events: callback {candidates[pick].ID} roll {own:0.00} >= its chance {candidates[pick].CallbackChance:0.00}, no event");
+            Log.Info($"events: callback {chosen.ID} roll {own:0.00} >= its chance {chosen.CallbackChance:0.00}, no event");
             return false;
+        }
+        // Spec 2353: a signal wreck is world content, not a page, so it starts no cooldown.
+        if (chosen.Wreck.Length > 0)
+        {
+            s.Seen[chosen.ID] = s.Seen.GetValueOrDefault(chosen.ID) + 1;
+            Hulks.SpawnSignalWreck(run, sim, Hulks.Kind(chosen.Wreck), signalAt ?? throw new InvalidOperationException($"signal wreck {chosen.ID} without a signal"));
+            return true;
         }
         // Every triggered event starts the cooldown, so an Arrival or Station event does not follow right after another dialog.
         s.LastEventSeconds = run.State.GameSeconds;
         if (limited) s.NodeEvents[node] = s.NodeEvents.GetValueOrDefault(node) + 1;
-        return Open(run, sim, candidates[pick], lead: "", carrier, carrierHails: carrier is not null);
+        return Open(run, sim, chosen, lead: "", carrier, carrierHails: carrier is not null);
     }
 
     /// <summary>A trigger without the cooldown and the per-system cap: Relic (the player chose to fly there).</summary>
@@ -273,6 +286,7 @@ public static class EventRunner
     /// <returns>False when the page cannot open: it needs its own carrier and the players have no working ship (spec 1813).</returns>
     public static bool Open(Run run, SimRoot sim, EventRules e, string lead, ObjectID? carrier = null, bool carrierHails = false)
     {
+        if (e.Wreck.Length > 0) throw new InvalidOperationException($"event {e.ID} is a signal wreck (spec 2353): it has no page");
         var s = State(run);
         if (carrier is null && e.Carrier.Length > 0 && !EventHail.CanSpawnCarrier(sim))
         {
@@ -613,7 +627,7 @@ public static class EventRunner
         if (pay.Money > 0) ChangeMoney(run, playerIndex, -pay.Money, lines);
         if (pay.Tech > 0) ChangeTech(sim, -pay.Tech, lines);
         if (pay.Crew > 0) ChangeCrew(sim, -pay.Crew, p.Seed, lines);
-        if (pay.Resource > 0) ChangeResource(sim, pick.Rules.Resource, -pay.Resource, lines);
+        if (pay.Resource > 0) ChangeResource(sim, playerIndex, pick.Rules.Resource, -pay.Resource, lines);
     }
 
     /// <summary>Salt of an option's risk roll, plus the option index, so each option rolls on its own.</summary>
@@ -648,7 +662,7 @@ public static class EventRunner
         int tech = cost.Tech + (cost.OfferUnits ? p.OfferUnits : 0);
         if (tech > 0) ChangeTech(sim, -tech, lines);
         if (cost.Crew > 0) ChangeCrew(sim, -cost.Crew, p.Seed, lines);
-        foreach (var r in cost.Resources) ChangeResource(sim, r.ID, -r.At(p.Tier), lines);
+        foreach (var r in cost.Resources) ChangeResource(sim, playerIndex, r.ID, -r.At(p.Tier), lines);
     }
 
     /// <summary>
@@ -673,7 +687,7 @@ public static class EventRunner
         {
             int amount = r.At(p.Tier);
             if (amount > 0 && o.DropNear.Length > 0) DropNear(sim, playerIndex, o.DropNear, new ID<ResourceRules>(r.ID), amount, lines);
-            else ChangeResource(sim, r.ID, amount, lines);
+            else ChangeResource(sim, playerIndex, r.ID, amount, lines);
         }
         if (o.HullDamage > 0) DamageHull(sim, o.HullDamage, p.Seed, lines);
         if (o.Reputation != 0) ChangeReputation(run, sim, o.Reputation, p.Tier, lines);
@@ -795,11 +809,14 @@ public static class EventRunner
         if (amount > 0 && done < amount) lines.Add(EventText.NoBunk(amount - done));
     }
 
-    static void ChangeResource(SimRoot sim, string id, int amount, List<string> lines)
+    /// <summary>
+    /// A cost takes from any player's ships, then from the players' crew who carry it (spec 2382). A gain goes into the human ships,
+    /// by player index; spec 2385: the units that do not fit drift loose beside a ship of the player who chose.
+    /// </summary>
+    static void ChangeResource(SimRoot sim, int playerIndex, string id, int amount, List<string> lines)
     {
         var rid = new ID<ResourceRules>(id);
         int left = Math.Abs(amount);
-        // A cost takes from any player's ships, then from the players' crew who carry it (spec 2382).
         if (amount < 0) left -= FleetHold.Take(sim, rid, left);
         else
             foreach (var ship in Vaults.HumanShips(sim).OrderBy(sh => sh.Metadata.PlayerIndex).ThenBy(sh => sh.UniqueID))
@@ -809,7 +826,15 @@ public static class EventRunner
             }
         int done = Math.Sign(amount) * (Math.Abs(amount) - left);
         if (done != 0) lines.Add(EventText.Resource(rid, done));
-        if (amount > 0 && left > 0) lines.Add(EventText.NoStorage(rid, left));
+        if (amount <= 0 || left == 0) return;
+        // Spec 1813: with no working player ship there is nowhere to drop them.
+        if (SimQueries.AnchorShip(sim, s => s.Metadata.PlayerIndex == playerIndex ? 1f : 0f) is not { } chooser)
+        {
+            lines.Add(EventText.NoStorage(rid, left));
+            return;
+        }
+        SimQueries.DropLoose(sim, chooser.DetWorldCenter, chooser.WorldBoundingRadius, rid, left);
+        lines.Add(EventText.Loose(rid, left));
     }
 
     /// <summary>
