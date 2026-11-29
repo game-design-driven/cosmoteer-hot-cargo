@@ -156,7 +156,7 @@ Answered on 2026-11-17: 4 (band 0.85 to 1.25), 5 (on), 7 (section 62, 1720 to 17
 
 ## 7. RimWorld comparison
 
-RimWorld's storyteller is the best-known design of this kind. This section lists what it does, from public sources (section 9), and what Hot Cargo takes from it. The wiki marks the storyteller pages as unverified, and its raid point numbers are verified for version 1.3; later versions can differ.
+RimWorld's storyteller is the best-known design of this kind. This section lists what it does, from public sources (section 9), and what Hot Cargo takes from it. The wiki marks the storyteller pages as unverified, and its raid point numbers are verified for version 1.3; later versions can differ. Checked again on 2026-11-29 against the same wiki pages and the GDC slides: the cycles, the raid points, the adaptation steps, the population intent floors, the adaptation impact and the two quotes hold. Details from that check: a colonist death removes 30 adapt days at a population of 0 to 11, down to 20 at 20; the adaptation impact is 100 % on Peaceful, Community builder and Adventure story, 90 % on Strive to survive, 70 % on Blood and dust and 40 % on Losing is fun.
 
 ### How RimWorld does it
 
@@ -233,7 +233,9 @@ RimWorld has no direct answer: a colony stays in one place by design. Two of its
 - Tynan Sylvester, GDC 2017, "RimWorld: Contrarian, Ridiculous, and Impossible Game Design Methods": [slides](https://media.gdcvault.com/gdc2017/Presentations/Sylvester_Tynan_RimWorld_Contrarian_Ridiculous.pdf), [video](https://www.youtube.com/watch?v=VdqhHKjepiE).
 - Steam discussions: [the developer quote on wealth](https://steamcommunity.com/app/294100/discussions/0/360671583800707840/) (quoted by a player; the original post was not found), [how much wealth and time affect raids](https://steamcommunity.com/app/294100/discussions/0/1643170269579573147/), [storyteller differences](https://steamcommunity.com/app/294100/discussions/0/3058492406518108068/).
 - Not read: the Ludeon forum thread ["Difficulty system not based on wealth"](https://ludeon.com/forums/index.php?topic=43206.0) refuses automated reads.
-- Playtest numbers: the telemetry report of the 2026-11-15 co-op playtest (local file, not in the repo).
+- Playtest numbers: the telemetry report of the 2026-11-15 co-op playtest (local file, not in the repo; telemetry run `r20261114-212053-eb3e`, read again on 2026-11-29 with `hc-telemetry --no-autotest`).
+- Michael Booth, Valve 2009, ["The AI Systems of Left 4 Dead"](https://steamcdn-a.akamaihd.net/apps/valve/2009/ai_systems_of_l4d_mike_booth.pdf): the AI Director's phases build up, sustain peak, peak fade and relax (30 to 45 s). The Pacer gaps (spec 905) and the arrival grace (ST6) play the relax phase.
+- The Operation brainstorm: `docs/brainstorm/the-operation.md`, draft PR [#398](https://github.com/game-design-driven/cosmoteer-hot-cargo/pull/398) "docs: brainstorm The Operation, a corporate Director per run".
 
 ## 10. Grounding of step 2
 
