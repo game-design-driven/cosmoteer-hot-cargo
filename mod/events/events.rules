@@ -464,12 +464,12 @@ Events
 
 	{
 		ID = refugee_convoy
-		// Spec 2420: the convoy's lead transport hails and carries the page; the convoy jumps on after the answer.
+		// Spec 2420: the refugees' crew transport hails and carries the page; it jumps on after the answer.
 		Carrier = ConvoyLead
 		Trigger = Arrival
 		Need { MinSector = 3 }
 		Title = "Refugee Convoy"
-		Text = "Three overloaded transports limp along the lane: miners and their families, running from a corporate company town. Their convoy leader hails you. \"The corporation searches every convoy now. Please.\""
+		Text = "An overloaded crew transport limps along the lane: miners and their families, running from a corporate company town. Its captain hails you. \"The corporation searches every convoy now. Please.\""
 		Options
 		[
 			{
@@ -485,7 +485,7 @@ Events
 				// Spec 811: each refugee and each share of fuel has its own effects; two refugees or one share is the old choice.
 				Text = "Help them."
 				NeedPoints = 0.5
-				Outcomes [ { Text = "The convoy leader salutes as they turn for the jump point. The locals will hear about this."; Effect = leave } ]
+				Outcomes [ { Text = "The captain salutes as they turn for the jump point. The locals will hear about this."; Effect = leave } ]
 			}
 			{
 				Text = "Sell their position to the corporation."
@@ -1595,16 +1595,16 @@ Events
 		Recalls = SparedPirate
 		Carrier = Returning
 		Title = "Pirate's Honor"
-		Text = "{mem_ship} hails you. \"You let us run at {mem_system}. Pirates pay their debts, whatever they say about us.\" A cargo pod drifts toward you."
+		Text = "{mem_ship} hails you. \"You let us run at {mem_system}. Pirates pay their debts, whatever they say about us.\" Their cargo bay opens on a stack of crates."
 		Choices
 		[
 			{
-				Text = "Take the pod."
-				Outcomes [ { Text = "Processors and steel, no questions asked."; DropNear = hc_ev_carrier; Resources = [{ ID = processor; Amount = 2; PerTier = 1 }, { ID = steel; Amount = 20; PerTier = 4 }]; Effect = leave } ]
+				Text = "Take the crates."
+				Outcomes [ { Text = "They push the crates out: processors and steel, no questions asked."; DropNear = hc_ev_carrier; Resources = [{ ID = processor; Amount = 2; PerTier = 1 }, { ID = steel; Amount = 20; PerTier = 4 }]; Effect = leave } ]
 			}
 			{
-				Text = "Keep your pod."
-				Outcomes [ { Text = "\"Suit yourself.\" They take it back and go."; Effect = leave } ]
+				Text = "Keep your crates."
+				Outcomes [ { Text = "\"Suit yourself.\" They close the bay and go."; Effect = leave } ]
 			}
 		]
 	}
