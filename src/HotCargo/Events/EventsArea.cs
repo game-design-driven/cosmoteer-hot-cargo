@@ -1155,8 +1155,8 @@ public static class EventsArea
             ObjectAllegiance = -3,
             InitToMax = false,
             SpawnCrew = false,
+            // No "abandoned" label: the hulk loot roll (spec 1124) would replace its cargo.
             RandomHealthRange = new Halfling.Range<float>(0.2f, 0.5f),
-            Labels = [Abandoned.Label],
         };
         spawner.Spawn(sim);
         var hulk = sim.Ships[spawner.ReservedObjectID] ?? throw new InvalidOperationException($"{pick.ID} did not spawn");
