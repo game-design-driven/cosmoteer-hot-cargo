@@ -1,6 +1,6 @@
 # The Operation: a brainstorm
 
-Status: brainstorm, not a spec. Nothing here is a requirement. The numbers are examples to show scale, not tunables.
+Status: brainstorm, not a spec. Nothing here is a requirement. The numbers are examples to show scale, not tunables. Expanded on 2026-11-29: section 10 ties each part to the code and marks each claim, section 11 lists the overlaps with the other pressure systems, section 12 proposes one design with the storyteller (`docs/storyteller.md`, section 11), and section 13 gives first versions of the strongest parts.
 
 The question: how does the structure of Eldritch Horror fit Hot Cargo, with no supernatural theme? The answer in one line: **each run, one corporate Director takes your case and runs an operation against you, and you race to break it before you reach the Buyer.**
 
@@ -88,7 +88,7 @@ The Director hails now and then from a hunter ship and names what you did. It us
 
 ### 4.2 The clock: notoriety thresholds
 
-**Main version.** Every `N` notoriety (for example 100) gives the Director one move. A run gains about 450 notoriety with the defaults (BALANCE.md, finding 12 puts the Buyer tech value at 0.81 of a ship, which needs about 450). So a run has about 4 moves. Waiting adds time heat, and time heat adds notoriety, so waiting moves the clock too. This keeps requirement 2203: waiting does not solve.
+**Main version.** Every `N` notoriety (for example 100) gives the Director one move. A run gains about 450 notoriety with the defaults (BALANCE.md, finding 12 puts the Buyer tech value at 0.81 of a ship, which needs about 450). So a run has about 4 moves [model]. The 2026-11-15 co-op playtest gained about 105 notoriety per sector, 62 % of it from time heat [play]. Waiting adds time heat, and time heat adds notoriety, so waiting moves the clock too, but only below heat 100: at the top a gain adds nothing, and notoriety stops (`Run.AddHeat`, `src/HotCargo/Core/Run.cs`) [code]. This keeps requirement 2203: waiting does not solve.
 
 **What a move is.** One move from the Director's list. Examples:
 
@@ -114,7 +114,7 @@ Asset kinds, each one built from a thing we have:
 
 | Asset | In the world | Take it down | Report when the line passes it |
 |---|---|---|---|
-| **Listening post** | a corporate post in a cloud (the Listening Post mission's post) | destroy it, or scan it for intel with a sensor array | heat +15 on your next arrival |
+| **Listening post** | a corporate post in a cloud (a new spawn: the Listening Post mission's post is a faction scout ship, `MISSIONS.md`) | destroy it, or scan it for intel with a sensor array | heat +15 on your next arrival |
 | **Relay picket** | 2 hunters parked at a relay (blockade, requirement 915) | destroy or bribe them | the next system starts with a blockade |
 | **Informant station** | a station whose dock officer sells sightings | pay the officer, or finish a chain at the station | informant chance +10 % on contracts for 2 jumps |
 | **Corporate depot** | a depot with platforms (`ChainDepot`) | destroy it; it drops supplies | the Buyer's defense gets one more ship |
@@ -161,7 +161,7 @@ stateDiagram-v2
 
 - pirate thieves can steal it (`spec/63-pirate-thieves.md`);
 - a destroyed storage bay drops it as a crate;
-- a move to another system leaves loose shards behind (requirement 2520);
+- a move to another system leaves loose shards behind [assumed: requirement 2520 covers only tech; check what vanilla does with a loose crate of another item];
 - the tech watch list does not show it, so it is less safe than tech. That is fine.
 
 **Sources**, all from systems we have:
@@ -232,7 +232,7 @@ flowchart TB
 
 **Main version.** At the Buyer system, the Director plays what is left of its final move. Pieces, in the order that leads remove them:
 
-1. **Extra waves:** one more hunter wave during the sale.
+1. **Extra waves:** one more hunter wave at the arrival. Not during the sale: the run is won when the crew deliver the first units (requirement 6) [code].
 2. **The twist:** the Director's own final rule (section 5).
 3. **The flagship:** a named corporate ship, tier + 2, with the Director aboard. It hails before it fights.
 
@@ -264,7 +264,7 @@ Requirement 2203 holds: the final move can make you lose. It never gives an exit
 
 **Main version.** A tip is a timed marker on the map, from an event, a listen or a shard: "A corporate vault convoy passes Phi Pulesti in 2 jumps." The system is 2 bands ahead. Be there at the right jump:
 
-- **chance:** steal tech from the convoy, the only way to gain tech besides Old Handshake and the relic ship (rare, requirement 2210);
+- **chance:** steal tech from the convoy, a rare way to gain tech next to Old Handshake (EVENTS.md 14), the relic ship and the Rumoured Stash (1 unit with chance 0.5, requirement 973) [code] (rare, requirement 2210);
 - **threat:** a tip you miss works for the Director, for example "the convoy delivers reinforcements to the Buyer".
 
 **Alternatives.**
@@ -310,6 +310,7 @@ Each Director makes one habit costly. That is the design rule: a Director answer
 The corporation put beacons in its own prototypes. You carry them.
 
 - **Twist.** Each ship that holds more than 4 units "pings" at each jump. A ping shows as a pulse on the ship and a chat line. The next hunter wave spawns at the near end of the spawn range (requirement 32) and goes for the ship that pinged (requirement 2242 does this already).
+- **What is new [code].** Hunters already spawn near the ship with the most tech (requirement 2242, `SimQueries.AnchorShip`) and prefer ships with a vault × 3 (requirement 34, `VaultTargetFactor`). So the twist adds only the near spawn and the count per ship. The heat multiplier reads the fleet tech (requirement 26), so a split does not lower heat now; under the Tracker it lowers the pings.
 - **Habit it answers:** all the tech in one big ship. Under the Tracker, you split the tech, sell some, or accept the pings.
 - **Leads:**
   1. **The frequency.** A lab station has the beacon frequency. Hand over 1 tech for research (The Archive, EVENTS.md 27) or steal it (`ChainCourierHit`). Result: pings show the next ping time.
@@ -321,7 +322,8 @@ The corporation put beacons in its own prototypes. You carry them.
 ### 5.3 The Hound (it learns from every hunter that gets away)
 
 - **Twist.** Under the Hound, reports of enemies that learn (`spec/67-enemies-learn.md`) do not fade after 2 jumps (requirement 1923). A hunter that flees and reports teaches every hunter after it.
-- **Habit it answers:** mercy and pay-offs. A hunter that you let go costs you for the whole run. A hunter that you kill or capture costs nothing.
+- **Habit it answers:** fights that the hunters live to report. A hunter that gets away costs you for the whole run. A hunter that you kill or capture costs nothing.
+- **What exists [code].** A ship reports when its call for help completes or when it starts to flee (requirement 1922). A pay-off, a bluff or a surrender makes no report, so the Hound does not answer mercy. Its first version is one tunable: `Tactics.ReportJumps` (2) set to "never fade" (section 13.1).
 - **Leads:**
   1. **The logbook.** Capture a hunter alive (surrender or takeover) and read its log. Result: one reported habit is wiped.
   2. **The scouts.** Kill every reporting scout (requirement 910) in one system before it reaches a relay. Result: the next report does not happen.
@@ -336,6 +338,7 @@ The corporation put beacons in its own prototypes. You carry them.
 - **Leads:** go through the banks. Steal a ledger from a lender's courier (Repossession reversed), pay a debt in full at a lender station, or make a collector (requirement 1407) defect with a clear deal.
 - **Final move:** at the Buyer it outbids you: every hired ship and mercenary leaves your side.
 - **Risk:** it punishes a reward. Keep the notoriety gain small, so it reads as "loud money", not as a fee on play (requirement 2208).
+- **Conflict:** money as an input is the wealth input that Yarden rejected for the storyteller (`docs/storyteller.md`, section 7, the first row of "What Hot Cargo takes"). Keep the Auditor out of the first Directors.
 
 ### 5.5 The Broker (it works through people)
 
@@ -346,14 +349,14 @@ The corporation put beacons in its own prototypes. You carry them.
 
 ### 5.6 The Warden (it owns the lockdown)
 
-- **Twist.** A closed system sends its hunters in 3 seconds, not 6 (requirement 2560), and the closed wave is one stage higher. The line rules stay: at heat 100, two choices stay open (requirement 2558, user rule).
+- **Twist.** A closed system sends its hunters in 3 seconds, not 6 (requirement 2560), and the closed wave is one stage higher. Both are tunables now: `Journey.ClosedWaveDelaySeconds` (6) and `Journey.ClosedWaveStage` (Hunt) [code]. The line rules stay: at heat 100, two choices stay open (requirement 2558, user rule).
 - **Habit it answers:** park at a relay and wait for a clean jump.
 - **Leads:** steal lockdown codes (a hand-over at a military station), hold a relay against a picket (Hold the Pass at a relay), or sabotage a relay node.
 - **Final move:** the Buyer's relays lock until the flagship dies. Requirement 2203: a crew that cannot win, loses.
 
 ### 5.7 The Cleaner (scorched earth)
 
-- **Twist.** Corporate scavengers (the scavengers of `spec/56-scavengers.md` in corporate paint) burn wrecks and loose cargo after 45 seconds, not 90 (requirement 1331), and they shoot back.
+- **Twist.** Corporate scavengers (the scavengers of `spec/56-scavengers.md` in corporate paint) burn wrecks and loose cargo after 60 seconds, not 90 (requirement 1331), and they shoot back. 60 is the validation floor of `Scavenge.CooldownSeconds` (requirement 1331) [code]; a shorter time needs a change to that rule.
 - **Habit it answers:** salvage every wreck after every fight.
 - **Leads:** follow a cleaner ship to its depot, save one wreck site from the burn, or catch the Cleaner's tug.
 - **Risk:** players read "less loot" as a punishment. It needs a clear upside: a cleaner ship that you kill drops a full hold.
@@ -449,7 +452,7 @@ flowchart LR
 | No second clock (coordinator rule) | a doom track next to heat | notoriety is the clock, and it exists |
 | 2211 Every effect is visible | the Director's twist acts behind the scenes | the twist shows each time it acts: a ping pulse, a chat line, a tag |
 | 2203 Losing is fine / waiting does not solve | a Director that stalls if you wait | time heat adds notoriety, so waiting brings moves |
-| 2208 Fix the cause, never punish the habit | each Director makes one habit costly | the twist changes the odds, never adds a fee; each Director has an upside path |
+| 2208 Fix the cause, never punish the habit | each Director makes one habit costly | the twist changes the odds, never adds a fee; each Director has an upside path. Still open: the pillar asks to fix the cause of a habit, and a Director answers it with a cost. That needs the player's yes before a build |
 | 2209 No dominant choice | one Director could make one route always best | playtest each Director; the graded finale keeps every path open |
 | 2210 Rare things stay rare | tips that give tech | at most one tech tip per run |
 | 2204 Short co-op runs | leads add travel | leads use systems ahead, never a detour back (the line forbids it) |
@@ -465,3 +468,219 @@ flowchart LR
 6. **Always on, or a run option.** Every run has a Director, or a new career option turns it on?
 7. **The Negotiator's deal.** Is a finale that is a choice, not a fight, OK?
 8. **The Rival.** Worth a separate brainstorm?
+
+## 10. Grounding: what exists and what is new
+
+Added on 2026-11-29. Each claim has a mark:
+
+- **[code]**: checked in the code or the rules on `main` (merged into this branch on 2026-11-29).
+- **[play]**: from playtest telemetry. The main source is the 2026-11-15 co-op playtest (telemetry run `r20261114-212053-eb3e`, 2 players, 3 sectors, about 3 hours). The 2026-11-24 co-op playtest has no pulled telemetry, so nothing here comes from it.
+- **[model]**: from the economy model in `BALANCE.md`, not from real play.
+- **[assumed]**: not checked. A build must check it first.
+
+Size of the new work: **S** is tunables, strings and one or two read sites. **M** is a pure model with unit tests, area code and one game test. **L** is new spawns, AI, missions or a new screen.
+
+### 10.1 What each part reuses
+
+| Part | Exists now | Mark | New work | Size |
+|---|---|---|---|---|
+| Director pick | A seeded pick per run: the outage roll uses the galaxy seed and the sector (requirement 920, `GameInit.RandSeed`). The run intro has a line per run option (requirement 684, `RunModes/Difficulty.cs`). | [code] | a `Director` row type, the pick, a saved ID in the run state, the intro line | S |
+| Director twist as numbers | The Hound, the Warden, the Broker and the Negotiator change tunables that exist: `Tactics.ReportJumps` (2), `Journey.ClosedWaveDelaySeconds` (6) and `ClosedWaveStage` (Hunt), `Contracts.InformantChanceMin` and `Max` (0.05, 0.15), `Diplomacy.BluffChanceBase` (0.6). | [code] | an override layer that each read site asks (section 13.1) | S |
+| Director twist as new rules | The Tracker ping, the Auditor money rule, the Cleaner's armed scavengers, the Infiltrator's plants, the Negotiator's "every hunter hails first" have no code. | [code] | new code in each area; the plants need AI | M to L |
+| Notoriety clock | `RunState.Notoriety` sums every real heat gain (`Run.AddHeat`, `src/HotCargo/Core/Run.cs`). At heat 100 a gain adds nothing, so notoriety stops while heat stays at the top. | [code] | a threshold watch in the sim tick | S |
+| Notoriety per run | About 450 at the Buyer: 0.25 + 0.14 × 1.75 h + 0.07 × N ÷ 100 = 0.81 gives N = 450 (requirement 19, `BALANCE.md` finding 12). | [model] | none | – |
+| Notoriety in real play | 223 in 2 finished sectors and 7 minutes of a third. Time heat was 62 % of all heat gains, scout reports 7 %, fame 18 %. Stays were 58 and 111 minutes, against 17.5 in the model. | [play] | none | – |
+| Moves | The Pacer gates big events (requirements 905, 906, `Pursuit/Pacer.cs`; 8 kinds in `PursuitTunables.Events`). Each existing beat has its own roll and its own tell: scout 910 to 913, blockade 915 to 919, relay lockdown mark 951 to 953, informant 104. | [code] | a "next roll succeeds" flag per beat (section 13.2) | S to M |
+| Assets on the map | The relay lockdown mark already does most of it: one system ahead gets a mark, a tag under its name (RELAY CLOSED, RELAY TOLL, PIRATE RELAY), a tooltip and a chat line (requirements 951 to 953, `src/HotCargo/Relays`). Three areas patch `CareerGameModeManager.GetMapNodeText` for tags: `Factions/MapPatches.cs`, `Journey/LockdownMap.cs`, `Relays/RelayPatches.cs`. | [code] | new mark kinds and their effects | M |
+| Report when the line passes | The line knows each system behind the furthest band (requirement 2557, `Journey/LineModel.cs`). The jump dialog collects warning lines from every area (`JumpWarnings.JumpLines`, requirement 1565). | [code] | a check at the system switch and one jump dialog line | S |
+| Listening post asset | The Listening Post mission's post is a faction scout ship that follows the players, not a corporate post (`MISSIONS.md`, Listening Post). The Drone Siege post is a faction post in open space. | [code] | a corporate post spawn (rules) and its take-down | M |
+| Relay picket asset | The blockade parks the first group of a Hunt or Strike at the needed relay (requirement 915). | [code] | a picket that waits before the stage (a forced blockade at arrival) | S |
+| Tracking buoy asset | No buoy exists. | [code] | a rules spawn and its effect on the next spawn distance | M |
+| Intel as an item | Mission items are resources, one unit to a storage slot (requirement 1100). Item actions exist (requirement 1111). Thieves take cargo (spec 63). | [code] | a new item, its actions, its sources | M |
+| Loose shards after a move | Requirement 2520 covers only tech. What happens to a loose crate of another item after a move is not checked. | [assumed] | a check in vanilla `CareerGameModeManager` before relying on it | – |
+| Intel sources | Patrol listen (requirement 1122, `Events/PatrolListen.cs`), call intercept (requirement 1300), hunter takeover (requirement 2280), the hacker page (requirement 931), the sensor notice of enemies that learn (requirement 1925). | [code] | one call from each source | S each |
+| Reroll | Each gamble rolls in sim logic with its own seed: bluff (requirement 565), surrender demands (spec 37), event outcomes, Off the Books stings. No roll is kept as "open" after it resolves. | [code] | a reroll path per gamble; a gamble has no "open" state today | M |
+| Leads | The missions exist: `ChainCourierHit`, `ChainBlackBox`, `ChainDepot` (`mod/chains/missions.rules`), Prototype Retrieval, Drone Siege, Hold the Pass and Raid the Lair (`mod/worlds`), Sundive (requirement 223). Hand-overs exist (requirement 1102). | [code] | a lead marker, a skin for each mission, the link to the final move | L |
+| Final move | The Buyer is a station that spawns once on the first visit to the last band (`Journey/Buyer.cs`, requirement 2554). It has no defense of its own. No code exempts its system from heat, so the stages run there. The run is won when the crew deliver the first units of the sale (requirement 6), so "a wave during the sale" has almost no time: the final move must come at the arrival, before the sale. | [code] | the finale pieces and their spawns | L |
+| Hails that name a past act | The callbacks memory: 5 kinds (`Spared`, `SparedPirate`, `PaidOff`, `Bluffed`, `Rescued`, `Events/MemoryModel.cs`), tokens `{mem_ship}` and `{mem_system}` (requirement 2502). | [code] | Director hail pages that recall a memory | S |
+| Favors | Requirement 2500 says a later feature adds a memory kind without a new store. | [code] | a `Favor` kind, its pages and bills | M |
+| Tips | Rumoured Stash already is a timed chance on the map: the "found first" chance grows with time (requirements 970 to 974). | [code] | a tip marker and the convoy | M |
+| Heat panel line | `HeatPanel.ExtraLines` takes a line from any area; the stranded fleet line uses it (`Ux/UxArea.cs`). | [code] | one line | S |
+
+### 10.2 Claims of the first draft that the code does not support
+
+Each one is fixed in place above.
+
+- Tips: "the only way to gain tech besides Old Handshake and the relic ship" is wrong. Rumoured Stash gives 1 tech unit with chance 0.5 (requirement 973, `Stash.LootTechChance`).
+- The Hound: a ship reports when its call completes or when it starts to flee (requirement 1922). A pay-off, a bluff or a surrender makes no report. So the Hound answers fights that hunters live to report, not mercy.
+- The Cleaner: 45 seconds is below the scavenger validation floor of 60 (requirement 1331).
+- The Tracker: hunters already spawn near the ship with the most tech (requirement 2242) and prefer vault ships × 3 (requirement 34). The twist adds only the near spawn and the per-ship count.
+- Notoriety: waiting adds notoriety only below heat 100 (`Run.AddHeat`).
+- The listening post asset: the mission's post is a faction scout, not a corporate post.
+
+## 11. Overlaps with the other pressure systems
+
+Ten specs and two docs touch the same pressure. Most of what The Operation needs exists in them. The table says where they agree with The Operation, where they conflict, and what needs no new design.
+
+| System | What it does now | Agrees with The Operation | Conflicts | New design needed |
+|---|---|---|---|---|
+| Heat and stages (spec 9, spec 10, requirements 23 to 35) | the clock in a system; Warning, Hunt, Strike | the stages stay the in-system clock; the Director never adds a stage | a Director move that adds heat makes the stages come sooner, so it must use the existing heat sources | none |
+| Strike waves and enemy AI (spec 23) | wave size by sector, groups, fuel, flee, call, focus, regroup | the final move uses the same waves | the Warden's "one stage higher" closed wave is a Strike at any heat: test it against requirement 35 ("dangerous but survivable") | none |
+| Diplomacy (spec 37) | demands, pay-offs, bluffs, surrender, hails | the Negotiator works through these pages | a pay-off drops heat by 40 (requirement 593); the re-climb adds 40 notoriety, so a deal brings the next move sooner. Fair, but players must see it | none |
+| The Pursuit (spec 51) | ramp, fleet factor, scout, blockade, outage, hacker, the Pacer | moves are Pursuit beats; every move asks the Pacer | **name:** spec 51 already calls the Pursuit "a director", and the code has `Pursuit/Director.cs` | name the fiction only (section 12) |
+| Jump warnings (spec 58) | the jump dialog collects lines from every area | an asset that will report adds one line there | none | none |
+| Storyteller step 1 (spec 62) | adapt minutes, pressure 0.85 to 1.25, on every hostile spawn | the Director's moves stay inside this band; the final move spawns go through the same scaling (requirement 1732) | a final move with a flagship of tier + 2 is a size change outside the band. Keep it fixed content, scaled once like every rules spawn | none for the band |
+| Storyteller step 2 (`docs/storyteller.md`, parked) | a plan of one beat per system, Intel levels 0 to 3, presets, a name | the same idea: a planner on top of heat, with Intel that shows part of the plan | two Intel ideas (a level, an item); two sweeps (by archetype, by faction anger); a beat per arrival against a move per notoriety step | one combined design (section 12) |
+| Enemies learn (spec 67) | reports of kite, part focus and cloud use, fading after 2 jumps | the Hound is this system with no fade | spec 67 says it is not the storyteller's Intel; the sensor notice (requirement 1925) already is a form of intel | none, if the notice stays separate |
+| Tech watch (spec 69) | the HUD list of tech outside vaults | an Intel item is not tech and gets no line, as the draft says | none | none |
+| Callbacks (spec 72) | memories that come back as a ship and a page | Director hails and favors are callbacks | the Pacer allows 4 callbacks per run; Director hails must not use that budget, or they starve the callbacks | a separate pacer kind for hails |
+| Lockdown line (spec 74, requirements 2557 to 2566) | closes the bands behind and the choices by heat | assets report when the line passes them | none: the line is the user's rule, and the report reads it only | none |
+| Relay lockdowns (spec 43, requirements 950 to 961) | one marked system ahead with a tag and a way out | the template of an asset | at most one mark at a time (requirement 951); assets want 1 or 2 | raise the limit, or count assets apart |
+| Run modes (spec 34, requirements 680 to 684) | difficulty rows of factors, an intro line and a heat panel tooltip | the template of a Director row | **name:** `RunModes/PressureModel.cs` uses "pressure" for difficulty | none |
+| Paid heat cuts (requirement 2230) | each recent buy weakens the next | a favor that cuts heat is a paid cut and takes the same factor | none | none |
+
+What exists and needs no new design: the in-system clock (heat and stages), the run clock (notoriety), the pacing (the Pacer), the band (spec 62), the route pressure (the line), the beats (scout, blockade, relay lockdown, informant, outage, hacker), the memories, the jump dialog lines and the heat panel lines.
+
+## 12. One direction with the storyteller
+
+The Operation and the parked step 2 of the storyteller are one system seen from two sides. The proposal: build one, not two. The full proposal, with its layers, is in `docs/storyteller.md`, section 11. In short:
+
+1. **The Director is the storyteller's name in the fiction.** It answers storyteller question 1 (a name) and question 8 (presets): each Director is a preset. Code names stay: the area stays `Storyteller`, and `Pursuit.Director` keeps its name.
+2. **The notoriety clock times the plan.** A move is planned when notoriety passes a step, and it lands at the next system arrival. So the plan changes only at an arrival, as the storyteller draft asks (ST24).
+3. **A move is a beat that exists.** The first moves are forced rolls of the scout, the blockade, the relay lockdown mark and the informant. No new spawn.
+4. **Intel is one thing: a level that shows the next move.** The Data Shard item, the reroll and the leads come later, only if the moves play well.
+5. **Assets, leads, favors, tips and the final move are later layers.** They are the content of a full Operation, and each needs L work.
+
+User decisions that this keeps: step 1 only for now (this is a design, not a build); the band; no heat that grows with fleet size; no wealth input. The Auditor conflicts with "no wealth input", so it is out of the first Directors.
+
+## 13. First versions of the strongest parts
+
+Each first version uses only code that exists, plus the S work of section 10.1.
+
+### 13.1 The Director as a run preset
+
+**What.** At a new run the sim picks one Director from a list of rows. A row has a name, one line of text and optional overrides of existing tunables. Each read site that a Director changes asks the run for the override first. The first two rows need no new rules:
+
+| Director | Override | Default now | Why this value |
+|---|---|---|---|
+| The Hound | `Tactics.ReportJumps` | 2 | never fade. Side links make the jump count of a run open, so no number is safe: the override is a "never" flag, not a value |
+| The Warden | `Journey.ClosedWaveDelaySeconds`, `Journey.ClosedWaveStage` | 6, Hunt | 3 (the draft's number) and Strike: one stage higher |
+
+**Where.** The row type and the pick go in `src/HotCargo/Storyteller` (pure pick in `StorytellerModel`). The Ai and Journey areas read the override through a `Run.Hooks` entry, because an area uses another only through a hook (`tools/area-deps.txt`). The intro line and the heat panel tooltip copy the difficulty line (requirement 684, `RunModes/Difficulty.cs`).
+
+**Test.**
+
+- Unit tests: the pick is the same for the same seed; a row without an override changes nothing.
+- Game test `story-director` (sketch, from `ai-learn` and `journey-line`):
+
+```
+newgame run
+wait 8
+story_set Enabled true
+story_director hound
+# The Hound: a report does not fade after two jumps (spec 1923 with the override).
+ai_report_now ...        # as in ai-learn
+ai_reports_jump
+ai_reports_jump
+expect ai_report_kite == 1
+story_director warden
+# The Warden: a jump into a closed system queues a Strike after 3 s.
+heat 60
+line_jump closed
+waitfor sector == 2 20
+expect line_wave_stage == Strike
+```
+
+`story_director`, `line_wave_stage` and an equal test on a string are new test commands and fields. The other commands exist.
+
+**Player text** (FTL voice, short):
+
+- Run intro: "THE HOUND HAS YOUR CASE. Every hunter who sees you fight reports it, and the report never fades."
+- Run intro: "THE WARDEN HAS YOUR CASE. Closed systems send a strike force, fast."
+- Heat panel tooltip: "Director: The Hound. Hunter reports last the whole run."
+
+**Co-op.** The pick is a `FastRand` from the galaxy seed, in the new-run hook, so every machine picks the same row. The run state saves the Director ID, and the career integrity hash includes it. No player input.
+
+**Risks.**
+
+- Pillar 2208 ("fix the cause, never punish the habit"). A Director answers a habit with a cost. That is the other way round from the pillar. It needs the player's yes before a build.
+- Pillar 2212. A Director with only a number change is easy to miss. The intro line and the tooltip carry it.
+- A Director that only changes numbers is a difficulty preset with a name. That can be enough for a first test of whether players notice it.
+
+### 13.2 Moves on the notoriety clock
+
+**What.** Each `NotorietyPerMove` of notoriety plans one move. The move lands at the next system arrival: the next roll of one existing beat succeeds. The beat comes with its own tell. A move asks the Pacer like every beat. When the Pacer refuses, the move waits for the next arrival.
+
+| Move | Existing roll that the move forces | Tell that exists |
+|---|---|---|
+| A scout that reports | `ScoutChance` (0.5) at the next Warning (requirement 910) | REPORTING marker and chat line (requirement 911) |
+| A picket at the relay | `BlockadeChance` (0.5) at the next Hunt (requirement 915) | center text and chat line with the relay (requirement 916) |
+| A lockdown ahead | `Relays.ChancePerSystem` (0.15) at the next mark roll (requirement 951) | map tag and chat line (requirement 953) |
+| A tip-off | the next contract accept rolls its informant (requirement 104) | the informant chat line |
+
+**Tunables, with defaults from `BALANCE.md`:**
+
+- `NotorietyPerMove` = **80**. The model sector gains about 35 (missions) + 24 (time) + 16 (contracts) + 4 (scout) = 79 notoriety (`BALANCE.md` finding 4 and finding 8) [model]. The 2026-11-15 playtest gained about 105 per sector [play]. So a move comes about once per sector in both.
+- No cap tunable. A move lands only at an arrival, and the run map has 5 arrivals after the start (`Journey.RunSectorCount` − 1). The cap follows from the map.
+- Move weights: one weight per move kind, default 1 each, like the relay lockdown kinds (requirement 952).
+
+**Test.** Game test `story-moves` (sketch, from `pursuit-scout`):
+
+```
+newgame
+wait 8
+pu_set Enabled true
+story_set Enabled true
+story_set NotorietyPerMove 80
+pu_set ScoutChance 0
+heat 85                  # a real gain: notoriety 85
+expect story_moves == 1
+story_move scout         # force the kind of the planned move
+sectorindex 2            # or a real jump, as in journey-line
+stage
+wait 2
+expect pu_scouts == 1    # ScoutChance is 0, so the move made the scout
+```
+
+`story_moves` and `story_move` are new. `heat` adds a real gain, so notoriety follows (`Run.AddHeat`).
+
+**Player text:**
+
+- When a move is planned (Intel 0): chat line "The Director moves against you. Something waits ahead."
+- Heat panel tooltip: "Next move at notoriety 160 (now 132)."
+- Run log after the beat (requirement 731): "The Director sent a scout. Intel did not see it."
+
+**Co-op.** Notoriety is sim state, the threshold check runs in the sim tick, the move kind comes from a `FastRand` seeded by the galaxy seed and the move count. The forced roll runs where the beat rolls now (sim tick and stage hook). The run state saves the planned move, and the integrity hash includes it.
+
+**Risks.**
+
+- Time heat is 62 % of real heat [play], so in real play the clock is mostly a time clock, not a "how loud" clock. That is still in the spirit of pillar 2203, but the Director then reads "slow" more than "loud".
+- At heat 100 notoriety stops. A long stay at the top gets Strike waves, but no more moves. That is fine: the Strike is the pressure there.
+- A heat cut and its re-climb add notoriety again. A pay-off (−40 heat) brings the next move about half a step sooner. Show it in the heat panel tooltip, or players read it as a hidden rule (pillar 2211).
+
+### 13.3 Assets from relay lockdown marks
+
+**What.** One new mark kind next to RELAY CLOSED, RELAY TOLL and PIRATE RELAY: LISTENING POST. It uses the mark roll, the tag, the tooltip and the chat line of requirements 951 to 953. Its effect: when the lockdown line passes the marked system and the players never entered it, the post reports. Heat + `ScoutReportHeat` (15, the same act as a scout report) at the next arrival, with a chat line. If the players enter the system, the post is a target (a rules spawn) that they can destroy before they leave.
+
+**Why this one.** It is the cheapest asset that makes the route choice tense: it needs the mark (exists), the line (exists) and one spawn.
+
+**Tunables:** `Relays.PostWeight` (1, the same weight as the other kinds, requirement 952). The heat is `Pursuit.ScoutReportHeat`, so the two reports stay equal.
+
+**Test.** Game test `relays-post` (sketch, from `relays-map` and `journey-line`): force a LISTENING POST mark on a system of the next band, jump to another system of that band and then on, and expect heat + 15 at the arrival and the chat line. A second case: enter the marked system, destroy the post, jump on, expect no report.
+
+**Player text:**
+
+- Map tag: "LISTENING POST". Tooltip: "A corporate post. Destroy it, or it reports when you pass it by: heat +15."
+- Jump dialog line: "You leave the listening post at Kepler behind. It reports: heat +15 on arrival."
+- Report: "The post at Kepler reported your route: heat +15."
+
+**Co-op.** The mark and the report are sim state, as the relay marks are (requirement 960). The dialog line is UI only and reads sim state.
+
+**Risks.**
+
+- Requirement 951 allows one mark at a time. With posts in the same budget, relay lockdowns get rarer. Count posts apart, or accept fewer lockdowns.
+- Pillar 2212: one more tag on the map. It uses the same tag style, so it reads like the others.
+
+### 13.4 What stays later
+
+Leads, the final move, favors, tips, the sweep, the Intel item and the reroll. Each one is L work or needs a new gamble state. Build them only after 13.1 to 13.3 show in a playtest that players notice the Director and change their route for it. No run has reached the Buyer yet in the pulled telemetry (8 real runs, the furthest reached sector 3 of 8 on the old map) [play], so a final move has no play evidence at all.
