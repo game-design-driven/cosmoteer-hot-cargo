@@ -1,0 +1,44 @@
+# Ships that fit their story (spec 1107, 2354): the dead hunter carries its own recorder, a story wreck without storage gets one
+# vanilla storage bay, and a vanilla abandoned ship to compare. Graphics needed: see the hot-cargo-screenshots skill.
+render on
+reveal on
+newgame run 0
+wait 10
+closepanel
+wait 1
+ev_set StationEventChance 0
+ev_set ArrivalEventChance 0
+ev_set CourierChance 0
+# The Hunter Wreck signal: the dead hunter is the hulk.
+ev_signal_next hunter_wreck
+ev_hulk_force hunter_wreck 1
+ev_signal
+ev_signal_goto
+wait 2
+ev_hulk_track
+ev_abandoned_goto 250
+ev_hulk_camera
+wait 2
+expect ev_hulk_messaged == 1
+pause on
+wait 1
+screenshot hunter-wreck
+pause off
+# A vanilla combat design without storage: the bay on its hull.
+ev_hold_bare yarden_zamir.hunter_recorder
+ev_abandoned_goto 250
+ev_hulk_camera
+wait 2
+pause on
+wait 1
+screenshot bare-wreck-bay
+pause off
+# A vanilla abandoned ship, to compare.
+ev_abandoned
+ev_abandoned_goto 250
+ev_hulk_camera
+wait 2
+pause on
+wait 1
+screenshot vanilla-abandoned
+quit
