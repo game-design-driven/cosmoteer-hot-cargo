@@ -737,8 +737,8 @@ SurveyWreck
 	]
 }
 
-// A dead corporate hunter and its recorder pod. Combat ships often have no storage, so the loot goes into a pod beside the hunter,
-// like the recorder of The Black Box (spec 1107).
+// Spec 2354: a dead corporate hunter. It is the hulk: its own storage holds the recorder, and a hull without storage gets a bay
+// (Hulks.EnsureHold).
 HunterWreck
 {
 	Spawners
@@ -752,6 +752,7 @@ HunterWreck
 			InitToMax = false
 			SpawnCrew = false
 			RandomHealthRange = [20%, 50%]
+			Labels = ["abandoned"]
 			ShipCriteria
 			{
 				UseLocalFactionWeights = true
@@ -759,23 +760,6 @@ HunterWreck
 				AllowTierRangeExpansion = true
 				Tags = [combat]
 			}
-			SubSpawners
-			[
-				{
-					Type = Ships
-					Count = 1
-					Distance = [150, 300]
-					SuppressLocationAssertions = true
-					Allegiance = Junk
-					SpawnCrew = false
-					Labels = ["abandoned"]
-					NameGenerator = { Type = NameList; Names = ["Recorder Pod"]; }
-					ShipCriteria
-					{
-						Tags = [storage_pod]
-					}
-				}
-			]
 		}
 	]
 }

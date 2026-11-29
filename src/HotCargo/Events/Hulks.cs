@@ -164,6 +164,9 @@ public static class Hulks
         if (loot < 0 || loot >= kind.Loot.Length) throw new InvalidOperationException($"hulk {kind.ID}: loot {loot} of {kind.Loot.Length}");
 
         foreach (var tile in Tiles(hulk).Where(t => t.HasResources && t.PreferredResourceType.Confirmed is null)) tile.ClearResources();
+        // Spec 2354: the story of a signal wreck puts its loot in that ship, so a hull without storage gets a bay.
+        if (signalKind is not null)
+            foreach (var c in kind.Loot[loot].Cargo) EnsureHold(hulk, new ID<ResourceRules>(c.ID));
         var placed = new List<string>();
         int total = 0;
         foreach (var c in kind.Loot[loot].Cargo)
@@ -210,6 +213,25 @@ public static class Hulks
     static IEnumerable<ObjectID> AbandonedIds(SimRoot sim) =>
         sim.Ships.Where(sh => sh.HasLabel(Abandoned.Label)).Select(sh => sh.UniqueID)
             .Concat(sim.Stasis.OfType<StasisShipSpawner>().Where(st => st.Labels?.Contains(Abandoned.Label) == true).Select(st => st.ReservedObjectID));
+
+    /// <summary>
+    /// Spec 1107, 2354: a story ship that must hold an item, such as a dead hunter with its recorder. Combat hulls often have no storage.
+    /// When no storage tile of the ship takes the item, the smallest storage part of the ship's rules goes onto its hull
+    /// (StartingVault.PlaceOutside, no crew path: a wreck has no crew), and its stasis spawner keeps the changed ship.
+    /// Sim logic, on a live ship. Returns the cell of the new bay, or null when the ship had room.
+    /// </summary>
+    internal static IntVector2? EnsureHold(Ship ship, ID<ResourceRules> item)
+    {
+        if (Tiles(ship).Any(t => ItemActions.Takes(t, item))) return null;
+        var bay = ship.Rules.Parts.Where(p => p.ID != Vaults.VaultId && p.Components.OfType<FlexResourceGridRules>().Any())
+            .OrderBy(p => p.Size.X * p.Size.Y).ThenBy(p => p.ID.ToString(), StringComparer.Ordinal).FirstOrDefault()
+            ?? throw new InvalidOperationException($"ship rules {ship.Rules.ID} have no storage part for {item}");
+        var at = StartingVault.PlaceOutside(ship, bay, requireCrewPath: false);
+        // Without it, the ship comes back from stasis as its vanilla design, without the bay and its item.
+        if (ship.SpecialStasisHandler is StasisShipSpawner.StasisHandler h) h.OriginalSpawner.RememberPhysicalState = true;
+        Log.Info($"hold: {bay.ID} built onto {ship.Metadata.PlainShipName} at {at} for {item}");
+        return at;
+    }
 
     /// <summary>Puts units into storage tiles that take the resource, in tile order. Returns the units placed; the rest does not fit.</summary>
     static int Fill(Ship ship, ID<ResourceRules> id, int amount)

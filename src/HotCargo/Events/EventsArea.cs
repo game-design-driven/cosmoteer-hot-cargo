@@ -918,6 +918,24 @@ public static class EventsArea
             var wreck = TestHulk();
             MoveNextTo(RequireSim(), wreck.WorldCenter, wreck.WorldBoundingRadius + (arg.Trim().Length > 0 ? float.Parse(arg, CultureInfo.InvariantCulture) : 150f));
         };
+        // Spec 1107, 2354 (Hulks.EnsureHold). ev_hold_bare <resource>: spawns a junk wreck (20 % to 50 % health) of the first vanilla combat
+        // design, by ID, with no storage part, 1,500 from the fleet, marks it as the test hulk, and makes it hold the resource.
+        // ev_hold_heal: the health that the build added to the other parts (0: the wreck stays a wreck). ev_hold_bays: its storage parts.
+        // ev_hold_stasis: the test hulk goes into stasis like a ship that leaves the live area, then the fleet goes back and it loads again.
+        Autotest.Commands["ev_hold_bare"] = arg => SpawnBareWreck(new ID<Cosmoteer.Resources.ResourceRules>(arg.Trim()));
+        Autotest.Fields["ev_hold_heal"] = () => _holdHeal;
+        Autotest.Fields["ev_hold_bays"] = () => TestHulk().Parts.Count(p => p.Rules.Components.OfType<Cosmoteer.Ships.Parts.Resources.FlexResourceGridRules>().Any());
+        Autotest.Commands["ev_hold_stasis"] = _ =>
+        {
+            var sim = RequireSim();
+            var hulk = TestHulk();
+            Vector2 at = hulk.DetWorldCenter;
+            Autotest.Teleport(hulk, at + new Vector2(sim.Rules.StasisLiveRange * 4f, 0f));
+            if (hulk.OnEnteringStasis()) throw new InvalidOperationException($"{hulk.Metadata.PlainShipName} has no stasis spawner of its own");
+            Log.Info($"AUTOTEST hold wreck {hulk.UniqueID} in stasis: {sim.Ships[hulk.UniqueID] is null}");
+            MoveNextTo(sim, at + new Vector2(sim.Rules.StasisLiveRange * 4f, 0f), 600f);
+            Autotest.WaitFor(() => sim.Ships[hulk.UniqueID] is not null, 15, "the wreck back from stasis", () => { });
+        };
         // Hulk loot (spec 1124 to 1126). ev_hulk_force <kind> <loot number>: the next hulk gets this loot (all machines in co-op: mp).
         Autotest.Commands["ev_hulk_force"] = arg =>
         {
@@ -1111,6 +1129,39 @@ public static class EventsArea
         AddHulkFields();
         Log.Info($"AUTOTEST vanilla abandoned ship {_hulk} spawned; abandoned ships: {sim.Ships.Count(s => s.HasLabel(Abandoned.Label))}");
         Autotest.Wait(2);
+    }
+
+    static float _holdHeal;
+
+    static void SpawnBareWreck(ID<Cosmoteer.Resources.ResourceRules> item)
+    {
+        var sim = RequireSim();
+        var combat = new ID<BuiltinShipTag>("combat");
+        var pick = GameApp.Rules.BuiltinShips.Where(b => b.Tags?.Contains(combat) == true).OrderBy(b => b.ID.ToString(), StringComparer.Ordinal)
+            .FirstOrDefault(b =>
+            {
+                using var design = b.File.LoadShipBlueprints();
+                return !design.BlueprintParts.Any(p => p.Rules.Components.OfType<Cosmoteer.Ships.Parts.Resources.FlexResourceGridRules>().Any());
+            }) ?? throw new InvalidOperationException("every vanilla combat design has a storage part");
+        var center = SimQueries.FleetCenter(sim) ?? throw new InvalidOperationException("no player ships");
+        var spawner = new Cosmoteer.Simulation.Stasis.StasisShipSpawner(sim, pick.ID, Autotest.ClearSpotNear(sim, center, 1500f, 200f), SpawnedShipFeatures.None, 7UL)
+        {
+            ObjectAllegiance = -3,
+            InitToMax = false,
+            SpawnCrew = false,
+            RandomHealthRange = new Halfling.Range<float>(0.2f, 0.5f),
+            Labels = [Abandoned.Label],
+        };
+        spawner.Spawn(sim);
+        var hulk = sim.Ships[spawner.ReservedObjectID] ?? throw new InvalidOperationException($"{pick.ID} did not spawn");
+        _hulk = hulk.UniqueID;
+        AddHulkFields();
+        var others = hulk.Parts.Select(p => (p.Location, p.Health)).ToList();
+        var bay = Hulks.EnsureHold(hulk, item) ?? throw new InvalidOperationException($"{pick.ID} took {item} without a new bay");
+        if (hulk.Resources.AddResources(item, 1, excludeConstructionSinks: true) != 1) throw new InvalidOperationException($"the bay on {pick.ID} does not take {item}");
+        _holdHeal = others.Sum(o => (hulk.Parts[o.Location]?.Health ?? 0f) - o.Health);
+        Log.Info($"AUTOTEST bare wreck {pick.ID} id={hulk.UniqueID}: bay at {bay}, health added to other parts {_holdHeal}");
+        Autotest.Wait(1);
     }
 
     /// <summary>
