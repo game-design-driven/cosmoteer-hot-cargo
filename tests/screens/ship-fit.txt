@@ -1,5 +1,6 @@
 # Ships that fit their story (spec 1107, 2354): the dead hunter carries its own recorder, a story wreck without storage gets one
-# vanilla storage bay, and a vanilla abandoned ship to compare. Graphics needed: see the hot-cargo-screenshots skill.
+# vanilla storage bay. The dead hunter is a vanilla combat design that spawns like a vanilla
+# abandoned ship (junk, 20 % to 50 % health, no crew), so it is the comparison. Graphics needed: see the hot-cargo-screenshots skill.
 render on
 newgame run 0
 wait 10
@@ -32,13 +33,4 @@ wait 2
 pause on
 wait 1
 screenshot bare-wreck-bay
-pause off
-# A vanilla abandoned ship, to compare.
-ev_abandoned
-ev_abandoned_goto 250
-ev_hulk_camera
-wait 2
-pause on
-wait 1
-screenshot vanilla-abandoned
 quit
