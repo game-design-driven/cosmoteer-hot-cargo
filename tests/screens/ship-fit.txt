@@ -1,9 +1,9 @@
 # Ships that fit their story (spec 1107, 2354): the dead hunter carries its own recorder, a story wreck without storage gets one
 # vanilla storage bay, and a vanilla abandoned ship to compare. Graphics needed: see the hot-cargo-screenshots skill.
 render on
-reveal on
 newgame run 0
 wait 10
+reveal on
 closepanel
 wait 1
 ev_set StationEventChance 0
