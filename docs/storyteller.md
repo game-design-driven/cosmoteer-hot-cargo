@@ -224,6 +224,8 @@ RimWorld has no direct answer: a colony stays in one place by design. Two of its
 
 **Option L0: measure first.** Before L1 or L2, the next playtest telemetry records what the time goes into: travel, fights, repairs, building and trade. The mission records (spec 536) give only a part: bounties took 13 minutes on average and shady bounties 21. If most of the time is repairs or building, L1 is the right tool. If it is travel, smaller systems or faster missions are the fix, not the storyteller.
 
+**Measured (2026-11-29).** `docs/telemetry-study.md`, section 1 ([#422](https://github.com/game-design-driven/cosmoteer-hot-cargo/pull/422) "docs(balance): telemetry study of the open balance questions"): the data supports neither L1 nor L2. The players left at heat 99 to 100, and each mission took 10 to 22 minutes of the stay. The fixes that fit lie outside the storyteller: shorter missions, more tech held early, or a model with the real tech count.
+
 ## 9. Sources
 
 - RimWorld Wiki, [AI Storytellers](https://rimworldwiki.com/wiki/AI_Storytellers): descriptions, population intent, difficulty presets, wealth-independent mode.
