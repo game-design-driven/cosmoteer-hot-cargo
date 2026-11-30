@@ -120,7 +120,7 @@ public static class SettleArea
             lines.Add(line);
             RunLog.Add(run, RunLogKind.Job, line);
             Log.Info($"settle: left {m.MetatypeID} {m.MissionID} '{title}' kind={kind} faction={faction} reward={reward}");
-            Tele.Emit(Cat.Missions, "mission.left", (m, record), static (w, x) =>
+            Tele.Emit(Cat.Missions, "settle.left", (m, record), static (w, x) =>
             {
                 w.WriteString("metatype", x.m.MetatypeID.ToString());
                 w.WriteString("mission", x.record.Title);
@@ -203,7 +203,7 @@ public static class SettleArea
         RunLog.Add(run, RunLogKind.Job, line);
         Say(run.Game, line, hit);
         Log.Info($"settle: late pay '{l.Title}' at {station.Metadata.PlainShipName}: chance={chance:0.000} roll={roll:0.000} share={share:0.000} pay={pay}");
-        Tele.Emit(Cat.Missions, "mission.late_pay", (l, chance, roll, share, pay), static (w, x) =>
+        Tele.Emit(Cat.Missions, "settle.late_pay", (l, chance, roll, share, pay), static (w, x) =>
         {
             w.WriteString("mission", x.l.Title);
             w.WriteString("faction", x.l.Faction);
@@ -232,7 +232,7 @@ public static class SettleArea
         RunLog.Add(run, RunLogKind.Job, line);
         Say(run.Game, line, good: false);
         Log.Info($"settle: news '{l.Title}' kind={l.Kind} faction={l.Faction} reputation={lost} enemy={gained}");
-        Tele.Emit(Cat.Missions, "mission.left_news", (l, lost, gained), static (w, x) =>
+        Tele.Emit(Cat.Missions, "settle.news", (l, lost, gained), static (w, x) =>
         {
             w.WriteString("mission", x.l.Title);
             w.WriteString("kind", x.l.Kind.ToString());
