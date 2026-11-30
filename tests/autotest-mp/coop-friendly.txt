@@ -63,4 +63,22 @@ on 1 expect fr_joined == 1
 on 1 expecteligible cb_spared 0
 expecteligible cb_spared 0
 
+step events.mod-design
+# Spec 2600, 2605: content spawns a mod design, the Escape Pod of The Defector, from the built-in ship database. Each machine finds the
+# same design live, and the client's answer in the pod's comms closes the page on both.
+mp event defector
+waitfor ev_pending == 1 20
+on 1 waitfor ev_pending == 1 30
+design_track hc_escape_pod
+on 1 design_track hc_escape_pod
+waitfor design_live == 1 20
+on 1 waitfor design_live == 1 30
+mp ev_carrier_goto
+wait 2
+on 1 ev_comms carrier Leave the pod drifting
+waitfor ev_pending == 0 30
+on 1 waitfor ev_pending == 0 30
+expect design_live == 1
+on 1 expect design_live == 1
+
 end
