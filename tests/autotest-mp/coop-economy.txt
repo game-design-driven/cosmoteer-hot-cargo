@@ -286,6 +286,10 @@ on 1 expect fa_buyratio == 1.2
 on 1 fa_buy 5
 on 1 waitfor fa_spent > 0 120
 on 1 expect fa_buygap == 0
+# Heat 80 starts the Warning and Hunt stages. Their hunters must not reach the later steps, which turn godmode off.
+mp heat 0
+mp stasishunters
+wait 2
 
 step debt.loan
 # Spec 1401, 1403, 1405, 1413: the client takes a loan from its machine and pays part of it. It is the client's debt; the host's
