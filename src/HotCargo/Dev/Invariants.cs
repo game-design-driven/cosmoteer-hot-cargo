@@ -327,9 +327,9 @@ public static class Invariants
 
     /// <summary>
     /// Spec 1972: a mission in progress with an active Hot Cargo objective in this system shows on the system map: a discovered or
-    /// explored target area marker that the mission names (its own marker, or the shared area ring of spec 2293). Three checks in a
-    /// row without one break the rule, so a ring that the next update places does not count as missing. The radar view of a ship does
-    /// not count: it depends on the local player and goes when the ship is far.
+    /// explored target area marker that the mission names (its own marker, or the shared area ring of spec 2293), a station that it
+    /// names, or a ship that it names on the local radar (MissionMarkers.Shown). Three checks in a row without one break the rule, so a
+    /// ring that the next update places does not count as missing.
     /// </summary>
     static void MissionsOnMap(Run run, SimRoot sim)
     {

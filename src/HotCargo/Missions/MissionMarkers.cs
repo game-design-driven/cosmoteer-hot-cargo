@@ -252,14 +252,13 @@ internal static class MissionMarkers
         run.State.AreaRingsNext = run.State.GameSeconds + 1;
         SweepOrphans(run, sim);
         ObjectID here = sim.NodeId();
-        List<POIDoodad>? pois = null;
         var live = new HashSet<ObjectID>();
         foreach (Mission m in run.Mode.Missions)
         {
             if (m.Completion != CompletionState.InProgress) continue;
             live.Add(m.MissionID);
             run.State.AreaRings.TryGetValue(m.MissionID, out var ring);
-            var area = AreaToMark(run.Game, sim, m, ring?.Ring, pois ??= sim.Doodads.OfType<POIDoodad>().ToList());
+            var area = AreaToMark(run.Game, sim, m, ring?.Ring);
             ObjectID? id = Ring(sim, ring?.Ring, area);
             if (id is { } placed) run.State.AreaRings[m.MissionID] = new AreaRingState { Node = here, Ring = placed };
             else if (ring is not null)
@@ -326,30 +325,33 @@ internal static class MissionMarkers
     }
 
     /// <summary>
-    /// Spec 2293: the area of the mission's first active Hot Cargo objective in this system that no shown marker of the mission covers
-    /// (a target area marker that the mission names, discovered, whose circle holds the area center), or null.
+    /// Spec 2293: the area of the mission's first active Hot Cargo objective in this system that no discovered marker of the mission
+    /// (<see cref="Of"/>: the markers that its objectives own) covers with its circle, or null. Sim state only: Mission.IsPOIAssociated
+    /// can read the local player's radar (the hand-over hides its marker while the contact is on radar), so it is not used here.
     /// </summary>
-    internal static Circle? AreaToMark(GameRoot game, SimRoot sim, Mission m, ObjectID? ownRing, IReadOnlyList<POIDoodad> pois)
+    internal static Circle? AreaToMark(GameRoot game, SimRoot sim, Mission m, ObjectID? ownRing)
     {
         ObjectID here = sim.NodeId();
+        var own = Objectives(m).SelectMany(OwnedBy).Where(id => id != ownRing).Select(id => sim.Doodads[id] as POIDoodad)
+            .OfType<POIDoodad>().Where(p => !p.IsUndiscovered).ToList();
         foreach (var o in ActiveHotCargo(game, m, here))
         {
             if (o.GetAreaLocation(game) is not { } area) continue;
-            bool covered = pois.Any(p => p.UniqueID != ownRing && !p.IsUndiscovered && m.IsPOIAssociated(p)
-                && p.WorldLocation.DistanceTo(area.Center) <= p.WorldUniformScale);
-            if (!covered) return area;
+            if (!own.Any(p => p.WorldLocation.DistanceTo(area.Center) <= p.WorldUniformScale)) return area;
         }
         return null;
     }
 
     /// <summary>
-    /// Spec 1972: the map shows the mission: a discovered or explored target area marker that the mission names, or a station that the
-    /// mission names (vanilla draws the mission icon on the station's landmark). Limit: a station counts also when it hides until found.
-    /// Revisit if a Hot Cargo mission targets a hidden station.
+    /// Spec 1972: the map shows the mission: a discovered or explored target area marker that the mission names, a station that the
+    /// mission names (vanilla draws the mission icon on the station's landmark), or a ship that it names on the local player's radar
+    /// (vanilla ShipIndicatorSource). Reads the local view: for checks only, never for sim state. Limit: a station counts also when it
+    /// hides until found. Revisit if a Hot Cargo mission targets a hidden station.
     /// </summary>
     internal static bool Shown(SimRoot sim, Mission m, IEnumerable<POIDoodad> pois) =>
         pois.Any(p => (!p.IsUndiscovered || p.IsExplored) && m.IsPOIAssociated(p))
-        || Cosmoteer.Ships.Special.SpaceStation.GetStations(sim, onlyOperating: false).Any(st => m.IsShipAssociated(st.MetaShip));
+        || Cosmoteer.Ships.Special.SpaceStation.GetStations(sim, onlyOperating: false).Any(st => m.IsShipAssociated(st.MetaShip))
+        || sim.Ships.Any(s => !s.IsJunk && s.IsWithinRadarOfLocalPlayer && m.IsShipAssociated(s)); // determinism: a check that reads the local view
 
     /// <summary>The active Hot Cargo objectives of a mission in progress whose place is this system.</summary>
     internal static IEnumerable<Objective> ActiveHotCargo(GameRoot game, Mission m, ObjectID here)

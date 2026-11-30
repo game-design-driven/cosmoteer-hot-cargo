@@ -106,8 +106,15 @@ internal sealed class StashObjective : Objective, Missions.IMissionMarkers
 
     public override MapNode? GetFirstMapNode(GameRoot game) => game.Map.Nodes[NodeId];
 
-    public override Circle? GetAreaLocation(GameRoot game) =>
-        State == StashState.Waiting && game.CurrentMapNode.UniqueID.Equals(NodeId) ? new Circle(Site, TriggerDistance) : null;
+    /// <summary>The site while the players go there; during an ambush, the middle of the live ambushers (spec 2293), so the map shows the fight.</summary>
+    public override Circle? GetAreaLocation(GameRoot game)
+    {
+        if (Completion != CompletionState.InProgress || !game.CurrentMapNode.UniqueID.Equals(NodeId)) return null;
+        if (State == StashState.Waiting) return new Circle(Site, TriggerDistance);
+        if (State != StashState.Ambush) return null;
+        var live = Ambushers.Select(a => a.DetLocation()).OfType<Vector2>().ToList();
+        return live.Count == 0 ? null : new Circle(new Vector2(live.Average(v => v.X), live.Average(v => v.Y)), TriggerDistance);
+    }
 
     public override bool IsShipAssociated(MetaShip ship) =>
         State == StashState.Ambush && Completion == CompletionState.InProgress && Ambushers.Any(a => a.TargetMetaShip == ship);

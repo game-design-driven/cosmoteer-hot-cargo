@@ -395,7 +395,7 @@ internal sealed class HandOverObjective : Objective, Missions.IMissionMarkers, I
 
     public override MapNode? GetFirstMapNode(GameRoot game) => Recovering ? Source!.MapNode : Contact.MapNode;
 
-    /// <summary>The contact when it is on radar, else its area POI once explored. Same rule as vanilla GotoShipObjective.GetAreaLocation.</summary>
+    /// <summary>Where the players go now: the unit to recover, else the contact (live, else its area, else its place).</summary>
     public override Circle? GetAreaLocation(GameRoot game)
     {
         if (Completion != CompletionState.InProgress) return null;
@@ -407,8 +407,12 @@ internal sealed class HandOverObjective : Objective, Missions.IMissionMarkers, I
                 { Location: { } at } => new Circle(at, 0f),
                 _ => null,
             };
-        if (Contact.TargetShip is { IsWithinRadarOfLocalPlayer: true } ship) return ship.WorldBoundingCircle;
-        return Area(game) is { IsExplored: true } poi ? new Circle(poi.WorldLocation, poi.WorldUniformScale) : null;
+        // Spec 2293: sim state only (the shared map ring reads it in the sim tick): the live contact, else its area, also before the
+        // players explore it, else its place. Playtest 2026-11-30: a courier contact far away showed nothing on the map.
+        if (Contact.TargetShip is { } ship) return ship.DetWorldBoundingCircle;
+        if (Area(game) is { } poi) return new Circle(poi.WorldLocation, poi.WorldUniformScale);
+        return game.Sim?.MapNode?.UniqueID == Contact.MapNodeID && Contact.DetLocation() is { } place
+            ? new Circle(place, Missions.MissionArea.TunablesFor(game).EscortMarkerRadius) : null;
     }
 
     /// <summary>Spec 996: the contact's area marker goes with the mission.</summary>

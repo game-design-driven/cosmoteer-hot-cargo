@@ -688,70 +688,78 @@ ClaimJumpers
 
 	SubSpawners
 	[
+		// The inner group holds the mission spawner, as the barge's ship spawner did before 2026-11-30. Test worlds turn off the
+		// innermost group of each Hot Cargo mission (Dev/TestWorld.cs), so this keeps their random draws, and with them every test world.
 		{
-			Type = Mission
-			Metatype = HotCargoClaimJumpers
-			SpawnAt = Tag
-			SpawnAtTag = { Mode=Nearest; Tag=trade_station; }
-			Faction = OwnerOfTag
-			FactionTag = { Mode=Nearest; Tag=trade_station; }
-			Objectives
+			Type = None
+			SubSpawners
 			[
 				{
-					Type = Sequential
-					SubObjectives
+					Type = Mission
+					Metatype = HotCargoClaimJumpers
+					SpawnAt = Tag
+					SpawnAtTag = { Mode=Nearest; Tag=trade_station; }
+					Faction = OwnerOfTag
+					FactionTag = { Mode=Nearest; Tag=trade_station; }
+					Objectives
 					[
 						{
-							// The barge waits for a guard, so this cap stops an accepted job from lasting forever.
-							Type = TimeLimit
-							TimeLimit = 20:00
+							Type = Sequential
 							SubObjectives
 							[
 								{
-									// Spawns the barge (Missions/Mechanics/MinerShip.cs) at the field's edge as a civilian of the station's faction.
-									Type = HotCargoClaimJumpers
-									FieldTag = asteroid_field_poi
-									// Only asteroid fields; vanilla ship graveyards carry the field tag too.
-									FieldPoi = cosmoteer.poi_asteroid_field
-									StationTag = { Mode=Nearest; Tag=trade_station; }
+									// The barge waits for a guard, so this cap stops an accepted job from lasting forever.
+									Type = TimeLimit
+									TimeLimit = 20:00
+									SubObjectives
+									[
+										{
+											// Spawns the barge (Missions/Mechanics/MinerShip.cs) at the field's edge as a civilian of the station's faction.
+											Type = HotCargoClaimJumpers
+											FieldTag = asteroid_field_poi
+											// Only asteroid fields; vanilla ship graveyards carry the field tag too.
+											FieldPoi = cosmoteer.poi_asteroid_field
+											StationTag = { Mode=Nearest; Tag=trade_station; }
+										}
+									]
+								}
+								{
+									Type = ReceiveRewards
 								}
 							]
 						}
+					]
+					// Raiders from C# waves pay no kill fame: 2x money like a vanilla asteroid field clear, and 3x fame (its 2x plus the kill fame).
+					// Leave early pays the share of the ore goal that is in (spec 141).
+					Rewards
+					[
 						{
-							Type = ReceiveRewards
+							Type = Money
+							MoneyPerHighTier = &/TIER_TABLES/StandardMoneyPerTier
+							MoneyPerTierMultiplier = 2
+							RoundToMultiple = 500
+						}
+						{
+							Type = Fame
+							FamePerHighTier = &/TIER_TABLES/StandardFamePerTier
+							FamePerTierMultiplier = 3
+							MaxFamePerHighTier = &/TIER_TABLES/StandardMaxFamePerTier
+						}
+						{
+							Type = Reputation
+							ReputationPerHighTier = &/TIER_TABLES/StandardReputationPerTier
+							ReputationPerTierMultiplier = 2
+						}
+						// Rival of Sun Mining: two mining outfits, one claim.
+						{
+							Type = HotCargoContract
+							AcceptFee = 0
+							FlatHeat = 0
+							TrailWeight = 1
+							RivalGroup = "ore_claims"
+							InformantChance = 5%
 						}
 					]
-				}
-			]
-			// Raiders from C# waves pay no kill fame: 2x money like a vanilla asteroid field clear, and 3x fame (its 2x plus the kill fame).
-			// Leave early pays the share of the ore goal that is in (spec 141).
-			Rewards
-			[
-				{
-					Type = Money
-					MoneyPerHighTier = &/TIER_TABLES/StandardMoneyPerTier
-					MoneyPerTierMultiplier = 2
-					RoundToMultiple = 500
-				}
-				{
-					Type = Fame
-					FamePerHighTier = &/TIER_TABLES/StandardFamePerTier
-					FamePerTierMultiplier = 3
-					MaxFamePerHighTier = &/TIER_TABLES/StandardMaxFamePerTier
-				}
-				{
-					Type = Reputation
-					ReputationPerHighTier = &/TIER_TABLES/StandardReputationPerTier
-					ReputationPerTierMultiplier = 2
-				}
-				// Rival of Sun Mining: two mining outfits, one claim.
-				{
-					Type = HotCargoContract
-					AcceptFee = 0
-					FlatHeat = 0
-					TrailWeight = 1
-					RivalGroup = "ore_claims"
-					InformantChance = 5%
 				}
 			]
 		}
