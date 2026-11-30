@@ -38,6 +38,8 @@ expect hc_lead_speed < 30
 expect hc_lead_gap > 100
 # Spec 1893: just before LeadAmbushAt (0.5). Following the players past it brings raiders in ahead, once.
 hc_lead_advance 0.495
+# The advance can put the players past EscortGuardRadius (400): the courier waits until a player hull is within EscortPaceGap (260).
+hc_lead_lead 150
 pause off
 wait 2
 hc_lead_lead 350
