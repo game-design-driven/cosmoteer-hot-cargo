@@ -204,6 +204,8 @@ static class UxAutotest
         Autotest.Fields["ux_event_text_numbers"] = () => DialogueKeys.EventTextNumbers();
         Autotest.Fields["ux_parts_xml"] = () => MultiPartInfo.HealthLabel?.TextRenderer.XmlFormatting == true ? 1 : 0;
         Autotest.Fields["ux_damage_hits"] = () => DamagePings.Hits;
+        // UX V8: 1 while any own ship shows the under-fire mark.
+        Autotest.Fields["ux_under_fire"] = () => Autotest.RequireRun().Game.Sim.Ships.LocalPlayerShips.Any(DamagePings.UnderFire) ? 1 : 0;
         Autotest.Fields["ux_supply_alerts"] = () => LowSupplies.AlertsShown;
         Autotest.Fields["ux_event_open"] = () => Events.EventDialog.IsShown ? 1 : 0;
         Autotest.Fields["ux_dialogue_picks"] = () => DialogueKeys.Picks;

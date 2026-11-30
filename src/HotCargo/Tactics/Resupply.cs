@@ -143,25 +143,8 @@ internal static class Resupply
         return done;
     }
 
-    /// <summary>
-    /// The players' combat block rule (CareerSimModeManager.GetConstructionLegality, used there only for the instant build modes):
-    /// an enemy ship within EnemyCombatNoBuildRadius fired in the last EnemyCombatNoBuildDuration (combat difficulty rules).
-    /// Reads sim state only.
-    /// </summary>
-    public static bool InCombat(Ship ship) => CombatEnemy(ship) is not null;
-
-    /// <summary>The first enemy that puts the ship in combat (InCombat), or null.</summary>
-    static Ship? CombatEnemy(Ship ship)
-    {
-        var sim = HunterOrders.Sim(ship);
-        if (sim.Mode is not Cosmoteer.Modes.Career.CareerSimModeManager career) return null;
-        var rules = career.CombatDifficulty;
-        if (rules.EnemyCombatNoBuildRadius <= 0) return null;
-        var found = new List<Ship>();
-        sim.Ships.DetFindIntersectingWith(new Circle(ship.DetWorldCenter, rules.EnemyCombatNoBuildRadius), found, approximate: true, null,
-            s => s.IsEnemiesWith(ship) && s.Weapons.LastWeaponFireTime + rules.EnemyCombatNoBuildDuration >= sim.LogicalTime);
-        return found.OrderBy(s => s.UniqueID).FirstOrDefault();
-    }
+    /// <summary>The vanilla combat rule (SimQueries.InCombat).</summary>
+    public static bool InCombat(Ship ship) => SimQueries.InCombat(ship);
 
     /// <summary>Tactics log event of repairs that a ship in combat cancels (autotest field tactic_repair_hold).</summary>
     public const string RepairHoldEvent = "repair_hold";
@@ -182,7 +165,7 @@ internal static class Resupply
         if (ship.OptionalConstructionManager is not { HasAnyQueued: true } queue || !RepairBlocked(ship, t)) return;
         int count = QueuedRepairs(ship);
         queue.CancelAll();
-        TacticsLog.Event(ship, RepairHoldEvent, $"cancels {count} repairs in combat with {CombatEnemy(ship)?.Metadata.PlainShipName}");
+        TacticsLog.Event(ship, RepairHoldEvent, $"cancels {count} repairs in combat with {SimQueries.CombatEnemy(ship)?.Metadata.PlainShipName}");
     }
 
     /// <summary>Queued repairs and rebuilds of the ship.</summary>

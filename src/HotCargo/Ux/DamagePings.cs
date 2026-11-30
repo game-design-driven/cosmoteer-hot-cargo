@@ -3,14 +3,17 @@ using Cosmoteer.Ships;
 using Cosmoteer.Ships.Parts;
 using Cosmoteer.Simulation;
 using Halfling;
+using HotCargo.Core;
 
 namespace HotCargo.Ux;
 
 /// <summary>
 /// V8. Vanilla gives no sign when a ship that you cannot see takes damage.
 /// This pings the off-screen blip of your ship and marks it "under fire" (ShipIntegrity.BlipText) when it takes damage:
-/// a built part loses health, or a part is destroyed. Building, moving and removing parts do not count (the integrity ratio
-/// also drops while a new part fills up, which read as a hit while building).
+/// a built part loses health, or a part is destroyed, while an enemy near the ship fired (SimQueries.InCombat). Building, moving and
+/// removing parts do not count (the integrity ratio also drops while a new part fills up, which read as a hit while building).
+/// Health that drops with no enemy fire near (a fire after the fight, a collision, a part that crew take apart, event hull damage)
+/// does not count either: the mark stayed on with no enemy in sight (playtest 2026-11-30).
 /// It polls integrity on the GUI frame instead of hooking the damage callbacks, which can run on sim worker threads.
 /// Limit: damage that shields absorb does not count, because it does not lower part health.
 /// </summary>
@@ -43,7 +46,7 @@ static class DamagePings
             Seen.Add(ship);
             bool first = !Ships.TryGetValue(ship, out var st);
             if (first) Ships[ship] = st = new State();
-            if (TookDamage(ship, st!) && !first)
+            if (TookDamage(ship, st!) && !first && SimQueries.InCombat(ship))
             {
                 st.HitUntil = now + s.DamagePingSeconds;
                 if (now >= st.NextPing)
