@@ -14,6 +14,8 @@ choose last 1
 wait 1
 expect ev_pending == 0
 ev_dismiss
+# Money again, so the end screen below has a money part to show.
+pu_setmoney 10000
 # Spec 474: a chain page waits, and the crew dies. The page closes, no page opens, and the vanilla game over takes clicks.
 tech_set LossGraceSeconds 8
 event blackout_dark
