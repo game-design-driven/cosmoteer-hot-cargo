@@ -341,10 +341,8 @@ public static class MechanicsArea
         // mech_claim_camera <size>: centers the camera on the barge's place (also in stasis), this many units wide (screenshots, UI only).
         Autotest.Commands["mech_claim_camera"] = arg =>
         {
-            var view = RequireRun().Game.Sim.Camera.ViewController;
-            view.ClearFocus(clearFramesOfReferenceAndRotation: true);
-            view.FRLocation = Claim().Barge.DetLocation() ?? throw new InvalidOperationException("barge is not in this system");
-            Autotest.FitCamera(RequireSim(), float.Parse(arg, CultureInfo.InvariantCulture));
+            var at = Claim().Barge.DetLocation() ?? throw new InvalidOperationException("barge is not in this system");
+            Autotest.Commands["camera"](string.Create(CultureInfo.InvariantCulture, $"{at.X} {at.Y} {arg.Trim()}"));
         };
         // mech_claim_set <ClaimJumpersTunables field> <value>: changes a Claim Jumpers tunable for this run. Test only.
         Autotest.Commands["mech_claim_set"] = arg => Autotest.SetField(RequireRun().T.Mechanics.ClaimJumpers, arg);

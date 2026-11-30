@@ -1,7 +1,7 @@
 # Claim Jumpers (spec 137, 141, 2293), playtest 2026-11-30: the barge's ring on the zoomed-out system view before the players get
 # there, the barge mining with the mission line, and the leave dialog with the exact pay. RUNNER=mac: see hot-cargo-screenshots.
 render on
-newgame run 0
+newgame
 wait 8
 closepanel
 wait 1
