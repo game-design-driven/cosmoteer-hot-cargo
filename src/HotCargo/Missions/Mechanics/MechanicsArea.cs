@@ -338,6 +338,14 @@ public static class MechanicsArea
                 RemoveShip(r.Live!);
         };
         Autotest.Commands["mech_claim_kill"] = _ => RemoveShip(ClaimBarge());
+        // mech_claim_camera <size>: centers the camera on the barge's place (also in stasis), this many units wide (screenshots, UI only).
+        Autotest.Commands["mech_claim_camera"] = arg =>
+        {
+            var view = RequireRun().Game.Sim.Camera.ViewController;
+            view.ClearFocus(clearFramesOfReferenceAndRotation: true);
+            view.FRLocation = Claim().Barge.DetLocation() ?? throw new InvalidOperationException("barge is not in this system");
+            Autotest.FitCamera(RequireSim(), float.Parse(arg, CultureInfo.InvariantCulture));
+        };
         // mech_claim_set <ClaimJumpersTunables field> <value>: changes a Claim Jumpers tunable for this run. Test only.
         Autotest.Commands["mech_claim_set"] = arg => Autotest.SetField(RequireRun().T.Mechanics.ClaimJumpers, arg);
         // mech_claim_fire <parts>: stray hits set this many parts of the barge on fire at full fire strength (vanilla cosmoteer.fire), spread
