@@ -1,0 +1,109 @@
+using System.Globalization;
+using System.Text;
+
+namespace HotCargo.Content;
+
+/// <summary>
+/// Spec 2610, 2624: writes a content spawn tree as vanilla rules text. The vanilla reader then reads it, so every default, range and
+/// reference comes from vanilla. The text lives in the mod's csharp/content folder, three folders below the mod root.
+/// </summary>
+internal static class ContentSpawnText
+{
+    /// <summary>The system scale file (spec 105), relative to a generated file.</summary>
+    const string Scale = "&<../../../contracts/system_scale.rules>";
+    const string TierTables = "&<./Data/modes/career/tier_tables.rules>";
+
+    /// <param name="tag">The spawn's own tag (spec 2617).</param>
+    internal static string Write(Spawn spawn, Func<Spawn, string> tag, string indent) => Write(spawn, tag, indent, child: false);
+
+    static string Write(Spawn spawn, Func<Spawn, string> tag, string indent, bool child)
+    {
+        var d = spawn.Required;
+        var sb = new StringBuilder();
+        void Line(string s) => sb.Append(indent).Append('\t').Append(s).Append('\n');
+        sb.Append(indent).Append("{\n");
+        switch (d)
+        {
+            case GroupSpawn:
+                Line("Type = None");
+                break;
+            case MarkerSpawn m:
+                Line("Type = Doodads");
+                Line($"DoodadType = {m.Doodad.Value}");
+                Line($"ScaleFactor = {Num(m.Size)}");
+                if (m.Hidden)
+                {
+                    Line("ShowOnlyInFog = true");
+                    Line("Undiscovered = true");
+                    Line("HideIfUnexplored = true");
+                }
+                if (m.RemoveWith is { } with) Line($"AutoRemoveWhenTagDestroyed = {tag(with)}");
+                break;
+            case ShipsSpawn s:
+                Line("Type = Ships");
+                Line($"Allegiance = {s.Allegiance}");
+                if (s.SameAllegiance) Line("SynchronizeAllegiance = true");
+                if (s.Design is { } design) Line($"Ship = {design.Value}");
+                if (s.Criteria is { } c)
+                {
+                    var parts = new List<string> { "UseTierField = true" };
+                    if (c.LocalFaction) parts.Add("UseLocalFactionWeights = true");
+                    if (c.TierOffset != 0) parts.Add($"Tier = {c.TierOffset.ToString(CultureInfo.InvariantCulture)}");
+                    if (c.AllowTierRangeExpansion) parts.Add("AllowTierRangeExpansion = true");
+                    if (c.Tags.Count > 0) parts.Add($"Tags = [{string.Join(", ", c.Tags.Select(t => t.Value))}]");
+                    if (c.EvenTypes) parts.Add("UseEvenShipTypeDistribution = true");
+                    Line("ShipCriteria { " + string.Join("; ", parts) + " }");
+                }
+                if (s.Design is null == s.Criteria is null) throw new InvalidOperationException($"{spawn.Name}: a ship spawn needs a Design or a Criteria, not both");
+                if (s.Ai is { } ai)
+                    Line($"AI {{ Type = {ai.Type.Value}; ChanceToConsiderSurrenderingToPlayer = {Num(ai.SurrenderChance)}; PatrolRadius = {Num(ai.PatrolRadius)}; "
+                         + $"TargetAcquireRangeFromOrigin = {Num(ai.AcquireRange)}; TargetUnacquireRangeFromOrigin = {Num(ai.UnacquireRange)} }}");
+                if (s.Names.Count > 0) Line($"NameGenerator = {{ Type = NameList; Names = [{string.Join(", ", s.Names.Select(Quote))}]; }}");
+                if (s.StandardFame)
+                {
+                    Line($"FamePerTier = {TierTables}/StandardFamePerTier");
+                    Line($"MaxFamePerTier = {TierTables}/StandardMaxFamePerTier");
+                }
+                break;
+            default:
+                throw new InvalidOperationException($"{spawn.Name}: the spawn kind {d.GetType().Name} cannot be written as rules");
+        }
+        Line($"Tags = [{string.Join(", ", d.Tags.Select(t => t.Value).Prepend(tag(spawn)))}]");
+        if (d.Anchor == Anchor.Tag)
+        {
+            Line("RootLocation = Tag");
+            Line($"RootLocationTag = {(d.AnchorTag ?? throw new InvalidOperationException($"{spawn.Name}: Anchor.Tag needs an AnchorTag")).Value}");
+        }
+        // Anchor.Fleet: the code that runs the spawn gives the root location (ContentObjective.SpawnNow).
+        else if (d.Anchor == Anchor.Fleet && child) throw new InvalidOperationException($"{spawn.Name}: a child spawn places from its parent or a tag, not from the fleet");
+        Line($"Distance = [{Dist(d.Distance)}, {Dist(d.DistanceMax.Value > 0 ? d.DistanceMax : d.Distance)}]");
+        Line(d.CountMax > d.Count ? $"Count = [{d.Count}, {d.CountMax}]" : $"Count = {d.Count}");
+        if (d.Chance is { } chance) Line($"SpawnChance = {Num(chance)}");
+        if (d.AwayFrom.Count > 0) Line($"MinDistanceFromTags = [{string.Join(", ", d.AwayFrom.Select(a => $"[{a.Tag.Value}, {Dist(a.Distance)}]"))}]");
+        if (d.NearTo.Count > 0) Line($"MaxDistanceFromTags = [{string.Join(", ", d.NearTo.Select(a => $"[{a.Tag.Value}, {Dist(a.Distance)}]"))}]");
+        if (d.AwayFromNebulas.Count > 0) Line($"MinDistanceFromNebulas = [{string.Join(", ", d.AwayFromNebulas.Select(a => $"[{a.Nebula.Value}, {Dist(a.Distance)}]"))}]");
+        Line("SuppressLocationAssertions = true");
+        if (d.Children.Count > 0)
+        {
+            Line("SubSpawners");
+            Line("[");
+            foreach (var c in d.Children) sb.Append(Write(c, tag, indent + "\t\t", child: true));
+            Line("]");
+        }
+        sb.Append(indent).Append("}\n");
+        return sb.ToString();
+    }
+
+    /// <summary>A distance as a rules value: a number, or an expression of the system scale (spec 105).</summary>
+    internal static string Dist(Dist d) => d.Kind switch
+    {
+        DistKind.Fixed => Num(d.Value),
+        DistKind.Scaled => Quote($"({Scale}/Scale) * {Num(d.Value)}"),
+        DistKind.SunGap => Quote($"max(({Scale}/Scale) * {Num(d.Value)}, ({Scale}/SunClearance))"),
+        _ => throw new ArgumentOutOfRangeException(nameof(d), d.Kind, null),
+    };
+
+    internal static string Num(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+
+    static string Quote(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+}

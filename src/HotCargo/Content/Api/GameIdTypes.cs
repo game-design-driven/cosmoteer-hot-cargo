@@ -10,6 +10,10 @@ public readonly record struct PartId(string Value);
 public readonly record struct ShipId(string Value);
 public readonly record struct FactionId(string Value);
 public readonly record struct NebulaId(string Value);
+/// <summary>A tag of built-in ships, for a ship pick (vanilla BuiltinShipTag): combat, trade, and the mod designs' tags.</summary>
+public readonly record struct ShipTag(string Value);
+/// <summary>A ship AI (vanilla ShipAIRules): Normal, HotCargoHunter, HotCargoMissionShip.</summary>
+public readonly record struct ShipAiId(string Value);
 
 /// <summary>Only the generated game IDs call these. The content rules refuse them in content files.</summary>
 public static class GameId
@@ -22,4 +26,6 @@ public static class GameId
     public static FactionId Faction(string id) => new(id);
     public static NebulaId Nebula(string id) => new(id);
     public static PageEffect Effect(string id) => new(id);
+    public static ShipTag ShipTag(string id) => new(id);
+    public static ShipAiId ShipAi(string id) => new(id);
 }

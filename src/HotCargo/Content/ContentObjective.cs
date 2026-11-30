@@ -51,7 +51,7 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
             foreach (var spawn in plan.OfferSpawns)
             {
                 // The latest object with the spawn's tag: the one that this offer group just spawned (vanilla SpawnedObjectSearch Latest).
-                if (!objects.TryGetValue(new ID<SimObjectSpawner>(plan.Tag(spawn)), out var list) || list.Count == 0)
+                if (!objects.TryGetValue(new ID<SimObjectSpawner>(ContentRuntime.SpawnTag(spawn)), out var list) || list.Count == 0)
                 {
                     invalid = true;
                     return null;
@@ -376,7 +376,10 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         if (counter is null) Rolls.Add(counter = new RollCount { Roll = spawn.Name });
         var rand = new FastRand(Seed ^ ContentRuntimeModel.StableHash(spawn.Name), (ulong)counter.Count++);
         var before = ShipIds(sim).ToHashSet();
-        ContentRuntime.Generator(spawn).Generate(sim, rand, loadInstantly: true, rootLoc: near);
+        var root = spawn.Required.Anchor == Anchor.Fleet
+            ? (SimQueries.NearestHumanShip(sim, near) ?? throw new InvalidOperationException($"{Content}: no human ship for the spawn {spawn.Name}")).DetWorldCenter
+            : near;
+        ContentRuntime.Generator(spawn).Generate(sim, rand, loadInstantly: true, rootLoc: root);
         var spawned = ShipIds(sim).Where(id => !before.Contains(id)).Order().ToList();
         if (spawned.Count == 0) throw new InvalidOperationException($"{Content}: the spawn {spawn.Name} made no ships");
         state.Ships.AddRange(spawned.Select(id => new ObjectiveTargetShip(sim.RequireGame(), sim.NodeId(), id)));

@@ -6,49 +6,141 @@ public sealed class Spawn : Handle<SpawnDef>
     internal override string Kind => "spawn";
 }
 
-/// <summary>Spec 2624: a spawn definition. Each kind builds a vanilla spawner.</summary>
+/// <summary>
+/// Spec 2624: a spawn definition. Each kind builds a vanilla spawner; the binding writes it as rules text, so vanilla reads and checks
+/// every value. The fields are the vanilla fields that Hot Cargo's missions use; a new one comes when a mission needs it.
+/// </summary>
 public abstract record SpawnDef
 {
-    /// <summary>Where the placement starts.</summary>
-    public Anchor Anchor { get; init; } = Anchor.SystemCenter;
-    /// <summary>The distance from the anchor.</summary>
-    public Range Distance { get; init; } = 0..0;
+    /// <summary>Where the placement starts: the parent spawn (default), the system center, or the nearest object with a tag.</summary>
+    public Anchor Anchor { get; init; } = Anchor.Parent;
+    /// <summary>With <see cref="Anchor.Tag"/>: the tag whose nearest object is the anchor.</summary>
+    public Tag? AnchorTag { get; init; }
+    /// <summary>The distance from the anchor, from Min to Max.</summary>
+    public Dist Distance { get; init; } = Dist.Zero;
+    public Dist DistanceMax { get; init; } = Dist.Zero;
+    /// <summary>How many: from Count to CountMax (CountMax 0: exactly Count).</summary>
+    public int Count { get; init; } = 1;
+    public int CountMax { get; init; }
+    /// <summary>The chance that the spawn happens at all. Null: always.</summary>
+    public float? Chance { get; init; }
     /// <summary>Keep at least this far from objects with each tag.</summary>
-    public IReadOnlyList<(Tag Tag, int Distance)> AwayFrom { get; init; } = [];
+    public IReadOnlyList<(Tag Tag, Dist Distance)> AwayFrom { get; init; } = [];
+    /// <summary>Stay at most this far from objects with each tag.</summary>
+    public IReadOnlyList<(Tag Tag, Dist Distance)> NearTo { get; init; } = [];
     /// <summary>Keep at least this far from nebulas of each type.</summary>
-    public IReadOnlyList<(NebulaId Nebula, int Distance)> AwayFromNebulas { get; init; } = [];
+    public IReadOnlyList<(NebulaId Nebula, Dist Distance)> AwayFromNebulas { get; init; } = [];
+    /// <summary>Spawns placed from this one (vanilla SubSpawners). Each is a handle, so steps can name it.</summary>
+    public IReadOnlyList<Spawn> Children { get; init; } = [];
+    /// <summary>Extra tags that other code searches (for example the convoy freighter tag of requirement 1885).</summary>
+    public IReadOnlyList<Tag> Tags { get; init; } = [];
 }
 
-/// <summary>A doodad marker, for example a target area.</summary>
-public sealed record MarkerSpawn(DoodadId Doodad, int Size, bool Hidden) : SpawnDef;
+/// <summary>A group: a placement with no object of its own; its children place from it (vanilla Type = None).</summary>
+public sealed record GroupSpawn : SpawnDef;
 
-/// <summary>
-/// Batch 1 of spec 2697: a spawner that is still a rules file, until its batch moves it to content. The file path is relative to
-/// the mod folder; the root node holds a <c>Spawners</c> list.
-/// </summary>
-public sealed record LegacySpawn(string File, string Node) : SpawnDef;
+/// <summary>A doodad marker, for example a target area.</summary>
+public sealed record MarkerSpawn(DoodadId Doodad, int Size, bool Hidden) : SpawnDef
+{
+    /// <summary>The marker goes away when every ship of this spawn is gone (vanilla AutoRemoveWhenTagDestroyed).</summary>
+    public Spawn? RemoveWith { get; init; }
+}
+
+/// <summary>Ships (vanilla Type = Ships).</summary>
+public sealed record ShipsSpawn : SpawnDef
+{
+    public Allegiance Allegiance { get; init; } = Allegiance.Neutral;
+    /// <summary>Every ship of the spawn gets the same allegiance (vanilla SynchronizeAllegiance).</summary>
+    public bool SameAllegiance { get; init; }
+    /// <summary>One design of <c>Game.Ships</c>, or null for a pick by <see cref="Criteria"/>.</summary>
+    public ShipId? Design { get; init; }
+    public ShipPick? Criteria { get; init; }
+    public ShipAi? Ai { get; init; }
+    /// <summary>Ship names to pick from. Empty: vanilla names.</summary>
+    public IReadOnlyList<string> Names { get; init; } = [];
+    /// <summary>The ships give a standard mission's kill fame (the vanilla tier tables).</summary>
+    public bool StandardFame { get; init; }
+}
+
+/// <summary>How a ship spawn picks its built-in ships (vanilla ShipCriteria).</summary>
+public sealed record ShipPick
+{
+    /// <summary>The local faction's weights decide the faction.</summary>
+    public bool LocalFaction { get; init; } = true;
+    /// <summary>The tier: the system's tier (the tier field) plus this offset.</summary>
+    public int TierOffset { get; init; }
+    public bool AllowTierRangeExpansion { get; init; } = true;
+    /// <summary>The ship must carry one of these built-in ship tags.</summary>
+    public IReadOnlyList<ShipTag> Tags { get; init; } = [];
+    /// <summary>Each ship type equally likely (vanilla UseEvenShipTypeDistribution).</summary>
+    public bool EvenTypes { get; init; }
+}
+
+/// <summary>The AI of a ship spawn.</summary>
+public sealed record ShipAi(ShipAiId Type)
+{
+    public float SurrenderChance { get; init; }
+    public int PatrolRadius { get; init; }
+    public int AcquireRange { get; init; }
+    public int UnacquireRange { get; init; }
+}
+
+/// <summary>Vanilla ship allegiances. The load check matches each name with vanilla ShipSpawner.ShipAllegiance.</summary>
+public enum Allegiance { Neutral, Barbarian, Junk, FactionMilitary, FactionCivilian, Unique }
 
 /// <summary>Spec 2624: the start point of a placement.</summary>
 public enum Anchor
 {
-    /// <summary>The center of the system.</summary>
-    SystemCenter,
+    /// <summary>The parent spawn; for a mission's own spawns, the system center.</summary>
+    Parent,
+    /// <summary>The nearest object with <see cref="SpawnDef.AnchorTag"/>.</summary>
+    Tag,
     /// <summary>The human ship nearest to the place where the effect happens (for an outcome spawn).</summary>
     Fleet,
 }
+
+/// <summary>
+/// Spec 105, 2624: a distance. The system scale rules (mod/contracts/system_scale.rules) apply by kind, so content says what a
+/// distance means and the scale stays in one place.
+/// </summary>
+public readonly record struct Dist(DistKind Kind, float Value)
+{
+    public static Dist Zero => new(DistKind.Fixed, 0f);
+    /// <summary>A hull clearance or a short hop: the value as it is.</summary>
+    public static Dist Of(float value) => new(DistKind.Fixed, value);
+    /// <summary>A distance from the system center or a long trip: the vanilla-size value times the system scale.</summary>
+    public static Dist System(float value) => new(DistKind.Scaled, value);
+    /// <summary>A gap between gameplay objects: the vanilla-size gap times the system scale.</summary>
+    public static Dist Gap(float value) => new(DistKind.Scaled, value);
+    /// <summary>A gap from a sun: the larger of the scaled gap and the sun clearance, so nothing lands in the heat.</summary>
+    public static Dist SunGap(float value) => new(DistKind.SunGap, value);
+
+    /// <summary>A plain number is a fixed distance.</summary>
+    public static implicit operator Dist(int value) => Of(value);
+}
+
+public enum DistKind { Fixed, Scaled, SunGap }
 
 /// <summary>Spec 2624: spawn factories.</summary>
 public static class Spawns
 {
     /// <summary>A doodad marker of a size. Hidden: shows only in fog and only after the players explore it.</summary>
     public static MarkerSpawn Marker(DoodadId doodad, int size, bool hidden) => new(doodad, size, hidden);
+
+    public static ShipsSpawn Ships(Allegiance allegiance) => new() { Allegiance = allegiance };
+
+    public static GroupSpawn Group() => new();
 }
 
 /// <summary>Spec 2697: names content that is still in rules files. Batch 11 removes this class.</summary>
 public static class Legacy
 {
+    /// <summary>A spawner that is still a rules file. The path is relative to the mod folder; the node holds a <c>Spawners</c> list.</summary>
     public static LegacySpawn Spawn(string file, string node) => new(file, node);
 
     /// <summary>A chain stage mission that is still a generator of mod/chains/missions.rules.</summary>
     public static LegacyMission Mission(string generator) => new(generator);
 }
+
+/// <summary>Spec 2697: a spawner that is still a rules file, until its batch moves it to content.</summary>
+public sealed record LegacySpawn(string File, string Node) : SpawnDef;

@@ -46,11 +46,12 @@ internal static class ContentRuntime
         public SimulationGenerator? Generator { get; set; }
 
         /// <summary>The spawner tag of an offer spawn (spec 2617). Searched once, in the batch that spawns it; then the state holds the object.</summary>
-        public string Tag(Spawn spawn) => $"{Metatype}_{ContentLoader.Snake(spawn.Id!.Replace('.', '_'))}";
     }
 
     static readonly Dictionary<string, MissionPlan> Plans = new(StringComparer.Ordinal);
     static readonly Dictionary<Spawn, SimulationGenerator> Generators = [];
+    /// <summary>Spec 2617: the spawner tag of each content spawn. A mod's own spawn tags are short; another mod's carry its ID.</summary>
+    static readonly Dictionary<Spawn, string> SpawnTags = [];
     static readonly Dictionary<PayDef, RewardSpawner> RewardSpawners = [];
 
     /// <summary>Spec 2674: one row for each mod with content, for the telemetry event content.loaded.</summary>
@@ -79,6 +80,7 @@ internal static class ContentRuntime
     {
         Plans.Clear();
         Generators.Clear();
+        SpawnTags.Clear();
         RewardSpawners.Clear();
         Problems.Clear();
         Loads.Clear();
@@ -124,6 +126,7 @@ internal static class ContentRuntime
             Loads.Add(new ModLoad(mod.ID, files.Count, sw.ElapsedMilliseconds, cached, loaded.Handles.OfType<Mission>().Count(), warnings, 0));
             pages.AddRange(loaded.Handles.OfType<Page>().Where(h => h.Definition is not null).Select(h => ContentPages.Page(h, own)));
             chains.AddRange(loaded.Handles.OfType<Chain>().Where(h => h.Definition is not null).Select(h => ContentPages.Chain(h, own)));
+            foreach (var s in loaded.Handles.OfType<Spawn>()) SpawnTags[s] = ContentRuntimeModel.MetatypeId(mod.ID, s.Id!, own);
             foreach (var m in loaded.Handles.OfType<Mission>())
                 Plans[m.FullId!] = new MissionPlan(m, mod.ID, ContentRuntimeModel.MetatypeId(mod.ID, m.Id!, own), result.Hash);
             Log.Info($"content {mod.ID}: {files.Count} files, {loaded.Stories.Count} stories, {loaded.Handles.Count} handles, {sw.ElapsedMilliseconds} ms{(cached ? " (cached)" : "")}");
@@ -178,7 +181,6 @@ internal static class ContentRuntime
             foreach (var s in AllSpawners(sector.SystemGenerator?.Spawners ?? []))
                 if (s is SimObjectSpawner o)
                     foreach (var t in o.Tags ?? []) tags.Add(t.ToString());
-        foreach (var b in rules.BuiltinShips) foreach (var t in b.Tags ?? []) tags.Add(t.ToString());
         foreach (var d in rules.Doodads) foreach (var t in d.Tags ?? []) tags.Add(t.ToString());
         tags.UnionWith(ContentEffects.Tags);
         // Spawner tags of the mod's rules files outside the game rules tree (event spawns, chain missions), which content still names.
@@ -195,6 +197,8 @@ internal static class ContentRuntime
             [GameIds.Kind.Factions] = rules.Factions.Select(f => f.ID.ToString()),
             [GameIds.Kind.Nebulas] = rules.Nebulas.NebulaTypes.Select(n => n.ID.ToString()),
             [GameIds.Kind.Effects] = Events.EventRunner.Effects.Keys,
+            [GameIds.Kind.ShipTags] = rules.BuiltinShips.SelectMany(b => b.Tags ?? []).Select(t => t.ToString()),
+            [GameIds.Kind.ShipAis] = rules.ShipAIs.Keys.Select(k => k.ToString()),
         });
     }
 
@@ -271,7 +275,7 @@ internal static class ContentRuntime
         var board = (BoardOffer)def.Offer;
         var sb = new StringBuilder();
         sb.Append("\t\t{\n\t\t\tType = None\n\t\t\tTags = [hc_group_content]\n\t\t\tSuppressLocationAssertions = true\n\t\t\tSubSpawners\n\t\t\t[\n");
-        foreach (var spawn in plan.OfferSpawns) sb.Append(SpawnText(plan, spawn, "\t\t\t\t"));
+        foreach (var spawn in plan.OfferSpawns) sb.Append(ContentSpawnText.Write(spawn, SpawnTag, "\t\t\t\t"));
         string station = board.At switch
         {
             Station.Trade => "trade_station",
@@ -288,50 +292,16 @@ internal static class ContentRuntime
         if (def.Terms is { } terms)
         {
             sb.Append("\t\t\t\t\tRewards\n\t\t\t\t\t[\n\t\t\t\t\t\t{ Type = HotCargoContract");
-            if (terms.AcceptFee is { } fee) sb.Append("; AcceptFee = ").Append(Num(fee));
-            if (terms.FlatHeat is { } heat) sb.Append("; FlatHeat = ").Append(Num(heat));
-            if (terms.TrailWeight is { } trail) sb.Append("; TrailWeight = ").Append(Num(trail));
-            if (terms.InformantChance is { } inf) sb.Append("; InformantChance = ").Append(Num(inf));
+            if (terms.AcceptFee is { } fee) sb.Append("; AcceptFee = ").Append(ContentSpawnText.Num(fee));
+            if (terms.FlatHeat is { } heat) sb.Append("; FlatHeat = ").Append(ContentSpawnText.Num(heat));
+            if (terms.TrailWeight is { } trail) sb.Append("; TrailWeight = ").Append(ContentSpawnText.Num(trail));
+            if (terms.InformantChance is { } inf) sb.Append("; InformantChance = ").Append(ContentSpawnText.Num(inf));
             if (terms.RivalGroup is { } rival) sb.Append("; RivalGroup = \"").Append(rival).Append('"');
             sb.Append(" }\n\t\t\t\t\t]\n");
         }
         sb.Append("\t\t\t\t}\n\t\t\t]\n\t\t}\n");
         return sb.ToString();
     }
-
-    static string SpawnText(MissionPlan plan, Spawn spawn, string indent)
-    {
-        var def = spawn.Required;
-        if (def.Anchor != Anchor.SystemCenter) throw new InvalidOperationException($"{spawn.Name}: an offer spawn starts at the system center");
-        var sb = new StringBuilder();
-        sb.Append(indent).Append("{\n");
-        void Line(string s) => sb.Append(indent).Append('\t').Append(s).Append('\n');
-        switch (def)
-        {
-            case MarkerSpawn m:
-                Line("Type = Doodads");
-                Line($"DoodadType = {m.Doodad.Value}");
-                Line($"ScaleFactor = {Num(m.Size)}");
-                if (m.Hidden)
-                {
-                    Line("ShowOnlyInFog = true");
-                    Line("Undiscovered = true");
-                    Line("HideIfUnexplored = true");
-                }
-                break;
-            default:
-                throw new InvalidOperationException($"{spawn.Name}: the spawn kind {def.GetType().Name} cannot spawn with an offer yet");
-        }
-        Line($"Tags = [{plan.Tag(spawn)}]");
-        Line($"Distance = [{Num(def.Distance.Start.Value)}, {Num(def.Distance.End.Value)}]");
-        if (def.AwayFrom.Count > 0) Line($"MinDistanceFromTags = [{string.Join(", ", def.AwayFrom.Select(a => $"[{a.Tag.Value}, {Num(a.Distance)}]"))}]");
-        if (def.AwayFromNebulas.Count > 0) Line($"MinDistanceFromNebulas = [{string.Join(", ", def.AwayFromNebulas.Select(a => $"[{a.Nebula.Value}, {Num(a.Distance)}]"))}]");
-        Line("SuppressLocationAssertions = true");
-        sb.Append(indent).Append("}\n");
-        return sb.ToString();
-    }
-
-    static string Num(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
 
     /// <summary>The generator of a spawn that an outcome runs.</summary>
     internal static SimulationGenerator Generator(Spawn spawn)
@@ -341,10 +311,23 @@ internal static class ContentRuntime
         {
             LegacySpawn l => App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(Path.Combine(Mod.ModRoot, l.File)), l.Node)
                 ?? throw new InvalidDataException($"{spawn.Name}: no {l.Node} in {l.File}"),
-            var d => throw new InvalidOperationException($"{spawn.Name}: the spawn kind {d.GetType().Name} cannot spawn from an outcome yet"),
+            _ => ReadGenerator(spawn),
         };
         if (g.Spawners is not { Length: > 0 }) throw new InvalidDataException($"{spawn.Name}: the generator has no spawners");
         return Generators[spawn] = g;
+    }
+
+    internal static string SpawnTag(Spawn spawn) =>
+        SpawnTags.TryGetValue(spawn, out var tag) ? tag : throw new InvalidOperationException($"{spawn.Name}: no spawn tag; the spawn is not loaded");
+
+    /// <summary>Writes the spawn as a one-spawner generator file and reads it with the vanilla reader.</summary>
+    static SimulationGenerator ReadGenerator(Spawn spawn)
+    {
+        string node = Safe(spawn.FullId!);
+        string file = Path.Combine(ModFolder, "spawns", $"{SpawnTag(spawn)}.rules");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, $"{node}\n{{\n\tSpawners\n\t[\n{ContentSpawnText.Write(spawn, SpawnTag, "\t\t")}\t]\n}}\n");
+        return App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(file), node) ?? throw new InvalidDataException($"{file}: no {node}");
     }
 
     /// <summary>Spec 2627: a vanilla reward for a pay definition at a tier, with the factor applied.</summary>
@@ -355,7 +338,7 @@ internal static class ContentRuntime
             string body = pay switch
             {
                 MoneyPay => "{ Type = Money; MoneyPerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardMoneyPerTier; RoundToMultiple = 500 }",
-                FamePay f => $"{{ Type = Fame; FamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardFamePerTier; MaxFamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardMaxFamePerTier; FamePerTierMultiplier = {Num(f.Factor)} }}",
+                FamePay f => $"{{ Type = Fame; FamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardFamePerTier; MaxFamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardMaxFamePerTier; FamePerTierMultiplier = {ContentSpawnText.Num(f.Factor)} }}",
                 _ => throw new InvalidOperationException($"unknown pay {pay.GetType().Name}"),
             };
             string file = Path.Combine(ModFolder, "pay", $"{pay.GetType().Name}-{RewardSpawners.Count}.rules");
