@@ -41,6 +41,7 @@ Category switches are in the `Telemetry` tunables section. The table names the s
 | Event | Switch | Fields |
 |---|---|---|
 | `session.start` | Run | `schema`, `run`, `session`, `session_no` (unique for the run on this machine, also after a load of an older save), `new_run`, `loaded`, `wall_utc`, `game_version`, `mod_version` (`1.0.0+<commit>`), `tunables_hash` (of the file), `tunables_full_hash` (of the values in effect), `seed`, `map`, `map_size_index`, `combat_difficulty`, `econ_difficulty`, `crew_scarcity`, `ironman`, `pressure` (run mode pressure: `heat_rate`, `hunter_ships`, `hunter_tiers`, `contract_fees`, `tech_value`), `money_reward_factor`, `fame_reward_factor`, `players`, `enemy_scale_setting`, `enemy_scale_factor`, `local_player`, `mp`, `host`, `autotest`, `label`, `cores`, `os`, `tunables` (every tunable value) |
+| `content.loaded` | Run | `hash` (the content hash in the rules hash, spec 2657), `mods`: one row for each mod with content: `mod`, `files`, `compile_ms`, `cached`, `missions`, `warnings`, `errors` (spec 2674) |
 | `session.end` | Run | `reason` (`game_closed`, `game_closed_after_loss`, `replaced`, `process_exit`, `crash`), `result`, `real_s`, `sim_s`, `real_use` and `design` (real time and design work of the session, see Real time use), `events`, `dropped`, `overhead_ms`, `overhead_pct_wall`, `writer_ms`, `frames`, `frame_ms`, `ticks`, `tick_ms`, `trace_missing` |
 | `run.new`, `run.loaded` | Run | `starting_tech`; `result`, `sessions` |
 | `run.save` | Run | `caller` (who saved: a save, an autosave, a co-op sync) |

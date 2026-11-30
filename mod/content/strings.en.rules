@@ -1,0 +1,6 @@
+// Spec 2619: every content mission shares these two keys. The content objective fills the arguments from the mission's inline title and text.
+HotCargoContent
+{
+	Name = "{content_name}"
+	Desc = "{content_desc}"
+}

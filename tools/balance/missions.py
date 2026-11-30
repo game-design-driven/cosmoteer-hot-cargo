@@ -37,7 +37,6 @@ PEER = {
     "HotCargoHoldPass": ("ClearAsteroidFieldPirates", "clear a pass, then hold it against waves"),
     "HotCargoSundive": ("Explore", "dive into a heat zone; the heat burns vault tech"),
     "HotCargoLairRaid": ("PirateBaseDestruction", "find and raid a pirate lair"),
-    "HotCargoStash": ("Explore", "fly to a rumoured stash; the pay is the loot"),
     "HotCargoDebtCollect": ("Bounty", "collect a debt from one ship"),
     "HotCargoEventRivals": ("FleetBounty", "destroy a rival crew's fleet; fame: the ships' kill fame"),
     "HotCargoEventSiege": ("StationRescue", "drive raiders off a freighter"),
@@ -63,7 +62,6 @@ def chance_of(metatype: str, block: str) -> str:
         return f"{tunable('Missions/Mechanics/MechanicsTunables.cs', MECHANICS[metatype]):.0%}"
     special = {
         "HotCargoCourier": lambda: f"{tunable('Events/EventsTunables.cs', 'CourierChance'):.0%} (first trade station of a system)",
-        "HotCargoStash": lambda: f"{tunable('Stash/StashTunables.cs', 'OfferChance'):.0%}",
         "HotCargoChain": lambda: f"{tunable('Chains/ChainsTunables.cs', 'StationChance'):.0%} of stations, at most "
                                  f"{tunable('Chains/ChainsTunables.cs', 'MaxNewChainsPerSystem'):.0f} per system",
         "HotCargoDebtCollect": lambda: "once per system while in debt",
@@ -128,11 +126,6 @@ for f in sorted(MOD.rglob("*.rules")):
             m, fm = multipliers("Rewards = &~/StandardRewards", text)
         if metatype == "HotCargoDebtCollect":
             m = tunable("Debt/DebtTunables.cs", "CollectRewardFactor")
-        if metatype == "HotCargoStash":
-            # The pay is the loot (LootRewards, money × LootMoneyFactor); EmptyShare of the stashes hold nothing. Expected value.
-            loot_m, fm = multipliers("Rewards" + block.split("LootRewards", 1)[1].split("]", 1)[0], text)
-            m = loot_m * tunable("Stash/StashTunables.cs", "LootMoneyFactor") * (1 - tunable("Stash/StashTunables.cs", "EmptyShare"))
-            fm *= 1 - tunable("Stash/StashTunables.cs", "EmptyShare")
         offered = "event outcome, straight to the log" if categories.get(metatype) == "encounter" else f"{chance_of(metatype, before)}, {gate(before)}"
         rows[metatype] = (m, fm, offered)
 

@@ -3,7 +3,7 @@ using HotCargo.Stash;
 
 namespace HotCargo.Core;
 
-// Stash's part of the shared Tunables. The stash keeps its state in its objective (in the mission save), so it adds no run state.
+// Stash's part of the shared Tunables. The Rumoured Stash is content (mod/content/RumouredStash.cs, spec 77); its numbers stay here.
 
 public sealed partial class Tunables
 {
