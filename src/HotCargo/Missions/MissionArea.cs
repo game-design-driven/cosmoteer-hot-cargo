@@ -286,12 +286,21 @@ public static partial class MissionArea
             return RequireSim().Ships.HumanPlayerSignificantShips.Min(h => h.DetWorldCenter.DistanceTo(c.DetWorldCenter) - h.DetWorldBoundingCircle.Radius - c.DetWorldBoundingCircle.Radius);
         };
         Autotest.Fields["hc_lead_speed"] = () => (RequireLead().Escort.TargetShip ?? throw new InvalidOperationException("courier is not live")).Physics.Body?.LinearVelocity.Length() ?? 0f;
-        // hc_lead_lead <distance>: the players this much farther along the route than the courier (toward the jump point), so it follows them.
+        // hc_lead_lead <gap>: the players in a line ahead of the courier toward the jump point, the first hull this far from its hull, so it follows them.
         Autotest.Commands["hc_lead_lead"] = arg =>
         {
             var o = RequireLead();
-            Vector2 at = o.Escort.DetLocation() ?? throw new InvalidOperationException("courier is not in this system");
-            TeleportPlayers(at + (o.Destination - at).Normalize() * float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture), clear: true);
+            Ship c = o.Escort.TargetShip ?? throw new InvalidOperationException("courier is not live");
+            var sim = RequireSim();
+            Vector2 dir = (o.Destination - c.DetWorldCenter).Normalize();
+            float ahead = c.WorldBoundingRadius + float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture);
+            foreach (Ship s in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
+            {
+                ahead += s.WorldBoundingRadius;
+                Autotest.Teleport(s, Autotest.ClearSpotNear(sim, c.DetWorldCenter + dir * ahead, 0f, s.WorldBoundingRadius));
+                ahead += s.WorldBoundingRadius + 100f;
+            }
+            Autotest.Wait(3);
         };
         // hc_lead_advance <share>: the live courier at this share of its route, the players next to it on the jump point side.
         Autotest.Commands["hc_lead_advance"] = arg =>

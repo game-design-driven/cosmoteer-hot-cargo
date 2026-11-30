@@ -94,10 +94,13 @@ public sealed class MissionTunables
     /// <summary>Spec 1891: the Blind Courier waits this far from the station center, in a random direction.</summary>
     [Serialize(Optional = true)] public float LeadSpawnDistanceMin = 500f;
     [Serialize(Optional = true)] public float LeadSpawnDistanceMax = 800f;
-    /// <summary>Spec 1892: the courier follows this far behind the hull of the nearest player ship.</summary>
-    [Serialize(Optional = true)] public float LeadFollowGap = 250f;
+    /// <summary>
+    /// Spec 1892: the courier follows this far behind the hull of the nearest player ship. LeadFollowGap + LeadFollowSlack stays within
+    /// EscortPaceGap, so the courier starts to follow before it would wait alone (spec 1888).
+    /// </summary>
+    [Serialize(Optional = true)] public float LeadFollowGap = 200f;
     /// <summary>Spec 1892: the courier's move order follows a moving player ship only past this distance, so it does not re-plan every tick.</summary>
-    [Serialize(Optional = true)] public float LeadFollowSlack = 150f;
+    [Serialize(Optional = true)] public float LeadFollowSlack = 50f;
     /// <summary>Spec 1893: the share of the route at which the one ambush comes.</summary>
     [Serialize(Optional = true)] public float LeadAmbushAt = 0.5f;
     /// <summary>Spec 1890: encounters within this distance of the straight route count for the jump point pick and the hint.</summary>
@@ -119,6 +122,7 @@ public sealed class MissionTunables
     {
         static void Require(bool ok, string what) { if (!ok) throw new InvalidDataException($"Missions.{what}"); }
         Require(t.EscortPaceGap > 0f && t.EscortGuardRadius > t.EscortPaceGap, "EscortGuardRadius must be above EscortPaceGap, and EscortPaceGap above 0");
+        Require(t.LeadFollowGap >= 0f && t.LeadFollowSlack >= 0f && t.LeadFollowGap + t.LeadFollowSlack <= t.EscortPaceGap, "LeadFollowGap + LeadFollowSlack must not be above EscortPaceGap");
         Require(t.EscortRaidSeconds > 0f && t.EscortLostSeconds > t.EscortRaidSeconds, "EscortLostSeconds must be above EscortRaidSeconds, and both above 0");
         Require(t.EscortLostWarnSeconds > 0f && t.EscortLostWarnSeconds < t.EscortLostSeconds, "EscortLostWarnSeconds must be above 0 and below EscortLostSeconds");
         Require(t.EscortRaidShips >= 0 && t.EscortRaidMaxLive >= 0 && t.EscortRaidShipTags.Length > 0, "EscortRaidShips and EscortRaidMaxLive must not be negative, EscortRaidShipTags must not be empty");

@@ -28,7 +28,9 @@ waitfor hc_guard_alone == 1 10
 # Spec 1886: the Mining Escort's rules give it 5 minutes alone.
 expect hc_guard_lost_after == 300
 expect hc_guard_ring == 1
-mech_mine_goto
+# Spec 1888: a waiting escort goes on only with a player hull within EscortPaceGap (260). mech_mine_field puts the
+# players 600 away, past EscortGuardRadius (400), so hc_guard_gap brings them close after it.
+hc_guard_gap 150
 pause off
 waitfor hc_guard_alone == 0 10
 # Spec 1864: ore that a player drops next to the miner counts, also on its way to the field, where it does not mine yet.
@@ -36,6 +38,7 @@ mech_mine_mark
 mech_mine_drop 6
 waitfor mech_mine_gain >= 6 60
 mech_mine_field
+hc_guard_gap 150
 pause off
 waitfor mech_mine_phase == 2 60
 # Spec 1862: real mining: salvage orders for the laser, and mined ore in the hold beyond the dropped ore.
@@ -47,6 +50,7 @@ mech_mine_away 4500
 wait 2
 expect mech_mine_rock_in_field == 1
 mech_mine_field
+hc_guard_gap 150
 pause off
 # Spec 1863: the first wave at a quarter of the goal, hostile raiders around the miner.
 waitfor mech_mine_waves >= 1 120
@@ -56,8 +60,11 @@ mech_mine_drop 30
 waitfor mech_mine_phase == 3 180
 expect mech_mine_waves == 2
 mech_mine_dock
+# Spec 1887: on the way back it keeps the pace of the players, who walk behind it toward the station.
+hc_guard_walk 40
 pause off
 waitfor mech_goal_miningescort == 1 60
+hc_guard_walk 0
 # The pay waits at the station.
 hc_mark
 mech_mine_collect

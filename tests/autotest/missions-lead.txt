@@ -28,18 +28,19 @@ hc_lead_ready
 expect hc_lead_waiting == 0
 # Spec 1895: after "Ready" the map ring marks the jump point.
 expect hc_lead_area_on_dest == 1
-# Spec 1892: the players 700 ahead (inside EscortGuardRadius): it follows to LeadFollowGap (250) behind the nearest hull and stops there.
-hc_lead_lead 700
+# Spec 1892: the players 350 ahead (between LeadFollowGap and EscortGuardRadius, 400): it follows to LeadFollowGap (200) behind the
+# nearest hull and stops there.
+hc_lead_lead 350
 pause off
-waitfor hc_lead_gap < 450 45
+waitfor hc_lead_gap < 300 45
 wait 8
 expect hc_lead_speed < 30
 expect hc_lead_gap > 100
 # Spec 1893: just before LeadAmbushAt (0.5). Following the players past it brings raiders in ahead, once.
-hc_lead_advance 0.48
+hc_lead_advance 0.495
 pause off
 wait 2
-hc_lead_lead 700
+hc_lead_lead 350
 pause off
 waitfor hc_lead_ambushes >= 1 45
 waitfor hc_guard_raiders >= 2 10
