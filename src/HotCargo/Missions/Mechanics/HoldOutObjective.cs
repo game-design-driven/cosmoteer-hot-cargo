@@ -435,6 +435,19 @@ static class AllowHoldOutOrderPatch
 internal static class WaveSpawns
 {
     /// <summary>
+    /// The live wave ships of the tag and allegiance patrol around <paramref name="center"/> from now on. A wave spawns around a ship
+    /// that moves (the Claim Jumpers barge goes from rock to rock, the Mining Escort miner flies on), and vanilla AI picks targets only
+    /// in sight around its patrol origin (AIAggroEnemiesModule), so a stale origin left the raiders patrolling an empty spot (PC run of
+    /// mechanics-claim, 2026-12-01). Sim tick only: the origin is in the sim integrity hash.
+    /// </summary>
+    public static void Follow(SimRoot sim, ID<SimObjectSpawner> tag, int allegiance, Vector2 center)
+    {
+        if (allegiance == 0) return;
+        foreach (var wave in SimQueries.TaggedShips(sim, tag))
+            if (wave.PlayerIndex == allegiance && wave.Live?.AI?.Parameters is { } p) p.PatrolOrigin = center;
+    }
+
+    /// <summary>
     /// Spawns <paramref name="count"/> ships of the tags at the tier, <paramref name="minDistance"/> to <paramref name="maxDistance"/> from the
     /// center near the direction, on one allegiance, with the spawn tag. Each ship jumps in and attacks around the center (Normal AI, origin at
     /// the center). Sim tick only (sim.Rand).

@@ -23,6 +23,8 @@ expect mech_claim_goal <= 12
 waitfor mech_claim_ore > 0 120
 # The first wave (5 % of the goal) comes, and the raiders go for the barge, not for the players' ship next to it.
 waitfor mech_claim_waves >= 1 30
+wait 10
+mech_claim_raiders_diag 10s
 waitfor mech_claim_on_barge >= 1 60
 mech_claim_clear
 # Alone, the barge waits and no wave comes.

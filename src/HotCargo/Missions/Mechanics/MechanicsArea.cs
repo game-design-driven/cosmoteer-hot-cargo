@@ -380,6 +380,19 @@ public static class MechanicsArea
         Autotest.Fields["mech_claim_earned"] = () => Claim().EarnedFraction(RequireRun().Game);
         Autotest.Fields["mech_claim_raiders"] = () => Claim() is var o && o.WaveAllegiance != 0
             ? SimQueries.TaggedShips(RequireSim(), ClaimJumpersObjective.WaveTag).Count(s => s.PlayerIndex == o.WaveAllegiance) : 0;
+        // mech_claim_raiders_diag <label>: one log line per live raider: its order, the order's target, and its distance to the barge.
+        Autotest.Commands["mech_claim_raiders_diag"] = label =>
+        {
+            var o = Claim();
+            var barge = o.Barge.TargetShip;
+            foreach (var r in SimQueries.TaggedShips(RequireSim(), ClaimJumpersObjective.WaveTag).Where(r => r.PlayerIndex == o.WaveAllegiance))
+            {
+                var cmd = r.Live?.Commands.CurConfirmedCommand;
+                string target = cmd is Cosmoteer.Ships.Commands.IAttackCommand a ? a.Target?.Metadata.PlainShipName ?? "none" : "-";
+                Log.Info($"AUTOTEST RAIDER {label}: {r.Id} live={r.Live is not null} cmd={cmd?.GetType().Name ?? "none"} target={target} " +
+                         $"barge={(barge is null ? -1 : r.Location.DistanceTo(barge.DetWorldCenter)):0} radar={r.Live?.IsWithinRadarOfLocalPlayer}");
+            }
+        };
         // Raiders whose attack command targets the barge.
         Autotest.Fields["mech_claim_on_barge"] = () =>
         {
