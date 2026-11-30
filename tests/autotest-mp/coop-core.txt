@@ -246,6 +246,11 @@ waitfor hc_lead_hailed == 1 60
 as 1 hc_lead_ready
 waitfor hc_lead_waiting == 0 15
 on 1 waitfor hc_lead_waiting == 0 15
+# The client answered through the test input, from farther than its comms reach, so the courier waits alone at first. Spec 1888: it
+# goes on only with a player hull within EscortPaceGap (260); then the players lead it at 350 (inside EscortGuardRadius, 400).
+mp hc_lead_lead 150
+pause off
+wait 2
 mp hc_lead_lead 350
 pause off
 # #308: the gap check waits until the move above ran in the sim. Before, the host measured the gap before the players moved, and only

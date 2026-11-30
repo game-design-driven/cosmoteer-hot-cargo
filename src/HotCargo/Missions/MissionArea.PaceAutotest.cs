@@ -35,6 +35,7 @@ public static partial class MissionArea
         foreach (Ship s in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
         {
             behind += s.WorldBoundingRadius;
+            s.Commands.Clear();
             Autotest.Teleport(s, Autotest.ClearSpotNear(sim, escort.DetWorldCenter - dir * behind, 0f, s.WorldBoundingRadius));
             behind += s.WorldBoundingRadius + 100f;
         }
@@ -83,6 +84,7 @@ public static partial class MissionArea
             foreach (Ship s in players)
             {
                 away += s.WorldBoundingRadius;
+                s.Commands.Clear();
                 Autotest.Teleport(s, Autotest.ClearSpotNear(sim, escort.DetWorldCenter + side * away, 0f, s.WorldBoundingRadius));
                 away += s.WorldBoundingRadius + 100f;
             }

@@ -112,7 +112,10 @@ static class WorldsAutotest
             foreach (var f in o.Freighters)
                 Log.Info(f.TargetShip is { } s
                     ? $"AUTOTEST CLOSEPASS {s.Metadata.PlainShipName} at {s.DetWorldCenter} to exit {s.DetWorldCenter.DistanceTo(o.Exit):0} speed {s.Physics.Body?.LinearVelocity.Length():0} cmd {s.Commands.CurConfirmedCommand?.GetType().Name} origin {s.AI?.Parameters?.PatrolOrigin} canExec {s.Commands.CanExecuteCommands}"
-                    : $"AUTOTEST CLOSEPASS freighter {f.ShipID} not live (alive {f.IsAlive})");
+                    : $"AUTOTEST CLOSEPASS freighter {f.ShipID} not live (alive {f.IsAlive}) at {f.DetLocation()}");
+            var lead = o.Freighters.FirstOrDefault(f => f.IsAlive)?.DetLocation();
+            foreach (var p in Sim().Ships.HumanPlayerSignificantShips)
+                Log.Info($"AUTOTEST CLOSEPASS player {p.Metadata.PlainShipName} at {p.DetWorldCenter} to lead {(lead is { } l ? p.DetWorldCenter.DistanceTo(l) : -1):0}");
         };
         // The live freighter nearest to the exit: its distance to it (the convoy starts 2 x the run length away).
         Autotest.Fields["worlds_closepass_lead_to_exit"] = () =>
@@ -334,15 +337,6 @@ static class WorldsAutotest
                 Teleport(c - c.Normalize() * 3300f);
                 break;
             }
-            // closepass_exit: the lead freighter at the exit point (spec 2443: the convoy got through).
-            case ["closepass_exit"]:
-            {
-                var o = Objective<ClosePassObjective>();
-                var lead = o.Freighters.FirstOrDefault(f => f.TargetShip is not null)?.TargetShip ?? throw new InvalidOperationException("no live freighter");
-                Autotest.Teleport(lead, o.Exit);
-                Autotest.Wait(2);
-                break;
-            }
             // closepass_shadow <distance>: every sim tick the player ships go this far beside the lead freighter, out of gun range and
             // inside its live range, so the convoy runs its whole way without a fight (spec 2446: its time to the exit). closepass_shadow 0 stops.
             case ["closepass_shadow", var distanceText]:
@@ -355,12 +349,18 @@ static class WorldsAutotest
                 _shadow = Errors.Guarded<Cosmoteer.Simulation.SimRoot>("closepass_shadow", (_, sim) =>
                 {
                     var o = Objective<ClosePassObjective>();
-                    if (o.Completion != CompletionState.InProgress || o.Freighters.FirstOrDefault(f => f.TargetShip is not null)?.TargetShip is not { } lead) return;
+                    // The lead's place also in stasis, so the players wake the convoy again if it froze.
+                    if (o.Completion != CompletionState.InProgress || o.Freighters.FirstOrDefault(f => f.IsAlive)?.DetLocation() is not { } lead) return;
                     Vector2 side = (o.Exit - o.Center).Normalize();
                     side = new Vector2(-side.Y, side.X);
                     int i = 0;
                     foreach (var s in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
-                        Autotest.Teleport(s, lead.DetWorldCenter + side * (distance + 250f * i++));
+                    {
+                        Vector2 spot = lead + side * (distance + 250f * i++);
+                        // A clear spot only when the ship moved off it: a rock of the belt can lie there.
+                        if (s.DetWorldCenter.DistanceTo(spot) > 150f) spot = Autotest.ClearSpotNear(sim, spot, 0f, s.WorldBoundingRadius);
+                        Autotest.Teleport(s, spot);
+                    }
                 });
                 game.EventHub.Tick += _shadow;
                 break;

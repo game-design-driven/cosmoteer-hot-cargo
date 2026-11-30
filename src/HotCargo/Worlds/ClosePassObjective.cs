@@ -206,9 +206,10 @@ internal sealed class ClosePassObjective : Objective, IMissionMarkers
                 End(sim, fail: true, $"{ship.Metadata.PlainShipName} reached the exit");
                 return;
             }
-            Vector2 leg = WorldsModel.PastCenter(N(ship.DetWorldCenter), N(Center), N(Exit)) ? Exit : Center;
-            // Spec 2446: the freighter keeps the pace of the schedule point (the escort pace of spec 1887, with that point as the guard).
-            var spot = MissionModel.PaceSpot(N(ship.DetWorldCenter), N(leg), N(Schedule(sim)), 0f);
+            // Spec 2442, 2446: straight to the exit, through the pass (it spawns within 300 of the entry, and the pass ring has radius 800), at
+            // the pace of the schedule point (the escort pace of spec 1887, with that point as the guard). A stop at the pass center first
+            // stalled there: the paced freighter stopped exactly at the center and never counted as past it.
+            var spot = MissionModel.PaceSpot(N(ship.DetWorldCenter), N(Exit), N(Schedule(sim)), 0f);
             MoveTo(ship, new Vector2(spot.X, spot.Y), 50f);
         }
         // The escorts guard the lead freighter.

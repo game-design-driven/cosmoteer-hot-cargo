@@ -297,6 +297,8 @@ public static partial class MissionArea
             foreach (Ship s in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
             {
                 ahead += s.WorldBoundingRadius;
+                // An old move order would fly the ship on (co-op: the client's ship had one).
+                s.Commands.Clear();
                 Autotest.Teleport(s, Autotest.ClearSpotNear(sim, c.DetWorldCenter + dir * ahead, 0f, s.WorldBoundingRadius));
                 ahead += s.WorldBoundingRadius + 100f;
             }

@@ -153,7 +153,5 @@ public class WorldsModelTests
         var (entry, exit) = WorldsModel.PassRun(new System.Numerics.Vector2(8000, 0), 1700);
         Assert.Equal(new System.Numerics.Vector2(9700, 0), entry);
         Assert.Equal(new System.Numerics.Vector2(6300, 0), exit);
-        Assert.False(WorldsModel.PastCenter(entry, new(8000, 0), exit));
-        Assert.True(WorldsModel.PastCenter(new(7900, 0), new(8000, 0), exit));
     }
 }
