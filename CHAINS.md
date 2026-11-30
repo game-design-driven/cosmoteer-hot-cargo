@@ -2,7 +2,7 @@
 
 Story chains: missions in parts, one chain per station. Spec requirements 160 to 175 (`spec/25-chains.md`) describe the system. This file holds the design and the catalog.
 
-The content files are the source of truth: `mod/content/Chains` (spec 77) (chains, stages, result rows), `mod/chains/missions.rules` (stage missions) and the chain pages of `mod/content/Chains` (spec 77) (choice pages). When you change a chain, update its graph here.
+The content is the source of truth: each chain is a C# story file in `mod/content/Chains` (spec 77) with its stages, result rows and pages; its stage missions are still generators of `mod/chains/missions.rules` (`Legacy.Mission`). When you change a chain, update its graph here.
 
 ## 1. Goals
 
@@ -192,7 +192,7 @@ Reads as: the corporation's own data is worth money, safety or a crate. Selling 
 
 ## 4. Stage missions
 
-| Mission (missions.rules) | Where | Mechanic | Objectives |
+| Mission (`Legacy.Mission` in missions.rules) | Where | Mechanic | Objectives |
 |---|---|---|---|
 | `ChainEscort` | Station | Escort | Freighter to a jump point past 2 to 3 raiders (HotCargoEscort, ProtectShips), payment at the station. The freighter waits for the players' answer to its hail (spec 64). |
 | `ChainExtraction` | Station | Careful targeting, pickup | 7 minutes: destroy 2 escorts, keep the hostile transport whole (ProtectShips). Then hail the transport: Okafor crosses over as crew (needs a free bunk). Its hold is real processors: wreck it after the pickup to take them. Payment at the station. |
@@ -213,8 +213,8 @@ Contract terms (spec 164): each Station stage has `Terms` (a `HotCargoContract`)
 - Give each chain at least one failure branch and one choice branch. Keep it to 3 to 5 stages.
 - Every mission stage needs rows that handle `success` and `fail` (or `any`). Add `timeout` and `lost` rows when they tell a different story.
 - Write one short story line per row, in the past tense, for "So far:". The last two lines show.
-- Page titles start with the chain title. Every page outcome has a `ChainResult` or a `Next`.
+- Page titles start with the chain title. Every page outcome has a `Result` (a `PageResult` of the chain) or a `Next`.
 - Give a page a safe choice when it has costs. Use `Need { Tech = 1 }` next to every tech cost, like events.
 - Put Arrival stages where a consequence should feel earned, not random. Use Arrival, not Return: on the run map the players do not come back (spec 2557).
-- Validation runs at the first chain check and shows errors in the overlay. Chains then stay off until the game restarts.
+- The compiler checks every reference between stages, pages, results and flags. The chain validation runs at the first chain check and shows errors in the overlay. Chains then stay off until the game restarts.
 - A stage's ship spawner can name a mod design (spec 76): `Ship = hc_<design>`, or `ShipCriteria { UseLocalFactionWeights = true; Tags = [hc_<design>] }` for the local faction's copy. A name that no built-in ship has is a content error at load.
