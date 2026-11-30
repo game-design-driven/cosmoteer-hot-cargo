@@ -155,6 +155,14 @@ Scavenge Hunters
 Scavenge ShipAi
 Scavenge Tech
 Scavenge Ux
+Settle Diplomacy  # spec 2705: the reputation share of the late pay chance
+Settle Events  # spec 2703: the money and reputation result texts (EventText)
+Settle Factions  # spec 2703, 2704: the corporate ally and rival as enemies; a refusing station pays no late pay
+Settle Missions  # spec 2702: the escort and hold-out steps are guard steps
+Settle Onboarding  # run log lines
+Settle Telemetry  # mission.left, mission.left_news, mission.late_pay
+Settle Ux  # chat lines, banners, mission titles, the chain mission kind
+Settle Worlds  # spec 2702: Hold the Pass is a guard step
 SharedChoice Diplomacy
 SharedChoice Events
 SharedChoice Tactics
@@ -208,6 +216,7 @@ Ui Contracts
 Ui MultiChoice
 Ui Pursuit
 Ui RunModes
+Ui RunRecord
 Ui SharedChoice
 Ui Tech
 Ui Ux
@@ -218,6 +227,7 @@ Ux Events
 Ux Factions
 Ux Journey
 Ux Missions
+Ux Settle  # spec 2706: the ENGAGE dialog line of missions left behind
 Ux SharedChoice
 Ux Tech
 Ux Weld

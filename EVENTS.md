@@ -232,6 +232,7 @@ A ship event: the vault's coolant line ruptures. Every choice costs something (u
 | Choice | Cost / Need | Outcomes |
 |---|---|---|
 | Stop the leak | options, any mix that reaches one fix: vent one crate (keeps the last one); 1 or 2 crew on hand (each half a fix, hull damage 7.5 %, 20 % to lose one crew); emergency coolant, a quarter to a full 0.5 money | Nothing more. Vaults are never damaged. |
+| Let it run hot | nothing (the way out of spec 476, when the players can pay nothing) | Hull damage 15 %. Vaults are never damaged. |
 
 Reads as: FTL's ship fire. The player picks which resource to lose: tech, crew and hull, or money.
 

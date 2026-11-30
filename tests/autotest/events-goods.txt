@@ -1,5 +1,6 @@
 # Spec 2384: a vanilla Resource Delivery offer is a goods hand-over at its station: the trade tab does not deliver, the shared page does.
 # The amount is fixed (vanilla picks it), so the page shows one option; handing it over pays the full reward at the station.
+# The offer's title and description name the resource, the amount and the station, with no unfilled placeholder (playtest 2026-11-30).
 # missions: random
 newgame
 wait 8
@@ -11,6 +12,7 @@ contract_terms fee 0
 contract_terms informant 0
 contract_accept
 expect contract_accepted == 1
+ev_goods_text
 expect ev_goods_held == 0
 ev_goods_supply
 expect ev_goods_held == 1

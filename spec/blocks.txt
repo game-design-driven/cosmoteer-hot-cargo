@@ -111,3 +111,4 @@
 2600-2609 76-mod-ship-designs.md
 2610-2639 77-mission-content.md
 2650-2699 77-mission-content.md
+2700-2719 78-missions-left-behind.md

@@ -444,12 +444,30 @@ internal sealed class HandOverObjective : Objective, Missions.IMissionMarkers, I
         else Missions.MissionFocus.Focus(game, Contact);
     }
 
+    /// <summary>The amount to bring, as the texts show it: one number, or the range.</summary>
+    string AmountText => MinAmount == MaxAmount ? $"{MinAmount}" : $"{MinAmount} to {MaxAmount}";
+
+    /// <summary>
+    /// Spec 2384: the mission text arguments that vanilla DeliverResourcesObjective (with CountableObjective) gives, so that a delivery
+    /// offer's title and description ("{resource_type} Procurement") read the same as in vanilla.
+    /// </summary>
+    public override void GetStringArgs(Dictionary<string, object?> args, GameRoot game)
+    {
+        base.GetStringArgs(args, game);
+        args["to_ship"] = Contact.GetXmlTargetName(game.Sim);
+        if (ResourceType?.GetResourceRules() is not { } r) return;
+        args["resource_type"] = r.NameKey;
+        args["resource_type_plural"] = r.GetPluralNameKey();
+        args["resource_icon"] = r.TextIconXml;
+        args["target_count"] = AmountText;
+    }
+
     public override void GetDisplayLinesImpl(List<DisplayLine> lines, GameRoot game, CompletionState parentState)
     {
         string contact = Contact.GetXmlTargetName(game.Sim);
         var text = ResourceType?.GetResourceRules() is { } r
             ? Goods ? Strings.KeyStringFmt(Delivered > 0 ? "HotCargoEventMissions/GoodsPartFmt" : "HotCargoEventMissions/GoodsFmt",
-                MinAmount == MaxAmount ? $"{MinAmount}" : $"{MinAmount} to {MaxAmount}", r.TextIconXml, r.NameKey, contact, Delivered)
+                AmountText, r.TextIconXml, r.NameKey, contact, Delivered)
             : Held ? Strings.KeyStringFmt("HotCargoEventMissions/HandOverFmt", r.TextIconXml, r.NameKey, contact)
                 : SourceName is { } from
                     ? Strings.KeyStringFmt("HotCargoEventMissions/RecoverFromFmt", r.TextIconXml, r.NameKey, Halfling.StringTools.EscapeForXml(from))

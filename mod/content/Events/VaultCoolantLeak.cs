@@ -11,6 +11,8 @@ sealed class VaultCoolantLeak : Story
 	{
 		// The category cap (Events.MaxUnavoidablePerRun) limits it, not a per-event limit.
 		// Spec 811: one crate, two crew (each 20 % to lose one, hull damage) or 0.5 money units, as before, or a mix.
+		// Spec 476: the way out when the players can pay nothing. Twice the hull damage of two crew on the line, and no tech: the
+		// crate option keeps the last unit, so this one must not take it either.
 		vaultCoolantLeak.Is(new()
 		{
 			Trigger = EventTrigger.Arrival,
@@ -55,6 +57,13 @@ sealed class VaultCoolantLeak : Story
 					Outcomes =
 					[
 						new() { Text = "The coolant line holds. The vault cools down, slowly." },
+					],
+				},
+				new("Let it run hot.")
+				{
+					Outcomes =
+					[
+						new() { Text = "The line freezes shut on its own, after the heat buckles the panels around the vault.", HullDamage = 0.15f },
 					],
 				},
 			],

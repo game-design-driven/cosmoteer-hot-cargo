@@ -1,4 +1,4 @@
-# Lockdown warnings (spec 2561, 2565) and the jump dialog with pay left behind (spec 2566, 2567). Windowed test slot or RUNNER=mac.
+# Lockdown warnings (spec 2561, 2565) and the jump dialog with the missions left behind (spec 2566, 2706). Windowed test slot or RUNNER=mac.
 # The start of seed 12345 has 4 choices: 2 close, at heat 50 and 100. Heat rises about 1.4 a minute.
 render on
 newgame run

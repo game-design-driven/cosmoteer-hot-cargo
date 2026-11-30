@@ -25,28 +25,40 @@ public static class RecordRows
     }
 
     static string Row(RunEntry e) =>
-        Format(e.Won ? "RowWonFmt" : "RowLostFmt", e.Ended.LocalDateTime.ToString("d MMM", CultureInfo.CurrentCulture),
+        Format("RowFmt", e.Ended.LocalDateTime.ToString("d MMM", CultureInfo.CurrentCulture), Cell(e, RunColumn.Result),
             Cell(e, RunColumn.Score), e.Sector, e.Sectors, Cell(e, RunColumn.Time), Cell(e, RunColumn.PeakHeat), e.VaultsLost);
 
-    /// <summary>The score steps of a won run with saved parts, or null (spec 2590).</summary>
+    /// <summary>The score steps of a run with saved parts, won or lost, or null (spec 2590).</summary>
     static Core.Breakdown? ScoreSteps(RunEntry e) =>
-        e.Won && e.Parts is { Count: > 0 } parts ? Core.Breakdown.FromParts(Core.BreakdownUnit.Credits, parts) : null;
+        e.Parts is { Count: > 0 } parts ? Core.Breakdown.FromParts(Core.BreakdownUnit.Credits, parts) : null;
 
     static string Date(RunEntry e) => e.Ended.LocalDateTime.ToString("d MMM yyyy", CultureInfo.CurrentCulture);
 
     /// <summary>Spec 2591: the tooltip of a score in the Past Runs table: its parts in the breakdown style, or why it has none.</summary>
     public static string ScoreTip(RunEntry e) => ScoreSteps(e) is { } b
         ? Ux.BreakdownText.Tooltip(Format("ScoreTipFmt", Cell(e, RunColumn.Score)), b, higherIsGood: true)
-        : Text(e.Won ? "ScoreNoParts" : "ScoreLost");
+        : Text("ScoreNoParts");
 
     /// <summary>Spec 2591: the score parts of the selected run under the Past Runs table, or "" without a selection.</summary>
     public static string ScoreDetail(RunEntry? e) => e switch
     {
         null => "",
         _ when ScoreSteps(e) is { } b => Format("DetailFmt", Date(e)) + Ux.BreakdownText.Steps(b, higherIsGood: true),
-        { Won: true } => Format("DetailNoPartsFmt", Date(e)),
-        _ => Format("DetailLostFmt", Date(e)),
+        _ => Format("DetailNoPartsFmt", Date(e)),
     };
+
+    /// <summary>
+    /// Spec 808: the end screen of a run: the result and its reason, the score, its parts in the breakdown style, and one
+    /// "name value" pair for each Past Runs column after the score (the columns before it are the date, the result and the score).
+    /// </summary>
+    public static string EndScreen(RunEntry e, string reason)
+    {
+        var numbers = Enum.GetValues<RunColumn>().Where(c => c > RunColumn.Score)
+            .Select(c => Format("EndNumberFmt", Text("Col" + c), Cell(e, c)));
+        string parts = ScoreSteps(e) is { } b ? Ux.BreakdownText.Steps(b, higherIsGood: true) : "";
+        return Format("EndResultFmt", Cell(e, RunColumn.Result), reason) + Format("EndScoreFmt", Cell(e, RunColumn.Score)) + parts
+            + "\n\n" + string.Join(Text("EndNumberSep"), numbers);
+    }
 
     /// <summary>Spec 1225, 1229: the text of one value of an entry, the same in the career log block and in the Past Runs table.</summary>
     public static string Cell(RunEntry e, RunColumn column)

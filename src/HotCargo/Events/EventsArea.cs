@@ -44,6 +44,7 @@ public static class EventsArea
         Run.Hooks.NewRunStarted += EventRunner.OnNewRun;
         Run.Hooks.SystemEntered += EventRunner.OnSystemEntered;
         Run.Hooks.Tick += EventRunner.OnTick;
+        Run.Hooks.RunEnded += run => EventRunner.ClosePages(run, "the run ended");
         Run.Hooks.Tick += MissionCargo.OnTick;
         Run.Hooks.Tick += TracerBeacon.OnTick;
         Run.Hooks.Tick += PatrolListen.OnTick;
@@ -99,7 +100,7 @@ public static class EventsArea
             Autotest.Wait(2);
         };
         // answer: answers a page that the test did not pick (a random trigger), as a player does. A plain last choice is taken.
-        // A last choice that submits options (spec 811, Vault Coolant Leak) first gets the first option the player can select, at
+        // A last choice that submits options (spec 811) first gets the first option the player can select, at
         // its full amount. A page with no option to select fails: in play it could not be closed.
         Autotest.Commands["answer"] = _ =>
         {
@@ -433,6 +434,23 @@ public static class EventsArea
             int units = Math.Min(h.Remaining, HandOverObjective.FleetUnits(RequireSim(), HandOverObjective.Forms(h.ResourceType!.Value)));
             MultiChoice.DraftSender.Toggle(run, EventsMultiDomain.Name, p.Serial, 0, true, units);
             Autotest.Wait(1);
+        };
+        // ev_goods_text: the title and description of the latest open goods delivery's mission name its resource, its amount and its
+        // contact, with every placeholder filled (spec 998, 2384; playtest 2026-11-30: "{resource_type} Procurement"). Test only.
+        Autotest.Commands["ev_goods_text"] = _ =>
+        {
+            var h = OpenHandOvers().LastOrDefault(o => o.Goods) ?? throw new InvalidOperationException("no open goods delivery");
+            var m = h.Mission ?? throw new InvalidOperationException("the goods delivery has no mission");
+            var r = h.ResourceType!.Value.GetResourceRules();
+            string title = EventView.Plain(m.Name.Text), desc = EventView.Plain(m.Description?.Text ?? "");
+            Log.Info($"AUTOTEST goods text: \"{title}\" / \"{desc}\"");
+            foreach (var text in new[] { m.Name.Text, m.Description?.Text ?? "" })
+                Autotest.Check(Dev.InvariantsModel.TextProblem(text, xml: true) is null, $"goods text has no unfilled placeholder: {text}");
+            Autotest.Check(title.Contains(r.NameKey.Text, StringComparison.OrdinalIgnoreCase), $"goods title names {r.NameKey.Text}: {title}");
+            Autotest.Check(desc.Contains(r.GetPluralNameKey().Text, StringComparison.OrdinalIgnoreCase), $"goods description names {r.GetPluralNameKey().Text}: {desc}");
+            Autotest.Check(desc.Contains($"{h.MinAmount}"), $"goods description names the amount {h.MinAmount}: {desc}");
+            string contact = EventView.Plain(h.Contact.GetXmlTargetName(RequireSim()));
+            Autotest.Check(desc.Contains(contact), $"goods description names the contact {contact}: {desc}");
         };
         Autotest.Fields["ev_goods_held"] = () => OpenHandOvers().LastOrDefault(o => o.Goods) is { Held: true } ? 1 : 0;
         // The money reward of the latest goods delivery's mission (after the hand-over: what the amount pays).
@@ -1063,6 +1081,10 @@ public static class EventsArea
         };
         Autotest.Fields["ev_buyer_mult"] = () => RequireRun().State.BuyerPriceMultiplier;
         Autotest.Fields["ev_pending"] = () => RequireRun().State.Events.Pending is null ? 0 : 1;
+        // Spec 476: the choices of the waiting page that the local player can pick now, as the page shows them.
+        Autotest.Fields["ev_open_choices"] = () => RequireRun().State.Events.Pending is { } p
+            ? EventView.Pending(RequireRun(), RequireSim(), p, RequireRun().Game.LocalPlayerIndex).Choices.Count(c => c.Enabled) // determinism: test field, reads the local view only
+            : throw new InvalidOperationException("no page waits");
         Autotest.Fields["ev_seen"] = () => RequireRun().State.Events.Seen.Values.Sum();
         Autotest.Fields["ev_result"] = () => RequireRun().State.Events.LastResult?.Serial ?? 0;
         // Spec 2230: recent paid heat cuts, and 1 while the paid heat cuts are on offer.

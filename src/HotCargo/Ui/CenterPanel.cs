@@ -66,9 +66,10 @@ static class CenterPanel
     /// <summary>
     /// Shows a panel. <paramref name="button"/> closes it. With <paramref name="primary"/>, that button comes first as the primary
     /// (Enter) button: it closes the panel and then runs its action, and <paramref name="button"/> becomes the secondary button.
+    /// <paramref name="centerBody"/> centers the body lines, like the game-over screen.
     /// </summary>
     public static LayoutBox Show(GameRoot game, string title, Color titleColor, string bodyXml, string button, float width = 620f,
-        (string Text, Action OnClick)? primary = null)
+        (string Text, Action OnClick)? primary = null, bool centerBody = false)
     {
         var box = NewBox(width);
         box.Children.WidgetPadding = new Vector2(16f);
@@ -77,7 +78,7 @@ static class CenterPanel
         titleLabel.TextRenderer.Font = WidgetRules.Instance.ShadowGlowFont;
         titleLabel.TextRenderer.Color = titleColor;
         box.AddChild(titleLabel);
-        box.AddChild(Text(bodyXml, 18, center: false));
+        box.AddChild(Text(bodyXml, 18, center: centerBody));
 
         var row = new LayoutBox { Height = 50f };
         row.NineSlice.Flags = NineSliceFlags.None;
