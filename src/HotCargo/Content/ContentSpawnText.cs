@@ -79,7 +79,7 @@ internal static class ContentSpawnText
         Line($"Distance = [{Dist(d.Distance)}, {Dist(d.DistanceMax.Value > 0 ? d.DistanceMax : d.Distance)}]");
         Line(d.CountMax > d.Count ? $"Count = [{d.Count}, {d.CountMax}]" : $"Count = {d.Count}");
         if (d.Chance is { } chance) Line($"SpawnChance = {Num(chance)}");
-        string Of(Place p) => p.Tag?.Value ?? tag(p.Spawn ?? throw new InvalidOperationException($"{spawn.Name}: a place with no tag and no spawn"));
+        string Of(TagOrSpawn p) => p.Tag?.Value ?? tag(p.Spawn ?? throw new InvalidOperationException($"{spawn.Name}: a place with no tag and no spawn"));
         if (d.AwayFrom.Count > 0) Line($"MinDistanceFromTags = [{string.Join(", ", d.AwayFrom.Select(a => $"[{Of(a.Of)}, {Dist(a.Distance)}]"))}]");
         if (d.NearTo.Count > 0) Line($"MaxDistanceFromTags = [{string.Join(", ", d.NearTo.Select(a => $"[{Of(a.Of)}, {Dist(a.Distance)}]"))}]");
         if (d.AwayFromNebulas.Count > 0) Line($"MinDistanceFromNebulas = [{string.Join(", ", d.AwayFromNebulas.Select(a => $"[{a.Nebula.Value}, {Dist(a.Distance)}]"))}]");

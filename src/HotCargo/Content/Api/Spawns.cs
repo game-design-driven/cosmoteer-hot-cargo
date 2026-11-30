@@ -25,9 +25,9 @@ public abstract record SpawnDef
     /// <summary>The chance that the spawn happens at all. Null: always.</summary>
     public float? Chance { get; init; }
     /// <summary>Keep at least this far from each place.</summary>
-    public IReadOnlyList<(Place Of, Dist Distance)> AwayFrom { get; init; } = [];
+    public IReadOnlyList<(TagOrSpawn Of, Dist Distance)> AwayFrom { get; init; } = [];
     /// <summary>Stay at most this far from each place.</summary>
-    public IReadOnlyList<(Place Of, Dist Distance)> NearTo { get; init; } = [];
+    public IReadOnlyList<(TagOrSpawn Of, Dist Distance)> NearTo { get; init; } = [];
     /// <summary>Keep at least this far from nebulas of each type.</summary>
     public IReadOnlyList<(NebulaId Nebula, Dist Distance)> AwayFromNebulas { get; init; } = [];
     /// <summary>Spawns placed from this one (vanilla SubSpawners). Each is a handle, so steps can name it.</summary>
@@ -36,14 +36,17 @@ public abstract record SpawnDef
     public IReadOnlyList<Tag> Tags { get; init; } = [];
 }
 
-/// <summary>What a distance rule measures from: the objects with a game tag, or the objects of a content spawn (of any mission).</summary>
-public readonly record struct Place
+/// <summary>
+/// What a distance rule measures from: the objects with a game tag, or the objects of a content spawn (of any mission). Not a step
+/// place (spec 2633): vanilla placement measures only from tags.
+/// </summary>
+public readonly record struct TagOrSpawn
 {
     internal Tag? Tag { get; init; }
     internal Spawn? Spawn { get; init; }
 
-    public static implicit operator Place(Tag tag) => new() { Tag = tag };
-    public static implicit operator Place(Spawn spawn) => new() { Spawn = spawn };
+    public static implicit operator TagOrSpawn(Tag tag) => new() { Tag = tag };
+    public static implicit operator TagOrSpawn(Spawn spawn) => new() { Spawn = spawn };
 }
 
 /// <summary>A group: a placement with no object of its own; its children place from it (vanilla Type = None).</summary>
