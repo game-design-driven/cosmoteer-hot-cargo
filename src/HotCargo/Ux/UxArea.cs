@@ -130,6 +130,18 @@ public static class UxArea
             run.Win(Cosmoteer.Localization.Strings.GetText("HotCargoJourney/WinReason"));
         };
         Autotest.Commands["lose"] = arg => Autotest.RequireRun().Lose(arg.Length > 0 ? arg : "The last Tech Vault was destroyed.");
+        // ux_enemy_fired: test only, single player. Every enemy of the first own ship counts as having fired now (the vanilla
+        // WeaponManager.LastWeaponFireTime), so damage counts as a hit (DamagePings) without a slow real fight.
+        Autotest.Commands["ux_enemy_fired"] = _ =>
+        {
+            var run = Autotest.RequireRun();
+            if (run.IsMultiplayer) throw new InvalidOperationException("ux_enemy_fired is single player only");
+            var sim = run.Game.Sim;
+            var own = sim.Ships.LocalPlayerShips.FirstOrDefault() ?? throw new InvalidOperationException("no own ship");
+            var enemies = sim.Ships.Where(s => !s.IsJunk && s.IsEnemiesWith(own)).ToList();
+            if (enemies.Count == 0) throw new InvalidOperationException("no enemy ship");
+            foreach (var e in enemies) e.Weapons.LastWeaponFireTime = sim.LogicalTime;
+        };
         // select: selects the first own ship, so the ships card shows its info row.
         Autotest.Commands["select"] = _ =>
         {
