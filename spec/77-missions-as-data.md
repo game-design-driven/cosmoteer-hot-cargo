@@ -6,11 +6,11 @@ A mission, a page and a chain stage are content in `.rules` files. The code hold
 
 ### Why
 
-`tools/missions-inventory.py` lists what exists, from the code and the rules (run it; do not copy its output into docs). On `main` at `bf806ee7` it found:
+`tools/missions-inventory.py` lists what exists, from the code and the rules (run it; do not copy its output into docs). On `main` at `26d8fd81` it found:
 
 - 41 mission blocks in rules, 4 missions made in code (`new Mission(`), 74 events and pages, 6 chains with 28 stages.
 - 17 C# objective classes (`HotCargo*` objectives) and 14 C# outcome effects.
-- 798 test commands, 256 of them in the mission areas (Events, Missions, Friendly, Chains, Stash, Journey, Worlds).
+- 802 test commands, 256 of them in the mission areas (Events, Missions, Friendly, Chains, Stash, Journey, Worlds).
 
 Three formats are already data, and they load with checks: pages (`EventRules`, spec 22), chains (`ChainRules`, spec 25) and the vanilla mission spawner tree. The gaps are in the missions:
 
