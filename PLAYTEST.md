@@ -121,6 +121,14 @@ To see more events fast, put `Events { ArrivalEventChance = 1  StationEventChanc
 13. Multiplayer (co-op): both players see the window. One player chooses. Does the other player's window switch to the result? Does a second click on an old page do nothing?
 14. Frequency: over a full run, are there too many or too few events? Do two events ever come right after each other?
 
+## Missions left behind (spec 2700 to 2709)
+
+1. Finish a Drone Siege and do not collect the pay. Accept a second mission and leave it. Jump to the next band. Does the ENGAGE dialog count both? After the jump, do the chat lines name them, and is the log empty of them?
+2. Two minutes later: does the news line of the unfinished job show, with the reputation change?
+3. Fly near a station of the first job's faction. Does it pay (or refuse) with a clear line that shows the chance? Does the money feel fair next to the trip back that you skipped?
+4. Rumoured Stash with a fee: an empty stash ends at the site, and nothing comes back. Does the offer read right?
+5. Sundive: after the escape, hand the recorder over in the station's comms.
+
 ## Missions (review changes)
 
 1. Convoy Duty: the offer shows a "Heat -15 (convoy cover)" reward line. When you collect the reward at the station, does heat drop? Does the offer text explain why?

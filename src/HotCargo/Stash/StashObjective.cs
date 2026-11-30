@@ -210,7 +210,10 @@ internal sealed class StashObjective : Objective, Missions.IMissionMarkers
                     line += " " + (added == t.LootTechUnits ? StashArea.Format("TechFmt", added) : StashArea.Format("TechNoRoomFmt", added, t.LootTechUnits - added));
                 }
                 Say(game, line);
-                Complete();
+                // Spec 977: the loot pays here. The stash has no pay step, so its completion ends the mission at once, and vanilla
+                // Complete() then skips the rewards (the objective has no mission any more). So the loot pays first.
+                foreach (var reward in Rewards ?? []) reward.GiveReward(game);
+                FinishWithoutReward();
                 break;
             case StashState.Empty:
                 State = StashState.Empty;

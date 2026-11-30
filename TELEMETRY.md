@@ -63,6 +63,9 @@ Category switches are in the `Telemetry` tunables section. The table names the s
 | `mission.offered` | Missions | mission fields, `list` (station, system, galaxy), `terms` |
 | `mission.accepted` | Missions | mission fields, `terms`, `open_contracts` |
 | `mission.ended` | Missions | mission fields, `result` (success, timeout, lost, fail, abandoned), `duration_s` (run game seconds since the accept; the save keeps the accept time), `terms`, `sold_out` |
+| `settle.left` | Missions | `metatype`, `mission` (title), `kind` (None, Unpaid, Guard, Job), `faction`, `reward` (money that an Unpaid mission showed). Spec 2701. |
+| `settle.news` | Missions | `mission`, `kind`, `faction`, `reputation` (the client's change), `enemy_reputation`. Spec 2703. |
+| `settle.late_pay` | Missions | `mission`, `faction`, `reward`, `chance`, `roll`, `share`, `paid` (0 when the station refuses). Spec 2705. |
 | `event.shown` | Story | `event`, `serial`, `page_tier`, `page_tech_value`, `chain_page` |
 | `event.choice` | Story | `serial`, `player`, `outcome` (all outcome rules fields) |
 | `event.result` | Story | `serial`, `title`, `lines` (one line per effect) |

@@ -1345,6 +1345,30 @@ Events
 		]
 	}
 
+	// Sundive hand-over (spec 2707): the client at the station takes the recorder that the players salvaged.
+	{
+		ID = sundive_client
+		Trigger = Hail
+		HailTarget = Contact
+		HailLine = "Hand over the recorder."
+		MaxPerRun = 0
+		Need { Resources = [{ ID = yarden_zamir.flight_recorder; Amount = 1 }] }
+		Title = "Sundive: The Client"
+		Text = "The client's tech checks the recorder for heat damage. \"It held. That's what we paid for.\""
+		Choices
+		[
+			{
+				Text = "Hand it over."
+				Cost { Resources = [{ ID = yarden_zamir.flight_recorder; Amount = 1 }] }
+				Outcomes [ { Text = "The recorder goes into a cold case. Your pay waits at the station."; HandOver = true } ]
+			}
+			{
+				Text = "Not yet."
+				Outcomes [ { Text = "\"Don't take long. It's still warm.\"" } ]
+			}
+		]
+	}
+
 	// Goods delivery (spec 2384): every delivery of a common resource (every DeliverResources objective, vanilla and Hot Cargo) ends on
 	// this page at its contact. The option takes the hand-over's resource in its amount range; the pay follows the amount.
 	{

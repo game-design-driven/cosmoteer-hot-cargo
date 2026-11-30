@@ -1,4 +1,4 @@
-# Stash (spec 970 to 975): the offer shows the found-first chance, the chance grows with time, and each outcome on arrival:
+# Stash (spec 970 to 975, 977): the offer shows the found-first chance, the chance grows with time, and each outcome on arrival:
 # loot (money, and tech by chance), empty, and an ambush. st_force pins the outcome of the next stash; the last part rolls for real.
 # missions: random
 newgame
@@ -29,6 +29,9 @@ expect st_state == 1
 expect st_done == 1
 expect hc_money_gain > 0
 expect tech == 8
+# Spec 977, 102: the loot pays at the site. The mission ends there, and the paid rumour holds no contract bonus.
+expect st_mission_done == 1
+expect st_mission_money == 0
 
 # Loot with tech: one more unit in the vaults (one slot freed first).
 tech remove 1
@@ -64,6 +67,9 @@ wait 3
 expect st_state == 2
 expect st_done == 1
 expect hc_money_gain == 0
+# Spec 977: an empty stash ends at the site too. No station step pays a bonus back.
+expect st_mission_done == 1
+expect st_mission_money == 0
 
 # Ambush: the corporate trap spawns; the mission ends when the ambushers are gone.
 st_generate

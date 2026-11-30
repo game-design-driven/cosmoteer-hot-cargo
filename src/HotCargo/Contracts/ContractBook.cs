@@ -66,12 +66,21 @@ public static class ContractBook
         return new ContractTerms
         {
             Fee = fee,
-            Bonus = ContractsModel.Bonus(fee, t.PaidBonusFactor, t.MoneyRoundTo),
+            // Spec 102: a mission without a pay step pays what the players find, so its fee buys only the lead and earns no bonus.
+            Bonus = HasPayStep(m) ? ContractsModel.Bonus(fee, t.PaidBonusFactor, t.MoneyRoundTo) : 0,
             FlatHeat = rules?.FlatHeat ?? meta?.FlatHeat ?? 0f,
             TrailWeight = rules?.TrailWeight ?? meta?.TrailWeight ?? 1f,
             RivalGroup = t.RivalsEnabled ? rules?.RivalGroup ?? "" : "",
             InformantChance = Math.Clamp(rules?.InformantChance ?? (informantRoll < t.InformantShare ? informantChance : 0f), 0f, 1f),
         };
+    }
+
+    /// <summary>Spec 102: the mission has a vanilla pay step (ReceiveRewards) somewhere in its objectives.</summary>
+    static bool HasPayStep(Mission m)
+    {
+        var pay = new List<Cosmoteer.Modes.Career.Missions.Objectives.ReceiveRewardsObjective>();
+        foreach (var o in m.Objectives) o.GetObjectives(pay);
+        return pay.Count > 0;
     }
 
     /// <summary>Saves the terms of a mission and adds its completion bonus. Sim logic only.</summary>
