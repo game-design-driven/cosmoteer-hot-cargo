@@ -286,21 +286,22 @@ public static partial class MissionArea
             return RequireSim().Ships.HumanPlayerSignificantShips.Min(h => h.DetWorldCenter.DistanceTo(c.DetWorldCenter) - h.DetWorldBoundingCircle.Radius - c.DetWorldBoundingCircle.Radius);
         };
         Autotest.Fields["hc_lead_speed"] = () => (RequireLead().Escort.TargetShip ?? throw new InvalidOperationException("courier is not live")).Physics.Body?.LinearVelocity.Length() ?? 0f;
-        // hc_lead_lead <gap>: the players in a line ahead of the courier toward the jump point, the first hull this far from its hull, so it follows them.
+        // hc_lead_lead <gap>: every player ship this far (hull to hull) ahead of the courier toward the jump point, fanned out 20 degrees
+        // apart, so it follows them. All at the same gap: a ship whose tactics fly it off (co-op: the host's ship attacked) leaves another.
         Autotest.Commands["hc_lead_lead"] = arg =>
         {
             var o = RequireLead();
             Ship c = o.Escort.TargetShip ?? throw new InvalidOperationException("courier is not live");
             var sim = RequireSim();
-            Vector2 dir = (o.Destination - c.DetWorldCenter).Normalize();
-            float ahead = c.WorldBoundingRadius + float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture);
+            float toward = c.DetWorldCenter.DirectionTo(o.Destination), gap = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture);
+            int i = 0;
             foreach (Ship s in GuardLine(sim))
             {
-                ahead += s.WorldBoundingRadius;
+                float angle = toward + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * MathF.PI / 9f;
+                i++;
                 // An old move order would fly the ship on (co-op: the client's ship had one).
                 s.Commands.Clear();
-                Autotest.Teleport(s, Autotest.ClearSpotNear(sim, c.DetWorldCenter + dir * ahead, 0f, s.WorldBoundingRadius));
-                ahead += s.WorldBoundingRadius + 100f;
+                Autotest.Teleport(s, c.DetWorldCenter + Vector2.FromAngle(angle) * (c.WorldBoundingRadius + gap + s.WorldBoundingRadius));
             }
             Autotest.Wait(3);
         };

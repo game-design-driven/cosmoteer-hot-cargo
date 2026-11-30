@@ -53,10 +53,13 @@ internal static class EscortGuard
     /// <summary>
     /// Spec 1881, 1888: a guarded escort stays guarded while the hull of a player ship (significant ships) is within EscortGuardRadius of
     /// its hull. A waiting escort is guarded again only within EscortPaceGap, so it does not go on while the players are still far, and
-    /// does not toggle at one edge. In stasis the escort has no hull, so its center counts.
+    /// does not toggle at one edge. In stasis the escort has no hull, so its center counts. A player hull inside <paramref name="area"/> also
+    /// guards it (the miner's field while it mines).
     /// </summary>
-    internal static bool IsGuarded(SimRoot sim, ObjectiveTargetShip escort, bool wasGuarded)
+    internal static bool IsGuarded(SimRoot sim, ObjectiveTargetShip escort, bool wasGuarded, Circle? area)
     {
+        if (area is { } a && sim.Ships.HumanPlayerSignificantShips.Any(s => MechanicsModel.Gap(s.DetWorldCenter.DistanceTo(a.Center), s.DetWorldBoundingCircle.Radius, a.Radius) <= 0f))
+            return true;
         if (escort.TargetMetaShip is not { } meta || NearestGuard(sim, meta.DetWorldBoundingCircle) is not { } nearest) return false;
         var t = MissionArea.TunablesFor(sim.RequireGame());
         return nearest.Gap <= (wasGuarded ? t.EscortGuardRadius : t.EscortPaceGap);
@@ -108,12 +111,13 @@ internal static class EscortGuard
     /// <summary>
     /// One sim tick of the guard rule for an escort under way. Sets the hold point while the escort is alone, moves its warning ring, warns,
     /// spawns a raid, and lets raiders take the escort when the clock runs out. Returns true when the escort may move.
-    /// <paramref name="changed"/> runs when the HUD line changes; <paramref name="fail"/> runs when raiders take the escort.
+    /// <paramref name="changed"/> runs when the HUD line changes; <paramref name="fail"/> runs when raiders take the escort. A player hull
+    /// inside <paramref name="area"/> also guards the escort (spec 1881: the miner's field while it mines).
     /// </summary>
-    internal static bool Tick(SimRoot sim, ObjectiveTargetShip escort, EscortGuardState state, int tier, ID<SimObjectSpawner> raidTag, Action changed, Action fail)
+    internal static bool Tick(SimRoot sim, ObjectiveTargetShip escort, EscortGuardState state, int tier, ID<SimObjectSpawner> raidTag, Action changed, Action fail, Circle? area = null)
     {
         var t = MissionArea.TunablesFor(sim.RequireGame());
-        bool guarded = IsGuarded(sim, escort, state.Guarded);
+        bool guarded = IsGuarded(sim, escort, state.Guarded, area);
         Ship? ship = escort.TargetShip;
         if (guarded != state.Guarded)
         {

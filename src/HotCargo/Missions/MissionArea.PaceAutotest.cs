@@ -78,24 +78,31 @@ public static partial class MissionArea
             game.EventHub.Tick += _walk;
             Autotest.Wait(1);
         };
-        // hc_guard_gap <gap>: the player ships in a line on their side of the newest escort (any escort, the miner too), the first one's hull
-        // this far from its hull.
+        // hc_guard_gap <gap>: every player ship this far (hull to hull) from the newest escort (any escort, the miner too), on the side of
+        // the first one, fanned out 20 degrees apart. All at the same gap: a ship whose tactics fly it off leaves another.
         Autotest.Commands["hc_guard_gap"] = arg =>
         {
             float gap = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture);
             Ship escort = RequireGuarded().Escort.TargetShip ?? throw new InvalidOperationException("escort is not live");
-            var sim = RequireSim();
-            var players = GuardLine(sim);
-            Vector2 side = players.Count == 0 || players[0].DetWorldCenter == escort.DetWorldCenter ? new Vector2(1f, 0f) : (players[0].DetWorldCenter - escort.DetWorldCenter).Normalize();
-            float away = escort.WorldBoundingRadius + gap;
-            foreach (Ship s in players)
+            var players = GuardLine(RequireSim());
+            float side = players.Count == 0 || players[0].DetWorldCenter == escort.DetWorldCenter ? 0f : escort.DetWorldCenter.DirectionTo(players[0].DetWorldCenter);
+            for (int i = 0; i < players.Count; i++)
             {
-                away += s.WorldBoundingRadius;
+                Ship s = players[i];
+                float angle = side + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * MathF.PI / 9f;
                 s.Commands.Clear();
-                Autotest.Teleport(s, Autotest.ClearSpotNear(sim, escort.DetWorldCenter + side * away, 0f, s.WorldBoundingRadius));
-                away += s.WorldBoundingRadius + 100f;
+                Autotest.Teleport(s, escort.DetWorldCenter + Vector2.FromAngle(angle) * (escort.WorldBoundingRadius + gap + s.WorldBoundingRadius));
             }
             Autotest.Wait(2);
+        };
+        // hc_lead_ships: one log line for the courier and one for each player ship (hull gap to the courier, speed, order, AI).
+        Autotest.Commands["hc_lead_ships"] = _ =>
+        {
+            var o = RequireLead();
+            Ship c = o.Escort.TargetShip ?? throw new InvalidOperationException("courier is not live");
+            Log.Info($"AUTOTEST LEAD courier at {c.DetWorldCenter} speed {c.Physics.Body?.LinearVelocity.Length():0} cmd {(c.Commands.CurConfirmedCommand as Cosmoteer.Ships.Commands.MoveCommand)?.Location} guarded {o.Guard.Guarded}");
+            foreach (Ship s in GuardLine(RequireSim()))
+                Log.Info($"AUTOTEST LEAD ship {s.Metadata.PlainShipName} p{s.Metadata.PlayerIndex} gap {s.DetWorldCenter.DistanceTo(c.DetWorldCenter) - s.DetWorldBoundingCircle.Radius - c.DetWorldBoundingCircle.Radius:0} speed {s.Physics.Body?.LinearVelocity.Length():0} cmd {s.Commands.CurConfirmedCommand?.GetType().Name} ai {s.AI is not null}");
         };
         Autotest.Fields["hc_walk_max_gap"] = () => _walkMaxGap;
         Autotest.Fields["hc_walk_alone"] = () => _walkAloneSeconds;

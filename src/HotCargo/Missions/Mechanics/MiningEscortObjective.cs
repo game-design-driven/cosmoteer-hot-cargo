@@ -372,7 +372,9 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
             return;
         }
         // Spec 1881 to 1883: after the answer the guard rule runs in every phase, also in stasis, where only its clock can lose the miner.
-        bool guarded = Phase == MiningEscortPhase.Meet || EscortGuard.Tick(sim, Escort, Guard, Tier, WaveTag, OnDisplayLinesChanged, () => OnMinerKilled(null, EventArgs.Empty));
+        // Spec 1881: while it mines, it moves from rock to rock across the field, so a player ship inside the field also guards it.
+        bool guarded = Phase == MiningEscortPhase.Meet || EscortGuard.Tick(sim, Escort, Guard, Tier, WaveTag, OnDisplayLinesChanged, () => OnMinerKilled(null, EventArgs.Empty),
+            Phase == MiningEscortPhase.Mining ? new Circle(Field, FieldSize) : null);
         if (Completion != CompletionState.InProgress) return;
         // In stasis the miner does not move or mine, like every ship far from the players.
         if (Escort.TargetShip is not { } ship) return;
