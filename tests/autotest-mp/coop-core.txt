@@ -207,11 +207,15 @@ on 1 waitfor hc_escort_waiting == 0 15
 # that: queue run 2026-11-24 stopped right after the client's comms window opened (PauseLog now names any pause and who made it).
 pause off
 waitfor paused == 0 10
+# Spec 1887: the freighter keeps the pace of the nearest player ship, so the players walk along behind it (a sim command on both machines).
+mp hc_guard_walk 40
+wait 1
 hc_mark
 waitfor hc_escort_progress > 50 45
 # Just before the ambush point (EscortAmbushAt 0.3). The freighter flies on and springs the ambush itself. From 0.25 the
 # flight took 11 to 60+ s in CI queue runs (the hunters of the steps before fight it), too close to the 60 s limit.
 mp hc_escort_advance 0.29
+mp hc_guard_walk 70
 # The ambush raiders spawn when the freighter reaches 0.3.
 pause off
 # #308: the freighter flies on at once after the advance. The advance clears its old move order (with it the freighter steered to its
@@ -222,6 +226,10 @@ hc_escort_diag advance
 waitfor hc_escort_progress > 150 15
 waitfor hc_escort_raiders >= 2 60
 on 1 waitfor hc_escort_raiders >= 2 60
+# Spec 1889: with the players right behind the freighter, every raider spawns live on both machines.
+expect hc_escort_raiders_frozen == 0
+on 1 expect hc_escort_raiders_frozen == 0
+mp hc_guard_walk 0
 # Spec 1881, 1882: both players leave the freighter. It holds alone, and its raid spawns at the same tick and place on both machines.
 mp hc_escort_goto 1800
 pause off
@@ -240,13 +248,23 @@ waitfor hc_lead_hailed == 1 60
 as 1 hc_lead_ready
 waitfor hc_lead_waiting == 0 15
 on 1 waitfor hc_lead_waiting == 0 15
-mp hc_lead_lead 700
+# The client answered through the test input, from farther than its comms reach, so the courier waits alone at first. Spec 1888: it
+# goes on only with a player hull within EscortPaceGap (260); then the players lead it at 350 (inside EscortGuardRadius, 400).
+# The players' ship tactics attack enemies in reach and fly the ships off, faster than the courier: no enemies for this check.
+mp debt_kill_enemies
+mp hc_lead_lead 150
+pause off
+wait 2
+mp hc_lead_lead 350
 pause off
 # #308: the gap check waits until the move above ran in the sim. Before, the host measured the gap before the players moved, and only
 # the client's check was real.
 wait 1
-waitfor hc_lead_gap < 450 45
-on 1 waitfor hc_lead_gap < 450 45
+hc_lead_ships
+wait 4
+hc_lead_ships
+waitfor hc_lead_gap < 300 45
+on 1 waitfor hc_lead_gap < 300 45
 wait 5
 
 step missions.mayday

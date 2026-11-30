@@ -11,7 +11,8 @@ Cosmoteer's Career 2.0 dev blog ([Steam news](https://store.steampowered.com/new
 | Trade Hub | `hc_trade_hub` | 1 | A current: a cloud band that pushes ships and loose items one way | none of its own; the hub world sits next to a trade station |
 | Mining Belt | `hc_mining_belt` | 1 | A dense rock belt with 3 or 4 cleared passes | Hold the Pass |
 | Solar Zone | `hc_solar_zone` | 0.8 | The vanilla sun heat zone | Sundive (and the gameplay area's Sunside Ore) |
-| Deep Space | `hc_deep_space` | 0.8, tier 3+ | Dense clouds and ion storms | Raid the Lair |
+| Deep Space | `hc_deep_space` | 0.8, tier 3+ | Dense clouds and ion storms | Close the Pass | Be in the pass ring before the clock (`ClosePassDeadlineSeconds`, 300 s) runs out; then a raider convoy jumps in and its freighters fly through the pass to the exit, no faster than `ClosePassRunSeconds` (165 s, × `ClosePassRunFactorPerHullTier` 2.6 per tier the hulls are above the convoy tier). Kill every freighter. | A freighter reaches the exit, or the clock runs out with nobody near | 2 × money, 2 × fame | like Hold the Pass |
+| Raid the Lair |
 | Vanilla types | `basic`, `binary`, `high_density_nebula`, `supernova`, `electron` | 0.5 to 0.1 | vanilla | vanilla |
 
 With the defaults, about 3 of 4 systems are archetypes. The start system stays basic. A test map had 11 trade hubs, 9 mining belts, 8 solar zones and 11 deep space systems among 50.

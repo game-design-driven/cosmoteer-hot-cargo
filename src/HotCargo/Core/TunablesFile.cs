@@ -130,9 +130,9 @@ public static class TunablesFile
         Require(t.Journey.FinalSectorTier is >= 2 and <= 16, "Journey.FinalSectorTier must be 2 to 16 (systems span 2 tiers more; the tier tables end at 18)");
         Require(t.Worlds.SystemTypeWeights.All(w => w.Type.Length > 0 && w.Weight >= 0) && t.Worlds.SystemTypeWeights.Any(w => w.Weight > 0),
             "Worlds.SystemTypeWeights entries need a Type and a weight of 0 or more, and one weight above 0");
-        Require(t.Worlds.ClosePassDeadlineSeconds > 0f && t.Worlds.ClosePassRunLength > 0f && t.Worlds.ClosePassFreighters >= 1 && t.Worlds.ClosePassEscorts >= 0
+        Require(t.Worlds.ClosePassDeadlineSeconds > 0f && t.Worlds.ClosePassRunLength > 0f && t.Worlds.ClosePassRunSeconds > 0f && t.Worlds.ClosePassRunFactorPerHullTier >= 1f && t.Worlds.ClosePassFreighters >= 1 && t.Worlds.ClosePassEscorts >= 0
                 && t.Worlds.ClosePassFreighterTags.Length > 0 && t.Worlds.ClosePassEscortTags.Length > 0,
-            "Worlds.ClosePass: the deadline and run length must be above 0, at least 1 freighter, escorts not negative, the tags not empty");
+            "Worlds.ClosePass: the deadline, run length and run seconds must be above 0, the hull tier factor at least 1, at least 1 freighter, escorts not negative, the tags not empty");
         Require(t.Chains.MaxNewChainsPerSystem >= 0, "Chains.MaxNewChainsPerSystem must not be negative");
         Missions.MissionTunables.Validate(t.Missions);
         Missions.Mechanics.MechanicsTunables.Validate(t.Mechanics);

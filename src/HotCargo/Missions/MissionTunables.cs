@@ -20,8 +20,12 @@ public sealed class MissionTunables
     [Serialize(Optional = true)] public float EscortRouteShare = 0.65f;
     /// <summary>Spec 36: share of the route that the freighter covers before the raiders ambush it.</summary>
     [Serialize(Optional = true)] public float EscortAmbushAt = 0.3f;
-    /// <summary>Spec 36: distance ahead of the freighter, on its route, where the raiders appear.</summary>
-    [Serialize(Optional = true)] public float EscortAmbushLead = 1800f;
+    /// <summary>
+    /// Spec 36, 1889: distance ahead of the freighter, on its route, where the raiders appear. 1,500 so that every raider spawns live:
+    /// the game's live range (2,500 from a player ship) minus the ambush spread (500, convoy_ambush.rules), EscortGuardRadius (400)
+    /// and two hull radii (up to 50 each at tier 12). Raiders that spawn farther away spawn frozen (stasis) and never shoot.
+    /// </summary>
+    [Serialize(Optional = true)] public float EscortAmbushLead = 1500f;
     /// <summary>
     /// Spec 36: how much convoy raiders want the freighter. They value it like a ship with this many times their own firepower.
     /// Vanilla AI ignores unarmed civilian ships, so without this they fight only the escort. Vanilla Normal AI weighs distance
@@ -41,10 +45,17 @@ public sealed class MissionTunables
     /// <summary>Spec 1854: radius of the map ring that marks a waiting escort.</summary>
     [Serialize(Optional = true)] public float EscortMarkerRadius = 600f;
     /// <summary>
-    /// Spec 1881: an escort under way moves only while a player ship's hull is this close to its hull. Keep it well below the game's
-    /// StasisLiveRange (2,500 from a player ship): then a moving escort and the raiders on its route are always live, never in stasis.
+    /// Spec 1881, 1888: an escort under way stops and waits alone when no player ship's hull is this close to its hull. 400 is the sight
+    /// radius of the vanilla small control room: an escort out of the players' sight is out of their protection. Keep it above
+    /// EscortPaceGap by more than an escort's braking distance (about 100 at speed 80), so the escort does not toggle.
     /// </summary>
-    [Serialize(Optional = true)] public float EscortGuardRadius = 1500f;
+    [Serialize(Optional = true)] public float EscortGuardRadius = 400f;
+    /// <summary>
+    /// Spec 1887, 1888: an escort under way keeps at most this far ahead of the nearest player ship (hull to hull) along its route, so
+    /// it flies at that ship's speed. A waiting escort goes on only when a player ship's hull is this close. 260 is the median range of
+    /// the direct-fire weapons of vanilla combat ships of tiers 1 to 6 (lasers 260, cannons 190): the guard's guns reach the escort.
+    /// </summary>
+    [Serialize(Optional = true)] public float EscortPaceGap = 260f;
     /// <summary>Spec 1882: game seconds that an escort under way waits alone before raiders find it.</summary>
     [Serialize(Optional = true)] public float EscortRaidSeconds = 60f;
     /// <summary>
@@ -85,10 +96,13 @@ public sealed class MissionTunables
     /// <summary>Spec 1891: the Blind Courier waits this far from the station center, in a random direction.</summary>
     [Serialize(Optional = true)] public float LeadSpawnDistanceMin = 500f;
     [Serialize(Optional = true)] public float LeadSpawnDistanceMax = 800f;
-    /// <summary>Spec 1892: the courier follows this far behind the hull of the nearest player ship.</summary>
-    [Serialize(Optional = true)] public float LeadFollowGap = 250f;
+    /// <summary>
+    /// Spec 1892: the courier follows this far behind the hull of the nearest player ship. LeadFollowGap + LeadFollowSlack stays within
+    /// EscortPaceGap, so the courier starts to follow before it would wait alone (spec 1888).
+    /// </summary>
+    [Serialize(Optional = true)] public float LeadFollowGap = 200f;
     /// <summary>Spec 1892: the courier's move order follows a moving player ship only past this distance, so it does not re-plan every tick.</summary>
-    [Serialize(Optional = true)] public float LeadFollowSlack = 150f;
+    [Serialize(Optional = true)] public float LeadFollowSlack = 50f;
     /// <summary>Spec 1893: the share of the route at which the one ambush comes.</summary>
     [Serialize(Optional = true)] public float LeadAmbushAt = 0.5f;
     /// <summary>Spec 1890: encounters within this distance of the straight route count for the jump point pick and the hint.</summary>
@@ -110,7 +124,8 @@ public sealed class MissionTunables
     {
         static void Require(bool ok, string what) { if (!ok) throw new InvalidDataException($"Missions.{what}"); }
         Require(t.ShadyOfferChance is >= 0f and <= 1f, "ShadyOfferChance must be between 0 and 1");
-        Require(t.EscortGuardRadius > 0f, "EscortGuardRadius must be above 0");
+        Require(t.EscortPaceGap > 0f && t.EscortGuardRadius > t.EscortPaceGap, "EscortGuardRadius must be above EscortPaceGap, and EscortPaceGap above 0");
+        Require(t.LeadFollowGap >= 0f && t.LeadFollowSlack >= 0f && t.LeadFollowGap + t.LeadFollowSlack <= t.EscortPaceGap, "LeadFollowGap + LeadFollowSlack must not be above EscortPaceGap");
         Require(t.EscortRaidSeconds > 0f && t.EscortLostSeconds > t.EscortRaidSeconds, "EscortLostSeconds must be above EscortRaidSeconds, and both above 0");
         Require(t.EscortLostWarnSeconds > 0f && t.EscortLostWarnSeconds < t.EscortLostSeconds, "EscortLostWarnSeconds must be above 0 and below EscortLostSeconds");
         Require(t.EscortRaidShips >= 0 && t.EscortRaidMaxLive >= 0 && t.EscortRaidShipTags.Length > 0, "EscortRaidShips and EscortRaidMaxLive must not be negative, EscortRaidShipTags must not be empty");

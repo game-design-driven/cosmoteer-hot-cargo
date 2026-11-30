@@ -21,6 +21,8 @@ wait 3
 hc_escort_diag watcher
 expect hc_track_turned == 0
 hc_mark
+# Spec 1887: the players walk behind it, so it keeps flying at their pace.
+hc_guard_walk 60
 waitfor hc_escort_progress > 200 20
 expect hc_track_turned == 0
 hc_escort_diag after

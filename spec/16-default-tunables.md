@@ -38,10 +38,10 @@
 | `ShadyTrapChancePerHeat` | 0.006 | 39 |
 | `ShadyTrapSurvivalReward` | 0.5 | 40 |
 | `EscortHeatChange` | −8 | 36 |
-| `EscortRouteShare`, `EscortAmbushAt`, `EscortAmbushLead`, `EscortRaiderFocus` | 0.65, 0.3, 1800, 20 | 36 |
-| `EscortGuardRadius`, `EscortRaidSeconds`, `EscortLostSeconds`, `EscortLostWarnSeconds` | 1500, 60, 240, 60 | 1881 to 1883, 1886 |
+| `EscortRouteShare`, `EscortAmbushAt`, `EscortAmbushLead`, `EscortRaiderFocus` | 0.65, 0.3, 1500, 20 | 36, 1889 |
+| `EscortGuardRadius`, `EscortPaceGap`, `EscortRaidSeconds`, `EscortLostSeconds`, `EscortLostWarnSeconds` | 400, 260, 60, 240, 60 | 1881 to 1883, 1886 to 1888 |
 | `EscortRaidShips`, `EscortRaidMaxLive`, `EscortRaidTierOffset`, `EscortRaidShipTags`, `EscortRaidDistanceMin`, `EscortRaidDistanceMax` | 2, 4, −1, [combat], 900, 1300 | 1882 |
-| `LeadSpawnDistanceMin`, `LeadSpawnDistanceMax`, `LeadFollowGap`, `LeadFollowSlack` | 500, 800, 250, 150 | 1891, 1892 |
+| `LeadSpawnDistanceMin`, `LeadSpawnDistanceMax`, `LeadFollowGap`, `LeadFollowSlack` | 500, 800, 200, 50 | 1891, 1892 |
 | `LeadAmbushAt`, `LeadAmbushDistanceMin`, `LeadAmbushDistanceMax` | 0.5, 1300, 1700 | 1893 |
 | `LeadEncounterRange`, `LeadDestinationClear`, `LeadEncounterShipWeight`, `LeadEncounterStationWeight`, `LeadEncounterNebulaWeight`, `LeadNebulaGridStep` | 2000, 2000, 1, 3, 0.25, 1000 | 1890 |
 | `Events.ArrivalEventChance`, `ArrivalDelaySeconds` | 0.6, 6 s | 69 |
@@ -113,6 +113,7 @@
 | `Worlds.CurrentFlowSpeed`, `CurrentAccel`, `CurrentSideShare`, `CurrentArrows` | 45, 9, 0.25, on | 221 |
 | `Worlds.PassHoldSeconds`, `PassLostSeconds`, `PassWaveSeconds`, `PassWaveDistance` | 120 s, 15 s, 35 s, 2500 | 222 |
 | `Worlds.SundiveSalvageSeconds`, `HeatWarnDepth` | 5 s, 0.5 | 223 |
+| `Worlds.ClosePassRunSeconds`, `ClosePassRunFactorPerHullTier` | 165 s, 2.6 | 2446 |
 | `Worlds.LairDiscoverDistance` | 2000 | 224 |
 | `Worlds.ArrivalLine`, `ArrivalLineDelaySeconds` | on, 4 s | 225 |
 | `Onboarding.VanillaTutorialDelaySeconds` | 300 s | 723 |

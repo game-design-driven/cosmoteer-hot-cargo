@@ -133,7 +133,10 @@ on 1 mech_mine_ready
 waitfor mech_mine_phase == 1 15
 on 1 waitfor mech_mine_phase == 1 15
 mp mech_mine_field
+# Spec 1888: mech_mine_field puts the players 600 away, past EscortGuardRadius (400): bring them within EscortPaceGap (260).
+mp hc_guard_gap 150
 pause off
+wait 1
 waitfor mech_mine_ore > 0 120
 mp mech_mine_drop 40
 waitfor mech_mine_phase == 3 240
@@ -141,9 +144,13 @@ on 1 waitfor mech_mine_phase == 3 60
 expect mech_mine_waves == 2
 on 1 expect mech_mine_waves == 2
 mp mech_mine_dock
+# Spec 1887: on the way back the miner keeps the players' pace, so they walk behind it toward the station.
+mp hc_guard_walk 40
 pause off
+wait 1
 waitfor mech_goal_miningescort == 1 60
 on 1 waitfor mech_goal_miningescort == 1 60
+mp hc_guard_walk 0
 mp debt_kill_enemies
 
 step mechanics.claim-jumpers

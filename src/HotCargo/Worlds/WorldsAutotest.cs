@@ -36,6 +36,7 @@ static class WorldsAutotest
     static float _markedHeat, _keptGain;
     /// <summary>The mission that "worlds accept" accepted last. Objective fields read it.</summary>
     static Mission? _accepted;
+    static EventHandler<Cosmoteer.Simulation.SimRoot>? _shadow;
 
     internal static void Register()
     {
@@ -111,7 +112,10 @@ static class WorldsAutotest
             foreach (var f in o.Freighters)
                 Log.Info(f.TargetShip is { } s
                     ? $"AUTOTEST CLOSEPASS {s.Metadata.PlainShipName} at {s.DetWorldCenter} to exit {s.DetWorldCenter.DistanceTo(o.Exit):0} speed {s.Physics.Body?.LinearVelocity.Length():0} cmd {s.Commands.CurConfirmedCommand?.GetType().Name} origin {s.AI?.Parameters?.PatrolOrigin} canExec {s.Commands.CanExecuteCommands}"
-                    : $"AUTOTEST CLOSEPASS freighter {f.ShipID} not live (alive {f.IsAlive})");
+                    : $"AUTOTEST CLOSEPASS freighter {f.ShipID} not live (alive {f.IsAlive}) at {f.DetLocation()}");
+            var lead = o.Freighters.FirstOrDefault(f => f.IsAlive)?.DetLocation();
+            foreach (var p in Sim().Ships.HumanPlayerSignificantShips)
+                Log.Info($"AUTOTEST CLOSEPASS player {p.Metadata.PlainShipName} at {p.DetWorldCenter} to lead {(lead is { } l ? p.DetWorldCenter.DistanceTo(l) : -1):0}");
         };
         // The live freighter nearest to the exit: its distance to it (the convoy starts 2 x the run length away).
         Autotest.Fields["worlds_closepass_lead_to_exit"] = () =>
@@ -121,6 +125,9 @@ static class WorldsAutotest
             if (live.Count == 0) throw new InvalidOperationException("no live freighter");
             return live.Min(s => s.DetWorldCenter.DistanceTo(o.Exit));
         };
+        // Spec 2446: game seconds since the convoy came.
+        Autotest.Fields["worlds_closepass_run_seconds"] = () => (float)Objective<ClosePassObjective>().RunSeconds;
+        Autotest.Fields["worlds_closepass_run_total"] = () => Objective<ClosePassObjective>().RunTotalSeconds;
         Autotest.Fields["worlds_pass_waves"] = () => Objective<HoldPassObjective>().WavesSpawned;
         // Objective states of the latest accepted mission: 1 completed, -1 failed, 0 in progress. A completed mission still waits
         // for its reward at the station (ReceiveRewards), so these read the Worlds objective, not the mission.
@@ -330,13 +337,34 @@ static class WorldsAutotest
                 Teleport(c - c.Normalize() * 3300f);
                 break;
             }
-            // closepass_exit: the lead freighter at the exit point (spec 2443: the convoy got through).
-            case ["closepass_exit"]:
+            // closepass_shadow <distance>: every sim tick the player ships go this far beside the lead freighter, out of gun range and
+            // inside its live range, and the freighters take no damage (the convoy is hostile to every faction, and local ships killed it in
+            // a test), so the convoy runs its whole way (spec 2446: its time to the exit). closepass_shadow 0 stops.
+            case ["closepass_shadow", var distanceText]:
             {
-                var o = Objective<ClosePassObjective>();
-                var lead = o.Freighters.FirstOrDefault(f => f.TargetShip is not null)?.TargetShip ?? throw new InvalidOperationException("no live freighter");
-                Autotest.Teleport(lead, o.Exit);
-                Autotest.Wait(2);
+                float distance = float.Parse(distanceText, CultureInfo.InvariantCulture);
+                var game = Autotest.RequireRun().Game;
+                if (_shadow is not null) game.EventHub.Tick -= _shadow;
+                _shadow = null;
+                if (distance == 0f) break;
+                _shadow = Errors.Guarded<Cosmoteer.Simulation.SimRoot>("closepass_shadow", (_, sim) =>
+                {
+                    var o = Objective<ClosePassObjective>();
+                    // The lead's place also in stasis, so the players wake the convoy again if it froze.
+                    if (o.Completion != CompletionState.InProgress || o.Freighters.FirstOrDefault(f => f.IsAlive)?.DetLocation() is not { } lead) return;
+                    foreach (var f in o.Freighters) if (f.TargetShip is { } freighter) freighter.SelfInvulnerable = true;
+                    Vector2 side = (o.Exit - o.Center).Normalize();
+                    side = new Vector2(-side.Y, side.X);
+                    int i = 0;
+                    foreach (var s in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
+                    {
+                        Vector2 spot = lead + side * (distance + 250f * i++);
+                        // A clear spot only when the ship moved off it: a rock of the belt can lie there.
+                        if (s.DetWorldCenter.DistanceTo(spot) > 150f) spot = Autotest.ClearSpotNear(sim, spot, 0f, s.WorldBoundingRadius);
+                        Autotest.Teleport(s, spot);
+                    }
+                });
+                game.EventHub.Tick += _shadow;
                 break;
             }
             case ["goto", "away"]:

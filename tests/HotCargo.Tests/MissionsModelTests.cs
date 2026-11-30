@@ -77,6 +77,21 @@ public class ConvoyRouteTests
         Assert.Equal(new Vector2(600, 0), spot, new Vec(0.01f));
     }
 
+    [Theory]
+    // The guard 100 behind the ship on the route, lead 300: the point is 200 ahead of the ship.
+    [InlineData(-100f, 0f, 200f)]
+    // The guard 500 behind: the point is the ship itself, so it holds and never flies back.
+    [InlineData(-500f, 0f, 0f)]
+    // The guard off to the side counts only by its progress along the route.
+    [InlineData(-100f, 400f, 200f)]
+    // The guard far ahead: the point stops at the target, 1,000 ahead.
+    [InlineData(900f, 0f, 1000f)]
+    public void Pace_spot_leads_the_guard_along_the_route_but_never_behind_the_ship_or_past_the_target(float guardX, float guardY, float expectedX)
+    {
+        var spot = MissionModel.PaceSpot(new(0, 0), new(1000, 0), new(guardX, guardY), 300);
+        Assert.Equal(new Vector2(expectedX, 0), spot, new Vec(0.01f));
+    }
+
     sealed class Vec(float tolerance) : IEqualityComparer<Vector2>
     {
         public bool Equals(Vector2 a, Vector2 b) => Vector2.Distance(a, b) <= tolerance;

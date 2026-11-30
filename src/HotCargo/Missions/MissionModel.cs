@@ -121,6 +121,22 @@ public static class MissionModel
         return lead + away * (leadRadius + followerRadius + gap);
     }
 
+    /// <summary>
+    /// Spec 1887: the move point of a paced ship on its way to <paramref name="target"/>. It leads the guard by <paramref name="lead"/>
+    /// (center to center) along the line from the ship to the target, but never lies behind the ship and never past the target. A move
+    /// order brakes to stop at its point, so the ship holds when the guard stops and keeps the guard's speed when the guard moves.
+    /// </summary>
+    public static Vector2 PaceSpot(Vector2 ship, Vector2 target, Vector2 guard, float lead)
+    {
+        if (lead < 0f) throw new ArgumentOutOfRangeException(nameof(lead), lead, "must not be negative");
+        Vector2 leg = target - ship;
+        float left = leg.Length();
+        if (left == 0f) return target;
+        Vector2 dir = leg / left;
+        float guardAhead = Vector2.Dot(guard - ship, dir);
+        return ship + dir * Math.Clamp(guardAhead + lead, 0f, left);
+    }
+
     /// <summary>Spec 1852: true when the straight route keeps <paramref name="clearance"/> from every sun.</summary>
     public static bool RouteClear(Vector2 from, Vector2 to, float clearance, IEnumerable<Vector2> suns) =>
         suns.All(s => SegmentDistance(from, to, s) >= clearance);
