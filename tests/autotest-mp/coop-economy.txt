@@ -432,8 +432,8 @@ step settle.left
 # Spec 2701, 2704, 2708: both machines leave a finished siege behind and record the same late pay, and the first station of its
 # client pays the same on both. The co-op test galaxy is not the run map, so settle_leave stands in for the jump to the next band.
 mprestart
+# No godmode: it stays on across a restart, and tech.left-all needs the run loss that it blocks.
 mp ev_set Enabled false
-mp godmode on
 mp mech_generate siege
 mp mech_accept siege
 mp mech_hold_goto
