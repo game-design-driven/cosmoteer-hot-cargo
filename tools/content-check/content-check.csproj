@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spec 2654: runs the game's content compile, content rules and content checks on a content folder, without the game. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>content-check</AssemblyName>
+    <RootNamespace>ContentCheck</RootNamespace>
+    <CosmoteerBin Condition="'$(CosmoteerBin)' == ''">$(MSBuildThisFileDirectory)../../../.game/Bin</CosmoteerBin>
+    <HotCargoBin>$(MSBuildThisFileDirectory)../../src/HotCargo/bin/Release/net10.0-windows</HotCargoBin>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>CosmoteerBin</_Parameter1><_Parameter2>$([System.IO.Path]::GetFullPath($(CosmoteerBin)))</_Parameter2></AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>HotCargoBin</_Parameter1><_Parameter2>$([System.IO.Path]::GetFullPath($(HotCargoBin)))</_Parameter2></AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Build src/HotCargo first (Release). The tool loads that build, so it checks with the same code that the game runs. -->
+    <Reference Include="HotCargo"><HintPath>$(HotCargoBin)/HotCargo.dll</HintPath><Private>false</Private></Reference>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <!-- The game IDs of the game version that the repo builds against (spec 2654). scripts/content-ids.sh writes it from the headless sim. -->
+    <None Include="GameIds.g.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Remove="GameIds.g.cs" />
+  </ItemGroup>
+</Project>

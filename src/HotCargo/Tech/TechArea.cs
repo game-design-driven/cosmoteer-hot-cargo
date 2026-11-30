@@ -12,6 +12,13 @@ public static class TechArea
     public static void Register()
     {
         Run.Hooks.CountFleetTech = Vaults.CountFleetTech;
+        // Spec 2623: the content effect Tech.
+        ContentEffects.GiveTech = (sim, near, units) =>
+        {
+            int added = Vaults.Add(sim, units);
+            if (added < units) HunterGrab.Drop(sim, near, units - added);
+            return added;
+        };
         Run.Hooks.NewRunStarted += StartingVault.OnNewRun;
         Run.Hooks.NewRunStarted += StartingResearch.OnNewRun;
         Run.Hooks.Tick += LossTimer.OnTick;

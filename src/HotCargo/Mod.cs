@@ -50,7 +50,8 @@ public static class Mod
         Cut.CutArea.Register,
         Weld.WeldArea.Register,
         Thieves.ThievesArea.Register,
-        Stash.StashArea.Register,
+        // Spec 77: mission content. Register adds the test commands; the content loads after the rules (ContentArea.AfterRulesPatch).
+        Content.ContentArea.Register,
         Diplomacy.DiplomacyArea.Register,
         Debt.DebtArea.Register,
         // After Hunters: its stage hooks read the ships that the Hunters area just spawned.

@@ -17,12 +17,18 @@
     <CosmoteerBin Condition="'$(CosmoteerBin)' == ''">$(MSBuildThisFileDirectory)../../../.game/Bin</CosmoteerBin>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Spec 2654: the content check tool runs the game's own compiler and checks. -->
+    <InternalsVisibleTo Include="content-check" />
+  </ItemGroup>
+  <ItemGroup>
     <Reference Include="Cosmoteer"><HintPath>$(CosmoteerBin)/Cosmoteer.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="HalflingCore"><HintPath>$(CosmoteerBin)/HalflingCore.dll</HintPath><Private>false</Private></Reference>
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Lib.Harmony" Version="2.4.3" />
+    <!-- Spec 2653: compiles the content of every enabled mod at game start. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <PackageReference Include="Krafs.Publicizer" Version="2.3.2" PrivateAssets="all" />
     <Publicize Include="Cosmoteer" IncludeCompilerGeneratedMembers="false" />
     <Publicize Include="HalflingCore" IncludeCompilerGeneratedMembers="false" />

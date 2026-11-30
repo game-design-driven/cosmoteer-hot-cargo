@@ -37,7 +37,7 @@ DEV_VERSION="$(git -C "$REPO_ROOT" describe --tags --always --dirty)"
 # -i.bak works with BSD sed (macOS) and GNU sed (Linux, CI).
 sed -i.bak "s/^Version = .*/Version = ${DEV_VERSION#v}/" "$B/hot_cargo/mod.rules" && rm -f "$B/hot_cargo/mod.rules.bak"
 mkdir -p "$B/hot_cargo/csharp" "$B/loader"
-cp "$BUILD/HotCargo.dll" "$BUILD/HotCargo.pdb" "$BUILD/HotCargo.xml" "$BUILD/0Harmony.dll" "$B/hot_cargo/csharp/"
+cp "$BUILD/HotCargo.dll" "$BUILD/HotCargo.pdb" "$BUILD/HotCargo.xml" "$BUILD/0Harmony.dll" "$BUILD/Microsoft.CodeAnalysis.dll" "$BUILD/Microsoft.CodeAnalysis.CSharp.dll" "$B/hot_cargo/csharp/"
 cp "$LOADER" "$REPO_ROOT/src/HotCargo.Loader/VERSION" "$B/loader/"
 cp "$REPO_ROOT/scripts/slot-install.ps1" "$B/"
 # The tunables file is staged under a temporary name. The PC side decides if it overwrites the live copy.

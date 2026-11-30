@@ -1,0 +1,108 @@
+using System.Globalization;
+using Cosmoteer;
+using Cosmoteer.Data;
+using Cosmoteer.Localization;
+using Cosmoteer.Modes.Career.Missions;
+using Cosmoteer.Modes.Career.Missions.Objectives;
+using Cosmoteer.Simulation;
+using Halfling.Random;
+using HarmonyLib;
+using HotCargo.Core;
+using HotCargo.Dev;
+
+namespace HotCargo.Content;
+
+/// <summary>
+/// Entry point of the Content area (spec 77): mission content as C# that the game compiles from the content folder of every enabled
+/// mod. Register adds the generic test commands (spec 2668); the load runs after the rules and the ship designs load.
+/// </summary>
+public static class ContentArea
+{
+    public static void Register()
+    {
+        Autotest.Fields["content_errors"] = () => ContentRuntime.Problems.Count(p => !p.Contains(": warning", StringComparison.Ordinal));
+        Autotest.Fields["content_warnings"] = () => ContentRuntime.Problems.Count(p => p.Contains(": warning", StringComparison.Ordinal));
+        Autotest.Fields["content_missions"] = () => ContentRuntime.All.Count;
+        // content_ids <path>: writes the game IDs of the loaded rules to a file (tools/content-check reads a copy, spec 2654).
+        Autotest.Commands["content_ids"] = arg => File.Copy(Path.Combine(Mod.ModRoot, "content-sdk", ContentCompiler.GameIdsPath), arg, overwrite: true);
+        // content_problems: logs every content problem of the load.
+        Autotest.Commands["content_problems"] = _ =>
+        {
+            foreach (string p in ContentRuntime.Problems) Log.Info($"AUTOTEST content problem: {p}");
+        };
+
+        Autotest.Fields["ms_offers"] = () => Missions.MissionArea.Offers(Sim()).Count(m => ContentRuntime.All.Any(p => p.Metatype == m.MetatypeID.ToString()));
+        Autotest.Fields["ms_step"] = () => Objective().StepIndex;
+        Autotest.Fields["ms_state"] = () => Objective().Completion switch { CompletionState.Completed => 1, CompletionState.Failed => 2, _ => 0 };
+        Autotest.Fields["ms_spawned"] = () => Objective().Spawns.Sum(s => s.Ships.Count(a => a.IsAlive));
+        Autotest.Fields["ms_paid"] = () => Objective().PayFired.Count;
+        // The first live chance on the objective line, as a whole percent (spec 974).
+        Autotest.Fields["ms_chance"] = () => Objective().FirstChancePercent(Autotest.RequireRun().Game);
+        // 1 when the objective line, formatted the way the vanilla mission log formats it, holds a percent (a live chance token).
+        Autotest.Fields["ms_shown"] = () =>
+        {
+            var game = Autotest.RequireRun().Game;
+            var lines = new List<Objective.DisplayLine>();
+            Objective().GetDisplayLinesImpl(lines, game, CompletionState.InProgress);
+            return lines.Count > 0 && Strings.KeyStringFmt("Objectives/InProgressFmt", lines[0].Text).Text.Contains('%') ? 1 : 0;
+        };
+        // ms_offer <id>: spawns the offer of a content mission now, at the system center, with the sim random source.
+        Autotest.Commands["ms_offer"] = arg =>
+        {
+            ContentRuntime.SpawnOffer(Sim(), Find(arg), new FastRand(Sim().Rand.UInt64()), default);
+            Autotest.Wait(2);
+        };
+        // ms_accept <id>: accepts the first offer of the content mission in this system.
+        Autotest.Commands["ms_accept"] = arg => Missions.MissionArea.AcceptOffer(Find(arg).Metatype);
+        // ms_force <id>: ms_offer, then ms_accept.
+        Autotest.Commands["ms_force"] = arg =>
+        {
+            ContentRuntime.SpawnOffer(Sim(), Find(arg), new FastRand(Sim().Rand.UInt64()), default);
+            Missions.MissionArea.AcceptOffer(Find(arg).Metatype);
+        };
+        // ms_age <minutes>: the newest content mission's offer becomes older (a growing chance rises).
+        Autotest.Commands["ms_age"] = arg => Objective().Age(double.Parse(arg, CultureInfo.InvariantCulture) * 60.0);
+        // ms_when hit|miss [outcome]: the side and outcome of the next roll of any content mission.
+        Autotest.Commands["ms_when"] = arg =>
+        {
+            var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            bool hit = parts[0] switch { "hit" => true, "miss" => false, _ => throw new InvalidOperationException("ms_when hit|miss [outcome]") };
+            ContentObjective.Forced = (hit, parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) : 0);
+        };
+        // ms_step: single player. Finishes the running step the way a player would: flies the ship to the place, or removes the ships to defeat.
+        Autotest.Commands["ms_step"] = _ => Objective().TestStep(Sim(), Tech.TechAutotest.PlayerShip());
+        // ms_line: logs the objective line of the newest content mission.
+        Autotest.Commands["ms_line"] = _ =>
+        {
+            var game = Autotest.RequireRun().Game;
+            var lines = new List<Objective.DisplayLine>();
+            Objective().GetDisplayLinesImpl(lines, game, CompletionState.InProgress);
+            Log.Info($"AUTOTEST content line: '{(lines.Count > 0 ? lines[0].Text.Text : "")}'");
+        };
+    }
+
+    static SimRoot Sim() => Autotest.RequireRun().Game.Sim;
+
+    static ContentObjective Objective() => Missions.MissionArea.FindObjective<ContentObjective>() ?? throw new InvalidOperationException("no accepted content mission");
+
+    /// <summary>A mission by its full ID or its short ID.</summary>
+    static ContentRuntime.MissionPlan Find(string id) =>
+        ContentRuntime.TryPlan(id) ?? ContentRuntime.All.SingleOrDefault(p => p.Handle.Id == id) ?? throw new InvalidOperationException($"no content mission '{id}'");
+
+    /// <summary>After the game applies the mods to its rules and after the ship designs (spec 2652), before anything reads the rules hash.</summary>
+    [HarmonyPatch(typeof(Assets), nameof(Assets.ApplyPostLoadMods))]
+    [HarmonyPriority(Priority.Low)]
+    static class AfterRulesPatch
+    {
+        static void Postfix()
+        {
+            if (!Activation.IsModEnabled()) return;
+            try { ContentRuntime.LoadAll(); }
+            catch (Exception ex)
+            {
+                ContentRuntime.Problems.Add($"error: loading the mission content failed: {ex.Message}");
+                Errors.Report("content", $"loading the mission content failed: {ex.Message}", ex);
+            }
+        }
+    }
+}
