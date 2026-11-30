@@ -91,8 +91,12 @@ public static class SettleArea
 
     static void OnSystemEntered(Run run, bool firstVisit)
     {
-        if (!Active(run)) return;
-        var left = BehindAt(run, run.Step);
+        if (Active(run)) Leave(run, BehindAt(run, run.Step));
+    }
+
+    /// <summary>Spec 2701 to 2704: the missions end as left behind, each with its record, lines and telemetry. Sim logic.</summary>
+    static void Leave(Run run, List<Mission> left)
+    {
         if (left.Count == 0) return;
         var game = run.Game;
         var lines = new List<string>();
@@ -283,6 +287,10 @@ public static class SettleArea
             R().Game.CurrentMapNode.Connections.FirstOrDefault(n => !R().State.VisitedNodes.Contains(n.UniqueID)) is { } next ? LeftByJump(R(), next) : -1;
         Autotest.Fields["settle_last_pay"] = () => _lastPay;
         Autotest.Fields["settle_last_news_rep"] = () => _lastNewsReputation;
+        // settle_leave: every mission in progress is left behind now, as if its sector fell behind (mp in co-op). The co-op test galaxy is
+        // not the run map, so co-op tests cannot reach a past sector by a jump.
+        Autotest.Commands["settle_leave"] = _ =>
+            Leave(R(), [.. R().Mode.Missions.Where(m => m.Completion == CompletionState.InProgress).OrderBy(m => m.MissionID)]);
         // settle_set <SettleTunables field> <value>: changes a live tunable for this run.
         Autotest.Commands["settle_set"] = arg => Autotest.SetField(R().T.Settle, arg);
         // settle_force <roll>: the next late pay roll (0 always pays, 0.99 never at the default chances).

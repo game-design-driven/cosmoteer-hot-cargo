@@ -429,12 +429,11 @@ expect techcrates == 0
 mp tech_set DecaySeconds 360
 
 step settle.left
-# Spec 2700, 2704, 2708: a jump to the next band leaves a finished siege behind on both machines, and the first station of its
-# client pays the same late pay on both.
+# Spec 2701, 2704, 2708: both machines leave a finished siege behind and record the same late pay, and the first station of its
+# client pays the same on both. The co-op test galaxy is not the run map, so settle_leave stands in for the jump to the next band.
 mprestart
 mp ev_set Enabled false
 mp godmode on
-mp settle_set NewsDelaySeconds 5
 mp mech_generate siege
 mp mech_accept siege
 mp mech_hold_goto
@@ -442,12 +441,11 @@ wait 3
 mp mech_hold_skip 400
 waitfor mech_goal_siege == 1 30
 on 1 waitfor mech_goal_siege == 1 30
-mp tech_leave 0
-waitfor sector == 2 90
-on 1 waitfor sector == 2 60
-wait 2
-expect settle_unpaid == 1
-on 1 expect settle_unpaid == 1
+mp settle_leave
+waitfor settle_unpaid == 1 30
+on 1 waitfor settle_unpaid == 1 30
+expect mech_active_siege == 0
+on 1 expect mech_active_siege == 0
 mp settle_force 0
 mp settle_client_here
 waitfor settle_unpaid == 0 30
