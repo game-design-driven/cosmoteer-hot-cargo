@@ -7,16 +7,16 @@ sealed class LightsOut : Story
 {
 	[Id("blackout_thanks")] readonly Page blackoutThanks = new();
 	[Id("blackout_dark")] readonly Page blackoutDark = new();
-	readonly PageResult coilResult = new();
-	readonly PageResult crewResult = new();
-	readonly PageResult hideResult = new();
-	readonly PageResult leaveResult = new();
-	readonly PageResult refugeesResult = new();
+	[Id("lights_out.coil")] readonly PageResult coilResult = new();
+	[Id("lights_out.crew")] readonly PageResult crewResult = new();
+	[Id("lights_out.hide")] readonly PageResult hideResult = new();
+	[Id("lights_out.leave")] readonly PageResult leaveResult = new();
+	[Id("lights_out.refugees")] readonly PageResult refugeesResult = new();
 	[Id("lights_out")] readonly Chain chain = new();
-	readonly Stage oreStage = new();
-	readonly Stage thanksStage = new();
-	readonly Stage darkStage = new();
-	readonly Stage inspectionStage = new();
+	[Id("lights_out.ore")] readonly Stage oreStage = new();
+	[Id("lights_out.thanks")] readonly Stage thanksStage = new();
+	[Id("lights_out.dark")] readonly Stage darkStage = new();
+	[Id("lights_out.inspection")] readonly Stage inspectionStage = new();
 
 	public override void Define()
 	{

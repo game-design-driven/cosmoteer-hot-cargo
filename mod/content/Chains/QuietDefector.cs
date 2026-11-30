@@ -7,17 +7,17 @@ sealed class QuietDefector : Story
 {
 	[Id("defector_debrief")] readonly Page defectorDebrief = new();
 	[Id("defector_insider")] readonly Page defectorInsider = new();
-	readonly PageResult aboardResult = new();
-	readonly PageResult navyResult = new();
-	readonly PageResult raidResult = new();
-	readonly PageResult slipResult = new();
-	readonly PageResult soldResult = new();
+	[Id("quiet_defector.aboard")] readonly PageResult aboardResult = new();
+	[Id("quiet_defector.navy")] readonly PageResult navyResult = new();
+	[Id("quiet_defector.raid")] readonly PageResult raidResult = new();
+	[Id("quiet_defector.slip")] readonly PageResult slipResult = new();
+	[Id("quiet_defector.sold")] readonly PageResult soldResult = new();
 	[Id("quiet_defector")] readonly Chain chain = new();
-	readonly Stage extractStage = new();
-	readonly Stage debriefStage = new();
-	readonly Stage insiderStage = new();
-	readonly Stage depotStage = new();
-	readonly Stage vengeanceStage = new();
+	[Id("quiet_defector.extract")] readonly Stage extractStage = new();
+	[Id("quiet_defector.debrief")] readonly Stage debriefStage = new();
+	[Id("quiet_defector.insider")] readonly Stage insiderStage = new();
+	[Id("quiet_defector.depot")] readonly Stage depotStage = new();
+	[Id("quiet_defector.vengeance")] readonly Stage vengeanceStage = new();
 
 	public override void Define()
 	{

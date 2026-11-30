@@ -366,7 +366,7 @@ def story(name, page_ids, extra_fields="", extra_define=""):
         fname = pascal(i) if i in shared_pages else local[i]
         src += f"\t[Id(\"{i}\")] {mod} Page {fname} = new();\n"
     for r in results:
-        src += f"\treadonly PageResult {camel(r)}Result = new();\n"
+        src += f"\t[Id(\"{name}.{r}\")] readonly PageResult {camel(r)}Result = new();\n"
     src += extra_fields
     src += "\n\tpublic override void Define()\n\t{\n"
     for i in page_ids:
@@ -400,8 +400,9 @@ for c in chains:
     stages = c.get("Stages")
     flags = sorted({x for s in stages for r in s.get("Results", []) for k in ("IfFlags", "NotFlags", "SetFlags", "ClearFlags") for x in r.get(k, [])})
     fields = f"\t[Id(\"{cid}\")] readonly Chain chain = new();\n"
-    fields += "".join(f"\treadonly Stage {camel(s.get('ID'))}Stage = new();\n" for s in stages)
-    fields += "".join(f"\treadonly ChainFlag {camel(f)}Flag = new();\n" for f in flags)
+    # Stage, result and flag IDs keep the chain as a prefix: unique in the mod, and the runtime names them by the last part.
+    fields += "".join(f"\t[Id(\"{cid}.{s.get('ID')}\")] readonly Stage {camel(s.get('ID'))}Stage = new();\n" for s in stages)
+    fields += "".join(f"\t[Id(\"{cid}.{f}\")] readonly ChainFlag {camel(f)}Flag = new();\n" for f in flags)
     ctx = Ctx(lambda i: camel(i), spawn_ref, flag_ref, lambda r: camel(r) + "Result")
     define = ""
     for s in stages:

@@ -6,14 +6,14 @@ using HotCargo.Events;
 sealed class CommandersPrice : Story
 {
 	[Id("navy_offer")] readonly Page navyOffer = new();
-	readonly PageResult bribeResult = new();
-	readonly PageResult jobResult = new();
-	readonly PageResult refuseResult = new();
+	[Id("commanders_price.bribe")] readonly PageResult bribeResult = new();
+	[Id("commanders_price.job")] readonly PageResult jobResult = new();
+	[Id("commanders_price.refuse")] readonly PageResult refuseResult = new();
 	[Id("commanders_price")] readonly Chain chain = new();
-	readonly Stage patrolStage = new();
-	readonly Stage offerStage = new();
-	readonly Stage convoyStage = new();
-	readonly Stage reportedStage = new();
+	[Id("commanders_price.patrol")] readonly Stage patrolStage = new();
+	[Id("commanders_price.offer")] readonly Stage offerStage = new();
+	[Id("commanders_price.convoy")] readonly Stage convoyStage = new();
+	[Id("commanders_price.reported")] readonly Stage reportedStage = new();
 
 	public override void Define()
 	{

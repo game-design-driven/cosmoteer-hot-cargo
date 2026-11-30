@@ -7,18 +7,18 @@ sealed class BlackBox : Story
 {
 	[Id("blackbox_playback")] readonly Page blackboxPlayback = new();
 	[Id("blackbox_routes")] readonly Page blackboxRoutes = new();
-	readonly PageResult dealResult = new();
-	readonly PageResult hitResult = new();
-	readonly PageResult routesResult = new();
-	readonly PageResult slipResult = new();
-	readonly PageResult soldResult = new();
-	readonly PageResult trapResult = new();
+	[Id("black_box.deal")] readonly PageResult dealResult = new();
+	[Id("black_box.hit")] readonly PageResult hitResult = new();
+	[Id("black_box.routes")] readonly PageResult routesResult = new();
+	[Id("black_box.slip")] readonly PageResult slipResult = new();
+	[Id("black_box.sold")] readonly PageResult soldResult = new();
+	[Id("black_box.trap")] readonly PageResult trapResult = new();
 	[Id("black_box")] readonly Chain chain = new();
-	readonly Stage recorderStage = new();
-	readonly Stage playbackStage = new();
-	readonly Stage routesStage = new();
-	readonly Stage courierStage = new();
-	readonly Stage stingStage = new();
+	[Id("black_box.recorder")] readonly Stage recorderStage = new();
+	[Id("black_box.playback")] readonly Stage playbackStage = new();
+	[Id("black_box.routes")] readonly Stage routesStage = new();
+	[Id("black_box.courier")] readonly Stage courierStage = new();
+	[Id("black_box.sting")] readonly Stage stingStage = new();
 
 	public override void Define()
 	{

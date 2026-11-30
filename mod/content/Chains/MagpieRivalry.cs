@@ -8,18 +8,18 @@ sealed class MagpieRivalry : Story
 	[Id("magpies_parley")] readonly Page magpiesParley = new();
 	[Id("magpies_gloat")] readonly Page magpiesGloat = new();
 	[Id("magpies_favor")] readonly Page magpiesFavor = new();
-	readonly PageResult buyResult = new();
-	readonly PageResult evenResult = new();
-	readonly PageResult fightResult = new();
-	readonly PageResult partnersResult = new();
-	readonly PageResult truceResult = new();
-	readonly PageResult warnResult = new();
+	[Id("magpie_rivalry.buy")] readonly PageResult buyResult = new();
+	[Id("magpie_rivalry.even")] readonly PageResult evenResult = new();
+	[Id("magpie_rivalry.fight")] readonly PageResult fightResult = new();
+	[Id("magpie_rivalry.partners")] readonly PageResult partnersResult = new();
+	[Id("magpie_rivalry.truce")] readonly PageResult truceResult = new();
+	[Id("magpie_rivalry.warn")] readonly PageResult warnResult = new();
 	[Id("magpie_rivalry")] readonly Chain chain = new();
-	readonly Stage raceStage = new();
-	readonly Stage parleyStage = new();
-	readonly Stage gloatStage = new();
-	readonly Stage favorStage = new();
-	readonly Stage ambushStage = new();
+	[Id("magpie_rivalry.race")] readonly Stage raceStage = new();
+	[Id("magpie_rivalry.parley")] readonly Stage parleyStage = new();
+	[Id("magpie_rivalry.gloat")] readonly Stage gloatStage = new();
+	[Id("magpie_rivalry.favor")] readonly Stage favorStage = new();
+	[Id("magpie_rivalry.ambush")] readonly Stage ambushStage = new();
 
 	public override void Define()
 	{

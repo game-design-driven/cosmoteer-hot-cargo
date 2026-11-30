@@ -8,22 +8,22 @@ sealed class FenceLedger : Story
 	[Id("fence_offer")] readonly Page fenceOffer = new();
 	[Id("fence_standing")] readonly Page fenceStanding = new();
 	[Id("fence_debt")] readonly Page fenceDebt = new();
-	readonly PageResult accountResult = new();
-	readonly PageResult closedResult = new();
-	readonly PageResult codesResult = new();
-	readonly PageResult crateResult = new();
-	readonly PageResult laterResult = new();
-	readonly PageResult paidResult = new();
-	readonly PageResult payResult = new();
-	readonly PageResult refuseResult = new();
-	readonly PageResult soldResult = new();
+	[Id("fence_ledger.account")] readonly PageResult accountResult = new();
+	[Id("fence_ledger.closed")] readonly PageResult closedResult = new();
+	[Id("fence_ledger.codes")] readonly PageResult codesResult = new();
+	[Id("fence_ledger.crate")] readonly PageResult crateResult = new();
+	[Id("fence_ledger.later")] readonly PageResult laterResult = new();
+	[Id("fence_ledger.paid")] readonly PageResult paidResult = new();
+	[Id("fence_ledger.pay")] readonly PageResult payResult = new();
+	[Id("fence_ledger.refuse")] readonly PageResult refuseResult = new();
+	[Id("fence_ledger.sold")] readonly PageResult soldResult = new();
 	[Id("fence_ledger")] readonly Chain chain = new();
-	readonly Stage courierStage = new();
-	readonly Stage offerStage = new();
-	readonly Stage standingStage = new();
-	readonly Stage debtStage = new();
-	readonly Stage collectorsStage = new();
-	readonly ChainFlag accountFlag = new();
+	[Id("fence_ledger.courier")] readonly Stage courierStage = new();
+	[Id("fence_ledger.offer")] readonly Stage offerStage = new();
+	[Id("fence_ledger.standing")] readonly Stage standingStage = new();
+	[Id("fence_ledger.debt")] readonly Stage debtStage = new();
+	[Id("fence_ledger.collectors")] readonly Stage collectorsStage = new();
+	[Id("fence_ledger.account")] readonly ChainFlag accountFlag = new();
 
 	public override void Define()
 	{
