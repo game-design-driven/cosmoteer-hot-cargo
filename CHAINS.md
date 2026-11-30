@@ -217,3 +217,4 @@ Contract terms (spec 164): each Station stage has `Terms` (a `HotCargoContract`)
 - Give a page a safe choice when it has costs. Use `Need { Tech = 1 }` next to every tech cost, like events.
 - Put Arrival stages where a consequence should feel earned, not random. Use Arrival, not Return: on the run map the players do not come back (spec 2557).
 - Validation runs at the first chain check and shows errors in the overlay. Chains then stay off until the game restarts.
+- A stage's ship spawner can name a mod design (spec 76): `Ship = hc_<design>`, or `ShipCriteria { UseLocalFactionWeights = true; Tags = [hc_<design>] }` for the local faction's copy. A name that no built-in ship has is a content error at load.
