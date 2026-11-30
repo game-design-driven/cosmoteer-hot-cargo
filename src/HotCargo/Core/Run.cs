@@ -49,6 +49,11 @@ public sealed class Run
         public static Func<Run, int> Step = run => run.State.SectorIndex;
         /// <summary>Spec 2555: the sectors of the run, the start and the Buyer counted. The Journey area sets it from the run map.</summary>
         public static Func<Run, int> Steps = run => run.T.Journey.RunSectorCount;
+        /// <summary>
+        /// Spec 2555, 2700: the sector (run map step) of a system, or null when the run has no run map. A system whose sector is below
+        /// Step is behind the players. The Journey area sets it from the run map.
+        /// </summary>
+        public static Func<Run, Cosmoteer.GalaxyMap.MapNode, int?> SectorOf = (_, _) => null;
         /// <summary>Starts the hunter response of a heat stage by name, without the stage itself (spec 2560). Set by the Hunters area.</summary>
         public static Action<Run, SimRoot, string> StartHunterResponse = (_, _, name) =>
             throw new InvalidOperationException($"no hunter area to start the response '{name}'");

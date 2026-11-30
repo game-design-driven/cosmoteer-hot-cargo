@@ -43,7 +43,8 @@ Stash
 									Type = HotCargoStash
 									SiteTag = { Mode=Latest; Tag=hc_stash_site; }
 									TriggerDistance = 1200
-									// Spec 973: money × Stash.LootMoneyFactor (C#), and twice a standard mission's fame. Half the stashes are
+									// Spec 973: money × Stash.LootMoneyFactor (C#), and twice a standard mission's fame, paid at the site. No pay step at a
+									// station (spec 977), so a paid rumour has no contract bonus (spec 102). Half the stashes are
 									// empty (Stash.EmptyShare), so the expected fame is one standard mission (BALANCE.md, finding 10).
 									LootRewards
 									[
@@ -59,9 +60,6 @@ Stash
 											FamePerTierMultiplier = 2
 										}
 									]
-								}
-								{
-									Type = ReceiveRewards
 								}
 							]
 						}
