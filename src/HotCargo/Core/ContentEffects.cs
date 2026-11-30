@@ -14,4 +14,10 @@ internal static class ContentEffects
     /// Returns the units that went aboard. The Tech area sets it.
     /// </summary>
     internal static Func<SimRoot, Vector2, int, int>? GiveTech;
+
+    /// <summary>
+    /// Spec 2615: tags that C# code sets or reads and no rules spawner declares (the event carrier tag). An area adds its tags in Register;
+    /// the generated game IDs (Game.Tags) include them.
+    /// </summary>
+    internal static readonly SortedSet<string> Tags = new(StringComparer.Ordinal);
 }

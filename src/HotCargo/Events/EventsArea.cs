@@ -19,7 +19,7 @@ namespace HotCargo.Events;
 
 /// <summary>
 /// Entry point of the Events area: FTL-style choice events (EVENTS.md).
-/// Content: mod/events/events.rules (events), spawns.rules (ships that outcomes spawn), sysgen_events.rules (signal POIs).
+/// Content: the pages in mod/content (spec 77), mod/events/spawns.rules (ships that outcomes spawn), sysgen_events.rules (signal POIs).
 /// Money in events is in "event money units": 1 = the middle of the standard mission pay at the sector tier, with the reward factors.
 /// </summary>
 public static class EventsArea
@@ -40,6 +40,7 @@ public static class EventsArea
     public static void Register()
     {
         EventShips.Register();
+        ContentEffects.Tags.Add(EventHail.CarrierTag.ToString());
         Run.Hooks.NewRunStarted += EventRunner.OnNewRun;
         Run.Hooks.SystemEntered += EventRunner.OnSystemEntered;
         Run.Hooks.Tick += EventRunner.OnTick;

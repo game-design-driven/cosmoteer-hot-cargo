@@ -134,14 +134,40 @@ public static class Game
         public static readonly Tag HcAssaultStation = GameId.Tag("hc_assault_station");
         public static readonly Tag HcBelt = GameId.Tag("hc_belt");
         public static readonly Tag HcBeltRock = GameId.Tag("hc_belt_rock");
+        public static readonly Tag HcBuyer = GameId.Tag("hc_buyer");
         public static readonly Tag HcCaptureArea = GameId.Tag("hc_capture_area");
         public static readonly Tag HcCaptureEscort = GameId.Tag("hc_capture_escort");
         public static readonly Tag HcCaptureTarget = GameId.Tag("hc_capture_target");
+        public static readonly Tag HcChCargo = GameId.Tag("hc_ch_cargo");
+        public static readonly Tag HcChDest = GameId.Tag("hc_ch_dest");
+        public static readonly Tag HcChEnemy = GameId.Tag("hc_ch_enemy");
+        public static readonly Tag HcChEscort = GameId.Tag("hc_ch_escort");
+        public static readonly Tag HcChPod = GameId.Tag("hc_ch_pod");
+        public static readonly Tag HcChPoi = GameId.Tag("hc_ch_poi");
+        public static readonly Tag HcChWreck = GameId.Tag("hc_ch_wreck");
         public static readonly Tag HcCourier = GameId.Tag("hc_courier");
+        public static readonly Tag HcCourierArea = GameId.Tag("hc_courier_area");
+        public static readonly Tag HcCourierContact = GameId.Tag("hc_courier_contact");
         public static readonly Tag HcCurrent = GameId.Tag("hc_current");
+        public static readonly Tag HcDebtor = GameId.Tag("hc_debtor");
+        public static readonly Tag HcDebtorArea = GameId.Tag("hc_debtor_area");
         public static readonly Tag HcEscapePod = GameId.Tag("hc_escape_pod");
         public static readonly Tag HcEscortDest = GameId.Tag("hc_escort_dest");
+        public static readonly Tag HcEscortRaider = GameId.Tag("hc_escort_raider");
         public static readonly Tag HcEscortShip = GameId.Tag("hc_escort_ship");
+        public static readonly Tag HcEvBounty = GameId.Tag("hc_ev_bounty");
+        public static readonly Tag HcEvCarrier = GameId.Tag("hc_ev_carrier");
+        public static readonly Tag HcEvCorp = GameId.Tag("hc_ev_corp");
+        public static readonly Tag HcEvDrone = GameId.Tag("hc_ev_drone");
+        public static readonly Tag HcEvMagpie = GameId.Tag("hc_ev_magpie");
+        public static readonly Tag HcEvPartner = GameId.Tag("hc_ev_partner");
+        public static readonly Tag HcEvRaider = GameId.Tag("hc_ev_raider");
+        public static readonly Tag HcEvRevenge = GameId.Tag("hc_ev_revenge");
+        public static readonly Tag HcEvSiegeRaider = GameId.Tag("hc_ev_siege_raider");
+        public static readonly Tag HcEvSiegeShip = GameId.Tag("hc_ev_siege_ship");
+        public static readonly Tag HcEvStationRaider = GameId.Tag("hc_ev_station_raider");
+        public static readonly Tag HcEvToll = GameId.Tag("hc_ev_toll");
+        public static readonly Tag HcEvTowed = GameId.Tag("hc_ev_towed");
         public static readonly Tag HcEventSignal = GameId.Tag("hc_event_signal");
         public static readonly Tag HcGroupAssault = GameId.Tag("hc_group_assault");
         public static readonly Tag HcGroupClosepass = GameId.Tag("hc_group_closepass");
@@ -153,6 +179,7 @@ public static class Game
         public static readonly Tag HcGroupSignal = GameId.Tag("hc_group_signal");
         public static readonly Tag HcGroupSundive = GameId.Tag("hc_group_sundive");
         public static readonly Tag HcGuardMiner = GameId.Tag("hc_guard_miner");
+        public static readonly Tag HcHacker = GameId.Tag("hc_hacker");
         public static readonly Tag HcHubPlanet = GameId.Tag("hc_hub_planet");
         public static readonly Tag HcLair = GameId.Tag("hc_lair");
         public static readonly Tag HcLeadDest = GameId.Tag("hc_lead_dest");
@@ -169,15 +196,21 @@ public static class Game
         public static readonly Tag HcMechSunmining = GameId.Tag("hc_mech_sunmining");
         public static readonly Tag HcMechSurvey = GameId.Tag("hc_mech_survey");
         public static readonly Tag HcMechTow = GameId.Tag("hc_mech_tow");
+        public static readonly Tag HcObFence = GameId.Tag("hc_ob_fence");
         public static readonly Tag HcOddMerchant = GameId.Tag("hc_odd_merchant");
         public static readonly Tag HcOreTender = GameId.Tag("hc_ore_tender");
         public static readonly Tag HcOwnStream = GameId.Tag("hc_own_stream");
         public static readonly Tag HcPass = GameId.Tag("hc_pass");
         public static readonly Tag HcPassRaider = GameId.Tag("hc_pass_raider");
+        public static readonly Tag HcPassWave = GameId.Tag("hc_pass_wave");
         public static readonly Tag HcProtoArea = GameId.Tag("hc_proto_area");
         public static readonly Tag HcProtoCarrier = GameId.Tag("hc_proto_carrier");
+        public static readonly Tag HcRelayGuard = GameId.Tag("hc_relay_guard");
+        public static readonly Tag HcRelicShip = GameId.Tag("hc_relic_ship");
+        public static readonly Tag HcRescueTug = GameId.Tag("hc_rescue_tug");
         public static readonly Tag HcScavenger = GameId.Tag("hc_scavenger");
         public static readonly Tag HcShady = GameId.Tag("hc_shady");
+        public static readonly Tag HcShadyAmbush = GameId.Tag("hc_shady_ambush");
         public static readonly Tag HcShadyArea = GameId.Tag("hc_shady_area");
         public static readonly Tag HcShadyShip = GameId.Tag("hc_shady_ship");
         public static readonly Tag HcSiegeOutpost = GameId.Tag("hc_siege_outpost");
@@ -188,6 +221,7 @@ public static class Game
         public static readonly Tag HcSurveyMarker = GameId.Tag("hc_survey_marker");
         public static readonly Tag HcThief = GameId.Tag("hc_thief");
         public static readonly Tag HcTowHulk = GameId.Tag("hc_tow_hulk");
+        public static readonly Tag HcWayfarer = GameId.Tag("hc_wayfarer");
         public static readonly Tag MilitaryStation = GameId.Tag("military_station");
         public static readonly Tag MiscDiscoverable = GameId.Tag("misc_discoverable");
         public static readonly Tag Pirate = GameId.Tag("pirate");
@@ -1835,5 +1869,22 @@ public static class Game
         public static readonly NebulaId Electron = GameId.Nebula("electron");
         public static readonly NebulaId HcCurrent = GameId.Nebula("hc_current");
         public static readonly NebulaId IonStorm = GameId.Nebula("ion_storm");
+    }
+    public static class Effects
+    {
+        public static readonly PageEffect Apprentice = GameId.Effect("apprentice");
+        public static readonly PageEffect Debtor = GameId.Effect("debtor");
+        public static readonly PageEffect HalveHeat = GameId.Effect("halve_heat");
+        public static readonly PageEffect Join = GameId.Effect("join");
+        public static readonly PageEffect Leave = GameId.Effect("leave");
+        public static readonly PageEffect OffBooksMeet = GameId.Effect("off_books_meet");
+        public static readonly PageEffect OffBooksSale = GameId.Effect("off_books_sale");
+        public static readonly PageEffect PartnerAccept = GameId.Effect("partner_accept");
+        public static readonly PageEffect PartnerDecline = GameId.Effect("partner_decline");
+        public static readonly PageEffect PartnerHome = GameId.Effect("partner_home");
+        public static readonly PageEffect PartnerJoin = GameId.Effect("partner_join");
+        public static readonly PageEffect Scientist = GameId.Effect("scientist");
+        public static readonly PageEffect Troublemaker = GameId.Effect("troublemaker");
+        public static readonly PageEffect WayfarersLeave = GameId.Effect("wayfarers_leave");
     }
 }

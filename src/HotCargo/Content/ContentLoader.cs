@@ -39,10 +39,11 @@ internal static class ContentLoader
             var story = (Story)Activator.CreateInstance(type)!;
             stories.Add(story);
             string storyId = Snake(type.Name);
-            foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).OrderBy(f => f.MetadataToken))
+            // Instance fields hold the story's own handles; static fields hold handles that other stories name (shared spawns, pages).
+            foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).OrderBy(f => f.MetadataToken))
             {
                 if (!typeof(Handle).IsAssignableFrom(field.FieldType) || field.Name.Contains('<')) continue;
-                if (field.GetValue(story) is not Handle h)
+                if (field.GetValue(field.IsStatic ? null : story) is not Handle h)
                 {
                     problems.Add($"{mod}: {type.Name}.{field.Name} holds no handle: write `= new()`");
                     continue;

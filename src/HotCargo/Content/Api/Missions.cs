@@ -56,6 +56,8 @@ public sealed record Terms
     public float? FlatHeat { get; init; }
     public float? TrailWeight { get; init; }
     public float? InformantChance { get; init; }
+    /// <summary>Offers of one rival group exclude each other (spec 26).</summary>
+    public string? RivalGroup { get; init; }
 }
 
 /// <summary>Spec 2629: mission results.</summary>

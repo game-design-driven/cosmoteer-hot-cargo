@@ -1,5 +1,5 @@
 // Hot Cargo events (EVENTS.md): signal POIs in each system, and the mission types that event outcomes start.
-// Event content lives in events/events.rules and events/spawns.rules, which C# reads; they need no Actions.
+// Event pages are mission content (mod/content); events/spawns.rules is read by C#. They need no Actions.
 {
 	Action = Add
 	AddTo = "<modes/career/sectors/sector_basic/sector_basic.rules>/Sector/SystemGenerator/Spawners"

@@ -64,7 +64,7 @@ internal sealed class HandOverObjective : Objective, Missions.IMissionMarkers, I
         [Serialize(Optional = true), PortableHash] public SpawnedObjectSearch? ShipTag;
         /// <summary>Hull-to-hull gap between the delivered ship and the contact.</summary>
         [Serialize, PortableHash] public SpawnedObjectSearch ContactShipTag = null!;
-        /// <summary>The Hail event (events.rules) that the contact's comms show for this exchange. None for a ship delivery (spec 1877).</summary>
+        /// <summary>The Hail page (mission content) that the contact's comms show for this exchange. None for a ship delivery (spec 1877).</summary>
         [Serialize(Optional = true), PortableHash] public string Page = "";
         /// <summary>Objective line, a string key with {0} = the contact. Needed without a ResourceType.</summary>
         [Serialize(Optional = true), PortableHash] public string? LineKey;
@@ -159,7 +159,7 @@ internal sealed class HandOverObjective : Objective, Missions.IMissionMarkers, I
     /// <summary>Spec 2384: a POI where the resource is found (vanilla SuggestedCollectionAreaTag). The map marks it while the fleet holds none.</summary>
     [Serialize(Optional = true)] public ObjectID? CollectionDoodadID { get; private set; }
 
-    /// <summary>The Hail event (events.rules) of every goods delivery.</summary>
+    /// <summary>The Hail page (mission content) of every goods delivery.</summary>
     internal const string GoodsPage = "deliver_goods";
 
     /// <summary>Spec 2384: a goods delivery of MinAmount to MaxAmount units of the resource to the contact ship of this system.</summary>

@@ -2,7 +2,7 @@
 
 FTL-style choice events. EVENTS.md holds the design and the catalog.
 
-67. An event is a page with a title, a text, 1 to 4 choices and up to 4 options (requirement 810). Event content is in `mod/events/events.rules`. Chain pages are events in `mod/chains/pages.rules` (requirement 167). Ships that outcomes spawn are generators in `mod/events/spawns.rules`; they spawn around a ship of the player who chose (requirement 2241). A change to these files needs a game restart.
+67. An event is a page with a title, a text, 1 to 4 choices and up to 4 options (requirement 810). Event content is in the event pages of `mod/content/Events` (spec 77). Chain pages are events in the chain pages of `mod/content/Chains` (spec 77) (requirement 167). Ships that outcomes spawn are generators in `mod/events/spawns.rules`; they spawn around a ship of the player who chose (requirement 2241). A change to these files needs a game restart.
 68. A choice has an optional sure cost, an optional need and 1 or more weighted outcomes. A submit choice also pays the selected options (requirement 811). The window shows the cost on the button. A choice whose need or cost the fleet cannot meet is greyed out with the reason in red, or hidden when the rules say so. The need of a choice includes its cost.
 69. Triggers (the Courier Job offer in requirement 85 is not an event and has its own roll; the Wanted trigger is in requirement 471; the Relic and Hail triggers are in requirements 765 and 769; abandoned ships hold loot without an event, requirement 764; a Station event shows in the station's comms, requirement 768; the Callback trigger is in requirement 2504): Arrival (`ArrivalDelaySeconds` after the first arrival in a system, chance `ArrivalEventChance`), Signal (a player ship within `SignalTriggerDistance` of a signal POI; the POI goes away; a signal wreck opens no page, requirement 2353), Station (the first trade station within `StationTriggerDistance` in a system visit, chance `StationEventChance`; never the Buyer). No event opens at the start of a run. The run's first system has no jump in, so its Arrival roll comes when the start cooldown (requirement 70) ends. There, the Arrival and Station chances are × `FirstSystemChanceFactor` (1.5), at most 1, and the Station roll waits for that cooldown instead of being used up inside it. With the defaults, system 1 has an event in about 97 % of visits that reach a station (1 − 0.1 × 0.25), and in 90 % of visits that do not.
 70. Arrival and Station events wait `CooldownSeconds` after the last triggered event, and after the start of a run. A system gets at most `MaxEventsPerSystem` Arrival and Station events. An event opens at most `MaxPerRun` times per run (rules, default 1; 0 means no limit). Only one event page waits at a time.
@@ -43,7 +43,7 @@ Code: `src/HotCargo/Events/StationAttack.cs`. Numbers: the `Events.StationAttack
 
 ### The troublemaker
 
-Code: `src/HotCargo/Friendly/Troublemaker.cs`. Page: `troublemaker` in `mod/events/events.rules`. Numbers: the `Friendly.Troublemaker*` tunables.
+Code: `src/HotCargo/Friendly/Troublemaker.cs`. Page: `troublemaker` in the event pages of `mod/content/Events` (spec 77). Numbers: the `Friendly.Troublemaker*` tunables.
 
 480. **Offer.** An Arrival event (weight 5, once per run) for a fleet with a free bunk. A small ship hails: it has a troublemaker aboard and pays the players to take them.
 481. **Accept.** The chooser gets `TroublemakerPay` (0.25) event money units: a quarter of a standard mission's pay at the tier, split like a mission reward. The troublemaker joins as 1 crew member on a ship of the chooser with a free bunk. The ship leaves.
@@ -54,7 +54,7 @@ Code: `src/HotCargo/Friendly/Troublemaker.cs`. Page: `troublemaker` in `mod/even
 
 ### The scientist
 
-Code: `src/HotCargo/Friendly/Scientist.cs`. Pages: `scientist`, `scientist_partner`, `scientist_partner_yield`, `scientist_revenge` in `mod/events/events.rules`. Spawns: `ScientistPartner`, `ScientistRevenge`. Numbers: the `Friendly.Scientist*` and `Friendly.Partner*` tunables.
+Code: `src/HotCargo/Friendly/Scientist.cs`. Pages: `scientist`, `scientist_partner`, `scientist_partner_yield`, `scientist_revenge` in the event pages of `mod/content/Events` (spec 77). Spawns: `ScientistPartner`, `ScientistRevenge`. Numbers: the `Friendly.Scientist*` and `Friendly.Partner*` tunables.
 
 486. **Offer.** A Station event (weight 5, once per run, carried by the station, requirement 768) for a fleet with a free bunk: a scientist asks to join the crew.
 487. **Join.** The scientist joins as 1 crew member on a ship of the chooser with a free bunk. Their research roll is due `ScientistMinutes` (10) game minutes later.
@@ -73,7 +73,7 @@ Code: `src/HotCargo/Friendly/Scientist.cs`. Pages: `scientist`, `scientist_partn
 
 ### Off the Books
 
-Code: `src/HotCargo/Events/OffBooks.cs`, pure rules `OffBooksModel.cs`. Pages: `off_books` and `off_books_meet` in `mod/events/events.rules`. Spawn: `OffBooksMeet`. Numbers: the `Events.OffBooks*` tunables.
+Code: `src/HotCargo/Events/OffBooks.cs`, pure rules `OffBooksModel.cs`. Pages: `off_books` and `off_books_meet` in the event pages of `mod/content/Events` (spec 77). Spawn: `OffBooksMeet`. Numbers: the `Events.OffBooks*` tunables.
 
 1801. **Offer.** A trade station's comms (not the Buyer's) offer "Sell crates off the books." while the fleet holds 2 or more tech, once per station and run (requirement 769). The page quotes the price per crate and the informant chance per crate, as they are now. Its choices: "Set up the meet." and "Changed my mind." (nothing changes, and the line is used up).
 1802. **Price.** Price per crate = the tech value × (`OffBooksPriceBase` (0.85) + `OffBooksPricePerHeat` (−0.15) × heat ÷ 100 + `OffBooksPricePerHunter` (−0.05) × hunters in the system + `OffBooksPricePerReputation` (0.1) × reputation with the station's faction, −1 to 1), kept between `OffBooksPriceMin` (0.5) and `OffBooksPriceMax` (0.95), rounded to `MoneyRoundTo`. The normal trade screen pays the full tech value but cuts no heat, and the Buyer pays the most at the end, so selling off the books trades price for heat.

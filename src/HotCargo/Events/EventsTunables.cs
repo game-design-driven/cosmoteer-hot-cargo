@@ -2,7 +2,7 @@ using Halfling.Serialization;
 
 namespace HotCargo.Events;
 
-/// <summary>Event frequency, cooldowns and global scales (live reload). Event content is in mod/events/events.rules (restart).</summary>
+/// <summary>Event frequency, cooldowns and global scales (live reload). Event content is mission content in mod/content (restart).</summary>
 [ReflectiveSerialization(Explicit = true)]
 public sealed class EventsTunables
 {

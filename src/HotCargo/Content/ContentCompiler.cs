@@ -217,8 +217,12 @@ internal static class ContentSymbols
         return RefusedMembers.Contains(symbol.Name) ? $"content may not use {symbol.ToDisplayString()}" : null;
     }
 
+    /// <summary>Public enums of HotCargo.dll: page triggers, hail targets, memory kinds. They hold no behavior, and the API names them.</summary>
+    static bool IsHotCargoEnum(INamedTypeSymbol type) =>
+        type.TypeKind == TypeKind.Enum && type.ContainingAssembly?.Name == "HotCargo" && type.DeclaredAccessibility == Microsoft.CodeAnalysis.Accessibility.Public;
+
     static bool TypeAllowed(INamedTypeSymbol type) =>
-        IsContent(type) || IsApi(type) || IsTunables(type) || AllowedTypes.Contains(MetadataName(type)) || type.TypeKind == TypeKind.Enum && IsTunables(type);
+        IsContent(type) || IsApi(type) || IsTunables(type) || IsHotCargoEnum(type) || AllowedTypes.Contains(MetadataName(type));
 
     /// <summary>Types that the content declares itself (in source).</summary>
     static bool IsContent(INamedTypeSymbol type) => type.Locations.Any(l => l.IsInSource);

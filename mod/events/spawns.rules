@@ -1,4 +1,4 @@
-// Ships that event outcomes spawn (Spawn = <name> in events.rules). C# reads this file (Events/EventLibrary.cs) on first use.
+// Ships that event outcomes spawn (EventSpawns in mod/content/Shared/EventSpawns.cs names them). C# reads this file (Events/EventLibrary.cs) on first use.
 // It is not part of the game rules tree, so "&/" references do not work here. Use "&<./Data/...>" paths.
 // The root location is the center of the player fleet. A change here needs a game restart.
 // Tags start with hc_ev_ so that tests can count the ships (autotest command expecttagged).
@@ -370,7 +370,7 @@ Courier
 							SubObjectives
 							[
 								// Find the contact (the map marks its area until a player ship has it on radar), then hand the case over in its comms
-								// (events.rules, courier_handover). The accept loads the case. One objective, so the lost-case check runs from the accept.
+								// (the content page courier_handover). The accept loads the case. One objective, so the lost-case check runs from the accept.
 								{
 									Type = HotCargoHandOver
 									ResourceType = yarden_zamir.sealed_case
@@ -1144,7 +1144,7 @@ ScientistRevenge
 }
 
 // Off the Books (spec 1804): the fence waits 3,000 to 4,000 from the players' ship, away from the station's logs. C# spawns this at the
-// players' ship; the mission goes straight into the log: hand the crates over in the fence's comms (events.rules, off_books_meet).
+// players' ship; the mission goes straight into the log: hand the crates over in the fence's comms (the content page off_books_meet).
 OffBooksMeet
 {
 	Spawners

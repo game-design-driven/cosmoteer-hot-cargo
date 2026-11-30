@@ -182,7 +182,7 @@ public sealed class OutcomeRules
     [Serialize(Optional = true)] public ContactReaction ContactTurns;
     /// <summary>True: the outcome text also goes to the chat, so every player knows what happened.</summary>
     [Serialize(Optional = true)] public bool Chat;
-    /// <summary>On a chain page (mod/chains/pages.rules): the result that this outcome gives the chain stage. Empty elsewhere.</summary>
+    /// <summary>On a chain page (mission content): the result that this outcome gives the chain stage. Empty elsewhere.</summary>
     [Serialize(Optional = true)] public string ChainResult = "";
     /// <summary>Spec 1360: a C# effect that an area adds to EventRunner.Effects. It runs after the other effects and adds its result lines.</summary>
     [Serialize(Optional = true)] public string Effect = "";
@@ -352,16 +352,10 @@ public sealed class EventRules
     [Serialize(Optional = true)] public string OfferLine = "";
 }
 
-[ReflectiveSerialization(Explicit = true)]
-sealed class EventFile
-{
-    [Serialize] public EventRules[] Events = [];
-}
-
 /// <summary>
-/// Event content from mod/events/events.rules and spawn generators from mod/events/spawns.rules.
-/// They are not part of the game rules tree; C# reads them on first use. A change needs a game restart.
-/// Limit: text is English and lives in events.rules, not in a strings file. Revisit if the mod gets translations.
+/// Event content: the pages of the mission content (mod/content, spec 77), which the Content area binds at load, and spawn generators
+/// from mod/events/spawns.rules, which C# reads on first use. A change needs a game restart.
+/// Limit: text is English and lives in the content files, not in a strings file. Revisit if the mod gets translations.
 /// </summary>
 public static class EventLibrary
 {
@@ -373,9 +367,7 @@ public static class EventLibrary
     static EventRules[] _ordered = [];
     static readonly Dictionary<string, SimulationGenerator> Spawns = new(StringComparer.Ordinal);
 
-    public static string EventsPath => Path.Combine(Mod.ModRoot, "events", "events.rules");
-    /// <summary>More event files in the events.rules format, added by other areas in Register (the Chains area adds its pages).</summary>
-    public static readonly List<string> ExtraFiles = [];
+    public static string EventsPath => "mod/content (pages)";
     public static string SpawnsPath => Path.Combine(Mod.ModRoot, "events", "spawns.rules");
 
     /// <summary>Set when loading failed. Events stay off for the rest of the game (spec 78), so the error shows once.</summary>
@@ -413,17 +405,15 @@ public static class EventLibrary
         return g;
     }
 
+    /// <summary>Spec 2621: the pages of the mission content (mod/content), bound by the Content area. Null: no content loaded.</summary>
+    internal static IReadOnlyList<EventRules>? FromContent;
+
     static Dictionary<string, EventRules> Load()
     {
         var map = new Dictionary<string, EventRules>(StringComparer.Ordinal);
-        var ordered = new List<EventRules>();
-        foreach (string path in ExtraFiles.Prepend(EventsPath))
-        {
-            var file = App.ObjectTextSerializer.Read<EventFile>(new OTFile(path)) ?? throw new InvalidDataException($"{path} is empty");
-            foreach (var e in file.Events)
-                if (!map.TryAdd(e.ID, e)) throw new InvalidDataException($"event ID '{e.ID}' in {path} is used twice");
-            ordered.AddRange(file.Events);
-        }
+        var ordered = new List<EventRules>(FromContent ?? throw new InvalidDataException("no mission content is loaded (see the content errors)"));
+        foreach (var e in ordered)
+            if (!map.TryAdd(e.ID, e)) throw new InvalidDataException($"event ID '{e.ID}' is used twice in the content");
         foreach (var e in ordered) Validate(e, map);
         Spawn(EventRunner.CourierSpawn);
         Spawn(Abandoned.RelicSpawn);
