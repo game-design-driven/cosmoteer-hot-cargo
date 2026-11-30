@@ -1,12 +1,20 @@
+using Cosmoteer;
 using Cosmoteer.Data;
 using Cosmoteer.Game;
 using Cosmoteer.Modes.Career.Missions;
 using Cosmoteer.Modes.Career.Missions.Objectives;
 using Cosmoteer.Simulation;
 using Cosmoteer.Simulation.Doodads;
+using Halfling.Geometry;
 using HotCargo.Core;
 
 namespace HotCargo.Missions;
+
+/// <summary>
+/// Spec 2702: a Hot Cargo objective in which the players keep a ship or a place alive (the hold-outs, Claim Jumpers, Hold the Pass).
+/// A job of this kind that the players leave behind brings the "they blame you" news (Settle).
+/// </summary>
+internal interface IGuardJob;
 
 /// <summary>A Hot Cargo objective that owns target area markers: they exist for this objective and go with its mission.</summary>
 internal interface IMissionMarkers
@@ -34,6 +42,7 @@ internal static class MissionMarkers
             Watch(run);
             Errors.Guard("mission markers sweep", () => Sweep(run, sim));
             Errors.Guard("mission markers withdrawn offers", () => SweepWithdrawn(run, sim));
+            Errors.Guard("mission area rings", () => SyncAreaRings(run, sim));
         };
         Run.Hooks.SystemEntered += (run, _) => Errors.Guard("mission markers arrival", () => OnSystemEntered(run));
     }
@@ -42,11 +51,18 @@ internal static class MissionMarkers
     /// The markers that the objectives of a mission own: the POIs that vanilla objectives name (<see cref="VanillaPois"/>) and the markers
     /// of Hot Cargo objectives. A map ring that a mission only uses (a belt pass for Hold the Pass) is not in the list.
     /// </summary>
-    internal static IEnumerable<ObjectID> Of(Mission m) => Objectives(m).SelectMany(OwnedBy);
+    internal static IEnumerable<ObjectID> Of(Mission m) => Objectives(m).SelectMany(OwnedBy).Concat(RingOf(m));
 
     /// <summary>The markers that the objectives still in progress own. An ended objective's markers go (spec 996).</summary>
     internal static IEnumerable<ObjectID> LiveOf(Mission m) =>
-        m.Completion == CompletionState.InProgress ? Objectives(m).Where(o => o.Completion == CompletionState.InProgress).SelectMany(OwnedBy) : [];
+        m.Completion == CompletionState.InProgress ? Objectives(m).Where(o => o.Completion == CompletionState.InProgress).SelectMany(OwnedBy).Concat(RingOf(m)) : [];
+
+    /// <summary>
+    /// Spec 2293: the shared map ring of the mission, when it has one. Only a mission in the log has a ring. An offer never owns one,
+    /// also when it briefly has the ID of a mission in the log (content offers get a new ID at the accept).
+    /// </summary>
+    static IEnumerable<ObjectID> RingOf(Mission m) =>
+        Run.Current is { } run && run.State.AreaRings.TryGetValue(m.MissionID, out var ring) && run.Mode.Missions.Any(x => ReferenceEquals(x, m)) ? [ring.Ring] : [];
 
     static List<Objective> Objectives(Mission m)
     {
@@ -181,10 +197,22 @@ internal static class MissionMarkers
         }
     }
 
-    /// <summary>Spec 2250: removes the remembered markers of this system, unless a mission in progress or an offer owns them now.</summary>
+    /// <summary>
+    /// Spec 2250: removes the remembered markers of this system, unless a mission in progress or an offer owns them now.
+    /// Spec 2293: the area rings stay in the system that the players left. They wait there like the markers of an ended mission, and
+    /// the next update puts new rings in this system.
+    /// </summary>
     static void OnSystemEntered(Run run)
     {
-        if (run.Game.Sim is not { } sim || !run.State.EndedMarkers.Remove(sim.NodeId(), out var ids)) return;
+        if (run.Game.Sim is not { } sim) return;
+        foreach (var ring in run.State.AreaRings.Values.OrderBy(r => r.Ring))
+        {
+            if (!run.State.EndedMarkers.TryGetValue(ring.Node, out var waiting)) run.State.EndedMarkers[ring.Node] = waiting = [];
+            waiting.Add(ring.Ring);
+        }
+        run.State.AreaRings.Clear();
+        run.State.AreaRingsNext = 0;
+        if (!run.State.EndedMarkers.Remove(sim.NodeId(), out var ids)) return;
         var owned = run.Mode.Missions.Where(o => o.Completion == CompletionState.InProgress)
             .Concat(Contracts.ContractBook.Offers(sim).Select(o => o.Mission)).SelectMany(Of).ToHashSet();
         foreach (var id in ids.OrderBy(i => i))
@@ -210,6 +238,180 @@ internal static class MissionMarkers
             if (others.Contains(id) || sim.Doodads[id] is not POIDoodad poi || poi.Rules.ID != TargetArea) continue;
             sim.Doodads.Remove(poi, dispose: true);
             Log.Info($"mission {m.MetatypeID} {m.MissionID} {why}: marker {id} removed");
+        }
+    }
+
+    /// <summary>
+    /// Spec 2293: the shared map ring. Vanilla draws a mission on the system map only through a target area marker that the mission
+    /// names (Mission.IsPOIAssociated) or a ship on radar. <see cref="Objective.GetAreaLocation"/> draws nothing: vanilla only measures
+    /// the distance to the nearest objective with it. So a Hot Cargo objective that has an area and owns no marker over it gets this ring.
+    /// It follows the area of the mission's first active Hot Cargo objective in this system that no shown marker of the mission covers,
+    /// and goes when there is none. Sim tick, once each game second (sim.Rand for a new ring), the same on every machine.
+    /// Limit: one ring for each mission. Revisit when a mission has two active Hot Cargo objectives in two places that both need one.
+    /// </summary>
+    static void SyncAreaRings(Run run, SimRoot sim)
+    {
+        if (run.State.GameSeconds < run.State.AreaRingsNext) return;
+        run.State.AreaRingsNext = run.State.GameSeconds + 1;
+        SweepOrphans(run, sim);
+        ObjectID here = sim.NodeId();
+        var live = new HashSet<ObjectID>();
+        foreach (Mission m in run.Mode.Missions)
+        {
+            if (m.Completion != CompletionState.InProgress) continue;
+            live.Add(m.MissionID);
+            run.State.AreaRings.TryGetValue(m.MissionID, out var ring);
+            var area = AreaToMark(run.Game, sim, m, ring?.Ring);
+            ObjectID? id = Ring(sim, ring?.Ring, area);
+            if (id is { } placed) run.State.AreaRings[m.MissionID] = new AreaRingState { Node = here, Ring = placed };
+            else if (ring is not null)
+            {
+                run.State.AreaRings.Remove(m.MissionID);
+                Log.Info($"mission {m.MetatypeID} {m.MissionID}: area ring {ring.Ring} removed (no area to mark)");
+            }
+        }
+        foreach (var (missionId, ring) in run.State.AreaRings.Where(r => !live.Contains(r.Key)).OrderBy(r => r.Key).ToList())
+        {
+            if (sim.Doodads[ring.Ring] is POIDoodad poi) sim.Doodads.Remove(poi, dispose: true);
+            run.State.AreaRings.Remove(missionId);
+        }
+    }
+
+    static (Cosmoteer.Generators.Simulation.SimulationGenerator Generator, HashSet<ID<Cosmoteer.Generators.Simulation.SimObjectSpawner>> Tags)? _missionTags;
+
+    /// <summary>
+    /// Spec 996: the spawn tags of the target area markers that the rules spawn for a mission: a target area doodad spawner whose parent
+    /// spawner also holds a mission spawner (the Prototype carrier's area, the Capture area, the escort jump points, the survey markers).
+    /// A tag that a target area outside such a group also has is left out, so world rings (the belt passes) never count. Read from the
+    /// sector's system generator, once for each generator.
+    /// </summary>
+    internal static HashSet<ID<Cosmoteer.Generators.Simulation.SimObjectSpawner>> MissionTags(SimRoot sim)
+    {
+        var generator = ((Cosmoteer.Modes.Career.CareerSimModeManager)sim.Mode).SectorType.SystemGenerator;
+        if (_missionTags is { } cached && ReferenceEquals(cached.Generator, generator)) return cached.Tags;
+        HashSet<ID<Cosmoteer.Generators.Simulation.SimObjectSpawner>> mission = [], world = [];
+        static bool IsArea(Cosmoteer.Generators.Simulation.SimSpawner s) =>
+            s is Cosmoteer.Generators.Simulation.DoodadSpawner d && d.DoodadTypes.Any(t => t.Type == TargetArea);
+        void Visit(IEnumerable<Cosmoteer.Generators.Simulation.SimSpawner> subs)
+        {
+            var list = subs.ToList();
+            bool hasMission = MissionArea.AllSpawners(list).Any(x => x is MissionSpawner);
+            foreach (var area in list.Where(IsArea).Cast<Cosmoteer.Generators.Simulation.DoodadSpawner>())
+                (hasMission ? mission : world).UnionWith(area.Tags ?? []);
+            foreach (var group in list.OfType<Cosmoteer.Generators.Simulation.SimObjectSpawner>())
+                if (group.SubSpawners is { } inner) Visit(inner);
+        }
+        Visit(generator.Spawners);
+        mission.ExceptWith(world);
+        _missionTags = (generator, mission);
+        Log.Info($"mission marker tags: [{string.Join(" ", mission.Select(t => t.ToString()).Order())}]");
+        return mission;
+    }
+
+    /// <summary>
+    /// Spec 996: a target area marker that the rules spawned for a mission lives only while a mission in progress or an offer names it.
+    /// A mission spawner that drops its offer (the objective found no valid place) leaves its area marker behind, hidden until the
+    /// players explore it (playtest 2026-11-30: "big target area with no clear of what it is"). Sim tick, once each game second.
+    /// </summary>
+    static void SweepOrphans(Run run, SimRoot sim)
+    {
+        var tags = MissionTags(sim);
+        if (tags.Count == 0) return;
+        HashSet<ObjectID>? owned = null;
+        foreach (var poi in sim.Doodads.OfType<POIDoodad>().Where(p => p.Rules.ID == TargetArea && p.Tags is { } t && t.Overlaps(tags)).OrderBy(p => p.UniqueID).ToList())
+        {
+            owned ??= run.Mode.Missions.SelectMany(LiveOf).Concat(Contracts.ContractBook.Offers(sim).SelectMany(o => Of(o.Mission))).ToHashSet();
+            if (owned.Contains(poi.UniqueID)) continue;
+            sim.Doodads.Remove(poi, dispose: true);
+            Log.Info($"marker {poi.UniqueID} [{string.Join(" ", poi.Tags!.Select(t => t.ToString()).Order())}] removed: no mission in progress or offer names it");
+        }
+    }
+
+    /// <summary>
+    /// Spec 2293: the area of the mission's first active Hot Cargo objective in this system that no discovered marker of the mission
+    /// (<see cref="Of"/>: the markers that its objectives own) covers with its circle, or null. Sim state only: Mission.IsPOIAssociated
+    /// can read the local player's radar (the hand-over hides its marker while the contact is on radar), so it is not used here.
+    /// </summary>
+    internal static Circle? AreaToMark(GameRoot game, SimRoot sim, Mission m, ObjectID? ownRing)
+    {
+        ObjectID here = sim.NodeId();
+        var own = Objectives(m).SelectMany(OwnedBy).Where(id => id != ownRing).Select(id => sim.Doodads[id] as POIDoodad)
+            .OfType<POIDoodad>().Where(p => !p.IsUndiscovered).ToList();
+        foreach (var o in ActiveHotCargo(game, m, here))
+        {
+            if (o.GetAreaLocation(game) is not { } area) continue;
+            if (!own.Any(p => p.WorldLocation.DistanceTo(area.Center) <= p.WorldUniformScale)) return area;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Spec 1972: the map shows the mission: a discovered or explored target area marker that the mission names, a station that the
+    /// mission names (vanilla draws the mission icon on the station's landmark), or a ship that it names on the local player's radar
+    /// (vanilla ShipIndicatorSource). Reads the local view: for checks only, never for sim state. Limit: a station counts also when it
+    /// hides until found. Revisit if a Hot Cargo mission targets a hidden station.
+    /// </summary>
+    internal static bool Shown(SimRoot sim, Mission m, IEnumerable<POIDoodad> pois) =>
+        pois.Any(p => (!p.IsUndiscovered || p.IsExplored) && m.IsPOIAssociated(p))
+        || Cosmoteer.Ships.Special.SpaceStation.GetStations(sim, onlyOperating: false).Any(st => m.IsShipAssociated(st.MetaShip))
+        || sim.Ships.Any(s => !s.IsJunk && s.IsWithinRadarOfLocalPlayer && m.IsShipAssociated(s)); // determinism: a check that reads the local view
+
+    /// <summary>The active Hot Cargo objectives of a mission in progress whose place is this system.</summary>
+    internal static IEnumerable<Objective> ActiveHotCargo(GameRoot game, Mission m, ObjectID here)
+    {
+        var active = new List<Objective>();
+        m.GetObjectives(active, null, activeOnly: true);
+        return active.Where(o => o.Completion == CompletionState.InProgress && o.GetType().Assembly == typeof(MissionMarkers).Assembly
+            && o.GetFirstMapNode(game)?.UniqueID == here);
+    }
+
+    /// <summary>The vanilla target area marker at the area: spawned, moved, or spawned again when its size changes. Removed when area is null.</summary>
+    static ObjectID? Ring(SimRoot sim, ObjectID? id, Circle? area)
+    {
+        var ring = id is { } existing ? sim.Doodads[existing] as POIDoodad : null;
+        if (ring is not null && (area is not { } a || MathF.Abs(ring.WorldUniformScale - a.Radius) > 1f))
+        {
+            sim.Doodads.Remove(ring, dispose: true);
+            ring = null;
+        }
+        if (area is not { } at) return null;
+        if (ring is null)
+        {
+            var rules = GameApp.Rules.GetDoodadRules(TargetArea) as POIDoodadRules ?? throw new InvalidOperationException($"{TargetArea} is not a POI doodad");
+            ObjectID newId;
+            do newId = ObjectID.NewRandom(sim.Rand); while (!sim.IsObjectIDAvailable(newId));
+            ring = (POIDoodad)rules.SpawnAt(sim, at.Center, Halfling.Geometry.Direction.Zero, sim.Rand, null, null, null, loadInstantly: true, id: newId, scaleFactor: at.Radius);
+        }
+        ring.Location = at.Center;
+        return ring.UniqueID;
+    }
+
+    /// <summary>
+    /// Spec 2293: the mission names its shared ring, and every marker that an objective in progress owns (IMissionMarkers) when the
+    /// objective does not decide that itself (no IsPOIAssociated of its own). So the map draws them with the mission icon and name, and
+    /// no objective can forget it (the Mayday ring and the escort's alone ring did).
+    /// </summary>
+    [HarmonyLib.HarmonyPatch(typeof(Mission), nameof(Mission.IsPOIAssociated))]
+    static class RingAssociated
+    {
+        static void Postfix(Mission __instance, POIDoodad poi, ref bool __result)
+        {
+            if (__result || Run.Current is not { } run) return;
+            __result = run.State.AreaRings.TryGetValue(__instance.MissionID, out var ring) && ring.Ring == poi.UniqueID
+                || Objectives(__instance).Any(o => o.Completion == CompletionState.InProgress && o is IMissionMarkers && !NamesOwnPois(o.GetType())
+                    && OwnedBy(o).Contains(poi.UniqueID));
+        }
+    }
+
+    static readonly Dictionary<Type, bool> OwnPoiRule = [];
+
+    /// <summary>True when the objective type has its own IsPOIAssociated, so it decides which of its markers the map names.</summary>
+    static bool NamesOwnPois(Type type)
+    {
+        lock (OwnPoiRule)
+        {
+            if (OwnPoiRule.TryGetValue(type, out bool own)) return own;
+            return OwnPoiRule[type] = type.GetMethod(nameof(Objective.IsPOIAssociated), [typeof(POIDoodad)])?.DeclaringType != typeof(Objective);
         }
     }
 }

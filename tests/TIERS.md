@@ -106,6 +106,9 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | journey-jump | KEEP | Buyer appears through the real jump hook. | 122 |
 | journey-newgame-check | KEEP | Run start: presets legal, vanilla starter refused. | 59 |
 | journey-run | KEEP | Journey smoke test. | 168 |
+| mechanics-claim | KEEP | Claim Jumpers: the barge mines, the goal counts its ore, waves at ore shares go for the barge (playtest 2026-11-30). | - |
+| mechanics-claim-fire | KEEP | The barge crew put out fires (playtest 2026-11-30: the old barge burned down). | - |
+| mechanics-claim-leave | KEEP | One click on the leave line never ends a job; the ore share pays (playtest 2026-11-30). | - |
 | mechanics-holdout | KEEP | Shared hold-out objective. | 65 |
 | mechanics-listening | KEEP | Intensive pay rule is not in a model yet; move it before this goes. | 43 |
 | mechanics-placement | KEEP | Smoke test: real generation places missions. | 134 |
@@ -116,6 +119,7 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | missions-escort | KEEP | Smoke test; fixes 665d356, 2debd57. | 70 |
 | missions-escort-ambush | KEEP | Raider targeting (fix 665d356). | 55 |
 | missions-markers | KEEP | Regression test for fix 1483c8c. | 115 |
+| missions-on-map | KEEP | Every mission in progress shows on the map, from the offers (playtest 2026-11-30). | - |
 | missions-offers | KEEP | Offers and AI sides; kept over the co-op step. | 60 |
 | missions-save | KEEP | Save and load of custom mission objectives. | 82 |
 | content-shady | KEEP | Discreet Bounty as content: risk, trap roll, ambush, survival pay, station pay; kept over the co-op step. | 54 |

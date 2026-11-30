@@ -61,6 +61,13 @@ public static class MechanicsModel
         return shares.Count(s => ore >= s * goal);
     }
 
+    /// <summary>Spec 137, 141: the share of the ore goal that is in, from 0 to 1.</summary>
+    public static float OreShare(int ore, int goal)
+    {
+        if (goal <= 0) throw new ArgumentOutOfRangeException(nameof(goal), goal, "must be above 0");
+        return Math.Clamp((float)ore / goal, 0f, 1f);
+    }
+
     /// <summary>Whole seconds left on a countdown, rounded up, never below 0.</summary>
     public static int SecondsLeft(double total, double elapsed) => Math.Max(0, (int)Math.Ceiling(total - elapsed));
 }

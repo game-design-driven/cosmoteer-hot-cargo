@@ -28,6 +28,10 @@ public sealed partial class RunState
     /// The next arrival there removes them.
     /// </summary>
     [Serialize(Optional = true)] public Dictionary<ObjectID, HashSet<ObjectID>> EndedMarkers = new();
+    /// <summary>Spec 2293: the shared map ring of each mission in progress that needs one (Missions/MissionMarkers), by mission ID.</summary>
+    [Serialize(Optional = true)] public Dictionary<ObjectID, AreaRingState> AreaRings = new();
+    /// <summary>Spec 2293: the game second (GameSeconds) of the next area ring update.</summary>
+    [Serialize(Optional = true)] public double AreaRingsNext;
     /// <summary>Sim steps that failed (Errors.Guard), by place, with the game second (GameSeconds) at which each runs again.</summary>
     [Serialize(Optional = true)] public Dictionary<string, double> RestingSteps = new();
     /// <summary>Game time of the run, summed from simulation ticks across systems.</summary>
@@ -70,4 +74,11 @@ public sealed class ScorePartState
 
     public static ScorePartState From(SumPart p) => new() { Key = p.Key, Arg = p.Arg, Value = p.Value };
     public SumPart ToPart() => new(Key, Arg, Value);
+}
+
+/// <summary>Spec 2293: one shared map ring, and the system that holds it (object IDs belong to one system).</summary>
+public sealed class AreaRingState
+{
+    [Serialize] public ObjectID Node;
+    [Serialize] public ObjectID Ring;
 }
