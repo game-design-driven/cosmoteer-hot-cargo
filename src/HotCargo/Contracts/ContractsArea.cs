@@ -66,8 +66,11 @@ public static class ContractsArea
             string? metatype = args.Length > 1 ? args[1] : null;
             var run = R();
             var sim = Sim();
-            // Every station, also one in stasis (not operating yet): it wakes when the players arrive, and the wait below waits for that.
-            foreach (MetaSpaceStation station in SpaceStation.GetStations(sim, onlyOperating: false).OrderBy(s => s.StationID))
+            // Operating stations first, then stations in stasis (not operating yet): one wakes when the players arrive, and the wait below
+            // waits for that. Operating first keeps the picks of the scripts that do not need a station in stasis.
+            var operating = SpaceStation.GetStations(sim, onlyOperating: true).Select(s => s.StationID).ToHashSet();
+            foreach (MetaSpaceStation station in SpaceStation.GetStations(sim, onlyOperating: false)
+                         .OrderBy(s => operating.Contains(s.StationID) ? 0 : 1).ThenBy(s => s.StationID))
             {
                 if (station.GetProvidedMissions() is not { } list) continue;
                 foreach (Mission m in list)
