@@ -49,6 +49,11 @@ public sealed class Run
         public static Func<Run, int> Step = run => run.State.SectorIndex;
         /// <summary>Spec 2555: the sectors of the run, the start and the Buyer counted. The Journey area sets it from the run map.</summary>
         public static Func<Run, int> Steps = run => run.T.Journey.RunSectorCount;
+        /// <summary>
+        /// Spec 2555, 2700: the sector (run map step) of a system, or null when the run has no run map. A system whose sector is below
+        /// Step is behind the players. The Journey area sets it from the run map.
+        /// </summary>
+        public static Func<Run, Cosmoteer.GalaxyMap.MapNode, int?> SectorOf = (_, _) => null;
         /// <summary>Starts the hunter response of a heat stage by name, without the stage itself (spec 2560). Set by the Hunters area.</summary>
         public static Action<Run, SimRoot, string> StartHunterResponse = (_, _, name) =>
             throw new InvalidOperationException($"no hunter area to start the response '{name}'");
@@ -67,6 +72,11 @@ public sealed class Run
         /// step before it. Set by the Debt area.
         /// </summary>
         public static Action<Run, Breakdown> ScoreTerms = (_, _) => { };
+        /// <summary>
+        /// Spec 7, 10: sets State.Score and State.ScoreParts from the run now. Win and Lose call it before RunEnded, so every run end has
+        /// a score. Set by the Journey area. Sim logic.
+        /// </summary>
+        public static Action<Run> SetScore = _ => { };
 
         /// <summary>Runs in each UI frame of the run. UI only: change the sim only through MP inputs or the single-player tunables path.</summary>
         public static event Action<Run>? Frame;
@@ -364,6 +374,14 @@ public sealed class Run
         Hooks.RaiseSystemEntered(this, firstVisit);
     }
 
+    /// <summary>
+    /// Spec 474: event, chain and callback pages open only while the run runs and a human ship with crew is in this system. Without
+    /// crew the vanilla game-over screen shows (CareerGameModeManager.Update), and a page over it locked the players out.
+    /// Limit: ships that wait in another system do not count, so no page opens until a recall. Revisit if a page must reach them.
+    /// </summary>
+    public bool PagesAllowed(SimRoot sim) =>
+        State.Result == RunResult.Running && sim.Ships.HumanPlayerShips.Any(s => s.Crew.Assigned.Count > 0);
+
     /// <summary>Ends the run as lost. Deterministic callers only (sim logic).</summary>
     public void Lose(string reason)
     {
@@ -371,7 +389,8 @@ public sealed class Run
         if (Dev.Autotest.GodMode) { Log.Info($"run loss blocked by autotest godmode: {reason}"); return; }
         State.Result = RunResult.Lost;
         State.EndReason = reason;
-        Log.Info($"run lost: {reason}");
+        Hooks.SetScore(this);
+        Log.Info($"run lost: {reason}, score {State.Score}");
         Hooks.RaiseRunEnded(this);
     }
 
@@ -382,7 +401,8 @@ public sealed class Run
         State.Result = RunResult.Won;
         State.HeatEnabled = false;
         State.EndReason = reason;
-        Log.Info($"run won: {reason}");
+        Hooks.SetScore(this);
+        Log.Info($"run won: {reason}, score {State.Score}");
         Hooks.RaiseRunEnded(this);
     }
 

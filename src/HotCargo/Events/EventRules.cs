@@ -228,6 +228,9 @@ public sealed class ChoiceRules
     [Serialize] public OutcomeRules[] Outcomes = [];
 
     public bool IsSubmit => NeedPoints > 0;
+
+    /// <summary>Spec 476: the choice is open whatever the players have: no need, no cost, no points to submit.</summary>
+    public bool IsFree => Need is null && Cost is null && !IsSubmit;
 }
 
 /// <summary>What a page option pays with (spec 810). One unit is the option's Unit of it.</summary>
@@ -457,6 +460,8 @@ public static class EventLibrary
         if (e.Recalls != MemoryKind.None && e.Carrier.Length == 0) throw new InvalidDataException($"{at}: a callback needs a Carrier, the ship that comes back");
         if (e.Recalls == MemoryKind.None && UsesMemoryTokens(e)) throw new InvalidDataException($"{at}: {{mem_ship}} and {{mem_system}} need Recalls");
         if (e.Choices.Length is < 1 or > MaxChoices) throw new InvalidDataException($"{at} needs 1 to {MaxChoices} choices");
+        // Spec 476: a page always has a way out, also when the players have no money, crew, tech or resources left.
+        if (!e.Choices.Any(c => c.IsFree)) throw new InvalidDataException($"{at} needs a way out: a choice with no Need, no Cost and no NeedPoints");
         if (e.Weight < 0) throw new InvalidDataException($"{at}: Weight must not be negative");
         ValidateNeed(e.Need, at);
         if (e.Options.Length > MaxOptions) throw new InvalidDataException($"{at} has more than {MaxOptions} options");

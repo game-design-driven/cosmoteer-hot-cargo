@@ -141,7 +141,21 @@ public static class Invariants
         RivalsSymmetric(run, sim);
         HuntersOneSide(sim);
         HomelessCrew(sim);
+        MissionTexts(run, sim);
     });
+
+    /// <summary>
+    /// Spec 998: the title and description of each mission in the log or an offer list have no unfilled placeholder. The game formats
+    /// them with the arguments that the objectives and rewards give, and leaves a "{name}" that no one gives (playtest 2026-11-30:
+    /// "{resource_type} Procurement"). This finds it without a board on screen. Reads text only.
+    /// </summary>
+    static void MissionTexts(Run run, SimRoot sim)
+    {
+        foreach (var m in run.Mode.Missions.Concat(Contracts.ContractBook.Offers(sim).Select(o => o.Mission)))
+            foreach (var text in new[] { m.Name.Text, m.Description?.Text })
+                if (text is not null && InvariantsModel.TextProblem(text, xml: true) is { } problem)
+                    Fail("shown_text", $"mission {m.MetatypeID}", $"{problem} in mission {m.MetatypeID}: \"{(text.Length > 160 ? text[..160] + "..." : text)}\"");
+    }
 
     /// <summary>
     /// Spec 1971, issue 350: no crew of a side that is not human stand on a live human ship with no home ship. The game culls such crew

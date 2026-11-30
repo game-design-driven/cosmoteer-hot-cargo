@@ -139,7 +139,7 @@ Units as above: one event money unit is about one standard mission's pay before 
 - **Closed:** 7 minutes of waiting is about 8 heat (1.2 per minute × 1.2). That is small; the price is time.
 - **Toll:** 0.6 + 0.006 × heat units: 0.6 std at heat 0, 1.2 std at heat 100. Less than half a typical mission. A fleet that cannot pay stays and loses. The toll rises with heat, so a hot fleet pays more.
 - **Pirates:** price 1.2 std (a third of a typical mission). A sure deal at the full price; half the price never works. Cargo counts at 0.8 × its buy price, so fuel bribes cost more than credits. The fight is 2 to 3 ships at the system tier (more in co-op), with salvage (about 1 std each, finding 7).
-- **Stash:** loot = 3 std money + twice a standard mission's fame (finding 10), and with chance 0.5 one tech unit (1.1 to 2.2 typical missions, so about 4 to 8 std). Expected loot when not found first: about 3 + 0.5 × 6 = 6 std. Found first: 10 % at the offer, +4 % per minute, so the expected value is 5.4 std at once, 3.9 std (a typical mission) after 6 minutes and 0.6 std at the cap. Half of the found-first cases are an ambush of 2 hunters (tier + 1). The stash pays more than a mission only when the players go quickly, which is the decision we want.
+- **Stash:** loot = a cache ship whose hold has processors worth 3 std money at their buy price (requirement 973; was 3 std money) + twice a standard mission's fame (finding 10), and with chance 0.5 one tech unit (1.1 to 2.2 typical missions, so about 4 to 8 std). Expected loot when not found first: about 3 + 0.5 × 6 = 6 std. Found first: 10 % at the offer, +4 % per minute, so the expected value is 5.4 std at once, 3.9 std (a typical mission) after 6 minutes and 0.6 std at the cap. Half of the found-first cases are an ambush of 2 hunters (tier + 1). The stash pays more than a mission only when the players go quickly, which is the decision we want.
 - Heat: the loot fame (2 std) adds about 3.4 heat (1.425 per std fame × 1.2). The contract adds flat heat 2. No retune of the heat budget.
 
 ### 10. Hot Cargo mission pay and offers
@@ -174,14 +174,23 @@ The run map has 6 steps by default (was 8 sectors on the open galaxy), and the t
 - **Pursuit events.** The natural outage rolls in sectors 2 to 5: 4 rolls at 0.5 with a cap of 2 give about 1.6 a run (was about 1.9 with 6 rolls). The hacker rolls in the same 4 sectors. No change; check with telemetry.
 - **The lockdown line** (spec 2557 to 2566) adds heat only through closed systems: a jump into one keeps all heat, and hunters wait there. A run that moves forward meets neither, so the heat budget of finding 4 holds.
 
-### 13. Escort distances from the game (spec 64)
+### 13. Missions left behind and late pay (spec section 78)
+
+Playtest 2026-11-30: missions of past sectors stayed in the log, and pay that waited at a station was lost with the jump (requirement 2567). Now a mission that falls behind the line ends (requirement 2700), and finished work can still pay.
+
+- **Late pay.** Expected value of a finished job that the players leave unpaid = chance × share of its money. Neutral standing at heat 0: 0.75 × 0.65 ≈ 0.49 of the pay. Best case (top reputation, heat 0): 0.85 × 0.8 = 0.68. Worst case (hated, heat 100): 0.65 × 0.5 ≈ 0.33. So collecting at the station always pays more than leaving (pillar 2209): a late pay saves the trip back, not money. Fame and reputation of the mission never come late, so the heat budget (finding 4) does not change.
+- **Standing loss.** A guard job left behind costs 1 standard mission reputation with the client, about one mission's gain; another job costs 0.25. The corporate ally and rival trade 0.5 for a guard job. These are small next to the 500 reputation of shelter (spec 643): leaving one job does not close a shelter that the players earned.
+- **Stash and paid contracts.** A paid stash rumour no longer pays a bonus of 2 × the fee at the station (requirement 977): the fee (0.2 std) is the price of the lead. Expected stash value at once falls from 5.4 std + 0.2 std net to 5.4 std − 0.2 std; the stash still pays more than a mission when the players go quickly (finding 9).
+- **Stash as cargo.** The 3 std of money became processors at their buy price in a cache ship (requirement 973). The players get less than that: a wrecked hold drops only part of its cargo (vanilla drop rates and `Debris.SalvageDropFactor`, finding 11), crew salvage costs time, and a station buys below its sell price. A careful salvage keeps the most. So the cash value is about 2 std, less with a rough wreck. Open: raise the cache `Value` in `mod/events/hulks.rules` if telemetry shows that the stash stops being worth the detour.
+
+### 14. Escort distances from the game (spec 64)
 
 - **Playtest 2026-11-30:** a chain escort flew far ahead of the player, through raiders that did not shoot it, waited far away and went on before the player came close.
 - **Measured** (`ship_stats`, all 800 vanilla combat ships of tiers 1 to 18): direct-fire weapons reach 260 (median, tiers 1 to 6) to 450 (tiers 13 to 18), the control room sees about 410, radar reaches 1,800 to 2,450, the median top speed is 77. The guard radius was 1,500: six weapon ranges.
 - **Cause of the silent raiders:** the ambush spawned 1,800 ahead of an escort that could be 1,500 ahead of the player, so past the game's live range (2,500) of every player ship: frozen in stasis.
 - **Changes:** the escort keeps the pace of the nearest player ship, at most `EscortPaceGap` 260 ahead (one weapon range); it waits alone past `EscortGuardRadius` 400 (the control room's sight) and goes on within 260; `EscortAmbushLead` 1,800 → 1,500, so every raider spawns live (requirements 1887 to 1889).
 
-### 14. Close the Pass: time to kill the convoy (requirement 2446)
+### 15. Close the Pass: time to kill the convoy (requirement 2446)
 
 - **Playtest 2026-11-30:** "too hard; it should take them a bit more time to reach their destination, otherwise I can't feasibly kill them in time." The tier 3 convoy ran its 2,600 to the exit ring in about 40 s.
 - **Measured** (`kill_time`, one combat ship of the sector tier against one freighter): 29 to 61 s when the hull fits the tier (median 40 s), 110 to 142 s at tier 3 and 206 to 596 s at tier 1, where the freighters are tier 3 hulls (vanilla has no smaller trade ships). Trade hulls fly 54 to 84.
@@ -222,6 +231,7 @@ The run map has 6 steps by default (was 8 sectors on the open galaxy), and the t
 | Event missions: Freighter Under Fire money and fame, event bounty money, tow fame × std | 1.5 and 1, 0.75, 0.75 | 2 and 2, 1, 1 | — |
 | `Mechanics.<Mission>Chance`, Escort, Fleet Assault, Discreet Bounty spawn chance | 15 to 60 % | 50 % | 131 |
 | `Stash.OfferChance` | 0.35 | 0.5 | 970 |
+| Stash money loot (`Stash.LootMoneyFactor`, removed) | 3 × std money, paid at the site | a cache ship with processors worth 3 std at buy price (`stash_cache` `Value` in `hulks.rules`); the tech unit floats as a crate | 973, 1127 |
 | `Debris.SalvageDropFactor` (new) | 1 | 0.6 | 1247 |
 | `Debris.SalvageComponentDropFactor`, `SalvageComponentPrice` (new) | 1, — | 0.85, 1000 | 1832 |
 | `Debris.MiningYieldFactor`, `LaserMiningYieldFactor` (new) | 1, 1 | 1.2, 1.3 | 1248 |
@@ -231,6 +241,8 @@ The run map has 6 steps by default (was 8 sectors on the open galaxy), and the t
 | `Factions.AllyHeatFactor` | 1.5 | 1.2 | 641 |
 | `Factions.AllyMoneyFactor` | 1.3 | 1.2 | 642 |
 | Convoy reward sort value | int.MinValue (the sum wrapped) | 0 | — |
+| Pay that waits in a system the players leave | lost on the relay jump | when the system falls behind: one roll at the next station of the client, 65 % to 85 % chance, 50 % to 80 % of the money (`Settle.LatePay*`) | 2567, 2705 |
+| Contract bonus of a mission without a pay step (stash, Off the Books) | 2 × fee | none | 102, 977 |
 | `Missions.EscortGuardRadius` | 1,500 | 400 | 1881, 1888 |
 | `Missions.EscortPaceGap` (new) | escort at full speed | 260 ahead of the nearest player ship | 1887, 1888 |
 | `Missions.EscortAmbushLead` | 1,800 | 1,500 | 1889 |

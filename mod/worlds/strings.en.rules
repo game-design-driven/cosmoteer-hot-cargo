@@ -45,7 +45,7 @@ HotCargoWorlds
 	ClosePassThroughFmt = "{0} slipped through the pass."
 
 	Sundive = "Sundive"
-	SundiveDesc = "Dive to the courier wreck near the star and salvage its flight recorder. It needs a free storage slot.\nThe heat burns vault tech within seconds: dive fast or move the tech first."
+	SundiveDesc = "Dive to the courier wreck near the star and salvage its flight recorder for the station. It needs a free storage slot.\nThe heat burns vault tech within seconds: dive fast or move the tech first."
 	SundiveDiveFmt = "Dive to the wreck (depth {0:0}%)"
 	SundiveSalvageFmt = "Salvage the recorder: {0:0}/{1:0} s"
 	SundiveEscapeFmt = "Get the {0} out of the heat"

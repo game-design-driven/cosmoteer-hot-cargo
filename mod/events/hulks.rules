@@ -4,6 +4,7 @@
 // Cargo: { ID; Amount; PerTier } with PerTier added per sector tier above 1. It goes into the hulk's storage; the players wreck or
 // salvage the hulk and tractor in what drops (vanilla drop rates; a Tracer Beacon drops only from salvage, spec 1116).
 // Text: the approach message, once per hulk. Loot Text: the message when the hold breaks open. {0} = the hulk's name.
+// ValueCargo and Value (spec 1127): cargo of one resource worth Value standard missions of money at the sector tier, at its buy price.
 // Blast: when the hold breaks open, each player ship within Events.HulkBlastRadius takes this fraction of max health on its nearest parts.
 // Spawn (spec 2353): a signal wreck. A Signal event with Wreck = <kind> spawns this generator (events/spawns.rules) at the signal; its
 // ship with the label "abandoned" is the hulk. Vanilla abandoned ships never roll such a kind, so its Weight does not count.
@@ -54,6 +55,17 @@ Hulks
 		[
 			{ Weight = 75; Text = "The hold of {0} breaks open. The hunter recorder drifts free."; Cargo = [{ ID = yarden_zamir.hunter_recorder; Amount = 1 }, { ID = tristeel; Amount = 4; PerTier = 1 }] }
 			{ Weight = 25; Text = "The hold of {0} was wired to a charge. It blows, and the hunter recorder drifts free."; Cargo = [{ ID = yarden_zamir.hunter_recorder; Amount = 1 }, { ID = tristeel; Amount = 4; PerTier = 1 }]; Blast = 0.2 }
+		]
+	}
+	// Spec 973: the Rumoured Stash. The stash objective spawns the cache at the site when the stash is still there. Its processors are
+	// worth about the old stash money (3 standard missions); a tech unit floats beside it by the stash's own chance.
+	{
+		ID = stash_cache
+		Spawn = StashCache
+		Text = "{0} hangs dark at the coordinates, its hatches welded shut. Wreck it and tractor in what drops."
+		Loot
+		[
+			{ Text = "The hold of {0} breaks open: the smuggler's crates are still there."; ValueCargo = processor; Value = 3 }
 		]
 	}
 ]

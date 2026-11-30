@@ -1,0 +1,16 @@
+HotCargoSettle
+{
+	// Spec 2701: a mission of a past sector leaves the log. {0} title.
+	LeftFmt = "Left behind: {0}."
+	LeftBanner = "Missions left behind"
+	// Spec 2704: a finished job whose pay waited. {0} title, {1} faction, {2} reward, {3} chance now (%), {4} share now (%).
+	UnpaidFmt = "Unpaid: {0}. A {1} station may still pay: {3}% chance, {4}% of {2}."
+	// Spec 2703: the news. {0} system, {1} title, {2} faction.
+	GuardNewsFmt = "News from {0}: the {1} job went bad without you. The {2} blame you."
+	JobNewsFmt = "The {2} heard that you dropped {1}. They mark you as unreliable."
+	// Spec 2705: the late pay at a station of the client. {0} station, {1} title, {2} money, {3} share (%), {4} chance (%).
+	LatePaidFmt = "{0}: \"Our office logged your {1}. Here is {3}% of the pay.\" +{2} ({4}% chance)"
+	LateRefusedFmt = "{0}: \"No record of a {1}. Nothing to pay.\" ({4}% chance)"
+	// Spec 1565, 2706: the ENGAGE dialog. {0} count.
+	JumpLeavesFmt = "<bad>Missions left behind with this jump: {0}.</bad> Unpaid ones may still pay at a later station of the client."
+}

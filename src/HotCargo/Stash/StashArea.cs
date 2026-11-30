@@ -21,6 +21,9 @@ public static class StashArea
 {
     public const string Metatype = "HotCargoStash";
 
+    /// <summary>Spec 973: the hulk kind of the cache (mod/events/hulks.rules).</summary>
+    public const string CacheKind = "stash_cache";
+
     /// <summary>Tests: the outcome of the next stash that resolves, instead of the roll.</summary>
     internal static StashState? ForcedOutcome;
 
@@ -46,6 +49,24 @@ public static class StashArea
             var lines = new List<Cosmoteer.Modes.Career.Missions.Objectives.Objective.DisplayLine>();
             Objective().GetDisplayLinesImpl(lines, game, CompletionState.InProgress);
             return lines.Count > 0 && Strings.KeyStringFmt("Objectives/InProgressFmt", lines[0].Text).Text.Contains(Objective().FindLine(game), StringComparison.Ordinal) ? 1 : 0;
+        };
+        // Spec 977: the mission ends at the site (no pay step), and its rewards hold no money (no contract bonus, spec 102).
+        Autotest.Fields["st_mission_done"] = () =>
+        {
+            Objective();
+            return _lastMission?.Completion == CompletionState.Completed ? 1 : 0;
+        };
+        Autotest.Fields["st_mission_money"] = () =>
+        {
+            Objective();
+            return _lastMission is { } m ? m.Rewards.Sum(r => r.GetRewardSortValue(Cosmoteer.Modes.Career.Missions.Rewards.Reward.SortValueType.Money, m.Game)) : -1;
+        };
+        // Spec 973: the cache ships (hulks of the stash kind) in this system, and the units of their value cargo.
+        Autotest.Fields["st_cache"] = () => Caches().Count;
+        Autotest.Fields["st_cache_cargo"] = () =>
+        {
+            var loot = Events.Hulks.Kind(CacheKind).Loot[0];
+            return Caches().Sum(s => Events.FleetHold.Stored(s, new ID<Cosmoteer.Resources.ResourceRules>(loot.ValueCargo)));
         };
         Autotest.Fields["st_ambushers"] = () => Objective().Ambushers.Count(a => a.IsAlive);
         Autotest.Fields["st_chance_param"] = () => TunablesFor(Autotest.RequireRun().Game).OfferChance;
@@ -95,7 +116,20 @@ public static class StashArea
 
     static SimRoot Sim() => Autotest.RequireRun().Game.Sim;
 
-    static StashObjective Objective() => MissionArea.FindObjective<StashObjective>() ?? throw new InvalidOperationException("no accepted stash");
+    static List<Cosmoteer.Ships.Ship> Caches() =>
+        [.. Autotest.RequireRun().State.Events.Hulks.Where(h => h.Value.Kind == CacheKind).Select(h => Sim().Ships[h.Key]).OfType<Cosmoteer.Ships.Ship>()];
+
+    /// <summary>The newest stash objective that a test command saw. A stash has no pay step (spec 977), so it leaves the log when it ends.</summary>
+    static StashObjective? _last;
+
+    static Mission? _lastMission;
+
+    static StashObjective Objective()
+    {
+        _last = MissionArea.FindObjective<StashObjective>() ?? _last ?? throw new InvalidOperationException("no accepted stash");
+        _lastMission = _last.Mission ?? _lastMission;
+        return _last;
+    }
 
     static StashObjective? Find(Mission m)
     {

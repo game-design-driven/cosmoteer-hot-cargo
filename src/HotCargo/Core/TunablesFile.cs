@@ -148,5 +148,6 @@ public static class TunablesFile
         t.Pursuit.Validate(Require, stages);
         t.Storyteller.Validate(Require, Cosmoteer.GameApp.Assets?.Rules is null ? null : l => RunModes.Difficulty.IsVanillaLevel(RunModes.DifficultySetting.Combat, l));
         t.Debt.Validate(Require);
+        t.Settle.Validate(Require);
     }
 }
