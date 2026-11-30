@@ -23,5 +23,6 @@ public static class GameId
     public static ShipId Ship(string id) => new(id);
     public static FactionId Faction(string id) => new(id);
     public static NebulaId Nebula(string id) => new(id);
+    public static PageEffect Effect(string id) => new(id);
     public static HulkId Hulk(string id) => new(id);
 }

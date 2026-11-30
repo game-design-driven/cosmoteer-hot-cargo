@@ -104,7 +104,7 @@ A part's cost is Σ (units × `BuyPrice`). So the cut changes every ship value, 
 | Reputation loss for a kill (vanilla) | Uses ship value | About −30 % | vanilla `GetReputationValue` |
 | AI target weighting (Focus fire, "strongest", Small or Large class) | Part and ship value | Aim moves toward reactors and ion beams | `ShipAi/ShipAiController.cs:591, 775, 911` |
 | Goods delivery events (steel, coil) | Reward = units × sell price × 0.75 | −50 %: 100 steel pays about 900 instead of 1,900 | `Events/GoodsDelivery.cs:71` |
-| Event and hulk loot, tolls, repair payments, the wandering trader | Counted in units | Loot worth half; trader return 2× → about 4–5× | `mod/events/events.rules`, `mod/events/hulks.rules` |
+| Event and hulk loot, tolls, repair payments, the wandering trader | Counted in units | Loot worth half; trader return 2× → about 4–5× | the event pages of `mod/content/Events` (spec 77), `mod/events/hulks.rules` |
 | Relay bribe in goods | Goods at 0.8 × `BuyPrice` against a fixed bribe price | 2× the units | `Relays/RelaysArea.cs:229–233` |
 | Thief collect trigger | Sums the value of dropped player cargo | 2× the units | `Thieves/Thieves.cs:174` |
 | Autonomous ships: loot filters, trade money, cargo full | Sell value and stack size | Steel (12) fails the "≥ 20" filter. Scavengers carry 2× the units before full. | `Autonomy/Funnel.cs:31, 57`, `Autonomy/AutonomyWorld.cs:45, 104, 210, 231` |
@@ -200,7 +200,7 @@ What `MaxStackSize` controls (decompiled game):
 | Rewards buy about 1.4–1.5× more ship | Keep it (it serves the goal), or `Journey.MissionMoneyScale` 1.5 → about 1.05 for the same ship value per mission. Middle ground: 1.25. | exists |
 | Salvage income from steel and coil halves | Fine for the goal. Raise `Debris.SalvageDropFactor` if salvage feels thin. | exists |
 | Goods delivery rewards halve | Double the steel and coil units of the delivery events | rules (`GoodsDelivery`) |
-| Wandering trader return 2× → 4–5× | Double the steel and coil units in the trades | `mod/events/events.rules:879–880` |
+| Wandering trader return 2× → 4–5× | Double the steel and coil units in the trades | `mod/content/Events/WanderingTrader.cs` |
 | Autonomy loot filter "≥ 20" skips steel | Retune the filter steps | `Autonomy/Funnel.cs` presets |
 | Surrender payout −30 % | Accept, or scale by the value ratio | `Diplomacy/Quotes.cs:47` |
 | Stack picture full at half | `ResourcesPerStackSprite = 2` for steel and coil | rules |

@@ -1,4 +1,4 @@
-// Corporate Access Codes (spec 1115): the usual contents of a Sealed Case. Sell them at a station (codes_fence in events.rules).
+// Corporate Access Codes (spec 1115): the usual contents of a Sealed Case. Sell them at a station (the content page codes_fence).
 ID = yarden_zamir.access_codes
 NameKey = "HotCargoItems/AccessCodes"
 PluralNameKey = "HotCargoItems/AccessCodesPlural"

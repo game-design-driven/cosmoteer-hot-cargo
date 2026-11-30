@@ -64,9 +64,21 @@ internal static class ContentChecks
             }
             missions.Add(new MissionFact(where, def.Title, def.Text.MaxLength, [.. def.Spawns.Select(s => s.Name)], steps, pays, chances, weights));
         }
-        var facts = handles.Select(h => new HandleFact(h.Name, h.Kind, h.Definitions, h.BuiltIn)).ToList();
-        return ContentCheckModel.Check(facts, missions, unbound);
+        var facts = handles.Select(h => new HandleFact(h.Name, h.Kind, h.Definitions, h.BuiltIn || !h.NeedsDefinition)).ToList();
+        var problems = ContentCheckModel.Check(facts, missions, unbound);
+        foreach (var page in handles.OfType<Page>())
+            foreach (var (choice, i) in (page.Definition?.Choices ?? []).Select((c, i) => (c, i)))
+                if (!choice.Gamble && choice.Outcomes.Select(OutcomeKey).Distinct().Count() > 1)
+                    problems.Add(new CheckProblem(CheckSeverity.Error, $"{page.Name} choice {i + 1}",
+                        "its outcomes differ in more than their text: a gamble in a dialog needs Gamble = true and the user's yes (pillar 2206, spec 2622)"));
+        return problems;
     }
+
+    /// <summary>What an outcome does, without its text and weight: two outcomes with the same key differ only in what the players read.</summary>
+    static string OutcomeKey(Outcome o) => string.Join("|", o.Money, o.MoneyTech, o.Fame, o.Heat, o.Reputation, o.BuyerPrice, o.UnlockOffer, o.OfferPrice,
+        o.ClearWanted, o.Tech, o.Crew, o.CrewLeaves, string.Join(",", o.Resources.Select(r => $"{r.Resource.Value}:{r.Units}:{r.PerTier}")),
+        o.DropNear?.Value, o.HullDamage, o.Spawn?.Name, o.Next?.Name, string.Join(",", o.SetFlags.Select(f => f.Name)),
+        string.Join(",", o.ClearFlags.Select(f => f.Name)), o.HandOver, o.HandOverPay, o.ContactTurns, o.Result?.Name, o.Effect?.Value);
 
     static float ChanceAtDefaults(Chance chance, Tunables t) => chance switch
     {

@@ -10,7 +10,7 @@ namespace HotCargo.Chains;
 
 /// <summary>
 /// Entry point of the Chains area: one story chain per trade or military station (CHAINS.md).
-/// Content: mod/chains/chains.rules (chains, stages, result rows), missions.rules (stage missions), pages.rules (choice pages).
+/// Content: the chains and their pages in mod/content/Chains (spec 77), and the stage missions in mod/chains/missions.rules.
 /// </summary>
 public static class ChainsArea
 {
@@ -18,7 +18,6 @@ public static class ChainsArea
 
     public static void Register()
     {
-        EventLibrary.ExtraFiles.Add(ChainLibrary.PagesPath);
         Run.Hooks.Tick += ChainRunner.OnTick;
         Run.Hooks.SystemEntered += ChainRunner.OnSystemEntered;
         EventRunner.OutcomeChosen += ChainRunner.OnOutcomeChosen;

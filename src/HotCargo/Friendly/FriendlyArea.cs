@@ -10,7 +10,7 @@ namespace HotCargo.Friendly;
 
 /// <summary>
 /// Entry point of the Friendly area (spec 1360 and later): friendly encounters. Their pages are ship-carried events
-/// (mod/events/events.rules); this area adds the C# outcome effects (EventRunner.Effects). Mod.Boot calls Register before the events load.
+/// (mission content in mod/content, spec 77); this area adds the C# outcome effects (EventRunner.Effects). Mod.Boot calls Register before the events load.
 /// </summary>
 public static class FriendlyArea
 {

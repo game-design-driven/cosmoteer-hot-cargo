@@ -2,7 +2,7 @@ using Halfling.Serialization;
 
 namespace HotCargo.Friendly;
 
-/// <summary>Friendly encounter numbers (spec 1360 and later). Event text, costs and weights are in mod/events/events.rules.</summary>
+/// <summary>Friendly encounter numbers (spec 1360 and later). Event text, costs and weights are mission content in mod/content (spec 77).</summary>
 [ReflectiveSerialization(Explicit = true)]
 public sealed class FriendlyTunables
 {

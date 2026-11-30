@@ -270,6 +270,7 @@ public static class ChainRunner
         // "{chain_tag} {chain_name}" in the comms list, so they format again now (the event that the game raises for new objectives).
         m.OnMissionDisplayLinesChanged(null, EventArgs.Empty);
         c.MissionId = m.MissionID;
+        Offered.AddOrUpdate(m, c);
         c.MissionSince = run.State.GameSeconds;
         if (stage.Where == StageWhere.Station) HoldShips(run, sim, c, objects);
         Log.Info($"chain {c.ChainId} stage {c.Stage}: mission {stage.Mission} spawned ({m.MissionID})");
@@ -330,9 +331,30 @@ public static class ChainRunner
     static void Watch(Run run)
     {
         if (_watched == run.Mode.Missions) return;
-        if (_watched is not null) _watched.MissionRemoved -= _missionRemoved;
+        if (_watched is not null)
+        {
+            _watched.MissionRemoved -= _missionRemoved;
+            _watched.MissionAdded -= _missionAdded;
+        }
         _watched = run.Mode.Missions;
         _watched.MissionRemoved += _missionRemoved ??= Errors.Guarded<Mission>("chain mission removed", OnMissionRemoved);
+        _watched.MissionAdded += _missionAdded ??= Errors.Guarded<Mission>("chain mission added", OnMissionAdded);
+    }
+
+    /// <summary>
+    /// The stage offers of this session, by mission. The accept moves an offer into the mission log, and vanilla MissionList.AddMission
+    /// gives it a new ID when the log has its ID already, so the chain learns the new ID here.
+    /// Limit: not saved. An offer from a loaded save that gets a new ID at the accept loses its chain result. Revisit if a playtest shows it.
+    /// </summary>
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Mission, ChainInstance> Offered = new();
+
+    static EventHandler<Mission>? _missionAdded;
+
+    static void OnMissionAdded(object? sender, Mission m)
+    {
+        if (!Offered.TryGetValue(m, out var c) || c.MissionId == m.MissionID) return;
+        Log.Info($"chain {c.ChainId} stage {c.Stage}: the accept gave mission {c.MissionId} the new ID {m.MissionID}");
+        c.MissionId = m.MissionID;
     }
 
     /// <summary>A mission left the log: completed, failed or abandoned. Records the result; the next check applies it.</summary>

@@ -44,7 +44,7 @@ public sealed class StageRules
     [Serialize(Optional = true)] public string Text = "";
     /// <summary>A generator name in mod/chains/missions.rules. Set this or Page.</summary>
     [Serialize(Optional = true)] public string Mission = "";
-    /// <summary>An event ID in mod/chains/pages.rules. Set this or Mission.</summary>
+    /// <summary>A page ID (mission content). Set this or Mission.</summary>
     [Serialize(Optional = true)] public string Page = "";
     [Serialize(Optional = true)] public StageWhere Where;
     /// <summary>Arrival stages: sectors after the stage began. 0 starts the stage in the current system, LaterDelaySeconds after it began.</summary>
@@ -75,16 +75,10 @@ public sealed class ChainRules
     public IReadOnlyList<ResultRow> Rows(StageRules s) => s.Results.Select(r => new ResultRow(r.On, r.Next, r.IfFlags, r.NotFlags)).ToList();
 }
 
-[ReflectiveSerialization(Explicit = true)]
-sealed class ChainFile
-{
-    [Serialize] public ChainRules[] Chains = [];
-}
-
 /// <summary>
-/// Chain content: mod/chains/chains.rules (chains and stages), missions.rules (stage mission generators), pages.rules (choice pages,
-/// loaded by the EventLibrary). C# reads them on first use, so a change needs a game restart.
-/// Limit: text is English and lives in the rules files, like the event text. Revisit if the mod gets translations.
+/// Chain content: the chains and their pages of the mission content (mod/content/Chains, spec 77), which the Content area binds at load,
+/// and the stage mission generators of mod/chains/missions.rules, which C# reads on first use. A change needs a game restart.
+/// Limit: text is English and lives in the content files, like the event text. Revisit if the mod gets translations.
 /// </summary>
 public static class ChainLibrary
 {
@@ -94,9 +88,11 @@ public static class ChainLibrary
     static ChainRules[] _ordered = [];
     static readonly Dictionary<string, SimulationGenerator> Generators = new(StringComparer.Ordinal);
 
-    public static string ChainsPath => Path.Combine(Mod.ModRoot, "chains", "chains.rules");
+    public static string ChainsPath => "mod/content (chains)";
+
+    /// <summary>Spec 2628: the chains of the mission content (mod/content), bound by the Content area. Null: no content loaded.</summary>
+    internal static IReadOnlyList<ChainRules>? FromContent;
     public static string MissionsPath => Path.Combine(Mod.ModRoot, "chains", "missions.rules");
-    public static string PagesPath => Path.Combine(Mod.ModRoot, "chains", "pages.rules");
 
     /// <summary>Set when loading failed. Chains stay off for the rest of the game, so the error shows once.</summary>
     public static string? LoadError { get; private set; }
@@ -147,14 +143,14 @@ public static class ChainLibrary
 
     static Dictionary<string, ChainRules> Load()
     {
-        var file = App.ObjectTextSerializer.Read<ChainFile>(new OTFile(ChainsPath)) ?? throw new InvalidDataException($"{ChainsPath} is empty");
+        var chains = FromContent ?? throw new InvalidDataException("no mission content is loaded (see the content errors)");
         var map = new Dictionary<string, ChainRules>(StringComparer.Ordinal);
-        foreach (var c in file.Chains)
+        foreach (var c in chains)
             if (c.ID.Length == 0 || !map.TryAdd(c.ID, c)) throw new InvalidDataException($"chain ID '{c.ID}' is empty or used twice in {ChainsPath}");
-        var errors = file.Chains.SelectMany(Validate).ToList();
+        var errors = chains.SelectMany(Validate).ToList();
         if (errors.Count > 0) throw new InvalidDataException($"{errors.Count} chain content errors, first: {errors[0]}");
-        _ordered = file.Chains;
-        Log.Info($"chains loaded: {map.Count} chains, {file.Chains.Sum(c => c.Stages.Length)} stages");
+        _ordered = [.. chains];
+        Log.Info($"chains loaded: {map.Count} chains, {chains.Sum(c => c.Stages.Length)} stages");
         return map;
     }
 

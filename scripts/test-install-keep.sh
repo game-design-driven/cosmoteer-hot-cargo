@@ -17,7 +17,7 @@ make_release() {
   mkdir -p "$1/hot_cargo/csharp" "$1/hot_cargo/events" "$1/HotCargoLoader"
   echo "Version = 9.9.9" > "$1/hot_cargo/mod.rules"
   echo new > "$1/hot_cargo/csharp/HotCargo.dll"
-  echo new > "$1/hot_cargo/events/events.rules"
+  echo new > "$1/hot_cargo/events/spawns.rules"
   echo "// template" > "$1/hot_cargo/tunables.rules"
   echo loader > "$1/HotCargoLoader/HotCargo.Loader.dll"
   mkdir -p "$2/Bin"
@@ -33,7 +33,7 @@ make_played() {
   echo png > "$1/screenshots/title.png"
   echo log > "$1/csharp/hot_cargo_log.txt"
   echo old > "$1/csharp/HotCargo.dll"
-  echo old > "$1/events/events.rules"
+  echo old > "$1/events/spawns.rules"
   echo "Heat { HeatPerGameMinute = 3 }" > "$1/tunables.rules"
 }
 check() {
@@ -43,7 +43,7 @@ check() {
     [[ -f "$mod/$f" ]] || fail "$who deleted the player's $f"
   done
   grep -q HeatPerGameMinute "$mod/tunables.rules" || fail "$who replaced the player's tunables.rules"
-  [[ "$(cat "$mod/csharp/HotCargo.dll")" == new && "$(cat "$mod/events/events.rules")" == new ]] || fail "$who did not update the shipped files"
+  [[ "$(cat "$mod/csharp/HotCargo.dll")" == new && "$(cat "$mod/events/spawns.rules")" == new ]] || fail "$who did not update the shipped files"
   grep -q 9.9.9 "$mod/mod.rules" || fail "$who did not copy mod.rules"
   echo "test-install-keep: $who keeps the player's files and updates the shipped ones"
 }
@@ -56,7 +56,7 @@ check_removed() {
     [[ -f "$mod/$f" ]] || fail "$who deleted the player's $f"
   done
   grep -q HeatPerGameMinute "$mod/tunables.rules" || fail "$who deleted the player's tunables.rules"
-  for f in mod.rules csharp/HotCargo.dll events/events.rules; do [[ ! -e "$mod/$f" ]] || fail "$who left the shipped $f"; done
+  for f in mod.rules csharp/HotCargo.dll events/spawns.rules; do [[ ! -e "$mod/$f" ]] || fail "$who left the shipped $f"; done
   [[ ! -d "$mod/events" ]] || fail "$who left the empty shipped folder events/"
   [[ ! -e "$game/Bin/HotCargoLoader" ]] || fail "$who left the loader"
   [[ ! -e "$game/Bin/Cosmoteer.runtimeconfig.json.hot_cargo_orig" ]] || fail "$who left the runtimeconfig backup"

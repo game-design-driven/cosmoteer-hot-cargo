@@ -88,6 +88,8 @@ internal static class ContentRuntime
         Directory.CreateDirectory(Path.Combine(Mod.ModRoot, "content-sdk"));
         File.WriteAllText(Path.Combine(Mod.ModRoot, "content-sdk", ContentCompiler.GameIdsPath), gameIds);
 
+        var pages = new List<Events.EventRules>();
+        var chains = new List<Chains.ChainRules>();
         var refs = ContentCompiler.References([typeof(ContentRuntime).Assembly.Location, typeof(GameApp).Assembly.Location, typeof(App).Assembly.Location]);
         var mods = ModInfo.LoadMods(loadActions: false, enabledOnly: true, autoDisable: false, out _);
         foreach (var mod in mods)
@@ -120,11 +122,15 @@ internal static class ContentRuntime
                 continue;
             }
             Loads.Add(new ModLoad(mod.ID, files.Count, sw.ElapsedMilliseconds, cached, loaded.Handles.OfType<Mission>().Count(), warnings, 0));
+            pages.AddRange(loaded.Handles.OfType<Page>().Where(h => h.Definition is not null).Select(h => ContentPages.Page(h, own)));
+            chains.AddRange(loaded.Handles.OfType<Chain>().Where(h => h.Definition is not null).Select(h => ContentPages.Chain(h, own)));
             foreach (var m in loaded.Handles.OfType<Mission>())
                 Plans[m.FullId!] = new MissionPlan(m, mod.ID, ContentRuntimeModel.MetatypeId(mod.ID, m.Id!, own), result.Hash);
             Log.Info($"content {mod.ID}: {files.Count} files, {loaded.Stories.Count} stories, {loaded.Handles.Count} handles, {sw.ElapsedMilliseconds} ms{(cached ? " (cached)" : "")}");
         }
         Hash = ContentRuntimeModel.StableHash(hash.ToString());
+        Events.EventLibrary.FromContent = pages;
+        Chains.ChainLibrary.FromContent = chains;
         foreach (var plan in Plans.Values) Bind(plan);
         Log.Info($"content: {Plans.Count} missions bound, hash {Hash:x16}, {Problems.Count} problems");
     }
@@ -174,6 +180,11 @@ internal static class ContentRuntime
                     foreach (var t in o.Tags ?? []) tags.Add(t.ToString());
         foreach (var b in rules.BuiltinShips) foreach (var t in b.Tags ?? []) tags.Add(t.ToString());
         foreach (var d in rules.Doodads) foreach (var t in d.Tags ?? []) tags.Add(t.ToString());
+        tags.UnionWith(ContentEffects.Tags);
+        // Spawner tags of the mod's rules files outside the game rules tree (event spawns, chain missions), which content still names.
+        // determinism: a load step; the files are sorted.
+        foreach (string file in Directory.EnumerateFiles(Mod.ModRoot, "*.rules", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+            CollectTags(new OTFile(file), tags);
         return GameIds.Source(new Dictionary<GameIds.Kind, IEnumerable<string>>
         {
             [GameIds.Kind.Doodads] = rules.Doodads.Select(d => d.ID.ToString()),
@@ -183,8 +194,18 @@ internal static class ContentRuntime
             [GameIds.Kind.Ships] = rules.BuiltinShips.Select(b => b.ID.ToString()),
             [GameIds.Kind.Factions] = rules.Factions.Select(f => f.ID.ToString()),
             [GameIds.Kind.Nebulas] = rules.Nebulas.NebulaTypes.Select(n => n.ID.ToString()),
+            [GameIds.Kind.Effects] = Events.EventRunner.Effects.Keys,
             [GameIds.Kind.Hulks] = Events.Hulks.Kinds.Select(k => k.ID),
         });
+    }
+
+    /// <summary>The values of every Tags list of a spawner (a group with a Type) in a rules file.</summary>
+    static void CollectTags(OTNode node, HashSet<string> tags)
+    {
+        if (node is not OTParentNode parent) return;
+        if (parent is OTGroupNode g && g.LocalChildren.Contains("Type") && g.LocalChildren.Contains("Tags") && g.LocalChildren["Tags"] is OTListNode list)
+            foreach (var tag in list.LocalChildren.OfType<OTFieldNode>()) tags.Add(tag.Value);
+        foreach (var child in parent.LocalChildren.OfType<OTNode>()) CollectTags(child, tags);
     }
 
     static IEnumerable<SimSpawner> AllSpawners(IEnumerable<SimSpawner> roots)
@@ -272,6 +293,7 @@ internal static class ContentRuntime
             if (terms.FlatHeat is { } heat) sb.Append("; FlatHeat = ").Append(Num(heat));
             if (terms.TrailWeight is { } trail) sb.Append("; TrailWeight = ").Append(Num(trail));
             if (terms.InformantChance is { } inf) sb.Append("; InformantChance = ").Append(Num(inf));
+            if (terms.RivalGroup is { } rival) sb.Append("; RivalGroup = \"").Append(rival).Append('"');
             sb.Append(" }\n\t\t\t\t\t]\n");
         }
         sb.Append("\t\t\t\t}\n\t\t\t]\n\t\t}\n");

@@ -57,6 +57,34 @@ public sealed class Token
     /// <summary>The live fleet tech count: "1 crate", "7 crates".</summary>
     public static Token Crates { get; } = new("crates", 10);
 
+    // Page tokens (EventText.Fill, spec 22). The content check refuses one outside its page context (spec 2618).
+    /// <summary>The recalled ship's name, on a callback page (Recalls).</summary>
+    public static Token MemShip { get; } = new("mem_ship", 30);
+    /// <summary>Where the recalled act happened, on a callback page.</summary>
+    public static Token MemSystem { get; } = new("mem_system", 20);
+    /// <summary>The join deal of a callback page (JoinDeal): free, or its price, and the standing that set the odds.</summary>
+    public static Token JoinDeal { get; } = new("join_deal", 80);
+    /// <summary>The techs of the page's research offer.</summary>
+    public static Token OfferTechs { get; } = new("offer_techs", 60);
+    /// <summary>The tech units of the page's research trade: "2 crates".</summary>
+    public static Token OfferUnits { get; } = new("offer_units", 10);
+    /// <summary>The tech value of those units.</summary>
+    public static Token OfferWorth { get; } = new("offer_worth", 10);
+    /// <summary>The research value of the offer.</summary>
+    public static Token OfferValue { get; } = new("offer_value", 10);
+    /// <summary>A research sale's price.</summary>
+    public static Token OfferPrice { get; } = new("offer_price", 10);
+    /// <summary>Off the Books (spec 1802): the price per crate at the pending station.</summary>
+    public static Token ObPrice { get; } = new("ob_price", 10);
+    /// <summary>Off the Books: the sting risk per crate at the pending station.</summary>
+    public static Token ObRisk { get; } = new("ob_risk", 5);
+    /// <summary>Off the Books: the quoted price of the meet.</summary>
+    public static Token ObQuote { get; } = new("ob_quote", 10);
+    /// <summary>Off the Books: the quoted risk of the meet.</summary>
+    public static Token ObQuoteRisk { get; } = new("ob_quote_risk", 5);
+    /// <summary>Off the Books: the sting result line.</summary>
+    public static Token ObSting { get; } = new("ob_sting", 60);
+
     /// <summary>The live chance of a roll, as a whole percent with a % sign.</summary>
     public static Token ChanceOf(Roll roll) => new("chance", 4, roll);
 

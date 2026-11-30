@@ -49,6 +49,8 @@ public abstract class Handle
     internal int Definitions { get; private protected set; }
     /// <summary>The kind for messages: "mission", "spawn", and so on.</summary>
     internal abstract string Kind { get; }
+    /// <summary>False for a handle that is only a name (a flag, a page result): it needs no Is(...).</summary>
+    internal virtual bool NeedsDefinition => true;
 
     /// <summary>The full ID, else a note that the handle is not bound yet. For log lines.</summary>
     internal string Name => FullId ?? Id ?? $"(unbound {Kind})";

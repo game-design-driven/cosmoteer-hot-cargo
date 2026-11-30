@@ -1,4 +1,4 @@
-// Chain stage missions (Mission = <name> in chains.rules). C# reads this file (Chains/ChainRules.cs) on first use; a change needs a game restart.
+// Chain stage missions (Legacy.Mission("<name>") in the chains of mod/content/Chains). C# reads this file (Chains/ChainRules.cs) on first use; a change needs a game restart.
 // It is not part of the game rules tree, so "&/" references do not work here. Use "&<./Data/...>" paths, and "~/" for this file.
 // The root location is the chain's station for Station stages, and the station or the player fleet for Return and Arrival stages.
 // Each generator holds one Mission spawner with Metatype = HotCargoChain. The stage gives the mission its name and briefing.
@@ -307,7 +307,7 @@ CarefulObjective
 	]
 }
 
-// Extraction (The Quiet Defector, spec 1105): the careful fight, then the pickup in the transport's comms (events.rules, okafor_pickup),
+// Extraction (The Quiet Defector, spec 1105): the careful fight, then the pickup in the transport's comms (the content page okafor_pickup),
 // then the pay at the station. Okafor joins as crew in the pickup.
 ChainExtraction
 {
@@ -606,7 +606,7 @@ ChainBlackBox
 							AllowSurrender = false
 						}
 						// Spec 1107: the recorder is in the wreck; the hand-over objective puts it there (a hull without storage gets a bay).
-						// Recover it, then hand it to the station's broker in comms (events.rules, blackbox_broker).
+						// Recover it, then hand it to the station's broker in comms (the content page blackbox_broker).
 						{
 							Type = HotCargoHandOver
 							ResourceType = yarden_zamir.flight_recorder
