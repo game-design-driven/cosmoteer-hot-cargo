@@ -39,9 +39,11 @@ public static class EventsArea
 
     public static void Register()
     {
+        EventShips.Register();
         Run.Hooks.NewRunStarted += EventRunner.OnNewRun;
         Run.Hooks.SystemEntered += EventRunner.OnSystemEntered;
         Run.Hooks.Tick += EventRunner.OnTick;
+        Run.Hooks.RunEnded += run => EventRunner.ClosePages(run, "the run ended");
         Run.Hooks.Tick += MissionCargo.OnTick;
         Run.Hooks.Tick += TracerBeacon.OnTick;
         Run.Hooks.Tick += PatrolListen.OnTick;
@@ -54,6 +56,7 @@ public static class EventsArea
         Hunters.HunterOrders.Overrides.Add(StationAttack.Override);
         StationAttackAutotest.Register();
         ItemActions.Handlers.Add("rescue", new RescueBeacon.Handler());
+        ItemActions.Handlers.Add("read_pattern", new HunterRecorder.Handler());
         Run.Hooks.NewRunStarted += Abandoned.OnNewRun;
         Ui.CommsHail.Providers.Add(new EventHailProvider());
         Run.Hooks.SystemEntered += Abandoned.OnSystemEntered;
@@ -96,7 +99,7 @@ public static class EventsArea
             Autotest.Wait(2);
         };
         // answer: answers a page that the test did not pick (a random trigger), as a player does. A plain last choice is taken.
-        // A last choice that submits options (spec 811, Vault Coolant Leak) first gets the first option the player can select, at
+        // A last choice that submits options (spec 811) first gets the first option the player can select, at
         // its full amount. A page with no option to select fails: in play it could not be closed.
         Autotest.Commands["answer"] = _ =>
         {
@@ -247,11 +250,14 @@ public static class EventsArea
         Autotest.Commands["ev_arrive"] = _ => EventRunner.OnSystemEntered(RequireRun(), firstVisit: true);
         // ev_signal: spawns a signal POI from the system generator group, 3,000 from the first player ship. ev_signal_goto flies there.
         Autotest.Commands["ev_signal"] = _ => SpawnSignal();
+        // ev_signal_next <event id>: the next trigger of that event's kind opens it, eligible or not (all machines in co-op: mp).
+        Autotest.Commands["ev_signal_next"] = arg => EventRunner.ForcedPick = EventLibrary.Get(arg.Trim()).ID;
+        // ev_signal_goto: moves the player ships next to the signal POI that the last ev_signal spawned (older signals can remain).
         Autotest.Commands["ev_signal_goto"] = _ =>
         {
             var sim = RequireSim();
-            var signal = sim.Doodads.Where(d => d.Tags?.Contains(EventRunner.SignalTag) == true).OrderBy(d => d.UniqueID).FirstOrDefault()
-                ?? throw new InvalidOperationException("no signal POI in this system");
+            var signal = (_signal is { } id ? sim.Doodads[id] : null)
+                ?? throw new InvalidOperationException("the signal of the last ev_signal is gone (ev_signal first)");
             foreach (var s in sim.Ships.HumanPlayerSignificantShips.ToList()) Autotest.Teleport(s, signal.Location + new Halfling.Geometry.Vector2(300, 0));
             Autotest.Wait(3);
         };
@@ -427,6 +433,23 @@ public static class EventsArea
             int units = Math.Min(h.Remaining, HandOverObjective.FleetUnits(RequireSim(), HandOverObjective.Forms(h.ResourceType!.Value)));
             MultiChoice.DraftSender.Toggle(run, EventsMultiDomain.Name, p.Serial, 0, true, units);
             Autotest.Wait(1);
+        };
+        // ev_goods_text: the title and description of the latest open goods delivery's mission name its resource, its amount and its
+        // contact, with every placeholder filled (spec 998, 2384; playtest 2026-11-30: "{resource_type} Procurement"). Test only.
+        Autotest.Commands["ev_goods_text"] = _ =>
+        {
+            var h = OpenHandOvers().LastOrDefault(o => o.Goods) ?? throw new InvalidOperationException("no open goods delivery");
+            var m = h.Mission ?? throw new InvalidOperationException("the goods delivery has no mission");
+            var r = h.ResourceType!.Value.GetResourceRules();
+            string title = EventView.Plain(m.Name.Text), desc = EventView.Plain(m.Description?.Text ?? "");
+            Log.Info($"AUTOTEST goods text: \"{title}\" / \"{desc}\"");
+            foreach (var text in new[] { m.Name.Text, m.Description?.Text ?? "" })
+                Autotest.Check(Dev.InvariantsModel.TextProblem(text, xml: true) is null, $"goods text has no unfilled placeholder: {text}");
+            Autotest.Check(title.Contains(r.NameKey.Text, StringComparison.OrdinalIgnoreCase), $"goods title names {r.NameKey.Text}: {title}");
+            Autotest.Check(desc.Contains(r.GetPluralNameKey().Text, StringComparison.OrdinalIgnoreCase), $"goods description names {r.GetPluralNameKey().Text}: {desc}");
+            Autotest.Check(desc.Contains($"{h.MinAmount}"), $"goods description names the amount {h.MinAmount}: {desc}");
+            string contact = EventView.Plain(h.Contact.GetXmlTargetName(RequireSim()));
+            Autotest.Check(desc.Contains(contact), $"goods description names the contact {contact}: {desc}");
         };
         Autotest.Fields["ev_goods_held"] = () => OpenHandOvers().LastOrDefault(o => o.Goods) is { Held: true } ? 1 : 0;
         // The money reward of the latest goods delivery's mission (after the hand-over: what the amount pays).
@@ -899,6 +922,16 @@ public static class EventsArea
             if (found.Count == 0) throw new InvalidOperationException("no relic ship in this system");
             MoveNextTo(sim, found[0].Location, found[0].Radius + float.Parse(arg, CultureInfo.InvariantCulture));
         };
+        // ev_hulk_track: the live abandoned ship that came after the last ev_signal (a signal wreck, spec 2353) becomes the test hulk of the
+        // ev_hulk_ commands and fields. Object IDs are random, so "newest" means "not there at ev_signal".
+        Autotest.Commands["ev_hulk_track"] = _ =>
+        {
+            var sim = RequireSim();
+            var fresh = sim.Ships.Where(s => s.HasLabel(Abandoned.Label) && !s.HasTag(Abandoned.RelicTag) && !_abandonedAtSignal.Contains(s.UniqueID)).ToList();
+            if (fresh.Count != 1) throw new InvalidOperationException($"{fresh.Count} live abandoned ships came after the last ev_signal, not 1");
+            _hulk = fresh[0].UniqueID;
+            AddHulkFields();
+        };
         // ev_abandoned: spawns a vanilla abandoned ship (the sector generator's own spawner) 1,500 from the fleet and marks it as the
         // test hulk. ev_abandoned_goto [distance]: puts the player ships this far from its hull (default 150).
         Autotest.Commands["ev_abandoned"] = _ => SpawnVanillaAbandoned();
@@ -906,6 +939,24 @@ public static class EventsArea
         {
             var wreck = TestHulk();
             MoveNextTo(RequireSim(), wreck.WorldCenter, wreck.WorldBoundingRadius + (arg.Trim().Length > 0 ? float.Parse(arg, CultureInfo.InvariantCulture) : 150f));
+        };
+        // Spec 1107, 2354 (Hulks.EnsureHold). ev_hold_bare <resource>: spawns a junk wreck (20 % to 50 % health) of the first vanilla combat
+        // design, by ID, with no storage part, 1,500 from the fleet, marks it as the test hulk, and makes it hold the resource.
+        // ev_hold_heal: the health that the build added to the other parts (0: the wreck stays a wreck). ev_hold_bays: its storage parts.
+        // ev_hold_stasis: the test hulk goes into stasis like a ship that leaves the live area, then the fleet goes back and it loads again.
+        Autotest.Commands["ev_hold_bare"] = arg => SpawnBareWreck(new ID<Cosmoteer.Resources.ResourceRules>(arg.Trim()));
+        Autotest.Fields["ev_hold_heal"] = () => _holdHeal;
+        Autotest.Fields["ev_hold_bays"] = () => TestHulk().Parts.Count(p => p.Rules.Components.OfType<Cosmoteer.Ships.Parts.Resources.FlexResourceGridRules>().Any());
+        Autotest.Commands["ev_hold_stasis"] = _ =>
+        {
+            var sim = RequireSim();
+            var hulk = TestHulk();
+            Vector2 at = hulk.DetWorldCenter;
+            Autotest.Teleport(hulk, at + new Vector2(sim.Rules.StasisLiveRange * 4f, 0f));
+            if (hulk.OnEnteringStasis()) throw new InvalidOperationException($"{hulk.Metadata.PlainShipName} has no stasis spawner of its own");
+            Log.Info($"AUTOTEST hold wreck {hulk.UniqueID} in stasis: {sim.Ships[hulk.UniqueID] is null}");
+            MoveNextTo(sim, at + new Vector2(sim.Rules.StasisLiveRange * 4f, 0f), 600f);
+            Autotest.WaitFor(() => sim.Ships[hulk.UniqueID] is not null, 15, "the wreck back from stasis", () => { });
         };
         // Hulk loot (spec 1124 to 1126). ev_hulk_force <kind> <loot number>: the next hulk gets this loot (all machines in co-op: mp).
         Autotest.Commands["ev_hulk_force"] = arg =>
@@ -1029,6 +1080,10 @@ public static class EventsArea
         };
         Autotest.Fields["ev_buyer_mult"] = () => RequireRun().State.BuyerPriceMultiplier;
         Autotest.Fields["ev_pending"] = () => RequireRun().State.Events.Pending is null ? 0 : 1;
+        // Spec 476: the choices of the waiting page that the local player can pick now, as the page shows them.
+        Autotest.Fields["ev_open_choices"] = () => RequireRun().State.Events.Pending is { } p
+            ? EventView.Pending(RequireRun(), RequireSim(), p, RequireRun().Game.LocalPlayerIndex).Choices.Count(c => c.Enabled) // determinism: test field, reads the local view only
+            : throw new InvalidOperationException("no page waits");
         Autotest.Fields["ev_seen"] = () => RequireRun().State.Events.Seen.Values.Sum();
         Autotest.Fields["ev_result"] = () => RequireRun().State.Events.LastResult?.Serial ?? 0;
         // Spec 2230: recent paid heat cuts, and 1 while the paid heat cuts are on offer.
@@ -1062,6 +1117,9 @@ public static class EventsArea
 
     /// <summary>The abandoned ship that ev_abandoned spawned last.</summary>
     static Cosmoteer.Game.ObjectID? _hulk;
+    // ev_signal records its signal POI and the abandoned ships that existed before it, for ev_signal_goto and ev_hulk_track.
+    static Cosmoteer.Game.ObjectID? _signal;
+    static HashSet<Cosmoteer.Game.ObjectID> _abandonedAtSignal = [];
     static int _hulkSpawns, _opened = -1;
 
     static Ship TestHulk() =>
@@ -1097,13 +1155,60 @@ public static class EventsArea
         // sun's heat zone where the hold burned. A clear spot (no ship, no heat zone) depends only on the sim state.
         var hulk = TestHulk();
         Autotest.Teleport(hulk, Autotest.ClearSpotNear(sim, at, 1500f, hulk.WorldBoundingRadius));
+        AddHulkFields();
+        Log.Info($"AUTOTEST vanilla abandoned ship {_hulk} spawned; abandoned ships: {sim.Ships.Count(s => s.HasLabel(Abandoned.Label))}");
+        Autotest.Wait(2);
+    }
+
+    static float _holdHeal;
+
+    static void SpawnBareWreck(ID<Cosmoteer.Resources.ResourceRules> item)
+    {
+        var sim = RequireSim();
+        var combat = new ID<BuiltinShipTag>("combat");
+        var pick = GameApp.Rules.BuiltinShips.Where(b => b.Tags?.Contains(combat) == true).OrderBy(b => b.ID.ToString(), StringComparer.Ordinal)
+            .FirstOrDefault(b =>
+            {
+                using var design = b.File.LoadShipBlueprints();
+                return !design.BlueprintParts.Any(p => p.Rules.Components.OfType<Cosmoteer.Ships.Parts.Resources.FlexResourceGridRules>().Any());
+            }) ?? throw new InvalidOperationException("every vanilla combat design has a storage part");
+        var center = SimQueries.FleetCenter(sim) ?? throw new InvalidOperationException("no player ships");
+        var spawner = new Cosmoteer.Simulation.Stasis.StasisShipSpawner(sim, pick.ID, Autotest.ClearSpotNear(sim, center, 1500f, 200f), SpawnedShipFeatures.None, 7UL)
+        {
+            ObjectAllegiance = -3,
+            InitToMax = false,
+            SpawnCrew = false,
+            // No "abandoned" label: the hulk loot roll (spec 1124) would replace its cargo.
+            RandomHealthRange = new Halfling.Range<float>(0.2f, 0.5f),
+        };
+        spawner.Spawn(sim);
+        var hulk = sim.Ships[spawner.ReservedObjectID] ?? throw new InvalidOperationException($"{pick.ID} did not spawn");
+        _hulk = hulk.UniqueID;
+        AddHulkFields();
+        var others = hulk.Parts.Select(p => (p.Location, p.Health)).ToList();
+        var bay = Hulks.EnsureHold(hulk, item) ?? throw new InvalidOperationException($"{pick.ID} took {item} without a new bay");
+        if (hulk.Resources.AddResources(item, 1, excludeConstructionSinks: true) != 1) throw new InvalidOperationException($"the bay on {pick.ID} does not take {item}");
+        _holdHeal = others.Sum(o => (hulk.Parts[o.Location]?.Health ?? 0f) - o.Health);
+        Log.Info($"AUTOTEST bare wreck {pick.ID} id={hulk.UniqueID}: bay at {bay}, health added to other parts {_holdHeal}");
+        Autotest.Wait(1);
+    }
+
+    /// <summary>
+    /// The fields ev_hulk_&lt;resource&gt; (units in the test hulk's storage and tanks) and ev_hulk_kind_&lt;kind&gt; (1 while the test hulk
+    /// has that loot kind). Added on first use, because rules load after Register.
+    /// </summary>
+    static void AddHulkFields()
+    {
         foreach (var res in GameApp.Rules.Resources)
         {
             var rid = res.ID;
             Autotest.Fields[$"ev_hulk_{rid}"] = () => TestHulk().Resources.GetResourceTotal(rid, includeStored: true, includeCarried: false);
         }
-        Log.Info($"AUTOTEST vanilla abandoned ship {_hulk} spawned; abandoned ships: {sim.Ships.Count(s => s.HasLabel(Abandoned.Label))}");
-        Autotest.Wait(2);
+        foreach (var kind in Hulks.Kinds)
+        {
+            string id = kind.ID;
+            Autotest.Fields[$"ev_hulk_kind_{id}"] = () => _hulk is { } h && RequireRun().State.Events.Hulks.TryGetValue(h, out var st) && st.Kind == id ? 1 : 0;
+        }
     }
 
     static readonly ID<SimObjectSpawner> CourierContactTag = new("hc_courier_contact");
@@ -1248,6 +1353,8 @@ public static class EventsArea
         var group = All(mode.SectorType.SystemGenerator.Spawners).OfType<SimObjectSpawner>().FirstOrDefault(s => s.Tags?.Contains(tag) == true)
             ?? throw new InvalidOperationException("signal spawner group not found in the sector generator; are the event rules loaded?");
         var at = SimQueries.FleetCenter(sim) ?? throw new InvalidOperationException("no player ships");
+        var oldSignals = Signals(sim).Select(d => d.UniqueID).ToHashSet();
+        _abandonedAtSignal = sim.Ships.Where(s => s.HasLabel(Abandoned.Label)).Select(s => s.UniqueID).ToHashSet();
         // Test values for chance, count and distance, restored after, like the Missions test helper does.
         var saved = (group.SpawnChance, group.Count, group.Distance, group.MinDistanceFromTags);
         try
@@ -1259,9 +1366,14 @@ public static class EventsArea
         {
             (group.SpawnChance, group.Count, group.Distance, group.MinDistanceFromTags) = saved;
         }
-        Log.Info($"AUTOTEST signal spawned; signals in system: {sim.Doodads.Count(d => d.Tags?.Contains(EventRunner.SignalTag) == true)}");
+        var spawned = Signals(sim).Where(d => !oldSignals.Contains(d.UniqueID)).ToList();
+        if (spawned.Count != 1) throw new InvalidOperationException($"ev_signal made {spawned.Count} signal POIs, not 1");
+        _signal = spawned[0].UniqueID;
+        Log.Info($"AUTOTEST signal spawned; signals in system: {Signals(sim).Count()}");
         Autotest.Wait(1);
     }
+
+    static IEnumerable<Cosmoteer.Simulation.Doodads.Doodad> Signals(SimRoot sim) => sim.Doodads.Where(d => d.Tags?.Contains(EventRunner.SignalTag) == true);
 
     static IEnumerable<SimSpawner> All(IEnumerable<SimSpawner> roots)
     {

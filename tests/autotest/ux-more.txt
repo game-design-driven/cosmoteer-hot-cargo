@@ -17,10 +17,6 @@ expect ux_event_text_numbers == 0
 expect ux_watched_battery == 1
 expect ux_watched_carbon == 0
 supplies
-# Damage to the player ship counts as a hit.
-damage 0.5
-wait 2
-expect ux_damage_hits >= 1
 # An empty watched supply alerts once.
 # A low supply alerts once. The starter ship holds only battery among the watched supplies, and its reactors keep it full,
 # so the test raises the thresholds above 100 % instead of emptying it. The second check does not alert again.

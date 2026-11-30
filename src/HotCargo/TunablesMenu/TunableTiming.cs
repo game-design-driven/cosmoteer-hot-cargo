@@ -135,6 +135,7 @@ public static class TunableTiming
         ["RelaysTunables.PiratesWeight"] = Applies.NextSystem,
         ["StashTunables.OfferChance"] = Applies.NextSystem,
         ["StashTunables.LootMoneyFactor"] = Applies.NextOffer,
+        ["SettleTunables.NewsDelaySeconds"] = Applies.NextUse,
         ["PursuitTunables.OutageMinSector"] = Applies.NextSystem,
         ["PursuitTunables.OutageChance"] = Applies.NextSystem,
         ["PursuitTunables.OutageDelayMin"] = Applies.NextSystem,

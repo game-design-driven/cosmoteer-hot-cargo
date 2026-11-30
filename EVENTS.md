@@ -16,7 +16,7 @@ FTL-style choice events for the Hot Cargo run. Spec requirements 67 to 87 (`spec
 | Trigger | When | Limits |
 |---|---|---|
 | Arrival | `ArrivalDelaySeconds` (6 s) after the first arrival in a system, with chance `ArrivalEventChance` (60 %). | Cooldown, per-system cap. |
-| Signal | A player ship comes within `SignalTriggerDistance` (900) of a signal POI ("?" icon). The POI goes away. | None: the player chose to go there. 1 to 2 signals spawn in 80 % of systems. |
+| Signal | A player ship comes within `SignalTriggerDistance` (900) of a signal POI ("?" icon). The POI goes away. A signal wreck (13, 15) opens no page: a real wreck spawns at the signal (spec 2353). | None: the player chose to go there. 1 to 2 signals spawn in 80 % of systems. |
 | Station | The first trade station that a player ship comes within `StationTriggerDistance` (1,500) of, once per system visit, with chance `StationEventChance` (50 %). | Cooldown, per-system cap. The Buyer station never triggers it. |
 | Callback | The Arrival point of a new sector, before the Arrival roll, while a memory waits (spec 2504). The picked callback rolls its own `CallbackChance`. | The pacer kind `Callback` (4 per run, 900 s gap), each kind once per run, cooldown, per-system cap. |
 
@@ -30,7 +30,7 @@ FTL-style choice events for the Hot Cargo run. Spec requirements 67 to 87 (`spec
 
 - 1 to 4 choices. Each choice has an optional sure **Cost** (shown on the button and always paid), an optional **Need** (greys the button out with the reason, or hides it), and 1 or more weighted **Outcomes**.
 - The game rolls the outcome when a player chooses. Weight = `Weight + WeightPerHeat × heat + WeightPerTech × fleet tech`, never below 0. The roll seed comes from the sim when the page opens, so all co-op clients get the same result.
-- Outcome effects: money, money in tech value, fame (gain or loss), heat, reputation with the system's faction, the Buyer price, tech units (through the vaults), crew, vanilla resources, hull damage, spawned ships (from `spawns.rules`, some with a mission), story flags, and a follow-up page (`Next`).
+- Outcome effects: money, money in tech value, fame (gain or loss), heat, reputation with the system's faction, the Buyer price, tech units (through the vaults), crew, vanilla resources (what a full hold does not take drifts loose beside the chooser's ship, spec 2385), hull damage, spawned ships (from `spawns.rules`, some with a mission), story flags, and a follow-up page (`Next`).
 - Needs can also check how old a flag is (`FlagAges`, in sectors) and how many sectors are left before the Buyer (`MinSectorsLeft`, `MaxSectorsLeft`). A cost can grow with heat (`MoneyPerHeat`).
 - After the choice, the window shows the outcome text and one line per effect, in the colors of vanilla reward lines.
 - Co-op: each player sees which option the others hover. A mode button switches between "first pick decides" and a vote (spec requirements 600 to 608, `spec/32-shared-choices-in-co-op.md`).
@@ -87,7 +87,7 @@ Reads as: fuel is a currency. Kindness buys heat, greed buys money, piracy buys 
 Reads as: the more tech you hold, the less a scan can hide. Selling down makes this event safer.
 
 #### 5. The Defector (Arrival, sector 3+; her escape pod hails, spec 2420)
-Dr. Ines Varga, a corporate engineer in an escape pod.
+Dr. Ines Varga, a corporate engineer in an escape pod: the mod's Escape Pod design, a crewed lifeboat smaller than any vanilla ship (spec 2605).
 | Choice | Outcomes |
 |---|---|
 | Bring her aboard | Weights 75 vs 25 + 0.2 × heat (at heat 50: 68 % vs 32 %). Good: +1 crew, heat −20, flag `defector`. Bad: a plant, heat +25, corporate patrol. |
@@ -124,6 +124,7 @@ A freighter with failing shields and two raiders (tier − 1), 2,000 to 2,600 aw
 Reads as: FTL's station under siege. The time limit makes "move on or burn" a real choice; fame from the rescue adds heat.
 
 #### 9. The Odd Merchant (Arrival, any sector; the merchant's ship hails, spec 2420)
+The merchant flies Three Hulls, the mod's design of three hulls welded along one corridor (spec 2606).
 | Choice | Cost | Outcomes |
 |---|---|---|
 | Buy the mystery crate | 0.5 money | 35 % processors, 20 % diamonds, 20 % +1 crew, 15 % scrap, 10 % a corporate tracker (heat +15). |
@@ -152,12 +153,8 @@ Reads as: below market price, but the corporation chases the pieces. The heat dr
 | Lean on him | 3 crew | 55 %: heat −15. 45 %: heat +15. |
 | Get lost | — | Nothing. |
 
-#### 13. Derelict Survey Ship (Signal, any sector)
-| Choice | Need | Outcomes |
-|---|---|---|
-| Salvage team | 2 crew | 50 % steel and coil, 25 % 0.6 money, 25 % −1 crew and some steel. |
-| Cut it open from outside | — | 60 % steel, 40 % hull damage (30 % of max health on up to 6 parts). |
-| Leave | — | Nothing. |
+#### 13. Derelict Survey Ship (Signal, any sector; a wreck, no page)
+The signal spawns a dark survey ship (hulk kind `survey_wreck`, spec 2353, 2354). Wreck or salvage it and tractor in what drops. Loot: 50 % steel and coil, 25 % processors, 25 % less steel and a reactor blast: each player ship within 300 loses 30 % of max health on its 6 parts nearest to the wreck.
 
 #### 14. Old Handshake (Signal, any sector)
 A corporate authentication request, and the stolen tech hums in answer.
@@ -169,12 +166,8 @@ A corporate authentication request, and the stolen tech hums in answer.
 
 Reads as: FTL's mysterious signal. The only event that can give tech back.
 
-#### 15. Hunter Wreck (Signal, sector 3+)
-| Choice | Need | Outcomes |
-|---|---|---|
-| Pull the flight recorder | 1 crew | 75 %: heat −25. 25 %: heat −10, hull damage 20 %. |
-| Strip its armor | — | Steel and tristeel. |
-| Leave | — | Nothing. |
+#### 15. Hunter Wreck (Signal, sector 3+; a wreck, no page)
+The signal spawns a dead corporate hunter (hulk kind `hunter_wreck`, spec 2353 to 2355). Its own hold carries a Hunter Recorder and tristeel; a hull without storage gets one vanilla storage bay. Salvage the hunter for its armor, and break its hold open for the loot; 25 %: the hold is wired to a charge (20 % of max health on the 6 nearest parts of each player ship within 300). In the hold, "Read the search pattern" uses the recorder up: heat −25, anywhere and at any time.
 
 #### 16. Ghost Signal (Signal fallback; weight 2, no run limit)
 Debris only: sweep it for a little steel, or move on. A signal always shows something.
@@ -200,7 +193,7 @@ Rook is back with two friends and wants two crates. Paying once made you a mark.
 
 Reads as: an FTL extortion arc, and a payoff for the Defector chain.
 
-#### 20. Refugee Convoy (Arrival, sector 3+; the lead transport hails, spec 2420)
+#### 20. Refugee Convoy (Arrival, sector 3+; a vanilla crew transport hails, spec 2420)
 Miners fleeing a corporate company town. The corporation searches every convoy.
 | Choice | Cost | Outcomes |
 |---|---|---|
@@ -239,6 +232,7 @@ A ship event: the vault's coolant line ruptures. Every choice costs something (u
 | Choice | Cost / Need | Outcomes |
 |---|---|---|
 | Stop the leak | options, any mix that reaches one fix: vent one crate (keeps the last one); 1 or 2 crew on hand (each half a fix, hull damage 7.5 %, 20 % to lose one crew); emergency coolant, a quarter to a full 0.5 money | Nothing more. Vaults are never damaged. |
+| Let it run hot | nothing (the way out of spec 476, when the players can pay nothing) | Hull damage 15 %. Vaults are never damaged. |
 
 Reads as: FTL's ship fire. The player picks which resource to lose: tech, crew and hull, or money.
 
@@ -289,7 +283,7 @@ Reads as: tech units are also research currency. Spending one buys parts now and
 
 ### Abandoned ships (spec 764-765)
 
-Vanilla 0.30.5 spawns abandoned civilian ships. 60 % of them hold Hot Cargo loot (spec 1124 to 1126, `mod/events/hulks.rules`). No dialog: the loot is real cargo in the hulk's storage and tanks, rolled when the hulk first shows up live. Flying within 800 shows the hulk's message. Wreck it or salvage it the vanilla way and tractor in what drops (vanilla drop rates). When the hold breaks open, a message names the outcome.
+Vanilla 0.30.5 spawns abandoned civilian ships. 60 % of them hold Hot Cargo loot (spec 1124 to 1126, `mod/events/hulks.rules`). No dialog: the loot is real cargo in the hulk's storage and tanks, rolled when the hulk first shows up live. Flying within 800 shows the hulk's message. Wreck it or salvage it the vanilla way and tractor in what drops (vanilla drop rates). When the hold breaks open, a message names the outcome. The signal wrecks (13, 15) use the same hulk loot, but only a signal spawns them (spec 2353).
 
 #### 30. Abandoned Ship (hulk loot; weight 10; no run limit)
 Loot: 40 % steel and processors, 30 % hyperium, 15 % nothing, 15 % + 0.25 × heat the corporate trap: bait steel and a Tracer Beacon (spec 1116). Shots destroy the beacon; careful salvage drops it, and once aboard it calls home each minute until you space it.
@@ -370,7 +364,7 @@ What you did comes back. A surrender you accept, a hunter you pay off or fool, a
 | Callback | Trigger | Chance | Choices | Tone |
 |---|---|---|---|---|
 | An Old Debt (`cb_spared`) | You accepted a faction ship's surrender. | 40 % | Fly with us: the ship joins your fleet, free or at half the Join Request price. Better standing with its faction makes free likelier (10 % at the worst standing, 50 % at neutral, 90 % at the best); the hail names the price and the odds. Share what you can spare: 0.5 money. Tell the patrols: heat −10. Go in peace. | good |
-| Pirate's Honor (`cb_pirate_debt`) | You accepted a pirate's surrender (an even pick with Unfinished Business). | 40 % | Take the pod: processors and steel drift beside them. Keep your pod. | good |
+| Pirate's Honor (`cb_pirate_debt`) | You accepted a pirate's surrender (an even pick with Unfinished Business). | 40 % | Take the crates: they push processors and steel out of their cargo bay. Keep your crates. | good |
 | Unfinished Business (`cb_pirate_grudge`) | You accepted a pirate's surrender (an even pick with Pirate's Honor). | 25 % | Pay the boss: 0.6 money. Come and take it: three pirates attack. | bad |
 | Sold Out (`cb_route_sold`) | A hunter took your pay-off. | 20 % | Top it: 0.5 money. Come and take it: a corporate patrol. Let them talk: heat +15. | bad |
 | That Wasn't All (`cb_bluff_grudge`) | A hunter believed your bluff. | 15 % | Hand over a crate (one stays). Come and take it: a corporate patrol. | bad |
@@ -393,6 +387,7 @@ From sector 2, the first trade station that you come near in a new system can be
 - Do not write counts that live elsewhere (the starting tech, spawn counts in spawns.rules): they drift. Use `{crates}` for the live fleet tech count. Counts that the same choice's Cost sets are fine.
 - Do not number the choices: the UX area draws the key numbers next to the buttons.
 - A page that a ship should say (a hail, a demand, a deal) gets a `Carrier` or is a `Hail` line, so it shows in that ship's comms.
+- A carrier whose story needs a ship that vanilla does not have uses a mod design (spec 76): its spawn names `Ship = hc_<design>`, or `ShipCriteria { UseLocalFactionWeights = true; Tags = [hc_<design>] }` for the local faction's copy. Add the design in `Events/EventShips.cs`.
 - Keep text to 2 to 4 short sentences. Name concrete things (a crate, a cutter, a forger), not abstractions.
 - Put the cost on the button (`Cost`), not in the text. The window adds "(-10,000 credits)" for you.
 - Hide story options (`HideIfUnmet = true`) when a flag gates them. Show part and crew options greyed out, so players learn what to build.

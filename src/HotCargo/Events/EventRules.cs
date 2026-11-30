@@ -228,6 +228,9 @@ public sealed class ChoiceRules
     [Serialize] public OutcomeRules[] Outcomes = [];
 
     public bool IsSubmit => NeedPoints > 0;
+
+    /// <summary>Spec 476: the choice is open whatever the players have: no need, no cost, no points to submit.</summary>
+    public bool IsFree => Need is null && Cost is null && !IsSubmit;
 }
 
 /// <summary>What a page option pays with (spec 810). One unit is the option's Unit of it.</summary>
@@ -339,8 +342,13 @@ public sealed class EventRules
     [Serialize(Optional = true)] public int MaxPerRun = 1;
     [Serialize(Optional = true)] public NeedRules? Need;
     [Serialize] public string Title = "";
-    [Serialize] public string Text = "";
-    [Serialize] public ChoiceRules[] Choices = [];
+    /// <summary>
+    /// Spec 2353: a Signal event with a hulk kind (mod/events/hulks.rules) opens no page. The signal spawns a wreck of that kind instead.
+    /// Such an event has no Text and no Choices.
+    /// </summary>
+    [Serialize(Optional = true)] public string Wreck = "";
+    [Serialize(Optional = true)] public string Text = "";
+    [Serialize(Optional = true)] public ChoiceRules[] Choices = [];
     /// <summary>Multiselect options of the page (spec 810). The submit choices (NeedPoints above 0) use them.</summary>
     [Serialize(Optional = true)] public OptionRules[] Options = [];
     /// <summary>A line under the options, with {0} = the offer in percent of the first submit's need. Empty: no line.</summary>
@@ -432,6 +440,14 @@ public static class EventLibrary
     {
         string at = $"event '{e.ID}'";
         if (e.ID.Length == 0) throw new InvalidDataException("an event has no ID");
+        if (e.Wreck.Length > 0)
+        {
+            if (e.Trigger != EventTrigger.Signal || e.Text.Length > 0 || e.Choices.Length > 0 || e.Options.Length > 0 || e.Carrier.Length > 0 || e.Recalls != MemoryKind.None)
+                throw new InvalidDataException($"{at}: a Wreck event needs Trigger = Signal and has no Text, Choices, Options, Carrier or Recalls");
+            if (Hulks.Kind(e.Wreck).Spawn.Length == 0) throw new InvalidDataException($"{at}: hulk kind '{e.Wreck}' has no Spawn");
+            ValidateNeed(e.Need, at);
+            return;
+        }
         if (e.Title.Length == 0 || e.Text.Length == 0) throw new InvalidDataException($"{at} needs a Title and a Text");
         if (e.Trigger == EventTrigger.Hail && e.HailLine.Length == 0) throw new InvalidDataException($"{at}: a Hail event needs a HailLine");
         if (e.Carrier.Length > 0) Spawn(e.Carrier);
@@ -444,6 +460,8 @@ public static class EventLibrary
         if (e.Recalls != MemoryKind.None && e.Carrier.Length == 0) throw new InvalidDataException($"{at}: a callback needs a Carrier, the ship that comes back");
         if (e.Recalls == MemoryKind.None && UsesMemoryTokens(e)) throw new InvalidDataException($"{at}: {{mem_ship}} and {{mem_system}} need Recalls");
         if (e.Choices.Length is < 1 or > MaxChoices) throw new InvalidDataException($"{at} needs 1 to {MaxChoices} choices");
+        // Spec 476: a page always has a way out, also when the players have no money, crew, tech or resources left.
+        if (!e.Choices.Any(c => c.IsFree)) throw new InvalidDataException($"{at} needs a way out: a choice with no Need, no Cost and no NeedPoints");
         if (e.Weight < 0) throw new InvalidDataException($"{at}: Weight must not be negative");
         ValidateNeed(e.Need, at);
         if (e.Options.Length > MaxOptions) throw new InvalidDataException($"{at} has more than {MaxOptions} options");

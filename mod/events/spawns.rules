@@ -708,6 +708,62 @@ Relic
 	]
 }
 
+// Spec 2353: the signal wrecks (hulk kinds survey_wreck and hunter_wreck in hulks.rules). The Signal trigger spawns them at the signal.
+// The ship with the label "abandoned" is the hulk that holds the loot.
+SurveyWreck
+{
+	Spawners
+	[
+		{
+			Type = Ships
+			Count = 1
+			Distance = [0, 0]
+			SuppressLocationAssertions = true
+			Allegiance = Junk
+			InitToMax = false
+			SpawnCrew = false
+			RandomHealthRange = [40%, 70%]
+			Labels = ["abandoned"]
+			NameGenerator = { Type = NameList; Names = ["Dark Surveyor"]; }
+			ShipCriteria
+			{
+				UseLocalFactionWeights = true
+				UseTierField = true
+				Tier = -1
+				AllowTierRangeExpansion = true
+				Tags = [civilian]
+			}
+		}
+	]
+}
+
+// Spec 2354: a dead corporate hunter. It is the hulk: its own storage holds the recorder, and a hull without storage gets a bay
+// (Hulks.EnsureHold).
+HunterWreck
+{
+	Spawners
+	[
+		{
+			Type = Ships
+			Count = 1
+			Distance = [0, 0]
+			SuppressLocationAssertions = true
+			Allegiance = Junk
+			InitToMax = false
+			SpawnCrew = false
+			RandomHealthRange = [20%, 50%]
+			Labels = ["abandoned"]
+			ShipCriteria
+			{
+				UseLocalFactionWeights = true
+				UseTierField = true
+				AllowTierRangeExpansion = true
+				Tags = [combat]
+			}
+		}
+	]
+}
+
 // The freighter that carries Dead in Space (spec 767): it hails the players and its comms show the page.
 // It needs an AI to answer comms. Its AI has no strategy modules, so it stays where it is, also near enemies (#372 class).
 // Tagged hc_ev_towed too, so the tow choice (TowMission) tows this same ship.
@@ -1264,7 +1320,7 @@ CustomsCutter
 	]
 }
 
-// Spec 2420: Dr. Varga's escape pod (The Defector): the smallest civilian hull of the system tier.
+// Spec 2420, 2605: Dr. Varga's escape pod (The Defector): the mod's Escape Pod design (Events/EventShips.cs) of the local faction.
 EscapePod
 {
 	Spawners
@@ -1279,10 +1335,7 @@ EscapePod
 			ShipCriteria
 			{
 				UseLocalFactionWeights = true
-				UseTierField = true
-				AllowTierRangeExpansion = true
-				Tags = [trade]
-				Tier = -2
+				Tags = [hc_escape_pod]
 			}
 			AI
 			{
@@ -1327,7 +1380,7 @@ RookShip
 	]
 }
 
-// Spec 2420: the merchant's ship of three welded hulls (The Odd Merchant).
+// Spec 2420, 2606: the merchant's ship of three welded hulls (The Odd Merchant): the mod's Three Hulls design (Events/EventShips.cs) of the local faction.
 OddMerchant
 {
 	Spawners
@@ -1342,9 +1395,7 @@ OddMerchant
 			ShipCriteria
 			{
 				UseLocalFactionWeights = true
-				UseTierField = true
-				AllowTierRangeExpansion = true
-				Tags = [trade]
+				Tags = [hc_odd_merchant]
 			}
 			AI
 			{
@@ -1358,7 +1409,7 @@ OddMerchant
 	]
 }
 
-// Spec 2420: the lead transport of the refugee convoy (Refugee Convoy).
+// Spec 2420: the crew transport of the refugees (Refugee Convoy): a vanilla crew transport, because it carries people.
 ConvoyLead
 {
 	Spawners
@@ -1369,13 +1420,13 @@ ConvoyLead
 			Distance = [700, 900]
 			Allegiance = FactionCivilian
 			SuppressLocationAssertions = true
-			NameGenerator = { Type = NameList; Names = ["Convoy Lead", "Company Town Exit", "Long Way Out"]; }
+			NameGenerator = { Type = NameList; Names = ["Company Town Exit", "Long Way Out", "Last Shift"]; }
 			ShipCriteria
 			{
 				UseLocalFactionWeights = true
 				UseTierField = true
 				AllowTierRangeExpansion = true
-				Tags = [trade]
+				Tags = [crew_transport]
 			}
 			AI
 			{

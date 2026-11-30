@@ -5,6 +5,8 @@
 // salvage the hulk and tractor in what drops (vanilla drop rates; a Tracer Beacon drops only from salvage, spec 1116).
 // Text: the approach message, once per hulk. Loot Text: the message when the hold breaks open. {0} = the hulk's name.
 // Blast: when the hold breaks open, each player ship within Events.HulkBlastRadius takes this fraction of max health on its nearest parts.
+// Spawn (spec 2353): a signal wreck. A Signal event with Wreck = <kind> spawns this generator (events/spawns.rules) at the signal; its
+// ship with the label "abandoned" is the hulk. Vanilla abandoned ships never roll such a kind, so its Weight does not count.
 Hulks
 [
 	{
@@ -29,6 +31,29 @@ Hulks
 		[
 			{ Weight = 70; Text = "The tanks of {0} break open. The fuel drifts free."; Cargo = [{ ID = hyperium; Amount = 40; PerTier = 8 }] }
 			{ Weight = 30; Text = "The reactor of {0} coughs, and its tanks blow."; Cargo = [{ ID = hyperium; Amount = 15; PerTier = 3 }]; Blast = 0.2 }
+		]
+	}
+	// Spec 2353: the Derelict Survey Ship signal (EVENTS.md 13).
+	{
+		ID = survey_wreck
+		Spawn = SurveyWreck
+		Text = "{0} is a survey ship, dark and slowly spinning. Its reactor housing glows a faint, unhealthy blue. Wreck it and tractor in what drops."
+		Loot
+		[
+			{ Weight = 50; Text = "The hold of {0} breaks open: the survey cargo is still there."; Cargo = [{ ID = steel; Amount = 40; PerTier = 8 }, { ID = coil; Amount = 10; PerTier = 2 }] }
+			{ Weight = 25; Text = "The computer core of {0} breaks open: processors, still cold."; Cargo = [{ ID = processor; Amount = 5; PerTier = 1 }] }
+			{ Weight = 25; Text = "The reactor housing of {0} ruptures."; Cargo = [{ ID = steel; Amount = 20; PerTier = 4 }]; Blast = 0.3 }
+		]
+	}
+	// Spec 2353, 2354: the Hunter Wreck signal (EVENTS.md 15). The hulk is the dead corporate hunter: its hold carries the recorder.
+	{
+		ID = hunter_wreck
+		Spawn = HunterWreck
+		Text = "{0}, a corporate hunter, drifts dead, torn open by weapons you do not recognize. Its flight recorder still blinks. Wreck it and tractor in what drops."
+		Loot
+		[
+			{ Weight = 75; Text = "The hold of {0} breaks open. The hunter recorder drifts free."; Cargo = [{ ID = yarden_zamir.hunter_recorder; Amount = 1 }, { ID = tristeel; Amount = 4; PerTier = 1 }] }
+			{ Weight = 25; Text = "The hold of {0} was wired to a charge. It blows, and the hunter recorder drifts free."; Cargo = [{ ID = yarden_zamir.hunter_recorder; Amount = 1 }, { ID = tristeel; Amount = 4; PerTier = 1 }]; Blast = 0.2 }
 		]
 	}
 ]

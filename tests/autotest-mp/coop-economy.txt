@@ -172,6 +172,37 @@ mp ev_tug_kill
 waitfor ev_rescues == 0 20
 on 1 waitfor ev_rescues == 0 30
 
+step events.signal-wreck
+# Spec 2353 to 2355: a signal spawns a Hunter Wreck in the sim tick, with the same hulk on both machines. The client reads a Hunter
+# Recorder from its machine (the item action MP input), and the heat cut shows on both.
+mp ev_signal_next hunter_wreck
+mp ev_hulk_force hunter_wreck 1
+mp ev_signal
+# Signals fire only while random events are on, and this session turned them off (events.split). On for the signal only.
+mp ev_set Enabled true
+mp ev_signal_goto
+wait 2
+mp ev_hulk_track
+# The sim runs the mp line on the next tick, and the hulk fields exist only after it.
+wait 2
+waitfor ev_hulk_kind_hunter_wreck == 1 20
+on 1 waitfor ev_hulk_kind_hunter_wreck == 1 30
+mp ev_set Enabled false
+expect ev_hulk_yarden_zamir.hunter_recorder == 1
+on 1 expect ev_hulk_yarden_zamir.hunter_recorder == 1
+mp heat 40
+mp ev_storage_room 2
+# The marks must come after the sim set the heat, or the heat change counts in ev_heat_gain.
+wait 2
+ev_mark
+on 1 ev_mark
+as 1 item_give yarden_zamir.hunter_recorder
+waitfor ev_res_yarden_zamir.hunter_recorder_gain == 1 20
+on 1 waitfor ev_res_yarden_zamir.hunter_recorder_gain == 1 30
+on 1 item_action yarden_zamir.hunter_recorder read
+waitfor ev_heat_gain <= -24 30
+on 1 waitfor ev_heat_gain <= -24 30
+
 step sharedchoice.hover
 # Spec 600 and later. Presence: the client hovers choice 2. It reaches the host through the hover RPC, not through the sim.
 # The fence needs 2 tech; earlier steps spent some.
@@ -255,6 +286,10 @@ on 1 expect fa_buyratio == 1.2
 on 1 fa_buy 5
 on 1 waitfor fa_spent > 0 120
 on 1 expect fa_buygap == 0
+# Heat 80 starts the Warning and Hunt stages. Their hunters must not reach the later steps, which turn godmode off.
+mp heat 0
+mp stasishunters
+wait 2
 
 step debt.loan
 # Spec 1401, 1403, 1405, 1413: the client takes a loan from its machine and pays part of it. It is the client's debt; the host's
@@ -397,6 +432,35 @@ on 1 waitfor vaultsbuilt == vaults 30
 expect techcrates == 0
 mp tech_set DecaySeconds 360
 
+step settle.left
+# Spec 2701, 2704, 2708: both machines leave a finished siege behind and record the same late pay, and the first station of its
+# client pays the same on both. The co-op test galaxy is not the run map, so settle_leave stands in for the jump to the next band.
+mprestart
+# No godmode: it stays on across a restart, and tech.left-all needs the run loss that it blocks.
+mp ev_set Enabled false
+mp mech_generate siege
+mp mech_accept siege
+mp mech_hold_goto
+wait 3
+mp mech_hold_skip 400
+waitfor mech_goal_siege == 1 30
+on 1 waitfor mech_goal_siege == 1 30
+# The siege post can lie within LatePayRange of a station of its client; then the late pay rolls in the same second and the record
+# is gone before the check. A tiny range holds the record until settle_client_here.
+mp settle_set LatePayRange 1
+mp settle_leave
+waitfor settle_unpaid == 1 30
+on 1 waitfor settle_unpaid == 1 30
+expect mech_active_siege == 0
+on 1 expect mech_active_siege == 0
+mp settle_set LatePayRange 3000
+mp settle_force 0
+mp settle_client_here
+waitfor settle_unpaid == 0 30
+on 1 waitfor settle_unpaid == 0 30
+expect settle_last_pay > 0
+on 1 expect settle_last_pay > 0
+
 step tech.left-behind
 # Spec 2520, 2525: only the host's ships jump; the other players' ships stay with their tech. Both machines remove the same tech at
 # the same point of the switch, and the loss timer does not pause for the ships that wait.
@@ -467,5 +531,13 @@ expect tech == 0
 @2p expect moneygain >= 60000
 @3p expect moneygain >= 45000
 on 1 waitfor lost == 1 30
+# Spec 10: the loss has a score (the sales are in the money), and each machine shows one game-over screen with it, while the crew lives.
+# The state check compares the score and its parts.
+expect score > 0
+wait 2
+expect end_screens == 1
+on 1 expect end_screens == 1
+expect end_screen_ok == 1
+on 1 expect end_screen_ok == 1
 
 end

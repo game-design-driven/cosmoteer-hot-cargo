@@ -68,47 +68,19 @@ internal static class MinerShip
     internal static byte[] Design() => _design ??= ShipBuilder.DesignBytes(Layout, "Ore Tender", "miner", Decorate);
 
     /// <summary>
-    /// Spec 1869: the roof pattern, vanilla decals in the three decal colors of the faction's paint (MinerShip.Paint): light panels on the
+    /// Spec 1869: the roof pattern, vanilla decals in the three decal colors of the faction's paint (ShipDesigns.FactionPaint): light panels on the
     /// side rooms, mid-tone housings on the lasers, dark chevrons down the spine and caution diamonds on the cargo bays. Tile coordinates.
     /// </summary>
-    static readonly (int Layer, string Decal, int X, int Y, int W, int H)[] Decals =
+    static readonly ShipBuilder.DecalAt[] Decals =
     [
-        (1, "box", -2, -4, 2, 2), (1, "box", -2, -2, 2, 2), (1, "box", -2, 0, 2, 2),
-        (1, "box", 2, -4, 2, 2), (1, "box", 2, -2, 2, 2), (1, "box", 2, 0, 2, 2),
-        (0, "box", -2, -7, 2, 3), (0, "box", 2, -7, 2, 3),
-        (2, "stripe_chevron", 0, -4, 2, 2), (2, "stripe_chevron", 0, -2, 2, 2), (2, "stripe_chevron", 0, 0, 2, 2),
-        (2, "shape_caution_diamond", -2, -2, 2, 2), (2, "shape_caution_diamond", 2, -2, 2, 2),
+        new(1, "box", -2, -4, 2, 2), new(1, "box", -2, -2, 2, 2), new(1, "box", -2, 0, 2, 2),
+        new(1, "box", 2, -4, 2, 2), new(1, "box", 2, -2, 2, 2), new(1, "box", 2, 0, 2, 2),
+        new(0, "box", -2, -7, 2, 3), new(0, "box", 2, -7, 2, 3),
+        new(2, "stripe_chevron", 0, -4, 2, 2), new(2, "stripe_chevron", 0, -2, 2, 2), new(2, "stripe_chevron", 0, 0, 2, 2),
+        new(2, "shape_caution_diamond", -2, -2, 2, 2), new(2, "shape_caution_diamond", 2, -2, 2, 2),
     ];
 
-    static void Decorate(Ship ship)
-    {
-        // The headless sim (tests, CI) loads no decal textures, so it has no decal catalog. Decals are only looks, so the design goes without.
-        if (ship.Rules.Roofs.RoofDecals.Count == 0) return;
-        foreach (var (layer, decal, x, y, w, h) in Decals)
-            ship.DecalLayers[layer].AddDecal(new Decal(new ID<Decal>(decal), new IntVector2(x, y), new IntVector2(w, h), 0, flipX: false, invert: false));
-    }
-
-    static readonly Dictionary<ID<FactionRules>, PaintScheme?> Paints = new();
-    static readonly ID<BuiltinShipTag> TradeTag = new("trade");
-
-    /// <summary>
-    /// Spec 1869: the paint of the faction's civilian trade ships: the paint scheme of its trade built-in ship with the lowest ID. Null when the
-    /// faction has none; the miner then keeps the default paint.
-    /// </summary>
-    static PaintScheme? Paint(FactionRules faction)
-    {
-        if (Paints.TryGetValue(faction.ID, out var cached)) return cached;
-        var source = GameApp.Rules.BuiltinShips.Where(b => b.Faction == faction.ID && b.Tags?.Contains(TradeTag) == true)
-            .OrderBy(b => b.ID.ToString(), StringComparer.Ordinal).FirstOrDefault();
-        PaintScheme? paint = null;
-        if (source is not null)
-        {
-            using var ship = source.File.LoadShipBlueprints();
-            paint = ship.Metadata.GetPaintScheme();
-        }
-        Log.Info($"mining escort: miner paint of {faction.ID} from {source?.ID.ToString() ?? "none"}: base {paint?.RoofBaseColor} texture {paint?.RoofBaseTexture} decals {string.Join(" ", paint?.RoofDecalColors ?? [])}");
-        return Paints[faction.ID] = paint;
-    }
+    internal static void Decorate(Ship ship) => ShipBuilder.AddDecals(ship, Decals);
 
     /// <summary>
     /// Spec 1868: a full miner of the faction's civilians, with the miner AI, at the spot. Far from the players the game puts it into stasis
@@ -117,7 +89,7 @@ internal static class MinerShip
     internal static Ship Spawn(SimRoot sim, Rand rand, FactionRules faction, Vector2 at, Direction facing)
     {
         var ship = ShipBuilder.Load(sim, rand, Design(), Strings.GetText("HotCargoMechanics/MinerName"), faction.CivilianPlayerIndex, at, facing);
-        if (Paint(faction) is { } paint) ship.Metadata.SetPaintScheme(paint);
+        if (ShipDesigns.FactionPaint(faction.ID) is { } paint) ship.Metadata.SetPaintScheme(paint);
         ship.AI = new ShipAI(GameApp.Rules.ShipAIs[AiId], new AIParameters { ChanceToConsiderSurrenderingToPlayer = 0f });
         sim.Ships.Add(ship);
         Log.Info($"mining escort: miner {ship.Metadata.PlainShipName} id={ship.UniqueID} player {faction.CivilianPlayerIndex} at {at} parts={ship.Parts.Count} " +

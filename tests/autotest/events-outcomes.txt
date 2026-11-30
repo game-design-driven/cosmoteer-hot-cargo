@@ -56,13 +56,18 @@ ev_mark
 choose 1
 expectflag fake_codes 0
 expect ev_heat_gain <= -19
-# Resources: a derelict salvage adds steel; hull damage hits parts.
-event derelict_survey
+# Resources: sweeping the ghost signal's debris adds steel.
+event ghost_signal
 ev_mark
 choose 1 1
-expect ev_res_steel_gain >= 40
-event derelict_survey
-choose 2 2
+expect ev_res_steel_gain >= 10
+# Spec 2385: with a full hold, the steel that does not fit drifts loose beside the chooser's ship.
+ev_storage_fill steel
+event ghost_signal
+ev_mark
+choose 1 1
+expect ev_loose_steel_gain >= 10
+ev_storage_clear steel
 # Magpies: the fight starts a mission with a bounty.
 event rival_crew
 choose 3 1

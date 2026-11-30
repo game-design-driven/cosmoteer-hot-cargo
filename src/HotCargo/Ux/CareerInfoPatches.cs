@@ -120,7 +120,7 @@ static class CareerInfoPatches
     }
 
     /// <summary>
-    /// V6 and H3. The game-over screen: the Hot Cargo loss title and run numbers, career numbers, and a line for clients,
+    /// V6 and H3. The game-over screen: the Hot Cargo loss title and the end screen body (RunEndUi.Body), career numbers, and a line for clients,
     /// which see no buttons in vanilla. Vanilla draws the lines straight over the game, so this puts them in a panel
     /// in the style of the win panel, with a fixed width so that long lines wrap instead of overlapping.
     /// </summary>
@@ -143,7 +143,7 @@ static class CareerInfoPatches
             {
                 title.Text = UxKit.Text("LossTitle");
                 title.TextRenderer.FontSize = 40;
-                box.Children.Insert(insertAt++, Line($"<s22>{Run.Current!.State.EndReason}</s22>\n{RunEndUi.StatsLine(Run.Current)}"));
+                box.Children.Insert(insertAt++, Line(RunEndUi.Body(Run.Current!)));
             }
             if (stats)
             {

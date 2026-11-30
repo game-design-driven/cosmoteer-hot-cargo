@@ -40,6 +40,12 @@ public static class MissionArea
     public static void Register()
     {
         MissionMarkers.Register();
+        // Spec 2600: content can name the Ore Tender and the Blind Courier; both fly for a faction, so one copy per faction.
+        ShipDesigns.Add(() =>
+        [
+            new("Ore Tender", "hc_ore_tender", "hc_ore_tender", Mechanics.MinerShip.Layout, PerFaction: true, Mechanics.MinerShip.Decorate),
+            new("Courier", "hc_courier", "hc_courier", CourierShip.Layout, PerFaction: true),
+        ]);
         Mayday.Register();
         AggroAutotest.Register();
         MissionPayCheck.Register();

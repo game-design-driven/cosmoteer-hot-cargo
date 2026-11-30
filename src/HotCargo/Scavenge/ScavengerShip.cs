@@ -63,7 +63,9 @@ internal static class ScavengerShip
     static byte[]? _designBytes;
 
     /// <summary>The saved design, built once per process from the rules.</summary>
-    internal static byte[] DesignBytes() => _designBytes ??= ShipBuilder.DesignBytes([.. Design.Select(d => new ShipBuilder.PartAt(d.Part, d.X, d.Y, d.Rot))], "Scavenger", "scavenger");
+    internal static byte[] DesignBytes() => _designBytes ??= ShipBuilder.DesignBytes(Layout, "Scavenger", "scavenger");
+
+    internal static readonly ShipBuilder.PartAt[] Layout = [.. Design.Select(d => new ShipBuilder.PartAt(d.Part, d.X, d.Y, d.Rot))];
 
     /// <summary>
     /// Spec 1342, 1343: a full scavenger with crew, power and empty storage bays, the scavenger AI and the faction's player index, at the

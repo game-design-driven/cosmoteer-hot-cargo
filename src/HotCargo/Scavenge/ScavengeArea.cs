@@ -8,7 +8,12 @@ namespace HotCargo.Scavenge;
 /// <summary>Scavenging (spec 1330 to 1359). Mod.Boot calls Register once at startup.</summary>
 public static class ScavengeArea
 {
-    public static void Register() => ScavengeAutotest.Register();
+    public static void Register()
+    {
+        ScavengeAutotest.Register();
+        // Spec 2600: content can name the scavenger (it flies under its own allegiance, so one copy).
+        Core.ShipDesigns.Add(() => [new("Scavenger", "hc_scavenger", "hc_scavenger", ScavengerShip.Layout, PerFaction: false)]);
+    }
 
     /// <summary>
     /// Spec 1332: the age check (and the provocation end) runs on sim ticks that are a multiple of CheckSeconds, the arrival roll (spec 1343) on multiples of SpawnCheckSeconds, read from the sim's own tick counter, so a co-op

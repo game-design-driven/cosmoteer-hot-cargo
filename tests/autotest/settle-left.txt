@@ -1,0 +1,46 @@
+# Settle (spec 2700 to 2706): a jump forward on the run map leaves the missions of the start system behind. A finished siege
+# (only its pay step left) gets a late pay roll at the next station of its client; an unfinished siege (a guard job) brings news later.
+newgame run
+wait 8
+ev_set Enabled false
+godmode on
+settle_set NewsDelaySeconds 5
+# A finished siege: its pay waits at the station.
+mech_generate siege
+mech_accept siege
+mech_hold_goto
+wait 3
+mech_hold_skip 400
+wait 2
+expect mech_goal_siege == 1
+# A second siege, accepted and not held to the end: a guard job.
+mech_generate siege
+mech_accept siege
+expect mech_active_siege == 2
+expect settle_behind == 0
+# Spec 2706: the ENGAGE dialog toward the next band counts both.
+expect settle_jump_leaves == 2
+# Spec 2700: the jump to the next band puts the start system behind; both missions leave the log.
+jump
+waitfor sector == 2 25
+pause off
+wait 2
+expect mech_active_siege == 0
+expect settle_behind == 0
+expect settle_unpaid == 1
+expect settle_news == 1
+# Spec 2703: the news comes later, with lost reputation.
+expect settle_last_news_rep == 0
+wait 6
+expect settle_news == 0
+expect settle_last_news_rep < 0
+# Spec 2704, 2705: the first station of the client pays, with a forced roll.
+settle_force 0
+hc_mark
+settle_client_here
+wait 3
+expect settle_unpaid == 0
+expect settle_last_pay > 0
+expect hc_money_gain > 0
+quit
+# tier: smoke

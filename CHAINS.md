@@ -200,7 +200,7 @@ Reads as: the corporation's own data is worth money, safety or a crate. Selling 
 | `ChainMine` | Station | Mining | 15 minutes: deliver 40 to 60 iron to the station. |
 | `ChainSalvageRace` | Station | Salvage | 8 minutes: haul 3 processors from a drifting cargo pod to the station; 2 rival ships guard it (vanilla Normal AI, so they fight only near the pod). |
 | `ChainClearRaiders` | Station | Combat | Defeat 2 to 3 raiders near the station, payment at the station. |
-| `ChainBlackBox` | Station | Combat, salvage | Defeat a tier + 1 security drone at a hunter wreck (vanilla Normal AI, so it fights only near the wreck). Salvage the capsule beside the wreck for the Flight Recorder, hand it to the station's broker in comms, then collect the payment. |
+| `ChainBlackBox` | Station | Combat, salvage | Defeat a tier + 1 security drone at a hunter wreck (vanilla Normal AI, so it fights only near the wreck). Salvage the wreck for the Flight Recorder (a hull without storage gets one vanilla storage bay for it), hand it to the station's broker in comms, then collect the payment. |
 | `ChainStationRaid` | Arrival | Defend | Defeat 2 corporate ships (hunter AI) near the fleet. |
 | `ChainAmbush` | Arrival | Combat | Defeat a rival fleet (hunter AI) that drops in near the fleet. |
 | `ChainDepot` | Arrival | Combat | Destroy 2 defense platforms and a guard ship. |
@@ -217,3 +217,4 @@ Contract terms (spec 164): each Station stage has `Terms` (a `HotCargoContract`)
 - Give a page a safe choice when it has costs. Use `Need { Tech = 1 }` next to every tech cost, like events.
 - Put Arrival stages where a consequence should feel earned, not random. Use Arrival, not Return: on the run map the players do not come back (spec 2557).
 - Validation runs at the first chain check and shows errors in the overlay. Chains then stay off until the game restarts.
+- A stage's ship spawner can name a mod design (spec 76): `Ship = hc_<design>`, or `ShipCriteria { UseLocalFactionWeights = true; Tags = [hc_<design>] }` for the local faction's copy. A name that no built-in ship has is a content error at load.

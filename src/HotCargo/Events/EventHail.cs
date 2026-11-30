@@ -194,3 +194,14 @@ internal sealed class EventHailInput : MPInput
         Errors.Guard("event hail", () => EventHail.OpenLine(run, sim, playerIndex, EventId, ShipId));
     }
 }
+
+/// <summary>
+/// Spec 474: an AI hail (an event carrier, a hunter's surrender talk, a debt collector, a hacker, vanilla ships) opens a comms page
+/// on the players' screen. No hail after the run end or while no player ship with crew is here: the same gate as event pages.
+/// </summary>
+[HarmonyLib.HarmonyPatch(typeof(CareerSimModeManager), nameof(CareerSimModeManager.AIHailPlayer))]
+static class HailGate
+{
+    static bool Prefix(CareerSimModeManager __instance) =>
+        Run.Current is not { } run || run.Game.Sim != __instance.Sim || run.PagesAllowed(__instance.Sim);
+}

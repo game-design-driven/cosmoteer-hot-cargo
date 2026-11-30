@@ -1,5 +1,7 @@
 # Hot Cargo missions
 
+Mission spawners can name the mod's own ship designs like vanilla ships (spec 76): `Ship = hc_<design>`, or `ShipCriteria { UseLocalFactionWeights = true; Tags = [hc_<design>] }` for the local faction's copy. A name that no built-in ship has is a content error at load.
+
 `spec/24-mechanics-missions.md` holds the numbered requirements. This file describes how each mission plays. Numbers are defaults. The `Mechanics` section of `tunables.rules` holds the live numbers. Rewards are in `mod/missions/mechanics/sysgen_mechanics.rules`.
 
 ## Escorts
@@ -64,6 +66,16 @@ After the first wave interval, the mission panel shows **Leave now and keep X cr
 
 ### Orders from the mission panel
 The clickable lines start with **[Click]**. A click sends a multiplayer input (`HotCargoHoldOutOrder`), so all co-op players see the same result. The game checks each order again when it runs. For example, the scan does not start when the scout is out of range.
+
+## Missions left behind
+
+Spec 78 (requirements 2700 to 2709). The run moves forward. When you jump to the next band of the run map, every mission whose systems are now behind the lockdown line leaves your log. The ENGAGE dialog counts them first. A chat line names each one.
+- **Finished, not paid** (only "collect your pay" left): the chat line names the deal. The first station of the client faction that one of your ships comes near (3,000) in a later system decides once: 65 % to 85 % chance to pay 50 % to 80 % of the money, more with better reputation and less with heat. Its line says what it paid, or that it has no record. Fame and reputation do not come late.
+- **A guard job** (Convoy Duty, the Blind Courier, the Mining Escort, Drone Siege, Claim Jumpers, Listening Post, Hold the Pass, a station under siege): two minutes later the news comes: the job went bad, and the client blames you (−1 mission of reputation). If the client is the corporation's ally or rival, the other one likes you more.
+- **Another client job:** two minutes later, the client marks you as unreliable (−0.25 mission of reputation).
+- **No client faction**, or a chain stage: the mission only ends. A chain uses its own "abandoned" result.
+
+The Rumoured Stash has no station step: what you find is the pay, and a paid rumour pays nothing back. The Sundive client takes the recorder in the station's comms before it pays.
 
 ## Debt missions
 
