@@ -61,10 +61,8 @@ Dev Events
 Dev Hunters
 Dev Journey
 Dev Missions
-Dev Scavenge
 Dev Tech
 Dev Telemetry
-Dev Thieves
 Dev Worlds
 Diplomacy Ai
 Diplomacy Events

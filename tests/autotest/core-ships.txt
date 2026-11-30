@@ -1,5 +1,11 @@
-# Every ship design that Hot Cargo makes or changes passes the ship editor checks (Core/ShipCheck.cs): the built designs (scavenger,
-# thieves of every tier, Ore Tender), the starter presets and the vanilla starters after Fit Tech Vaults. On the main menu.
+# Every ship design that Hot Cargo makes or changes passes the ship editor checks (Core/ShipCheck.cs): the built designs as published
+# built-in ships (every faction copy, every thief tier), the starter presets and the vanilla starters after Fit Tech Vaults. On the main menu.
 shipcheck_all
 expect ship_failures == 0
+# Spec 2602: the load check of ship references. A Ship ID and a ShipCriteria tag that no built-in ship has are two problems; the mod's
+# designs and vanilla tags are none.
+designs_check Bad { Type = Ships; Ship = hc_no_such_ship; ShipCriteria { Tags = [hc_no_such_tag] } }
+expect designs_problems == 2
+designs_check Good { Type = Ships; Ship = hc_scavenger; ShipCriteria { Tags = [hc_escape_pod, trade] } }
+expect designs_problems == 0
 quit

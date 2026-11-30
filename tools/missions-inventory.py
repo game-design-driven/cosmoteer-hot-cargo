@@ -1,4 +1,4 @@
-"""Mission inventory (spec 76): every mission, event, chain stage and primitive, derived from mod/**/*.rules and src/HotCargo.
+"""Mission inventory (spec 77): every mission, event, chain stage and primitive, derived from mod/**/*.rules and src/HotCargo.
 
 Nothing in this file names a mission, an event or an objective. Each list comes from the data:
 - rules types: every `[SerialDerivedType(TypeName = "...")]` class in the C# code, with its base class;
