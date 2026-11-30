@@ -1,0 +1,39 @@
+# Spec 141, playtest 2026-11-30: one click on "Leave now and keep X credits" ended Claim Jumpers, while a click on every other mission
+# line only shows where the mission is. The leave line now opens a confirm dialog with the exact pay; only "End the job" ends it,
+# and the pay is the share of the ore goal in the hold.
+# missions: random
+# timeout: 600
+newgame
+wait 8
+ev_set Enabled false
+godmode on
+mech_claim_set OreGoal 30
+mech_generate guard
+mech_accept guard
+mech_claim_goto
+pause off
+waitfor mech_claim_guarded == 1 20
+# Before the first wave there is no leave line.
+expect mech_leave_lines == 0
+waitfor mech_claim_waves >= 1 120
+waitfor mech_claim_ore >= 3 120
+expect mech_leave_lines == 1
+# One click: the dialog opens, the job goes on. "Keep at it" closes it.
+mech_leave guard
+wait 1
+expect mech_leave_open == 1
+expect mech_goal_guard == 0
+jw_answer no
+wait 1
+expect mech_leave_open == 0
+expect mech_goal_guard == 0
+# A click and "End the job": the job ends with the ore share of the pay.
+mech_leave guard
+wait 1
+jw_answer yes
+wait 2
+expect mech_goal_guard == 1
+expect mech_claim_settled > 0
+expect mech_claim_settled < 1
+expect mech_leave_dialogs == 2
+quit

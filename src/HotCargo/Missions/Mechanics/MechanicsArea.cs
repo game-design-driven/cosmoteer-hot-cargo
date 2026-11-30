@@ -323,10 +323,7 @@ public static class MechanicsArea
         // Claim Jumpers (spec 137). mech_claim_goto: the players next to the barge, on guard. mech_claim_away <distance>: the players this far
         // from the barge's hull. mech_claim_clear: removes the live raiders, as the guards kill them. mech_claim_kill: removes the barge.
         Autotest.Commands["mech_claim_goto"] = _ =>
-        {
-            var barge = ClaimBarge();
-            MissionArea.TeleportPlayers(Autotest.ClearSpotNear(RequireSim(), barge.DetWorldCenter, barge.WorldBoundingRadius + 500f, 200f));
-        };
+            MissionArea.TeleportPlayers(Autotest.ClearSpotNear(RequireSim(), Claim().Barge.DetLocation() ?? throw new InvalidOperationException("barge is not in this system"), 500f, 200f));
         Autotest.Commands["mech_claim_away"] = arg =>
         {
             var barge = ClaimBarge();

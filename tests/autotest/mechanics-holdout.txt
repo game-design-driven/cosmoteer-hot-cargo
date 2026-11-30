@@ -1,4 +1,4 @@
-# Hold-outs (spec 132, 137): the clock runs only with a human ship on station, waves spawn while guarded, completion and failure.
+# Hold-outs (spec 132, 140): the clock runs only with a human ship on station, waves spawn while guarded, completion and failure.
 # missions: random
 newgame
 wait 8
@@ -31,15 +31,6 @@ wait 4
 mech_hold_kill
 wait 2
 expect mech_state_siege == 2
-# Claim Jumpers uses the Guard profile: raiders one tier below the sector.
-mech_generate guard
-mech_accept guard
-mech_hold_goto
-wait 4
-expect mech_hold_guarded == 1
-mech_hold_skip 300
-wait 2
-expect mech_goal_guard == 1
 # Spec 141, leave early: a siege held for 2 of its 9 wave intervals keeps 2/9 of the pay. Before the first interval there is no
 # leave line, and a leave input does nothing.
 mech_generate siege

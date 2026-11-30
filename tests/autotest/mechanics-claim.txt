@@ -1,0 +1,46 @@
+# Claim Jumpers (spec 137), playtest 2026-11-30: the barge must really mine, and the goal is its ore, not time.
+# The Ore Tender mines only with a guard near, the goal counts the ore in its hold, raider waves come at shares of the goal and go for
+# the barge, and the job ends when the ore is in and every raider is dead. A small goal keeps the test short.
+# missions: random
+# timeout: 600
+newgame
+wait 8
+ev_set Enabled false
+godmode on
+mech_claim_set OreGoal 12
+mech_generate guard
+mech_accept guard
+expect mech_active_guard == 1
+mech_claim_goto
+pause off
+waitfor mech_claim_guarded == 1 20
+waitfor mech_claim_goal > 0 10
+expect mech_claim_goal <= 12
+# It mines: ore comes into its hold from the field's rocks.
+waitfor mech_claim_ore > 0 120
+# The first wave (5 % of the goal) comes, and the raiders go for the barge, not for the players' ship next to it.
+waitfor mech_claim_waves >= 1 30
+waitfor mech_claim_on_barge >= 1 60
+mech_claim_clear
+# Alone, the barge waits and no wave comes.
+mech_claim_away 4000
+wait 3
+expect mech_claim_guarded == 0
+mech_claim_goto
+waitfor mech_claim_guarded == 1 20
+# With the ore in, every wave that is left comes; the job ends when the raiders are dead.
+waitfor mech_claim_waves == 3 240
+expect mech_goal_guard == 0
+mech_claim_clear
+waitfor mech_goal_guard == 1 30
+expect mech_claim_settled == 1
+expect mech_claim_ore >= 12
+# Failure: a second claim, and the barge dies.
+mech_generate guard
+mech_accept guard
+mech_claim_goto
+waitfor mech_claim_guarded == 1 20
+mech_claim_kill
+wait 2
+expect mech_state_guard == 2
+quit
