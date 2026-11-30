@@ -45,7 +45,7 @@ internal sealed class StashObjective : Objective, Missions.IMissionMarkers
     {
         [Serialize, PortableHash] public SpawnedObjectSearch SiteTag = null!;
         [Serialize(Optional = true), PortableHash] public float TriggerDistance = 1200f;
-        /// <summary>Created with the tier at the site. Money rewards × Stash.LootMoneyFactor.</summary>
+        /// <summary>Created with the tier at the site, paid when the stash is found. Fame only: the cache cargo is the money (spec 973).</summary>
         [Serialize(Optional = true), PortableHash] public RewardSpawner[]? LootRewards;
 
         public override Objective? CreateObjectiveImpl(SimRoot sim, Mission mission, Rand rand, SpawnedObjectCollection objects, Vector2 loc, out bool invalid)
@@ -56,11 +56,11 @@ internal sealed class StashObjective : Objective, Missions.IMissionMarkers
             double now = Run.Current is { } run && run.Game == game ? run.State.GameSeconds : 0;
             var objective = new StashObjective(sim.NodeId(), site!.Location.Center, TriggerDistance, now, rand.UInt64()) { SitePoiID = site.UniqueID };
             int tier = Math.Max(1, ((CareerSimModeManager)sim.Mode).TierFields.GetTier(site.Location.Center));
-            float factor = StashArea.TunablesFor(game).LootMoneyFactor;
             foreach (RewardSpawner r in LootRewards ?? [])
                 if (r.CreateReward(mission, rand, objects, loc, tier, null) is { } reward)
                 {
-                    if (reward is MoneyReward m) m.Money = (int)(Math.Round(m.Money * factor / 500.0) * 500);
+                    // Spec 973: the stash pays no money; its money is the cargo of the cache.
+                    if (reward is MoneyReward) throw new InvalidDataException("a stash LootRewards entry is money; the cache cargo is the money (spec 973)");
                     objective.AddReward(reward);
                 }
             return objective;
@@ -183,12 +183,13 @@ internal sealed class StashObjective : Objective, Missions.IMissionMarkers
             OnDisplayLinesChanged();
         }
         if (!sim.NodeId().Equals(NodeId) || SimQueries.NearestHumanShip(sim, Site) is not { } nearest) return;
-        if (nearest.DetWorldCenter.DistanceTo(Site) <= TriggerDistance) Resolve(sim, nearest.DetWorldCenter);
+        if (nearest.DetWorldCenter.DistanceTo(Site) <= TriggerDistance) Resolve(sim, nearest);
     }
 
     /// <summary>Spec 972: rolls with the found-first chance now. Tests force the outcome with <see cref="StashArea.ForcedOutcome"/>.</summary>
-    void Resolve(SimRoot sim, Vector2 near)
+    void Resolve(SimRoot sim, Ship finder)
     {
+        var near = finder.DetWorldCenter;
         var game = sim.RequireGame();
         var t = StashArea.TunablesFor(game);
         float chance = FoundFirstNow(game);
@@ -203,15 +204,19 @@ internal sealed class StashObjective : Objective, Missions.IMissionMarkers
             case StashState.Looted:
                 State = StashState.Looted;
                 string line = StashArea.Text("Looted");
+                // Spec 973: the loot is a real cache ship (a hulk, spec 1124 to 1127); the players wreck it and tractor in the cargo.
+                var cache = CacheSpot(finder);
+                var run = Run.Current is { } r && r.Game == game ? r : throw new InvalidOperationException("a stash resolves only in a run");
+                Events.Hulks.SpawnSignalWreck(run, sim, Events.Hulks.Kind(StashArea.CacheKind), cache);
+                // Tech in a junk hull counts as the players' tech and decays (spec 1547), so the tech unit floats beside it as a crate.
                 if (techRoll < t.LootTechChance && t.LootTechUnits > 0)
                 {
-                    int added = Vaults.Add(sim, t.LootTechUnits);
-                    if (added < t.LootTechUnits) Tech.HunterGrab.Drop(sim, near, t.LootTechUnits - added);
-                    line += " " + (added == t.LootTechUnits ? StashArea.Format("TechFmt", added) : StashArea.Format("TechNoRoomFmt", added, t.LootTechUnits - added));
+                    Tech.HunterGrab.Drop(sim, cache, t.LootTechUnits);
+                    line += " " + StashArea.Format("TechFmt", t.LootTechUnits);
                 }
                 Say(game, line);
-                // Spec 977: the loot pays here. The stash has no pay step, so its completion ends the mission at once, and vanilla
-                // Complete() then skips the rewards (the objective has no mission any more). So the loot pays first.
+                // Spec 977: fame pays here. The stash has no pay step, so its completion ends the mission at once, and vanilla
+                // Complete() then skips the rewards (the objective has no mission any more). So the rewards pay first.
                 foreach (var reward in Rewards ?? []) reward.GiveReward(game);
                 FinishWithoutReward();
                 break;
@@ -224,6 +229,20 @@ internal sealed class StashObjective : Objective, Missions.IMissionMarkers
                 Spring(sim, near);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Spec 973: where the cache spawns: the site, or farther along the line from the finder when the finder is closer than its own
+    /// radius + CacheClearance, so the cache never spawns into a player ship.
+    /// </summary>
+    Vector2 CacheSpot(Ship finder)
+    {
+        const float CacheClearance = 1000f;
+        var from = finder.DetWorldCenter;
+        float gap = finder.DetWorldBoundingCircle.Radius + CacheClearance, d = from.DistanceTo(Site);
+        if (d >= gap) return Site;
+        var dir = d > 1f ? (Site - from) / d : new Vector2(1f, 0f);
+        return from + dir * gap;
     }
 
     /// <summary>Spec 972: the site is found, so its marker goes away. Resolve runs only in the stash's system, where the ID is valid.</summary>

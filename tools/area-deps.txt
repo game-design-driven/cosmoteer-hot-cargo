@@ -172,6 +172,7 @@ ShipAi Autonomy
 ShipAi Hunters
 ShipAi Tech
 ShipAi Ux
+Stash Events  # spec 973: the stash cache is a hulk (Hulks)
 Stash Missions
 Stash Tech
 Stash Ux
