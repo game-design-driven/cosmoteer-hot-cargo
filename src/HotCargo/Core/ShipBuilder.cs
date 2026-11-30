@@ -2,6 +2,7 @@ using Cosmoteer;
 using Cosmoteer.Data;
 using Cosmoteer.Game;
 using Cosmoteer.Ships;
+using Cosmoteer.Ships.Paint;
 using Cosmoteer.Ships.Parts;
 using Cosmoteer.Simulation;
 using Halfling.Geometry;
@@ -16,6 +17,20 @@ namespace HotCargo.Core;
 internal static class ShipBuilder
 {
     internal readonly record struct PartAt(string Part, int X, int Y, int Rot);
+
+    /// <summary>A vanilla roof decal in tile coordinates. Layer 0 to 2 takes decal color 1 to 3 of the ship's paint.</summary>
+    internal readonly record struct DecalAt(int Layer, string Decal, int X, int Y, int W, int H);
+
+    /// <summary>
+    /// Paints the decals on the roof. The headless sim (tests, CI) loads no decal textures, so it has no decal catalog; decals are only
+    /// looks, so there the design goes without them.
+    /// </summary>
+    internal static void AddDecals(Ship ship, IEnumerable<DecalAt> decals)
+    {
+        if (ship.Rules.Roofs.RoofDecals.Count == 0) return;
+        foreach (var (layer, decal, x, y, w, h) in decals)
+            ship.DecalLayers[layer].AddDecal(new Decal(new ID<Decal>(decal), new IntVector2(x, y), new IntVector2(w, h), 0, flipX: false, invert: false));
+    }
 
     /// <summary>The ship rules that hold every part of the layout (the terran rules in 0.30.5a), found from the rules, not named.</summary>
     internal static ShipRules RulesFor(IEnumerable<PartAt> layout, string what)

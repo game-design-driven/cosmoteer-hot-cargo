@@ -71,22 +71,16 @@ internal static class MinerShip
     /// Spec 1869: the roof pattern, vanilla decals in the three decal colors of the faction's paint (ShipDesigns.FactionPaint): light panels on the
     /// side rooms, mid-tone housings on the lasers, dark chevrons down the spine and caution diamonds on the cargo bays. Tile coordinates.
     /// </summary>
-    static readonly (int Layer, string Decal, int X, int Y, int W, int H)[] Decals =
+    static readonly ShipBuilder.DecalAt[] Decals =
     [
-        (1, "box", -2, -4, 2, 2), (1, "box", -2, -2, 2, 2), (1, "box", -2, 0, 2, 2),
-        (1, "box", 2, -4, 2, 2), (1, "box", 2, -2, 2, 2), (1, "box", 2, 0, 2, 2),
-        (0, "box", -2, -7, 2, 3), (0, "box", 2, -7, 2, 3),
-        (2, "stripe_chevron", 0, -4, 2, 2), (2, "stripe_chevron", 0, -2, 2, 2), (2, "stripe_chevron", 0, 0, 2, 2),
-        (2, "shape_caution_diamond", -2, -2, 2, 2), (2, "shape_caution_diamond", 2, -2, 2, 2),
+        new(1, "box", -2, -4, 2, 2), new(1, "box", -2, -2, 2, 2), new(1, "box", -2, 0, 2, 2),
+        new(1, "box", 2, -4, 2, 2), new(1, "box", 2, -2, 2, 2), new(1, "box", 2, 0, 2, 2),
+        new(0, "box", -2, -7, 2, 3), new(0, "box", 2, -7, 2, 3),
+        new(2, "stripe_chevron", 0, -4, 2, 2), new(2, "stripe_chevron", 0, -2, 2, 2), new(2, "stripe_chevron", 0, 0, 2, 2),
+        new(2, "shape_caution_diamond", -2, -2, 2, 2), new(2, "shape_caution_diamond", 2, -2, 2, 2),
     ];
 
-    internal static void Decorate(Ship ship)
-    {
-        // The headless sim (tests, CI) loads no decal textures, so it has no decal catalog. Decals are only looks, so the design goes without.
-        if (ship.Rules.Roofs.RoofDecals.Count == 0) return;
-        foreach (var (layer, decal, x, y, w, h) in Decals)
-            ship.DecalLayers[layer].AddDecal(new Decal(new ID<Decal>(decal), new IntVector2(x, y), new IntVector2(w, h), 0, flipX: false, invert: false));
-    }
+    internal static void Decorate(Ship ship) => ShipBuilder.AddDecals(ship, Decals);
 
     /// <summary>
     /// Spec 1868: a full miner of the faction's civilians, with the miner AI, at the spot. Far from the players the game puts it into stasis

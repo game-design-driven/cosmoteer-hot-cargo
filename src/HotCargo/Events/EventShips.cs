@@ -84,10 +84,27 @@ internal static class EventShips
         new("cosmoteer.armor", -3, 8, 0),
     ];
 
+    /// <summary>Roof panels of the cockpit, in light decal color 2, like the light panels of vanilla civilian ships.</summary>
+    static readonly ShipBuilder.DecalAt[] CockpitDecals =
+    [
+        new(1, "box", -2, -2, 2, 3), new(1, "box", 1, 0, 1, 2), new(2, "stripe_chevron", 0, -1, 1, 2),
+    ];
+
+    /// <summary>The pod: the cockpit panels, and the reactor housing behind them.</summary>
+    static readonly ShipBuilder.DecalAt[] EscapePodDecals = [.. CockpitDecals, new(1, "box", -2, 1, 2, 2)];
+
+    /// <summary>The merchant: each hull in another decal color (light front, mid-tone cargo hull, dark engine hull), so the welds show.</summary>
+    static readonly ShipBuilder.DecalAt[] OddMerchantDecals =
+    [
+        .. CockpitDecals,
+        new(0, "box", 1, 3, 3, 4), new(0, "box", -2, 3, 2, 2), new(0, "shape_caution_diamond", 2, 4, 2, 2),
+        new(2, "box", -2, 7, 2, 2),
+    ];
+
     /// <summary>Spec 2600: both fly for the local faction (FactionCivilian), so one copy per faction.</summary>
     internal static void Register() => ShipDesigns.Add(() =>
     [
-        new("Escape Pod", "hc_escape_pod", "hc_escape_pod", EscapePod, PerFaction: true),
-        new("Three Hulls", "hc_odd_merchant", "hc_odd_merchant", OddMerchant, PerFaction: true),
+        new("Escape Pod", "hc_escape_pod", "hc_escape_pod", EscapePod, PerFaction: true, ship => ShipBuilder.AddDecals(ship, EscapePodDecals)),
+        new("Three Hulls", "hc_odd_merchant", "hc_odd_merchant", OddMerchant, PerFaction: true, ship => ShipBuilder.AddDecals(ship, OddMerchantDecals)),
     ]);
 }
