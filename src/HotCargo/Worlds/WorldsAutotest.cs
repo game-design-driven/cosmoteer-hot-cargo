@@ -338,7 +338,8 @@ static class WorldsAutotest
                 break;
             }
             // closepass_shadow <distance>: every sim tick the player ships go this far beside the lead freighter, out of gun range and
-            // inside its live range, so the convoy runs its whole way without a fight (spec 2446: its time to the exit). closepass_shadow 0 stops.
+            // inside its live range, and the freighters take no damage (the convoy is hostile to every faction, and local ships killed it in
+            // a test), so the convoy runs its whole way (spec 2446: its time to the exit). closepass_shadow 0 stops.
             case ["closepass_shadow", var distanceText]:
             {
                 float distance = float.Parse(distanceText, CultureInfo.InvariantCulture);
@@ -351,6 +352,7 @@ static class WorldsAutotest
                     var o = Objective<ClosePassObjective>();
                     // The lead's place also in stasis, so the players wake the convoy again if it froze.
                     if (o.Completion != CompletionState.InProgress || o.Freighters.FirstOrDefault(f => f.IsAlive)?.DetLocation() is not { } lead) return;
+                    foreach (var f in o.Freighters) if (f.TargetShip is { } freighter) freighter.SelfInvulnerable = true;
                     Vector2 side = (o.Exit - o.Center).Normalize();
                     side = new Vector2(-side.Y, side.X);
                     int i = 0;
