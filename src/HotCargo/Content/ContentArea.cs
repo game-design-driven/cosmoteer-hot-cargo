@@ -32,6 +32,8 @@ public static class ContentArea
         };
 
         Autotest.Fields["ms_offers"] = () => Missions.MissionArea.Offers(Sim()).Count(m => ContentRuntime.All.Any(p => p.Metatype == m.MetatypeID.ToString()));
+        // Accepted content missions that run. 0 before the accept: a co-op script waits on it without an error.
+        Autotest.Fields["ms_active"] = () => Missions.MissionArea.FindObjective<ContentObjective>() is { Completion: CompletionState.InProgress } ? 1 : 0;
         Autotest.Fields["ms_step"] = () => Objective().StepIndex;
         Autotest.Fields["ms_state"] = () => Objective().Completion switch { CompletionState.Completed => 1, CompletionState.Failed => 2, _ => 0 };
         Autotest.Fields["ms_spawned"] = () => Objective().Spawns.Sum(s => s.Ships.Count(a => a.IsAlive));

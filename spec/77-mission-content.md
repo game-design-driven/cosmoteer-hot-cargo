@@ -1,6 +1,6 @@
 ## 77. Mission content
 
-**Status: spec of record for the content system. The build follows in batches (2697).**
+**Status: spec of record for the content system. The build follows in batches (2697).** Built in batch 1: the layers (2610), the area (2611), stories and handles for missions, steps, spawns and rolls (2612), typed game IDs without sprites and vanilla metatypes (2615), tunables selectors (2616), spawn ownership (2617), text with the tokens `MissionSystem`, `Crates`, `ChanceOf` and `Defeated` (2618), names and descriptions (2619), the mission effects `End`, `Spawn`, `Start`, `Pay`, `Roll` and `Tech` (2623), marker and rules-file spawns (2624), board offers (2626), standard money and fame pay (2627), the steps `Reach`, `Defeat` and `CollectPay` with hidden steps and leave policies (2630, 2632 in part), arrival rolls (2635), loading from mods, the content rules and the tool (2652 to 2654, without the shipped tool), full IDs and the API version (2655, 2656), the content hash (2657), errors (2658, without `content_reload`), the checks that `ContentCheckModel` holds (2660 to 2662 in part, 2666), saves (2672), the event `content.loaded` (2674), and the generic commands of the stash test (2668 in part). The rest is not built yet.
 
 Missions, pages, chains, spawns and run beats are content: C# source files that call only the typed building blocks of `HotCargo.Content`. The game compiles the content of every enabled mod at start, Hot Cargo included. The compiler and the content checks find wrong names, broken graphs and broken rules before a run starts. A new mission that only combines known blocks needs no change to the mod's code.
 
@@ -27,55 +27,9 @@ User decisions, 2026-11-30: content is C# (not rules, YAML or a script language)
 2613. **Slots.** A C# area that opens content by itself declares a typed slot in Core: `Slots.Scientist.PartnerYield : PageSlot`, `Slots.OffBooks.Meet : MissionSlot`, `Slots.Debt.Collect : MissionSlot`, `Slots.Journey.Buyer : MissionSlot`. Content fills a slot: `Slots.Scientist.PartnerYield.Is(partnerYield)`. A slot that no content fills, or that two mods fill, is a load error. A mod replaces a Hot Cargo slot with `Replace`. So no C# code names content by a string.
 2614. **Two styles.** Data-heavy definitions (pages, chains, spawns, places, rolls) use object initializers with `required` members; they read like the rules files of today. Behavior (steps, conditions, triggers, outcomes) uses factory methods and builder calls. Factories live in plural classes (`Spawns.Ships`, `Places.Marker`, `Steps.Reach`, `Outcomes.Pay`), so a factory name never equals a handle type.
 
-Example: the Rumoured Stash (spec 970 to 976). It replaces `Stash/StashObjective.cs`, most of `Stash/StashArea.cs` and `mod/stash/stash.rules`:
+Example: the Rumoured Stash (spec 970 to 976) is `mod/content/RumouredStash.cs`. It replaced `Stash/StashObjective.cs`, `Stash/StashArea.cs` and `mod/stash/stash.rules`.
 
-```csharp
-sealed class RumouredStash : Story
-{
-    readonly Mission stash = new();
-    readonly Spawn site = new(), ambush = new();
-    readonly Roll found = new(), tech = new();
-    readonly Step find = new(), survive = new();
-
-    public override void Define()
-    {
-        site.Is(Spawns.Marker(Game.Doodads.PoiTargetArea, size: 1200, hidden: true) with
-        {
-            Anchor = Anchor.OfferStation, Distance = 3000..12000, AwayFrom = [(Game.Tags.Sun, 6000), (Game.Tags.Station, 4000)],
-        });
-        ambush.Is(Shared.Spawns.ShadyAmbush with { Anchor = Anchor.Fleet });
-
-        found.Is(new()
-        {
-            Chance = Chance.Grows(t => t.Stash.FoundFirstBase, perMinute: t => t.Stash.FoundFirstPerMinute, max: t => t.Stash.FoundFirstMax),
-            Hit =
-            [
-                new() { Weight = t => t.Stash.EmptyWeight, Text = "Empty. Someone got here first.", Do = [Outcomes.End(Result.Success, pay: false)] },
-                new() { Weight = t => t.Stash.AmbushWeight, Text = "The corporation got here first. It's a trap!", Do = [Outcomes.Spawn(ambush), Outcomes.Start(survive)] },
-            ],
-            Miss = [new() { Text = "The stash is still here.", Do = [Outcomes.Pay(Pay.StandardMoney(t => t.Stash.LootMoneyFactor), Pay.StandardFame(2)), Outcomes.Roll(tech)] }],
-        });
-        tech.Is(new() { Chance = Chance.Fixed(t => t.Stash.LootTechChance), Hit = [new() { Do = [Outcomes.Tech(t => t.Stash.LootTechUnits)] }] });
-
-        find.Is(Steps.Reach(Fleet.Any, site, radius: 1200)
-            .Line($"Find the stash. Found first: {Token.ChanceOf(found)}. Tech: {Token.ChanceOf(tech)}.")
-            .OnArrive(found));
-        survive.Is(Steps.Defeat(ambush).Hidden().Line("Survive the ambush").OnLeave(Leave.EndWithoutPay));
-
-        stash.Is(new()
-        {
-            Offer = Offers.Board(Board.Bounty, at: Station.Trade, chance: t => t.Stash.OfferChance),
-            Title = "Rumoured Stash",
-            Text = $"A drunk at the bar sells you coordinates in the {Token.MissionSystem} system: a smuggler's stash, credits and maybe tech. Others heard the rumour too. Go now, or the corporation gets there first.",
-            Terms = new() { AcceptFee = 0.2f, FlatHeat = 2, InformantChance = 0 },
-            Spawns = [site],
-            Steps = [find, survive, Steps.CollectPay],
-        });
-    }
-}
-```
-
-Example: a chain stage loop, from The Fence's Ledger (spec 25):
+Design sketch, not built yet (batch 3): a chain stage loop, from The Fence's Ledger (spec 25):
 
 ```csharp
 sealed class FenceLedger : Story
@@ -119,7 +73,7 @@ sealed class FenceLedger : Story
 
 2615. **Game IDs are typed.** Content names game data only through generated constants: `Game.Resources`, `Game.Parts`, `Game.PartKinds`, `Game.Ships` (vanilla built-in ships and the mod designs of spec 76), `Game.Tags`, `Game.Doodads`, `Game.Factions`, `Game.Nebulas`, `Game.Sprites`, `Game.Missions` (vanilla metatypes). The loader generates the source of these constants from the rules that the game loaded (vanilla and every enabled mod) and adds it to every compile. `Game.Tags` also holds the tags that C# code sets, from a tag registry in Core (`hc_escort_ship`, `hc_escort_raider`, `hc_hunter`, `hc_buyer`, and others). So a typo in a resource, part, ship or tag is a compile error, and a removed vanilla ID breaks the build that uses it.
 2616. **Tunables are typed reads.** A number in content is a literal or a tunables selector: an expression lambda that reads the live tunables (`t => t.Stash.OfferChance`). The runtime calls the selector when it needs the value, so a change in the settings window applies at the next read. A mission number that a designer tunes is a tunable. A story number (the pay of one page outcome, the heat of one choice) is a literal in the content, as in `events.rules` today. A mod cannot add tunables (question Q2).
-2617. **Spawns belong to the mission instance.** A step, condition and place read the ships and objects that this mission instance spawned, by the hull references in its step state (2672). Each spawned object also gets the tag `hc_c_<mission instance>_<spawn>` for the code that searches by tag. So two offers of the same mission, or two missions that use one shared spawn, never pick up each other's ships. Content writes no tag string.
+2617. **Spawns belong to the mission instance.** A step, condition and place read the ships and objects that this mission instance spawned, by the IDs in its step state (2672). An offer spawn gets the tag `<metatype>_<spawn>`. The step objective searches that tag once, in the spawn batch of its own offer (vanilla search mode `Latest`), and then keeps the object's ID. An outcome spawn keeps the IDs of the ships that it made. So two offers of the same mission, or two missions that use one shared spawn, never pick up each other's ships. Content writes no tag string.
 2618. **Text and tokens.** Text is a C# interpolated string with typed tokens, through the `Text` type and its interpolated string handler: `$"... {Token.Crates} ..."`. A `Text` keeps each token as a placeholder and fills it where the text shows (`EventText.Fill`). Tokens: `Crates`, `MemShip`, `MemSystem`, `JoinDeal`, `MissionSystem`, `Faction`, `Ship(spawn)`, `Item(item)`, `Left(spawn)`, `Clock(clock)`, `Hull(spawn)`, `ChanceOf(roll)`, `Value(value)`, and the tokens that areas register in Core (the Off the Books quote and risk, the research offer fields). The check (2661) refuses a token outside its context, for example `MemShip` on a page without `Recalls`. A plain interpolated string, a string concatenation with a number and every `ToString` are refused (2653), so text never follows the culture of one machine.
 2619. **Names and descriptions.** Every mission gets its own metatype, which the binding adds to the loaded rules (`MissionMetatypes`): the ID, the category, auto-track and keep-in-log. Its name and description keys are two shared keys (`HotCargoContent/Name` is `{content_name}`, `HotCargoContent/Desc` is `{content_desc}`). The step objective fills these arguments from the inline title and text (`GetStringArgs`), as `ChainStageReward` does for chains today. So the string table never changes at run time. Categories: the vanilla ones and `hc_chains`. The icon is a sprite that the rules of a mod define, named through `Game.Sprites`.
 2620. **One file per story.** A story file holds a mission or a chain with its pages, spawns and places. Shared parts (raider groups, the corporate patrol, carriers that several stories use, stage missions that several chains use) live in `mod/content/Shared/`. A shared mission is a static method that configures a handle of the calling story, for example `Shared.Missions.Escort(freight, lostSeconds: 240)`.
@@ -242,9 +196,9 @@ sealed class FenceLedger : Story
 ### Migration
 
 2697. **Batches.** One PR per batch, in this order. Each batch moves its content, deletes the C# and rules that it replaces, makes the specs and docs that describe them true, and keeps every game test and co-op step green:
-  1. *Vertical slice*: Roslyn in the game process, the compile and the content rules, game IDs, the model, the checks, the binding of a board mission, the step objective with `Reach`, `Defeat` and `CollectPay`, rolls, the slot registry, the content hash in the rules hash, `tools/content-check` and the SDK, `content.loaded` telemetry, the generic test commands, and the Rumoured Stash end to end with a save and load test and a co-op step.
-  2. *Own streams*: every Hot Cargo board group spawns in the own-stream scope (2626), in one batch, so later traces compare like with like.
-  3. *Pages, chains and spawns*: a converter writes the content of `events.rules`, `pages.rules`, `chains.rules`, `spawns.rules`, `hulks.rules` and `sysgen_events.rules` as story files; the batch deletes the converter. Missions that are still rules are named through `Legacy.Mission("...")` until their batch. Every event and chain test stays green without changes.
+  1. *Vertical slice*: Roslyn in the game process, the compile and the content rules, game IDs, the model, the checks, the binding of a board mission, the step objective with `Reach`, `Defeat` and `CollectPay`, rolls, the content hash in the rules hash, `tools/content-check`, `content.loaded` telemetry, the generic test commands, and the Rumoured Stash end to end with a save and load test and a co-op step.
+  2. *Own streams and placement*: every Hot Cargo board group spawns in the own-stream scope (2626), in one batch, so later traces compare like with like; the placement check (2664).
+  3. *Pages, chains and spawns*: the slot registry (2613), `content_reload` (2658), and the shipped SDK tool (2654). A converter writes the content of `events.rules`, `pages.rules`, `chains.rules`, `spawns.rules`, `hulks.rules` and `sysgen_events.rules` as story files; the batch deletes the converter. Missions that are still rules are named through `Legacy.Mission("...")` until their batch. Every event and chain test stays green without changes.
   4. *Shady trap and presence*: the shady trap, Survey, Find the Lair, Hold the Pass, Sundive.
   5. *Delivery and roles*: Convoy Duty, the chain escort, the Blind Courier, both tows, Salvage Rights.
   6. *Holds, waves and orders*: Drone Siege, Claim Jumpers, Listening Post, Close the Pass, Mining Escort.
