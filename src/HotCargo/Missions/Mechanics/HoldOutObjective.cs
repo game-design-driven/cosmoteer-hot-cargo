@@ -56,7 +56,7 @@ public enum HoldOutOrder
 /// </summary>
 [ReflectiveSerialization(Explicit = true)]
 [SerialDerivedType(TypeName = "HotCargoHoldOut")]
-internal sealed class HoldOutObjective : Objective, ILeaveEarly
+internal sealed class HoldOutObjective : Objective, ILeaveEarly, IGuardJob
 {
     [ReflectiveSerialization(Explicit = true)]
     [SerialDerivedType(TypeName = "HotCargoHoldOut")]

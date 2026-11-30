@@ -30,7 +30,7 @@ namespace HotCargo.Missions.Mechanics;
 /// </summary>
 [ReflectiveSerialization(Explicit = true)]
 [SerialDerivedType(TypeName = "HotCargoClaimJumpers")]
-internal sealed class ClaimJumpersObjective : Objective, ILeaveEarly
+internal sealed class ClaimJumpersObjective : Objective, ILeaveEarly, IGuardJob
 {
     [ReflectiveSerialization(Explicit = true)]
     [SerialDerivedType(TypeName = "HotCargoClaimJumpers")]
