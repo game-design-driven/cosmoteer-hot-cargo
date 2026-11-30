@@ -442,6 +442,14 @@ public static class MechanicsArea
             for (int i = 0; i < 20 && core.Health > 0; i++) core.OnHit(core.Health, Cosmoteer.DamageType.Salvage);
         };
         Autotest.Fields["mech_proto_loose"] = () => Proto().Loose ? 1 : 0;
+        // mech_proto_camera <size>: the camera on the core, or on the loose core item (screenshots, UI only).
+        Autotest.Commands["mech_proto_camera"] = arg =>
+        {
+            var o = Proto();
+            var at = o.Loose ? o.GetAreaLocation(RequireRun().Game)?.Center : o.LastCoreLocation;
+            var c = at ?? throw new InvalidOperationException("the core has no place here");
+            Autotest.Commands["camera"](string.Create(CultureInfo.InvariantCulture, $"{c.X} {c.Y} {arg.Trim()}"));
+        };
         // Spec 1973. mission_parts: parts with the tag hc_mission_only; mission_parts_buildable: those of them that the build menu offers
         // (vanilla IsBuildable). part_buildable_set <part ID> on|off and part_check: break the rule on purpose, then run the check again
         // (test only; it changes shared rules objects).
