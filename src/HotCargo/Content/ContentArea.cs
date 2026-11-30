@@ -37,6 +37,9 @@ public static class ContentArea
         Autotest.Fields["ms_step"] = () => Objective().StepIndex;
         Autotest.Fields["ms_state"] = () => Objective().Completion switch { CompletionState.Completed => 1, CompletionState.Failed => 2, _ => 0 };
         Autotest.Fields["ms_spawned"] = () => Objective().Spawns.Sum(s => s.Ships.Count(a => a.IsAlive));
+        // Ships of the newest content mission that are loaded in the sim. A new spawn can wait in stasis for some ticks (alive, not loaded),
+        // so a co-op script waits on this before a command that acts on the ships.
+        Autotest.Fields["ms_loaded"] = () => Objective().Spawns.Sum(s => s.Ships.Count(a => a.TargetShip is not null));
         Autotest.Fields["ms_paid"] = () => Objective().PayFired.Count;
         // Money that the mission itself still holds (vanilla mission rewards, the contract bonus among them, spec 102).
         Autotest.Fields["ms_mission_money"] = () => Objective() is not null && _lastMission is { } m ? m.Rewards.Sum(r => r.GetRewardSortValue(Cosmoteer.Modes.Career.Missions.Rewards.Reward.SortValueType.Money, m.Game)) : 0;

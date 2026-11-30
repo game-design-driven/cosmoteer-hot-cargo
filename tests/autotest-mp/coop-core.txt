@@ -177,6 +177,7 @@ on 1 expect tactics_snapshot_changed == 0
 # The sprung trap's ambushers stay in the system. They held up the escort freighter of the next step (CI 2026-11-17), so they go
 # now, and nothing else: a kill of every enemy also took the freighter and stations of a faction that the players were wanted by
 # (queue run 45231373438).
+waitfor ms_loaded >= 3 30
 mp ms_defeat corporate
 
 step missions.escort-ambush

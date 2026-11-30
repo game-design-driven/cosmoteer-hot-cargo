@@ -110,6 +110,9 @@ mp ms_when hit
 mp ms_step
 waitfor ms_spawned >= 3 20
 on 1 waitfor ms_spawned >= 3 30
+# The ambush can wait in stasis for some ticks after it spawns.
+waitfor ms_loaded >= 3 30
+on 1 waitfor ms_loaded >= 3 30
 hc_mark
 on 1 hc_mark
 as 1 ms_defeat corporate
