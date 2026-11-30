@@ -30,6 +30,7 @@ src/HotCargo/
   Cut/                     cut ships apart (section 70): the Cut build tool, cut orders, crew jobs, the split and the design trim (CutModel)
   Thieves/                 pirate thieves (section 63): thief ships (ThiefShip), the cargo trigger, collect and flee (Thieves, ThievesModel), the HcThief and HcRob AI modules
   Friendly/                friendly encounters (section 54): the outcome effects of friendly ship pages (join, and later ones)
+  Content/                 mission content (section 77): the compiler and content rules (ContentCompiler), game IDs, the loader and checks (ContentCheckModel), the binding and board offers (ContentRuntime), the step objective (ContentObjective), the public API in Content/Api
   Ui/                      overlay, heat panel (areas add lines through HeatPanel.ExtraLines), run intro and end panels
   Dev/Autotest.cs          headless test commands
   Telemetry/               session telemetry files (TELEMETRY.md); read-only hooks and patches

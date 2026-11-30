@@ -117,7 +117,7 @@ static class DebtMissions
         Halfling.App.ObjectTextSerializer.ReadFromPath<Cosmoteer.Generators.Simulation.SimulationGenerator>(new Halfling.ObjectText.OTFile(FilePath), "Collect")
         ?? throw new InvalidDataException($"Collect missing in {FilePath}");
 
-    /// <summary>Spawns the job at the station like StashArea.Spawn, then sets its client and scales its money (spec 1422).</summary>
+    /// <summary>Spawns the job at the station like a content board offer (ContentRuntime.SpawnOffer), then sets its client and scales its money (spec 1422).</summary>
     static void SpawnCollect(Run run, SimRoot sim, Debt d, Cosmoteer.Ships.Ship station)
     {
         var before = MissionArea.Offers(sim).Where(m => m.MetatypeID.Equals(CollectId)).Select(m => m.MissionID).ToHashSet();

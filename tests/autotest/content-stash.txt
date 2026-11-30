@@ -1,0 +1,100 @@
+# Rumoured Stash as content (spec 970 to 976, spec 77): the offer shows the found-first chance, the chance grows with time, and each
+# outcome on arrival: loot (money, and tech by chance), empty, and an ambush. ms_when pins the next roll; the last part rolls for real.
+# tier: smoke
+# missions: random
+newgame
+wait 8
+ev_set Enabled false
+godmode on
+expect content_errors == 0
+expect content_missions >= 1
+ms_offer rumoured_stash
+expect ms_offers >= 1
+ms_accept rumoured_stash
+ms_line
+# Spec 971 defaults: 10% at the offer, +4% per game minute.
+expect ms_chance >= 10
+expect ms_chance <= 11
+ms_age 6
+expect ms_chance >= 34
+expect ms_chance <= 35
+# The mission log formats the line into a string: it shows the live percent, not a type name.
+expect ms_shown == 1
+
+# Loot without tech (spec 973): a cache ship with real cargo in its hold; the mission pays fame and no money.
+tune Stash.LootTechChance 0
+ms_when miss
+hc_mark
+ev_mark
+ms_step
+wait 3
+expect ms_state == 1
+expect ms_paid == 1
+expect ms_loot_stash_cache == 1
+expect ms_loot_cargo_stash_cache > 0
+expect hc_money_gain == 0
+expect ev_fame_gain > 0
+expect techcrates == 0
+expect tech == 8
+# Spec 977, 102: the mission ends at the site, and the paid rumour holds no contract bonus.
+expect ms_active == 0
+expect ms_mission_money == 0
+
+# Loot with tech: the tech unit floats as a crate beside the cache; the vaults do not change.
+tune Stash.LootTechChance 1
+ms_force rumoured_stash
+ms_when miss
+ms_step
+wait 3
+expect ms_state == 1
+# The first cache is in stasis by now (far away), so only the new one counts.
+expect ms_loot_stash_cache >= 1
+expect techcrates == 1
+expect tech == 8
+
+# Empty: done, no loot.
+ms_force rumoured_stash
+ms_when hit 0
+hc_mark
+ms_step
+wait 3
+expect ms_state == 1
+expect ms_paid == 0
+expect hc_money_gain == 0
+# Spec 977: an empty stash ends at the site too. No station step pays a bonus back.
+expect ms_active == 0
+expect ms_mission_money == 0
+
+# Ambush: the corporate trap spawns; the mission ends when the ambushers are gone, without loot.
+ms_force rumoured_stash
+ms_when hit 1
+ms_step
+wait 3
+expect ms_spawned >= 2
+expect ms_state == 0
+# Spec 2672: a save keeps the content ID and the step state; the loaded mission still knows its ambushers.
+save content_stash
+load content_stash
+wait 3
+expect ms_state == 0
+expect ms_spawned >= 2
+ms_step
+wait 2
+expect ms_state == 1
+expect ms_paid == 0
+
+# A real roll at the cap (90%): some outcome.
+ms_force rumoured_stash
+ms_age 60
+expect ms_chance == 90
+ms_step
+wait 3
+expect ms_step >= 1
+# Real generation (spec 2626): with OfferChance 1, the next new system gets a stash offer right after it generates.
+tune Stash.OfferChance 1
+jump
+# The jump runs in real time (no run tick, spec 1007): wait for the arrival, not a fixed time.
+waitfor sector == 2 20
+wait 2
+expect ms_offers >= 1
+quit

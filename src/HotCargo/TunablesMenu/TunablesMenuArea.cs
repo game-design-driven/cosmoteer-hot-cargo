@@ -35,6 +35,13 @@ public static class TunablesMenuArea
             Hunters.HunterSpawner.StartStage(run, run.Game.Sim, run.T.Hunters.Stages[int.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)].Name);
         };
         Autotest.Fields["tunables_error"] = () => TunablesFile.LastError is null ? 0 : 1;
+        // tune <Section.Field> <value>: changes one tunable the way the settings window does, for any area (spec 2668).
+        Autotest.Commands["tune"] = arg =>
+        {
+            var parts = arg.Split(' ', 2, StringSplitOptions.TrimEntries);
+            if (parts.Length != 2) throw new InvalidOperationException("tune <Section.Field> <value>");
+            if (TunablesEditor.Set(Autotest.RequireRun(), parts[0], parts[1]) is { } error) throw new InvalidOperationException($"tune {arg}: {error}");
+        };
         // tunerequest LINE | LINE: writes tune.request like scripts/tune.sh. tuneresult has|lacks TEXT: checks tune.result.
         Autotest.Commands["tunerequest"] = arg =>
         {
