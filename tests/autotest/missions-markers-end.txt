@@ -27,4 +27,9 @@ hc_markers_sweep fail
 expect hc_markers_sweep_errors == 0
 expect hc_markers_swept >= 3
 expect hc_markers_swept_left == 0
+# A marker that the rules spawned for a mission and that no mission names goes too (playtest 2026-11-30: a mission spawner that
+# dropped its offer left its area behind, hidden until the players explored it).
+hc_marker_orphan
+wait 3
+expect hc_marker_orphans == 0
 quit

@@ -108,6 +108,19 @@ internal sealed class ShadyTrapObjective : Objective
 
     public override MapNode? GetFirstMapNode(GameRoot game) => Site.MapNode;
 
+    /// <summary>
+    /// Spec 2293: before the trap springs, the site that it watches (the bounty's own marker covers it, so no ring shows and the offer
+    /// still looks normal). After it springs, the middle of the live ambushers, so the map shows the fight.
+    /// </summary>
+    public override Circle? GetAreaLocation(GameRoot game)
+    {
+        if (Completion != CompletionState.InProgress || game.Sim?.MapNode?.UniqueID != Site.MapNodeID) return null;
+        if (State != ShadyTrapState.Sprung) return (Site.DetLocation() ?? LastSiteLocation) is { } site ? new Circle(site, TriggerDistance) : null;
+        var live = Ambushers.Select(a => a.DetLocation()).OfType<Vector2>().ToList();
+        if (live.Count == 0) return null;
+        return new Circle(new Vector2(live.Average(v => v.X), live.Average(v => v.Y)), TriggerDistance);
+    }
+
     public override bool IsShipAssociated(MetaShip ship) =>
         State == ShadyTrapState.Sprung && Completion == CompletionState.InProgress && Ambushers.Any(a => a.TargetMetaShip == ship);
 

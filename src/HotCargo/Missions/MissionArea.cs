@@ -73,6 +73,31 @@ public static class MissionArea
         Autotest.Fields["hc_markers_swept"] = () => _swept.Count;
         Autotest.Fields["hc_markers_swept_left"] = () => _swept.Count(id => RequireSim().Doodads[id] is not null);
         Autotest.Fields["hc_markers_sweep_errors"] = () => _sweepErrors;
+        // Spec 1972, 2293: hc_accept_all accepts every offer in this system that has a Hot Cargo objective (the offers decide, not a list).
+        // hc_on_map_missing counts the missions in progress with an active Hot Cargo objective here that show nothing on the map.
+        Autotest.Commands["hc_accept_all"] = _ => TestAcceptAll();
+        Autotest.Fields["hc_on_map_checked"] = () => OnMap().Checked;
+        Autotest.Fields["hc_on_map_missing"] = () => OnMap().Missing;
+        // Spec 996: hc_marker_orphan spawns a target area marker with a mission marker tag of the rules and no mission, as a mission
+        // spawner that dropped its offer leaves it. hc_marker_orphans counts such markers that no mission in progress or offer names.
+        Autotest.Commands["hc_marker_orphan"] = _ =>
+        {
+            var sim = RequireSim();
+            var tag = MissionMarkers.MissionTags(sim).Order().First();
+            var rules = (Cosmoteer.Simulation.Doodads.POIDoodadRules)Cosmoteer.GameApp.Rules.GetDoodadRules(MissionMarkers.TargetArea);
+            var at = sim.Ships.HumanPlayerSignificantShips.First().DetWorldCenter + new Vector2(3000f, 0f);
+            var poi = rules.SpawnAt(sim, at, Halfling.Geometry.Direction.Zero, sim.Rand, null, null, null, loadInstantly: true, default, 1000f, [tag]);
+            Log.Info($"AUTOTEST orphan marker {poi?.UniqueID} with tag {tag}");
+        };
+        Autotest.Fields["hc_marker_orphans"] = () =>
+        {
+            var sim = RequireSim();
+            var run = RequireRun();
+            var owned = run.Mode.Missions.SelectMany(MissionMarkers.LiveOf).Concat(Contracts.ContractBook.Offers(sim).SelectMany(o => MissionMarkers.Of(o.Mission))).ToHashSet();
+            var tags = MissionMarkers.MissionTags(sim);
+            return sim.Doodads.OfType<Cosmoteer.Simulation.Doodads.POIDoodad>()
+                .Count(p => p.Rules.ID == MissionMarkers.TargetArea && p.Tags is { } t && t.Overlaps(tags) && !owned.Contains(p.UniqueID));
+        };
         Autotest.Commands["hc_abandon"] = arg =>
         {
             RequireRun().Game.NetManager.EnqueueInput(new Cosmoteer.Modes.Career.Missions.MissionLogTab.MPAbandonMissionInput(LatestOfType(arg.Trim())));
@@ -480,6 +505,44 @@ public static class MissionArea
     /// <summary>Runs the Hot Cargo spawner groups now. Arg: escort, assault, shady or all.</summary>
     static readonly HashSet<Cosmoteer.Game.ObjectID> _swept = [];
     static int _sweepErrors;
+
+    static void TestAcceptAll()
+    {
+        var run = RequireRun();
+        var sim = RequireSim();
+        var accepted = new List<string>();
+        foreach (var copies in Contracts.ContractBook.Offers(sim).GroupBy(o => o.Mission.MissionID).OrderBy(g => g.Key).ToList())
+        {
+            var m = copies.First().Mission;
+            var objectives = new List<Cosmoteer.Modes.Career.Missions.Objectives.Objective>();
+            m.GetObjectives(objectives);
+            if (!objectives.Any(o => o.GetType().Assembly == typeof(MissionArea).Assembly)) continue;
+            foreach (var (_, list) in copies) list.RemoveMission(m);
+            run.Mode.Missions.AddMission(m, track: false);
+            accepted.Add(m.MetatypeID.ToString());
+        }
+        // Coverage: Hot Cargo mission types (metatype IDs from the rules) that had no offer here.
+        var ours = Cosmoteer.GameApp.Rules.CareerMode.MissionMetatypes.Keys.Select(k => k.ToString()).Where(k => k.StartsWith("HotCargo", StringComparison.Ordinal));
+        Log.Info($"AUTOTEST ACCEPT ALL: {accepted.Count} offers [{string.Join(" ", accepted.Order())}]; no offer here: [{string.Join(" ", ours.Except(accepted).Order())}]");
+        Autotest.Wait(3);
+    }
+
+    static (int Checked, int Missing) OnMap()
+    {
+        var run = RequireRun();
+        var sim = RequireSim();
+        var pois = sim.Doodads.OfType<Cosmoteer.Simulation.Doodads.POIDoodad>().ToList();
+        int seen = 0, missing = 0;
+        foreach (Mission m in run.Mode.Missions)
+        {
+            if (m.Completion != CompletionState.InProgress || !MissionMarkers.ActiveHotCargo(run.Game, m, sim.NodeId()).Any()) continue;
+            seen++;
+            if (MissionMarkers.Shown(sim, m, pois)) continue;
+            missing++;
+            Log.Info($"AUTOTEST off the map: {m.MetatypeID} {m.MissionID}");
+        }
+        return (seen, missing);
+    }
 
     static void TestMarkerSweep(string mode)
     {

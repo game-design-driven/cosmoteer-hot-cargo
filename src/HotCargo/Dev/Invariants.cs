@@ -138,6 +138,7 @@ public static class Invariants
         TechOnlyHere(run, sim);
         HostilesWaitForTrigger(run, sim);
         MarkersEndWithMission(run, sim);
+        MissionsOnMap(run, sim);
         RivalsSymmetric(run, sim);
         HuntersOneSide(sim);
         HomelessCrew(sim);
@@ -271,8 +272,10 @@ public static class Invariants
     /// <summary>
     /// Spec 996: a mission marker (a target area marker that a mission owns, MissionMarkers.Of) goes with its objective. A marker that an
     /// objective owned at an earlier check and that no objective in progress or offer owns for two checks in a row stayed after its
-    /// objective ended. Map rings that a mission only uses (belt passes) are never mission markers.
-    /// Limit: a marker whose mission ends before its first check is not seen. Revisit if a mission can end within a second of its offer.
+    /// objective ended. A marker that the rules spawned for a mission (MissionMarkers.MissionTags) counts too, also when no mission ever
+    /// named it: a mission spawner that dropped its offer left it behind (playtest 2026-11-30). Map rings that a mission only uses (belt
+    /// passes) are never mission markers. Limit: a marker of a C# objective whose mission ends before its first check is not seen.
+    /// Revisit if a mission can end within a second of its offer.
     /// </summary>
     static void MarkersEndWithMission(Run run, SimRoot sim)
     {
@@ -280,6 +283,10 @@ public static class Invariants
         var owned = run.Mode.Missions.SelectMany(Missions.MissionMarkers.LiveOf)
             .Concat(Contracts.ContractBook.Offers(sim).Select(o => o.Mission).SelectMany(Missions.MissionMarkers.Of)).ToHashSet();
         _missionMarkers.UnionWith(owned);
+        // A marker that the rules spawned for a mission counts from its first check, also when no mission ever named it (a dropped offer).
+        var tags = Missions.MissionMarkers.MissionTags(sim);
+        _missionMarkers.UnionWith(sim.Doodads.OfType<POIDoodad>()
+            .Where(p => p.Rules.ID == Missions.MissionMarkers.TargetArea && p.Tags is { } t && t.Overlaps(tags)).Select(p => p.UniqueID));
         var seen = new HashSet<ObjectID>();
         foreach (var id in _missionMarkers.ToList())
         {
@@ -300,6 +307,37 @@ public static class Invariants
                 $"marker {id} ({poi.XmlSafeCustomName ?? poi.Rules.ID.ToString()}) at {poi.WorldLocation} belongs to no mission in progress; ended missions: [{string.Join(", ", ended)}]");
         }
         foreach (var id in _strayMarkerChecks.Keys.Where(k => !seen.Contains(k)).ToList()) _strayMarkerChecks.Remove(id);
+    }
+
+    static readonly Dictionary<ObjectID, int> _offMapChecks = [];
+
+    /// <summary>
+    /// Spec 1972: a mission in progress with an active Hot Cargo objective in this system shows on the system map: a discovered or
+    /// explored target area marker that the mission names (its own marker, or the shared area ring of spec 2293). Three checks in a
+    /// row without one break the rule, so a ring that the next update places does not count as missing. The radar view of a ship does
+    /// not count: it depends on the local player and goes when the ship is far.
+    /// </summary>
+    static void MissionsOnMap(Run run, SimRoot sim)
+    {
+        ObjectID here = sim.NodeId();
+        List<POIDoodad>? pois = null;
+        var seen = new HashSet<ObjectID>();
+        foreach (Mission m in run.Mode.Missions)
+        {
+            if (m.Completion != CompletionState.InProgress) continue;
+            var objectives = Missions.MissionMarkers.ActiveHotCargo(run.Game, m, here).ToList();
+            if (objectives.Count == 0) continue;
+            pois ??= sim.Doodads.OfType<POIDoodad>().ToList();
+            if (Missions.MissionMarkers.Shown(sim, m, pois)) continue;
+            seen.Add(m.MissionID);
+            int n = _offMapChecks.GetValueOrDefault(m.MissionID) + 1;
+            _offMapChecks[m.MissionID] = n;
+            if (n < 3) continue;
+            Fail("mission_on_map", m.MissionID.ToString(),
+                $"mission {m.MetatypeID} {m.MissionID} shows nothing on the map; active objectives here: " +
+                string.Join(", ", objectives.Select(o => $"{o.GetType().Name} area {o.GetAreaLocation(run.Game)?.ToString() ?? "none"}")));
+        }
+        foreach (var id in _offMapChecks.Keys.Where(k => !seen.Contains(k)).ToList()) _offMapChecks.Remove(id);
     }
 
     /// <summary>

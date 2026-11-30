@@ -496,6 +496,11 @@ public static class MechanicsArea
     static void TestGenerate(string arg)
     {
         var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts is ["all", ..])
+        {
+            foreach (var each in Kinds) TestGenerate(string.Join(' ', [each.Name, .. parts[1..]]));
+            return;
+        }
         var kind = Find(parts.Length > 0 ? parts[0] : "");
         var sim = RequireSim();
         var lifted = new List<(SimObjectSpawner Spawner, List<(ID<Cosmoteer.Nebulas.NebulaTypeRules>, float)>? Old)>();
