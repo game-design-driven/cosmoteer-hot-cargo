@@ -40,19 +40,35 @@ expect mech_hold_guarded == 1
 mech_hold_skip 300
 wait 2
 expect mech_goal_guard == 1
-# Spec 141, leave early: a siege held for 2 of its 9 wave intervals keeps 2/9 of the pay.
+# Spec 141, leave early: a siege held for 2 of its 9 wave intervals keeps 2/9 of the pay. Before the first interval there is no
+# leave line, and a leave input does nothing.
 mech_generate siege
 mech_accept siege
 mech_hold_goto
 wait 3
 expect mech_hold_earned == 0
-mech_order leave
+expect mech_leave_lines == 0
+mech_leave_now siege
 expect mech_goal_siege == 0
 mech_hold_skip 70
 wait 1
 expect mech_hold_earned >= 0.222
 expect mech_hold_earned <= 0.223
-mech_order leave
+# Playtest 2026-11-30: one click on the leave line ended the job. A click now opens the confirm dialog; "no" keeps the job.
+mech_leave siege
+wait 1
+expect mech_leave_open == 1
+expect mech_goal_siege == 0
+jw_answer no
+wait 1
+expect mech_leave_open == 0
+expect mech_goal_siege == 0
+# A second click and "yes" end it with the share.
+mech_leave siege
+wait 1
+jw_answer yes
+wait 2
 expect mech_goal_siege == 1
 expect mech_hold_settled >= 0.222
+expect mech_leave_dialogs == 2
 quit

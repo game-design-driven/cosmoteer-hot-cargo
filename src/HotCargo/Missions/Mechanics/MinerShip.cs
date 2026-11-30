@@ -1,5 +1,6 @@
 using Cosmoteer;
 using Cosmoteer.Data;
+using Cosmoteer.Game;
 using Cosmoteer.Factions;
 using Cosmoteer.Localization;
 using Cosmoteer.Ships;
@@ -83,17 +84,28 @@ internal static class MinerShip
     internal static void Decorate(Ship ship) => ShipBuilder.AddDecals(ship, Decals);
 
     /// <summary>
-    /// Spec 1868: a full miner of the faction's civilians, with the miner AI, at the spot. Far from the players the game puts it into stasis
-    /// like any other ship (vanilla SerializedStasisShip).
+    /// Spec 1868: a full miner of the faction's civilians, with the miner AI. <paramref name="place"/> gets the miner's radius and gives its
+    /// spot. Far from the players the game puts it into stasis like any other ship (vanilla SerializedStasisShip).
     /// </summary>
-    internal static Ship Spawn(SimRoot sim, Rand rand, FactionRules faction, Vector2 at, Direction facing)
+    internal static Ship Spawn(SimRoot sim, Rand rand, FactionRules faction, Func<float, Vector2> place, Direction facing)
     {
-        var ship = ShipBuilder.Load(sim, rand, Design(), Strings.GetText("HotCargoMechanics/MinerName"), faction.CivilianPlayerIndex, at, facing);
+        var ship = ShipBuilder.Load(sim, rand, Design(), Strings.GetText("HotCargoMechanics/MinerName"), faction.CivilianPlayerIndex, Vector2.Zero, facing);
+        Vector2 at = place(ship.WorldBoundingRadius);
+        ship.WorldCenter = at;
         if (ShipDesigns.FactionPaint(faction.ID) is { } paint) ship.Metadata.SetPaintScheme(paint);
         ship.AI = new ShipAI(GameApp.Rules.ShipAIs[AiId], new AIParameters { ChanceToConsiderSurrenderingToPlayer = 0f });
         sim.Ships.Add(ship);
-        Log.Info($"mining escort: miner {ship.Metadata.PlainShipName} id={ship.UniqueID} player {faction.CivilianPlayerIndex} at {at} parts={ship.Parts.Count} " +
+        Log.Info($"miner {ship.Metadata.PlainShipName} id={ship.UniqueID} player {faction.CivilianPlayerIndex} at {at} parts={ship.Parts.Count} " +
                  $"crew={ship.Crew.Assigned.Count}/{ship.Crew.TotalCrewCapacity}");
         return ship;
+    }
+
+    /// <summary>The faction of a station, live or in stasis. Null when the station has none.</summary>
+    internal static FactionRules? StationFaction(SimRoot sim, ObjectID stationId)
+    {
+        int player = sim.Ships[stationId]?.Metadata.PlayerIndex
+            ?? (sim.Stasis.FirstOrDefault(s => s.ReservedObjectID == stationId) as Cosmoteer.Simulation.Stasis.StasisShipSpawner)?.ObjectAllegiance
+            ?? throw new InvalidOperationException($"station {stationId} is neither live nor in stasis");
+        return FactionRules.GetFaction(player);
     }
 }

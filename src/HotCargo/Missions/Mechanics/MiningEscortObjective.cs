@@ -62,23 +62,12 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
         /// <summary>Spec 1886: game seconds alone before raiders take the miner. 0: Missions.EscortLostSeconds.</summary>
         [Serialize(Optional = true), PortableHash] public float LostSeconds;
 
-        /// <summary>
-        /// Spec 1860: the ship spawn tags of the field POI's own spawner group: every ship spawner in a rules group that also spawns a POI
-        /// of type FieldPoi (vanilla AsteroidFieldWithMaybePirates: its pirates and platforms). Only ships with one of these tags block a
-        /// field; wanderers and station defenses that pass by do not.
-        /// </summary>
-        internal HashSet<ID<SimObjectSpawner>> OwnShipTags(SimRoot sim)
-        {
-            var tags = new HashSet<ID<SimObjectSpawner>>();
-            foreach (var group in MissionArea.AllSpawners(((CareerSimModeManager)sim.Mode).SectorType.SystemGenerator.Spawners).OfType<SimObjectSpawner>())
-                if (group.SubSpawners is { } subs && subs.OfType<DoodadSpawner>().Any(d => d.DoodadTypes.Any(t => t.Type == FieldPoi)))
-                    foreach (var ships in MissionArea.AllSpawners(subs).OfType<ShipSpawner>()) tags.UnionWith(ships.Tags ?? []);
-            return tags;
-        }
+        /// <summary>Spec 1860: the ship spawn tags of the field POI's own spawner group (MiningFields.OwnShipTags).</summary>
+        internal HashSet<ID<SimObjectSpawner>> OwnShipTags(SimRoot sim) => MiningFields.OwnShipTags(sim, FieldPoi);
 
         /// <summary>Spec 1860: the field pick with this spawner's own-ship tags. Internal for the autotest.</summary>
         internal (Circle Area, ID<ResourceRules> Ore)? PickField(SimRoot sim, IEnumerable<Circle> fieldsNearestFirst) =>
-            MiningEscortObjective.PickField(sim, fieldsNearestFirst, OwnShipTags(sim));
+            MiningFields.Pick(sim, fieldsNearestFirst, OwnShipTags(sim));
 
         public override Objective? CreateObjectiveImpl(SimRoot sim, Mission mission, Rand rand, SpawnedObjectCollection objects, Vector2 loc, out bool invalid)
         {
@@ -86,10 +75,8 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
             if (invalid) return null;
             var t = MechanicsArea.TunablesFor(sim.RequireGame()).MiningEscort;
             Vector2 at = station!.Location.Center;
-            var pois = objects.TryGetValue(FieldTag, out var list) ? list.Select(f => (Spawned: f, Poi: FieldPoiOf(sim, f))).ToList() : [];
-            var fields = pois.Where(f => f.Poi.Rules.ID == FieldPoi).Select(f => new Circle(f.Spawned.Location.Center, f.Poi.WorldUniformScale))
-                .OrderBy(c => c.Center.DistanceTo(at)).ToList();
-            LastSkippedPois = pois.Count - fields.Count;
+            var fields = MiningFields.Fields(sim, objects, FieldTag, FieldPoi, at, out int skipped);
+            LastSkippedPois = skipped;
             if (PickField(sim, fields) is not { } picked)
             {
                 Log.Info($"mining escort offer dropped: none of {fields.Count} asteroid fields has ore, no hostile ship and no sun heat");
@@ -99,17 +86,14 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
             var (area, ore) = picked;
             Vector2 center = area.Center;
             ObjectID stationId = station!.UniqueID ?? throw new InvalidOperationException($"station tag {StationTag} found an object without an ID");
-            int stationPlayer = sim.Ships[stationId]?.Metadata.PlayerIndex
-                ?? (sim.Stasis.FirstOrDefault(s => s.ReservedObjectID == stationId) as StasisShipSpawner)?.ObjectAllegiance
-                ?? throw new InvalidOperationException($"station {stationId} is neither live nor in stasis");
-            if (Cosmoteer.Factions.FactionRules.GetFaction(stationPlayer) is not { } faction)
+            if (MinerShip.StationFaction(sim, stationId) is not { } faction)
             {
                 Log.Info("mining escort offer dropped: the station has no faction");
                 invalid = true;
                 return null;
             }
             Vector2 start = station.Location.Center + Vector2.FromAngle(rand.Direction()) * rand.Single(new Range<float>(t.SpawnDistanceMin, t.SpawnDistanceMax));
-            var miner = MinerShip.Spawn(sim, rand, faction, start, rand.Direction());
+            var miner = MinerShip.Spawn(sim, rand, faction, _ => start, rand.Direction());
             var game = sim.RequireGame();
             return new MiningEscortObjective(new ObjectiveTargetShip(game, miner), new ObjectiveTargetShip(game, sim.NodeId(), stationId), area, ore)
             {
@@ -122,75 +106,6 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
 
     /// <summary>POIs with the field tag that the last offer skipped for their POI type (spec 1860). For the autotest.</summary>
     internal static int LastSkippedPois { get; private set; }
-
-    /// <summary>
-    /// Spec 1860: the POI of a field. Its world scale is the field's radius (vanilla AsteroidField/Radius, the POI's ScaleFactor); the game
-    /// draws and explores the POI with the same circle.
-    /// </summary>
-    static Cosmoteer.Simulation.Doodads.POIDoodad FieldPoiOf(SimRoot sim, SimSpawner.SpawnedObject field)
-    {
-        var poi = field.UniqueID is { } id ? sim.Doodads[id] as Cosmoteer.Simulation.Doodads.POIDoodad : null;
-        if (poi is null) throw new InvalidOperationException($"field {field.UniqueID} at {field.Location.Center} is no live POI doodad");
-        if (!(poi.WorldUniformScale > 0f)) throw new InvalidOperationException($"field POI {poi.UniqueID} ({poi.Rules.ID}) has no size");
-        return poi;
-    }
-
-    /// <summary>
-    /// Spec 1860: the first field (nearest first) that has ore, none of its own hostile ships inside it (ownShipTags), and no part in a
-    /// sun's heat zone. Vanilla puts pirates or defense platforms in most fields (sysgen_asteroids.rules); a civilian miner avoids them.
-    /// </summary>
-    static (Circle Area, ID<ResourceRules> Ore)? PickField(SimRoot sim, IEnumerable<Circle> fieldsNearestFirst, IReadOnlySet<ID<SimObjectSpawner>> ownShipTags)
-    {
-        var suns = Worlds.HeatZone.Suns(sim);
-        var rejected = new List<string>();
-        foreach (var area in fieldsNearestFirst)
-        {
-            string? why = Worlds.HeatZone.Touches(suns, area) ? "sun heat" : HostileIn(sim, area, ownShipTags) is { } hostile ? $"hostile {hostile}" : null;
-            if (why is null && FieldOre(sim, area) is { } ore) return (area, ore);
-            rejected.Add($"{area.Center} r{area.Radius:0}: {why ?? "no ore"}");
-        }
-        Log.Info($"mining escort: no field: [{string.Join("; ", rejected)}]");
-        return null;
-    }
-
-    /// <summary>
-    /// Spec 1860: the most common ore of the asteroids in the area, live or in stasis; ties go to the lower resource ID.
-    /// Null when there is none. A live asteroid counts once for each ore that its parts hold.
-    /// </summary>
-    internal static ID<ResourceRules>? FieldOre(SimRoot sim, Circle area)
-    {
-        var (center, radius) = (area.Center, area.Radius);
-        var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        void Count(string ore) => counts[ore] = counts.GetValueOrDefault(ore) + 1;
-        for (int i = 0; i < sim.Ships.Count; i++)
-        {
-            var s = sim.Ships[i];
-            if (!s.Rules.IsAsteroid || s.DetWorldCenter.DistanceTo(center) > radius) continue;
-            foreach (var ore in s.Parts.SelectMany(p => p.Rules.Resources).Select(r => r.Type.ToString()).Distinct()) Count(ore);
-        }
-        foreach (var sp in sim.Stasis.OfType<StasisDoodadSpawner>())
-            if (sp.Location.DistanceTo(center) <= radius && AutonomyModel.OreOfDoodad(sp.DoodadID.ToString()) is { } ore
-                && GameApp.Rules.HasResourceRules(new ID<ResourceRules>(ore)))
-                Count(ore);
-        return counts.Count == 0 ? null : new ID<ResourceRules>(counts.MaxBy(kv => kv.Value).Key);
-    }
-
-    /// <summary>
-    /// One of the field's own ships (a spawn tag in ownShipTags) in the area, live or in stasis, that is an enemy of the human players: its
-    /// name and distance, or null.
-    /// </summary>
-    static string? HostileIn(SimRoot sim, Circle area, IReadOnlySet<ID<SimObjectSpawner>> ownShipTags)
-    {
-        var (center, radius) = (area.Center, area.Radius);
-        var humans = sim.RequireGame().HumanPlayersIndexes;
-        bool Hostile(int playerIndex) => humans.Any(h => sim.Mode.AreEnemies(playerIndex, h));
-        bool Own(HashSet<ID<SimObjectSpawner>>? tags) => tags is not null && tags.Overlaps(ownShipTags);
-        for (int i = 0; i < sim.Ships.Count; i++)
-            if (sim.Ships[i] is { IsJunk: false } s && Own(s.Tags) && s.DetWorldCenter.DistanceTo(center) <= radius && Hostile(s.Metadata.PlayerIndex))
-                return $"{s.Metadata.PlainShipName} at {s.DetWorldCenter.DistanceTo(center):0}";
-        return sim.Stasis.OfType<StasisShipSpawner>().FirstOrDefault(s => Own(s.Tags) && s.Location.DistanceTo(center) <= radius && Hostile(s.ObjectAllegiance)) is { } st
-            ? $"{st.ObjectName} [{string.Join(" ", st.Tags ?? [])}] at {st.Location.DistanceTo(center):0} (stasis)" : null;
-    }
 
     [Serialize] public ObjectiveTargetShip Escort { get; private set; }
     [Serialize] public ObjectiveTargetShip Station { get; private set; }
@@ -379,14 +294,14 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
         var t = Settings(sim.RequireGame());
         if (Goal == 0)
         {
-            BaseOre = OreHeld(ship);
+            BaseOre = MinerWork.OreHeld(ship, Ore);
             Goal = MechanicsModel.OreGoal(AutonomyWorld.CargoRoom(ship, Ore), t.OreGoal);
             Log.Info($"mining escort: {ship.Metadata.PlainShipName} mines {Ore}, goal {Goal} (room {AutonomyWorld.CargoRoom(ship, Ore)}, held {BaseOre})");
             OnDisplayLinesChanged();
         }
         if (Phase == MiningEscortPhase.Meet)
         {
-            if (EscortMeeting.Step(sim, ship, Start, ref HailIn, ref Hailed, out bool firstHail) is { } spot) MoveTo(ship, spot, null, MeetSlack);
+            if (EscortMeeting.Step(sim, ship, Start, ref HailIn, ref Hailed, out bool firstHail) is { } spot) MinerWork.MoveTo(ship, spot, null, MeetSlack);
             if (firstHail) OnDisplayLinesChanged();
             return;
         }
@@ -394,7 +309,7 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
         // mined alone would also send its waves to where no player is.
         if (!guarded)
         {
-            if (Guard.HoldAt is { } hold) MoveTo(ship, hold, null, MeetSlack);
+            if (Guard.HoldAt is { } hold) MinerWork.MoveTo(ship, hold, null, MeetSlack);
             return;
         }
         StepIn -= sim.FixedUpdater.Interval.Seconds;
@@ -405,12 +320,12 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
         {
             case MiningEscortPhase.ToField:
                 // Spec 1864: on the way it stops for matching loose ore within reach, so ore that players drop counts here too.
-                if (CollectLoose(sim, ship, t) > 0)
+                if (MinerWork.CollectLoose(sim, ship, Ore, t.CollectRadius) > 0)
                 {
                     if (ship.Commands.CurConfirmedCommand is not null) ship.Commands.Clear();
                     break;
                 }
-                MoveTo(ship, Field, null, FieldSize * 0.25f);
+                MinerWork.MoveTo(ship, Field, null, FieldSize * 0.25f);
                 if (ship.DetWorldCenter.DistanceTo(Field) <= FieldSize * 0.5f) SetPhase(MiningEscortPhase.Mining, "at the field");
                 break;
             case MiningEscortPhase.Mining:
@@ -422,27 +337,12 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
         }
     }
 
-    int OreHeld(Ship ship) => ship.Resources.GetResourceTotal(Ore, includeStored: true, includeCarried: true);
-
     /// <summary>The counted ore: what the miner holds above BaseOre. The HUD line follows it.</summary>
     void Count(Ship ship)
     {
         int before = Mined;
-        Mined = Math.Max(0, OreHeld(ship) - BaseOre);
+        Mined = Math.Max(0, MinerWork.OreHeld(ship, Ore) - BaseOre);
         if (Mined != before) OnDisplayLinesChanged();
-    }
-
-    /// <summary>Spec 1864: collect orders for loose ore of the miner's type within CollectRadius of its hull. Returns how many nuggets got one.</summary>
-    int CollectLoose(SimRoot sim, Ship ship, MiningEscortTunables t)
-    {
-        var loose = new List<Nugget>();
-        for (int i = 0; i < sim.Nuggets.Count; i++)
-        {
-            var n = sim.Nuggets[i];
-            if (n.ResourceType == Ore && AutonomyWorld.EdgeDistance(ship, n.DetWorldLocation) <= t.CollectRadius) loose.Add(n);
-        }
-        AutonomyWorld.OrderCollect(ship, loose);
-        return loose.Count;
     }
 
     /// <summary>
@@ -459,57 +359,26 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
             SetPhase(MiningEscortPhase.Return, "hold full");
             return;
         }
-        int loose = CollectLoose(sim, ship, t);
-        var mine = new CargoSettings(0, [], [], [Ore.ToString()], []);
-        var a = Run.Current?.T.Autonomy ?? throw new InvalidOperationException("no run for the autonomy tunables");
-        if (Rock(ship) is not { } rock)
-        {
-            if (loose == 0) SetPhase(MiningEscortPhase.Return, "no asteroid with the ore is left in the field");
-            return;
-        }
-        if (rock.Live is not { } live)
-        {
-            MoveTo(ship, rock.Center, null, a.MineDistance);
-            return;
-        }
-        if (AutonomyWorld.WorkSpot(ship, live, mine, a.MineDistance, a.MineReach) is { } work) MoveTo(ship, work.Spot, work.Rotation, a.MineDistance * 0.25f);
-        if (AutonomyWorld.EdgeDistance(ship, live.DetWorldCenter) - live.WorldBoundingRadius <= a.MineDistance * 3f) AutonomyWorld.OrderSalvage(ship, live, mine, a.SalvageJobs);
+        if (!MinerWork.Step(sim, ship, Ore, new Circle(Field, FieldSize), t.CollectRadius)) SetPhase(MiningEscortPhase.Return, "no asteroid with the ore is left in the field");
     }
 
-    /// <summary>
-    /// Spec 1862: the nearest asteroid with the ore whose center is in the field and that no sun's heat zone touches. Asteroids drift, so
-    /// the heat check runs for each rock too. A rock in stasis counts with its place only. Internal for the autotest.
-    /// </summary>
-    internal AsteroidRef? Rock(Ship ship)
-    {
-        var suns = Worlds.HeatZone.Suns(Hunters.HunterOrders.Sim(ship));
-        return AutonomyWorld.NearestAsteroid(ship, new CargoSettings(0, [], [], [Ore.ToString()], []),
-            a => a.Center.DistanceTo(Field) <= FieldSize && !Worlds.HeatZone.Touches(suns, new Circle(a.Center, a.Radius)));
-    }
+    /// <summary>Spec 1862: the miner's next rock (MinerWork.Rock). Internal for the autotest.</summary>
+    internal AsteroidRef? Rock(Ship ship) => MinerWork.Rock(ship, Ore, new Circle(Field, FieldSize));
 
     /// <summary>Spec 1865, 1877: flies DockGap from the station's hull; arrival (ShipDelivery) completes the objective, and the pay waits at the station.</summary>
     void Dock(Ship ship, MiningEscortTunables t)
     {
         if (Station.TargetShip is not { } station)
         {
-            if (Station.DetLocation() is { } far) MoveTo(ship, far, null, ShipDelivery.Gap(ship.Sim!.RequireGame()));
+            if (Station.DetLocation() is { } far) MinerWork.MoveTo(ship, far, null, ShipDelivery.Gap(ship.Sim!.RequireGame()));
             return;
         }
         Circle s = station.DetWorldBoundingCircle, m = ship.DetWorldBoundingCircle;
         Vector2 dir = Vector2.FromAngle(s.Center.DirectionTo(m.Center));
-        MoveTo(ship, s.Center + dir * (s.Radius + m.Radius + t.DockGap), null, t.DockGap);
+        MinerWork.MoveTo(ship, s.Center + dir * (s.Radius + m.Radius + t.DockGap), null, t.DockGap);
         if (!ShipDelivery.Arrived(ship.Sim!.RequireGame(), m, s)) return;
         Log.Info($"mining escort: {ship.Metadata.PlainShipName} docked with {Mined} {Ore}");
         Complete();
-    }
-
-    /// <summary>A move order to the point, unless the current order already goes within slack of it (and turns within 10 degrees).</summary>
-    static void MoveTo(Ship ship, Vector2 to, Direction? rotation, float slack)
-    {
-        if (ship.Commands.CurConfirmedCommand is MoveCommand { Location: { } at } m && at.DistanceTo(to) <= slack
-            && (rotation is not { } r || m.Rotation is { } mr && (float)mr.AngularDistanceTo(r) <= 10f * MathF.PI / 180f)) return;
-        ship.Commands.EnqueueCommand(new MoveCommand(ship, ship.Commands.AllocGlobalCommandID(), to, rotation, CollisionAvoidanceFlags.All, isTentative: false),
-            append: false, confirmed: true);
     }
 
     /// <summary>Spec 1863: one raider wave around the miner, from a random side. Sim tick only (sim.Rand). Internal for the autotest.</summary>

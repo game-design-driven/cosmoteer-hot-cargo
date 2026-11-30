@@ -29,8 +29,6 @@ public enum HoldOutProfile
 {
     /// <summary>Drone Siege (spec 132): many tiny drones for five minutes.</summary>
     Siege,
-    /// <summary>Claim Jumpers (spec 137): a few raiders of the sector tier − 1 for four minutes.</summary>
-    Guard,
     /// <summary>Listening Post (spec 140): escort a scout to a scan spot near a hostile base, then fend off its waves.</summary>
     Scan,
 }
@@ -42,16 +40,15 @@ public enum HoldOutPhase
     Holding,
 }
 
-/// <summary>Player orders on a hold-out (spec 141). They change sim state, so they go through HoldOutOrderInput.</summary>
+/// <summary>Player orders on a Listening Post (spec 140). They change sim state, so they go through HoldOutOrderInput. Leave early: LeaveEarly.</summary>
 public enum HoldOutOrder
 {
     StartScan,
     Intensive,
-    Leave,
 }
 
 /// <summary>
-/// Rules type "HotCargoHoldOut" (spec 132, 137, 140, 141): keep a friendly target alive while waves attack it.
+/// Rules type "HotCargoHoldOut" (spec 132, 140, 141): keep a friendly target alive while waves attack it.
 /// The clock runs only while a human ship (any ship, a player-built platform too) is within GuardRadius of the target.
 /// So one ship must stay on station: the players either wait there or build a separate defence platform and fly on.
 /// Waves come only while the target is guarded. The mission fails when the target dies.
@@ -59,7 +56,7 @@ public enum HoldOutOrder
 /// </summary>
 [ReflectiveSerialization(Explicit = true)]
 [SerialDerivedType(TypeName = "HotCargoHoldOut")]
-internal sealed class HoldOutObjective : Objective
+internal sealed class HoldOutObjective : Objective, ILeaveEarly
 {
     [ReflectiveSerialization(Explicit = true)]
     [SerialDerivedType(TypeName = "HotCargoHoldOut")]
@@ -118,7 +115,6 @@ internal sealed class HoldOutObjective : Objective
     static ID<SimObjectSpawner> WaveTagOf(HoldOutProfile profile) => new(profile switch
     {
         HoldOutProfile.Siege => "hc_siege_drone",
-        HoldOutProfile.Guard => "hc_guard_raider",
         _ => "hc_scan_raider",
     });
 
@@ -139,7 +135,7 @@ internal sealed class HoldOutObjective : Objective
     }
 
     /// <summary>
-    /// Spec 137: the TargetFocus of the hold-out whose wave ship this is, when the target is that hold-out's target, else 0.
+    /// The TargetFocus of the hold-out whose wave ship this is, when the target is that hold-out's target, else 0.
     /// Read by the convoy raider rule (Missions/ConvoyTargetPatch.cs) in the AI target choice. Sim state only.
     /// </summary>
     internal static float FocusOn(Run run, Ship wave, Ship target)
@@ -164,7 +160,6 @@ internal sealed class HoldOutObjective : Objective
         return Profile switch
         {
             HoldOutProfile.Siege => t.Siege,
-            HoldOutProfile.Guard => t.Guard,
             HoldOutProfile.Scan => t.Scan,
             _ => throw new InvalidOperationException($"unknown hold-out profile {Profile}"),
         };
@@ -235,10 +230,6 @@ internal sealed class HoldOutObjective : Objective
         OnDisplayLinesChanged();
     }
 
-    /// <summary>Money that leaving now pays: the mission's money rewards × earned fraction × PayFactor, rounded like the rewards.</summary>
-    int LeaveMoney(GameRoot game) =>
-        Mission is null ? 0 : Mission.Rewards.OfType<MoneyReward>().Sum(m => MissionModel.ScaleReward(m.Money, EarnedFraction(game) * PayFactor, 100));
-
     /// <summary>A clickable HUD line that sends an order. Clicks are UI; the order runs as an MP input on every client.</summary>
     DisplayLine OrderLine(ITextProvider text, HoldOutOrder order) => new()
     {
@@ -270,8 +261,7 @@ internal sealed class HoldOutObjective : Objective
         if (!Guarded) lines.Add(new DisplayLine { Text = Strings.KeyString("HotCargoMechanics/HoldPaused"), State = CompletionState.InProgress });
         if (Profile == HoldOutProfile.Scan && PendingIntensive < t.MaxIntensivePerWave)
             lines.Add(OrderLine(Strings.KeyStringFmt("HotCargoMechanics/OrderIntensiveFmt", (int)Math.Round(t.IntensivePayBonus * 100f), PayFactor.ToString("0.00")), HoldOutOrder.Intensive));
-        if (EarnedFraction(game) > 0f)
-            lines.Add(OrderLine(Strings.KeyStringFmt("HotCargoMechanics/OrderLeaveFmt", LeaveMoney(game)), HoldOutOrder.Leave));
+        if (Phase == HoldOutPhase.Holding && LeaveEarly.Line(this, game) is { } leave) lines.Add(leave);
     }
 
     EventHandler<SimRoot>? _tick;
@@ -343,12 +333,6 @@ internal sealed class HoldOutObjective : Objective
                 PayFactor += t.IntensivePayBonus;
                 Log.Info($"listening post: player {playerIndex} ordered an intensive scan; pay x{PayFactor:0.00}");
                 break;
-            case HoldOutOrder.Leave when Phase == HoldOutPhase.Holding && EarnedFraction(sim.RequireGame()) > 0f:
-                float earned = EarnedFraction(sim.RequireGame());
-                Log.Info($"hold-out {Profile}: player {playerIndex} left early at {GuardedSeconds:0} s, keeping {earned:0.00} of the pay");
-                Settle(earned);
-                Complete();
-                break;
             default:
                 Log.Info($"hold-out {Profile}: order {order} from player {playerIndex} does not apply now");
                 return;
@@ -356,20 +340,27 @@ internal sealed class HoldOutObjective : Objective
         OnDisplayLinesChanged();
     }
 
-    /// <summary>
-    /// Sets the mission's money and fame rewards to their share (spec 141). Money also takes PayFactor (intensive scans).
-    /// The rewards pay later through ReceiveRewards, as usual. Runs once.
-    /// </summary>
+    /// <summary>Spec 141: the confirmed leave (LeaveEarlyInput). Invalid on this machine's state: nothing happens.</summary>
+    public void Leave(SimRoot sim, int playerIndex)
+    {
+        float earned = EarnedFraction(sim.RequireGame());
+        if (Mission is null || Completion != CompletionState.InProgress || Phase != HoldOutPhase.Holding || earned <= 0f)
+        {
+            Log.Info($"hold-out {Profile}: leave from player {playerIndex} does not apply now");
+            return;
+        }
+        Log.Info($"hold-out {Profile}: player {playerIndex} left early at {GuardedSeconds:0} s, keeping {earned:0.00} of the pay");
+        Settle(earned);
+        Complete();
+        OnDisplayLinesChanged();
+    }
+
+    /// <summary>Sets the mission's money and fame rewards to their share (spec 141, LeaveEarly.Settle). Runs once.</summary>
     void Settle(float fraction)
     {
         if (Mission is null || Settled is not null) return;
         Settled = fraction;
-        foreach (Reward r in Mission.Rewards)
-            switch (r)
-            {
-                case MoneyReward m: m.Money = MissionModel.ScaleReward(m.Money, fraction * PayFactor, 100); break;
-                case FameReward f: f.Fame = MissionModel.ScaleReward(f.Fame, fraction, 1); break;
-            }
+        LeaveEarly.Settle(Mission, fraction, PayFactor);
     }
 
     /// <summary>Spawns one wave around the target. Sim tick only (sim.Rand). Public for the autotest.</summary>

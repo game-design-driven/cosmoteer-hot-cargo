@@ -35,7 +35,11 @@ HotCargoMechanics
 	ScanEscortFmt = "Take {0} within {1} km of the base"
 	OrderStartScan = "<b>[Click]</b> Start the scan here"
 	OrderIntensiveFmt = "<b>[Click]</b> Intensive scan: harder next wave, +{0}% pay (now x{1})"
-	OrderLeaveFmt = "<b>[Click]</b> Leave now and keep {0} credits"
+	// Spec 141: the leave line opens a confirm dialog; only its first button ends the job.
+	LeaveLineFmt = "<b>End the job now:</b> get {0} of {1} credits"
+	LeaveConfirmFmt = "End <b>{0}</b> now?\n\nYou get {1} of {2} credits and {3} of {4} fame.\nThe job ends for everyone."
+	LeaveConfirmYes = "End the job"
+	LeaveConfirmNo = "Keep at it"
 	ScanFmt = "Scanning: {0}%"
 
 	PrototypeCore = "Prototype Core"

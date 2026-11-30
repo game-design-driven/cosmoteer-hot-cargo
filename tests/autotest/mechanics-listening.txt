@@ -34,7 +34,11 @@ mech_hold_skip 90
 wait 1
 # 180 s in 45 s waves: 4 intervals. About 100 s held: 2 intervals.
 expect mech_hold_earned == 0.5
-mech_order leave
+# Spec 141: the leave line asks first; "yes" ends the job with the share.
+mech_leave listening
+wait 1
+jw_answer yes
+wait 2
 expect mech_goal_listening == 1
 expect mech_hold_settled == 0.5
 quit

@@ -61,7 +61,7 @@ public static class MechanicsArea
         Autotest.Commands["mech_generate"] = TestGenerate;
         // mech_set <MechanicsTunables field> <value>: changes a live tunable for this run (spawn chances apply from the next system). Test only.
         Autotest.Commands["mech_set"] = arg => Autotest.SetField(RequireRun().T.Mechanics, arg);
-        // mech_hold_set <Siege|Guard|Scan> <HoldOutTunables field> <value>: changes a hold-out profile tunable for this run. Test only.
+        // mech_hold_set <Siege|Scan> <HoldOutTunables field> <value>: changes a hold-out profile tunable for this run. Test only.
         Autotest.Commands["mech_hold_set"] = arg =>
         {
             var parts = arg.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
@@ -70,7 +70,6 @@ public static class MechanicsArea
             var profile = Enum.Parse<HoldOutProfile>(parts[0], ignoreCase: true) switch
             {
                 HoldOutProfile.Siege => t.Siege,
-                HoldOutProfile.Guard => t.Guard,
                 HoldOutProfile.Scan => t.Scan,
                 var other => throw new InvalidOperationException($"unknown hold-out profile {other}"),
             };
@@ -99,6 +98,19 @@ public static class MechanicsArea
         Autotest.Commands["mech_hold_goto"] = _ => MissionArea.TeleportPlayers(Hold().Target.DetLocation() ?? throw new InvalidOperationException("hold-out target is not in this system"));
         Autotest.Commands["mech_hold_skip"] = arg => Hold().GuardedSeconds += double.Parse(arg, CultureInfo.InvariantCulture);
         Autotest.Commands["mech_hold_kill"] = _ => RemoveShip(Hold().Target.TargetShip ?? throw new InvalidOperationException("hold-out target is not live"));
+        // Spec 141. mech_leave <kind>: a click on the leave line of the latest mission of the kind, as a player clicks it (it opens the
+        // confirm dialog; "jw_answer yes|no" presses its buttons). mech_leave_dialogs counts the dialogs it opened. mech_leave_now: the
+        // confirmed leave as the MP input, without the dialog.
+        Autotest.Commands["mech_leave"] = arg => LeaveLine(Find(arg.Trim())).OnFocused!(RequireRun().Game);
+        Autotest.Fields["mech_leave_dialogs"] = () => LeaveEarly.DialogsShown;
+        Autotest.Fields["mech_leave_open"] = () => LeaveEarly.OpenDialogText is null ? 0 : 1;
+        // mech_leave_lines: missions in progress in the log that show a leave line now.
+        Autotest.Fields["mech_leave_lines"] = () => RequireRun().Mode.Missions.Count(m => m.Completion == CompletionState.InProgress && LeaveLines(m).Count > 0);
+        Autotest.Commands["mech_leave_now"] = arg =>
+        {
+            RequireRun().Game.NetManager.EnqueueInput(new LeaveEarlyInput(Accepted(Find(arg.Trim())).MissionID));
+            Autotest.Wait(1);
+        };
         Autotest.Commands["mech_order"] = arg =>
         {
             var o = Hold();
@@ -308,6 +320,78 @@ public static class MechanicsArea
             return n;
         };
 
+        // Claim Jumpers (spec 137). mech_claim_goto: the players next to the barge, on guard. mech_claim_away <distance>: the players this far
+        // from the barge's hull. mech_claim_clear: removes the live raiders, as the guards kill them. mech_claim_kill: removes the barge.
+        Autotest.Commands["mech_claim_goto"] = _ =>
+        {
+            var barge = ClaimBarge();
+            MissionArea.TeleportPlayers(Autotest.ClearSpotNear(RequireSim(), barge.DetWorldCenter, barge.WorldBoundingRadius + 500f, 200f));
+        };
+        Autotest.Commands["mech_claim_away"] = arg =>
+        {
+            var barge = ClaimBarge();
+            float d = float.Parse(arg, CultureInfo.InvariantCulture);
+            MissionArea.TeleportPlayers(Autotest.ClearSpotNear(RequireSim(), barge.DetWorldCenter, barge.WorldBoundingRadius + d, 200f));
+        };
+        Autotest.Commands["mech_claim_clear"] = _ =>
+        {
+            var o = Claim();
+            foreach (var r in SimQueries.TaggedShips(RequireSim(), ClaimJumpersObjective.WaveTag).Where(r => r.PlayerIndex == o.WaveAllegiance && r.Live is not null).ToList())
+                RemoveShip(r.Live!);
+        };
+        Autotest.Commands["mech_claim_kill"] = _ => RemoveShip(ClaimBarge());
+        // mech_claim_set <ClaimJumpersTunables field> <value>: changes a Claim Jumpers tunable for this run. Test only.
+        Autotest.Commands["mech_claim_set"] = arg => Autotest.SetField(RequireRun().T.Mechanics.ClaimJumpers, arg);
+        // mech_claim_fire <parts>: stray hits set this many parts of the barge on fire at full fire strength (vanilla cosmoteer.fire), spread
+        // from nose to tail. mech_claim_fires counts the burning cells; mech_claim_health is the barge's health in percent.
+        Autotest.Commands["mech_claim_fire"] = arg =>
+        {
+            var barge = ClaimBarge();
+            int n = int.Parse(arg, CultureInfo.InvariantCulture);
+            var fire = Cosmoteer.GameApp.Rules.Statuses[new ID<Cosmoteer.Ships.Statuses.StatusType>("cosmoteer.fire")];
+            var parts = barge.Parts.OrderBy(p => p.Location.Y).ThenBy(p => p.Location.X).ToList();
+            for (int i = 0; i < n; i++)
+            {
+                var part = parts[i * parts.Count / n];
+                barge.Statuses.ApplyStatus(fire, part.Location, -1f, 75f, null, null, null);
+            }
+            Log.Info($"AUTOTEST barge fire on {n} parts: {barge.Statuses.GetStatusCount(fire)} burning cells, crew {barge.Crew.Assigned.Count}");
+        };
+        Autotest.Fields["mech_claim_fires"] = () => ClaimBarge().Statuses.GetStatusCount(Cosmoteer.GameApp.Rules.Statuses[new ID<Cosmoteer.Ships.Statuses.StatusType>("cosmoteer.fire")]);
+        Autotest.Fields["mech_claim_health"] = () => 100f * Hunters.HunterOrders.HealthFraction(ClaimBarge());
+        Autotest.Fields["mech_claim_ore"] = () => Claim().Mined;
+        Autotest.Fields["mech_claim_goal"] = () => Claim().Goal;
+        Autotest.Fields["mech_claim_waves"] = () => Claim().WavesSent;
+        Autotest.Fields["mech_claim_guarded"] = () => Claim().Guarded ? 1 : 0;
+        Autotest.Fields["mech_claim_settled"] = () => Claim().Settled ?? -1f;
+        Autotest.Fields["mech_claim_earned"] = () => Claim().EarnedFraction(RequireRun().Game);
+        Autotest.Fields["mech_claim_raiders"] = () => Claim() is var o && o.WaveAllegiance != 0
+            ? SimQueries.TaggedShips(RequireSim(), ClaimJumpersObjective.WaveTag).Count(s => s.PlayerIndex == o.WaveAllegiance) : 0;
+        // Raiders whose attack command targets the barge.
+        Autotest.Fields["mech_claim_on_barge"] = () =>
+        {
+            var barge = Claim().Barge.TargetShip;
+            return barge is null ? 0 : SimQueries.TaggedShips(RequireSim(), ClaimJumpersObjective.WaveTag)
+                .Count(t => t.Live?.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.AttackCommand a && a.Target == barge);
+        };
+        // mech_trade_census: logs, for each vanilla built-in ship with the trade tag (the old Claim Jumpers barge pool), its crew and its
+        // fire extinguishers. Fire needs the extinguisher part: crew fetch the foam from it (vanilla statuses/fire/fire.rules ResourceSink).
+        Autotest.Commands["mech_trade_census"] = _ =>
+        {
+            var trade = new ID<Cosmoteer.Data.BuiltinShipTag>("trade");
+            var extinguisher = new ID<Cosmoteer.Ships.Parts.PartRules>("cosmoteer.fire_extinguisher");
+            int ships = 0, without = 0;
+            foreach (var rules in Cosmoteer.GameApp.Rules.BuiltinShips.Where(b => b.Tags?.Contains(trade) == true).OrderBy(b => b.ID.ToString()))
+            {
+                var ship = rules.File.LoadShipBlueprints();
+                int count = ship.BlueprintParts.Count(p => p.Rules.ID == extinguisher);
+                ships++;
+                if (count == 0) without++;
+                Log.Info($"AUTOTEST TRADE {rules.ID} tier {rules.Tier}: extinguishers {count}, crew {ship.Crew.TotalCrewCapacity}");
+            }
+            Log.Info($"AUTOTEST TRADE census: {without} of {ships} trade ships have no fire extinguisher");
+        };
+
         // Prototype (spec 133).
         Autotest.Commands["mech_proto_goto"] = _ => MissionArea.TeleportPlayers(Proto().Holder.Location(RequireSim()) ?? throw new InvalidOperationException("carrier is not in this system"));
         Autotest.Commands["mech_proto_break"] = arg => { var core = Core(out var holder); core.OnHit(core.Health); };
@@ -441,6 +525,18 @@ public static class MechanicsArea
     /// <summary>Missions that mech_accept accepted, in order. Test state only.</summary>
     static readonly List<(Kind Kind, Mission Mission)> _accepted = [];
 
+    /// <summary>The leave lines (spec 141) that the mission's objectives show now.</summary>
+    static List<Objective.DisplayLine> LeaveLines(Mission m)
+    {
+        var game = RequireRun().Game;
+        var found = new List<Objective>();
+        m.GetObjectives(found);
+        return found.OfType<ILeaveEarly>().Select(o => LeaveEarly.Line(o, game)).OfType<Objective.DisplayLine>().ToList();
+    }
+
+    static Objective.DisplayLine LeaveLine(Kind kind) => LeaveLines(Accepted(kind)) is [var line] ? line
+        : throw new InvalidOperationException($"the {kind.Name} mission shows no single leave line now");
+
     static Mission Accepted(Kind kind) =>
         _accepted.LastOrDefault(a => a.Kind == kind).Mission ?? throw new InvalidOperationException($"no {kind.Name} mission accepted in this test");
 
@@ -449,7 +545,7 @@ public static class MechanicsArea
     {
         var all = new List<Objective>();
         foreach (var o in m.Objectives) o.GetObjectives(all);
-        return all.FirstOrDefault(o => o is HoldOutObjective or PrototypeObjective or TowObjective or CaptureObjective or SurveyObjective or Events.HandOverObjective { Goods: true } or MiningEscortObjective)
+        return all.FirstOrDefault(o => o is HoldOutObjective or PrototypeObjective or TowObjective or CaptureObjective or SurveyObjective or Events.HandOverObjective { Goods: true } or MiningEscortObjective or ClaimJumpersObjective)
             ?? throw new InvalidOperationException($"{m.MetatypeID} has no mechanics objective");
     }
 
@@ -473,6 +569,8 @@ public static class MechanicsArea
     static PrototypeObjective Proto() => Require<PrototypeObjective>();
     static TowObjective Tow() => Require<TowObjective>();
     static MiningEscortObjective Miner() => Require<MiningEscortObjective>();
+    static ClaimJumpersObjective Claim() => Require<ClaimJumpersObjective>();
+    static Ship ClaimBarge() => Claim().Barge.TargetShip ?? throw new InvalidOperationException("barge is not live");
 
     /// <summary>The Mining Escort objective spawner of the rules (the group hc_mech_miningescort of this system's sector).</summary>
     static MiningEscortObjective.Spawner MiningSpawner(SimRoot sim)
