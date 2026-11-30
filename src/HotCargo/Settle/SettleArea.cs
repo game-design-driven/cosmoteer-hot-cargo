@@ -77,9 +77,8 @@ public static class SettleArea
     public static int LeftByJump(Run run, MapNode? destination) =>
         Active(run) && destination is not null && Run.Hooks.SectorOf(run, destination) is { } to ? BehindAt(run, Math.Max(run.Step, to)).Count : 0;
 
-    /// <summary>Spec 2702: a guard step: the players keep a ship or a place alive (vanilla ProtectShips, the escorts, the hold-outs).</summary>
-    static bool Guards(Objective o) =>
-        o is ProtectShipsObjective or Missions.IMeetingEscort or Missions.Mechanics.HoldOutObjective or Worlds.HoldPassObjective;
+    /// <summary>Spec 2702: a guard step: the players keep a ship or a place alive (vanilla ProtectShips, the escorts, and every objective that says so).</summary>
+    static bool Guards(Objective o) => o is ProtectShipsObjective or Missions.IMeetingEscort or Missions.IGuardJob;
 
     static LeftKind KindOf(Mission m)
     {

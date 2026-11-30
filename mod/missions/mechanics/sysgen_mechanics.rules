@@ -673,7 +673,8 @@ Survey
 	]
 }
 
-// Spec 137. A civilian mining barge sits in an asteroid field. Raiders come in small waves for four minutes of guarded time.
+// Spec 137. An Ore Tender works a claim in an asteroid field. It mines the field's ore while a ship of the players is near, and raiders
+// come for it in waves at shares of its ore goal. The job is done when the goal is in its hold and every raider is dead.
 ClaimJumpers
 {
 	Type = None
@@ -681,34 +682,16 @@ ClaimJumpers
 	SpawnChance = 50%
 	RootLocation = Tag
 	// The field POI sits at the field center. The vanilla asteroid_field tag belongs to a None spawner, which leaves no object,
-	// so only the POI is found by a spawn after system generation (mech_generate).
+	// so only the POI is found by a spawn after system generation (mech_generate). The objective takes the nearest field to this
+	// one that has ore and no pirates (Missions/Mechanics/MiningFields.cs).
 	RootLocationTag = asteroid_field_poi
 
 	SubSpawners
 	[
-		// A small unacquire range keeps the barge at its claim. It turns to fight but does not chase.
+		// The inner group holds the mission spawner, as the barge's ship spawner did before 2026-11-30. Test worlds turn off the
+		// innermost group of each Hot Cargo mission (Dev/TestWorld.cs), so this keeps their random draws, and with them every test world.
 		{
-			Type = Ships
-			Tags = [hc_guard_miner]
-			Distance = [0, 600]
-			Allegiance = FactionCivilian
-			SuppressLocationAssertions = true
-			ShipCriteria
-			{
-				UseLocalFactionWeights = true
-				UseTierField = true
-				AllowTierRangeExpansion = true
-				Tags = [trade]
-			}
-			AI
-			{
-				Type = Normal
-				ChanceToConsiderSurrenderingToPlayer = 0
-				PatrolRadius = 100
-				TargetAcquireRangeFromOrigin = 150
-				TargetUnacquireRangeFromOrigin = 150
-			}
-
+			Type = None
 			SubSpawners
 			[
 				{
@@ -717,8 +700,7 @@ ClaimJumpers
 					SpawnAt = Tag
 					SpawnAtTag = { Mode=Nearest; Tag=trade_station; }
 					Faction = OwnerOfTag
-					FactionTag = { Mode=Latest; Tag=hc_guard_miner; }
-					OkayIfFactionTagNotFound = true
+					FactionTag = { Mode=Nearest; Tag=trade_station; }
 					Objectives
 					[
 						{
@@ -726,14 +708,18 @@ ClaimJumpers
 							SubObjectives
 							[
 								{
+									// The barge waits for a guard, so this cap stops an accepted job from lasting forever.
 									Type = TimeLimit
 									TimeLimit = 20:00
 									SubObjectives
 									[
 										{
-											Type = HotCargoHoldOut
-											TargetTag = { Mode=Latest; Tag=hc_guard_miner; }
-											Profile = Guard
+											// Spawns the barge (Missions/Mechanics/MinerShip.cs) at the field's edge as a civilian of the station's faction.
+											Type = HotCargoClaimJumpers
+											FieldTag = asteroid_field_poi
+											// Only asteroid fields; vanilla ship graveyards carry the field tag too.
+											FieldPoi = cosmoteer.poi_asteroid_field
+											StationTag = { Mode=Nearest; Tag=trade_station; }
 										}
 									]
 								}
@@ -744,6 +730,7 @@ ClaimJumpers
 						}
 					]
 					// Raiders from C# waves pay no kill fame: 2x money like a vanilla asteroid field clear, and 3x fame (its 2x plus the kill fame).
+					// Leave early pays the share of the ore goal that is in (spec 141).
 					Rewards
 					[
 						{

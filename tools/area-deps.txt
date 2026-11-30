@@ -162,7 +162,6 @@ Settle Missions  # spec 2702: the escort and hold-out steps are guard steps
 Settle Onboarding  # run log lines
 Settle Telemetry  # mission.left, mission.left_news, mission.late_pay
 Settle Ux  # chat lines, banners, mission titles, the chain mission kind
-Settle Worlds  # spec 2702: Hold the Pass is a guard step
 SharedChoice Diplomacy
 SharedChoice Events
 SharedChoice Tactics

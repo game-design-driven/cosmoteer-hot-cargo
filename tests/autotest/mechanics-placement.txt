@@ -1,6 +1,7 @@
 # Mechanics missions (spec 105, 130 to 139): rules load, spawn chances come from the tunables, and each group makes an offer.
 # With every spawn chance at 1, real system generation places each mission that has no nebula requirement, and no mission object
-# lies outside the gate ring. Storm survey and listening post need nebulas (ion storm, gas cloud), so the census only logs them.
+# lies outside the gate ring. Storm survey and listening post need nebulas (ion storm, gas cloud), and Claim Jumpers and the Mining
+# Escort need an asteroid field without its own pirates (spec 1860, 137), so the census only logs them.
 # missions: random
 newgame
 wait 8
@@ -36,7 +37,6 @@ expect mech_offers_prototype >= 1
 expect mech_offers_sunmining >= 1
 expect mech_offers_tow >= 1
 expect mech_offers_capture >= 1
-expect mech_offers_guard >= 1
 expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0
 worlds jumpto basic
@@ -46,7 +46,6 @@ expect mech_offers_prototype >= 1
 expect mech_offers_sunmining >= 1
 expect mech_offers_tow >= 1
 expect mech_offers_capture >= 1
-expect mech_offers_guard >= 1
 expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0
 worlds jumpto basic
@@ -56,7 +55,6 @@ expect mech_offers_prototype >= 1
 expect mech_offers_sunmining >= 1
 expect mech_offers_tow >= 1
 expect mech_offers_capture >= 1
-expect mech_offers_guard >= 1
 expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0
 quit

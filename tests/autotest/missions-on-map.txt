@@ -1,0 +1,28 @@
+# Spec 1972, 2293: every mission in progress with a Hot Cargo objective shows on the system map.
+# Playtest 2026-11-30: Claim Jumpers had no marker on the map; only a click on its line showed the barge.
+# The offers decide which missions it takes (every offer with a Hot Cargo objective), not a list. The invariant mission_on_map
+# checks the same in every test.
+# missions: random
+newgame
+wait 8
+ev_set Enabled false
+contract_set RivalsEnabled off
+godmode on
+hc_generate all
+mech_generate all nonebula
+chain_force black_box
+wait 2
+hc_accept_all
+wait 3
+expect hc_on_map_checked >= 6
+expect hc_on_map_missing == 0
+# Another system and back: the rings stay in the system that the players left and come back with the missions.
+jump
+waitfor hc_on_map_checked == 0 25
+# The jump runs in real time (spec 1007): let it end before the jump back.
+wait 4
+jump back
+waitfor hc_on_map_checked >= 6 25
+wait 3
+expect hc_on_map_missing == 0
+quit

@@ -147,6 +147,28 @@ on 1 waitfor mech_goal_miningescort == 1 60
 mp hc_guard_walk 0
 mp debt_kill_enemies
 
+step mechanics.claim-jumpers
+# Spec 137, 141: the barge mines and the first wave comes at the same ore count on both machines. The client leaves early from its own
+# machine: its click opens the dialog there, its "End the job" sends the leave input, and the job ends with the same share on both.
+mp mech_claim_set OreGoal 20
+# The barge moves from rock to rock in its field: a wide guard radius keeps the parked ships on guard.
+mp mech_claim_set GuardRadius 4000
+mp mech_generate guard
+mp mech_accept guard
+mp mech_claim_goto
+pause off
+waitfor mech_claim_ore > 0 120
+waitfor mech_claim_waves >= 1 60
+on 1 waitfor mech_claim_waves >= 1 30
+wait 2
+on 1 mech_leave guard
+on 1 wait 1
+on 1 jw_answer yes
+waitfor mech_goal_guard == 1 30
+on 1 waitfor mech_goal_guard == 1 30
+expect mech_claim_settled > 0
+mp mech_claim_clear
+
 step ai.personalities
 # Spec 369: hostile pirates and hunters with personalities, cover rocks and teams fight both players' ships.
 # Spec 1303: the starting control room stands in for the sensor array, so calls in this fight are intercepted on both machines.
