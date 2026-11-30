@@ -243,7 +243,6 @@ internal sealed class ClaimJumpersObjective : Objective, ILeaveEarly, IGuardJob
         if (StepIn > 0) return;
         StepIn = t.StepSeconds;
         Count(ship);
-        WaveSpawns.Follow(sim, WaveTag, WaveAllegiance, ship.DetWorldCenter);
         // Alone, the barge stops work and no wave comes: a wave where no player is would only kill the barge. Once the ore is in, the
         // waves that are left come at once, so neither a fast field nor dropped ore skips the fight.
         if (Guarded)

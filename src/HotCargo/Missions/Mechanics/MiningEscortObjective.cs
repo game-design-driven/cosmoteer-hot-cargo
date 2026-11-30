@@ -318,7 +318,6 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
         if (StepIn > 0) return;
         StepIn = t.StepSeconds;
         Count(ship);
-        WaveSpawns.Follow(sim, WaveTag, WaveAllegiance, ship.DetWorldCenter);
         switch (Phase)
         {
             case MiningEscortPhase.ToField:
