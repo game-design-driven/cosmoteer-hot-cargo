@@ -1065,7 +1065,7 @@ public static class EventsArea
         Autotest.Fields["ev_pending"] = () => RequireRun().State.Events.Pending is null ? 0 : 1;
         // Spec 476: the choices of the waiting page that the local player can pick now, as the page shows them.
         Autotest.Fields["ev_open_choices"] = () => RequireRun().State.Events.Pending is { } p
-            ? EventView.Pending(RequireRun(), RequireSim(), p, RequireRun().Game.LocalPlayerIndex).Choices.Count(c => c.Enabled)
+            ? EventView.Pending(RequireRun(), RequireSim(), p, RequireRun().Game.LocalPlayerIndex).Choices.Count(c => c.Enabled) // determinism: test field, reads the local view only
             : throw new InvalidOperationException("no page waits");
         Autotest.Fields["ev_seen"] = () => RequireRun().State.Events.Seen.Values.Sum();
         Autotest.Fields["ev_result"] = () => RequireRun().State.Events.LastResult?.Serial ?? 0;
