@@ -184,6 +184,19 @@ Playtest 2026-11-30: missions of past sectors stayed in the log, and pay that wa
 - **Stash and paid contracts.** A paid stash rumour no longer pays a bonus of 2 × the fee at the station (requirement 977): the fee (0.2 std) is the price of the lead. Expected stash value at once falls from 5.4 std + 0.2 std net to 5.4 std − 0.2 std; the stash still pays more than a mission when the players go quickly (finding 9).
 - **Stash as cargo.** The 3 std of money became processors at their buy price in a cache ship (requirement 973). The players get less than that: a wrecked hold drops only part of its cargo (vanilla drop rates and `Debris.SalvageDropFactor`, finding 11), crew salvage costs time, and a station buys below its sell price. A careful salvage keeps the most. So the cash value is about 2 std, less with a rough wreck. Open: raise the cache `Value` in `mod/events/hulks.rules` if telemetry shows that the stash stops being worth the detour.
 
+### 14. Escort distances from the game (spec 64)
+
+- **Playtest 2026-11-30:** a chain escort flew far ahead of the player, through raiders that did not shoot it, waited far away and went on before the player came close.
+- **Measured** (`ship_stats`, all 800 vanilla combat ships of tiers 1 to 18): direct-fire weapons reach 260 (median, tiers 1 to 6) to 450 (tiers 13 to 18), the control room sees about 410, radar reaches 1,800 to 2,450, the median top speed is 77. The guard radius was 1,500: six weapon ranges.
+- **Cause of the silent raiders:** the ambush spawned 1,800 ahead of an escort that could be 1,500 ahead of the player, so past the game's live range (2,500) of every player ship: frozen in stasis.
+- **Changes:** the escort keeps the pace of the nearest player ship, at most `EscortPaceGap` 260 ahead (one weapon range); it waits alone past `EscortGuardRadius` 400 (the control room's sight) and goes on within 260; `EscortAmbushLead` 1,800 → 1,500, so every raider spawns live (requirements 1887 to 1889).
+
+### 15. Close the Pass: time to kill the convoy (requirement 2446)
+
+- **Playtest 2026-11-30:** "too hard; it should take them a bit more time to reach their destination, otherwise I can't feasibly kill them in time." The tier 3 convoy ran its 2,600 to the exit ring in about 40 s.
+- **Measured** (`kill_time`, one combat ship of the sector tier against one freighter): 29 to 61 s when the hull fits the tier (median 40 s), 110 to 142 s at tier 3 and 206 to 596 s at tier 1, where the freighters are tier 3 hulls (vanilla has no smaller trade ships). Trade hulls fly 54 to 84.
+- **Change:** the convoy's run time = 1.5 × (29 s to reach it + 2 freighters × 40 s) = `ClosePassRunSeconds` 165 s, × `ClosePassRunFactorPerHullTier` 2.6 per tier the hulls are above the convoy tier (429 s at tier 3). A speed cap, not more health or weaker raiders.
+
 ## Changes
 
 | Tunable or rule | Before | After | Requirement |
@@ -231,6 +244,10 @@ Playtest 2026-11-30: missions of past sectors stayed in the log, and pay that wa
 | Convoy reward sort value | int.MinValue (the sum wrapped) | 0 | — |
 | Pay that waits in a system the players leave | lost on the relay jump | when the system falls behind: one roll at the next station of the client, 65 % to 85 % chance, 50 % to 80 % of the money (`Settle.LatePay*`) | 2567, 2705 |
 | Contract bonus of a mission without a pay step (stash, Off the Books) | 2 × fee | none | 102, 977 |
+| `Missions.EscortGuardRadius` | 1,500 | 400 | 1881, 1888 |
+| `Missions.EscortPaceGap` (new) | escort at full speed | 260 ahead of the nearest player ship | 1887, 1888 |
+| `Missions.EscortAmbushLead` | 1,800 | 1,500 | 1889 |
+| `Worlds.ClosePassRunSeconds`, `ClosePassRunFactorPerHullTier` (new) | convoy at its own speed (about 40 s) | 165 s, × 2.6 per hull tier above the convoy tier | 2446 |
 
 ## Dependencies on other areas
 

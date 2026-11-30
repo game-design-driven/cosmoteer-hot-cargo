@@ -32,6 +32,8 @@ pause off
 waitfor mech_mine_hailed == 1 60
 mech_mine_ready
 mech_mine_field
+# Spec 1888: mech_mine_field puts the players 600 away, past EscortGuardRadius (400): bring them within EscortPaceGap (260).
+hc_guard_gap 150
 pause off
 waitfor mech_mine_ore > 0 120
 mech_generate siege

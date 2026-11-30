@@ -118,6 +118,8 @@ public static class TunableTiming
         ["MechanicsTunables.IntensiveExtraShips"] = Applies.NextSpawn,
         ["MechanicsTunables.IntensiveExtraTier"] = Applies.NextSpawn,
         ["WorldsTunables.PassWaveDistance"] = Applies.NextSpawn,
+        ["WorldsTunables.ClosePassRunSeconds"] = Applies.NextSpawn,
+        ["WorldsTunables.ClosePassRunFactorPerHullTier"] = Applies.NextSpawn,
         ["WorldsTunables.ArrivalLine"] = Applies.NextSystem,
         ["WorldsTunables.ArrivalLineDelaySeconds"] = Applies.NextSystem,
         ["UxTunables.RunIntro"] = Applies.NewRun,

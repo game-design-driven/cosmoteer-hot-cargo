@@ -43,6 +43,8 @@ expect hc_escort_waiting == 1
 hc_escort_call
 comms_click Ready
 waitfor hc_escort_waiting == 0 10
+# Spec 1887: it keeps the pace of the nearest player ship, so the players walk along behind it.
+hc_guard_walk 40
 wait 3
 expect hc_escort_steering == 1
 hc_mark
@@ -50,6 +52,7 @@ hc_escort_diag before_flight
 # The freighter type is random, and a slow one can take a while to turn and speed up. Wait for progress instead of a fixed time.
 waitfor hc_escort_progress > 50 45
 hc_escort_diag after_flight
+hc_guard_walk 0
 expect hc_escort_scav_step <= 0
 expect hc_escort_done == 0
 hc_escort_arrive
