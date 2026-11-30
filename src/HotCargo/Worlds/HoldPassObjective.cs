@@ -27,7 +27,7 @@ namespace HotCargo.Worlds;
 /// </summary>
 [ReflectiveSerialization(Explicit = true)]
 [SerialDerivedType(TypeName = "HotCargoHoldPass")]
-internal sealed class HoldPassObjective : Objective
+internal sealed class HoldPassObjective : Objective, Missions.IGuardJob
 {
     [ReflectiveSerialization(Explicit = true)]
     [SerialDerivedType(TypeName = "HotCargoHoldPass")]

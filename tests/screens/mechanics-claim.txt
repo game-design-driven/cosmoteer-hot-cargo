@@ -1,0 +1,32 @@
+# Claim Jumpers (spec 137, 141, 2293), playtest 2026-11-30: the barge's ring on the zoomed-out system view before the players get
+# there, the barge mining with the mission line, and the leave dialog with the exact pay. RUNNER=mac: see hot-cargo-screenshots.
+render on
+newgame
+wait 8
+closepanel
+wait 1
+ev_set Enabled false
+contract_set RivalsEnabled off
+godmode on
+mech_claim_set OreGoal 30
+mech_claim_set GuardRadius 4000
+mech_generate guard
+mech_accept guard
+wait 3
+pause on
+mech_claim_camera 14000
+wait 2
+screenshot claim-1-map-ring
+pause off
+mech_claim_goto
+waitfor mech_claim_waves >= 1 120
+waitfor mech_claim_ore >= 3 120
+pause on
+mech_claim_camera 3000
+wait 2
+screenshot claim-2-mining
+mech_leave guard
+wait 2
+screenshot claim-3-leave-dialog
+jw_answer no
+quit
