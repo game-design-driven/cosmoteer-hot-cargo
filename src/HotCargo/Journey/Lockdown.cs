@@ -37,7 +37,6 @@ public static class Lockdown
         Dev.Autotest.Fields["line_closed_gap"] = () =>
             Here().Count(n => Closed(R(), n)) - Here().Count(n => Threshold(R(), n) is { } l && R().State.Heat >= l);
         Dev.Autotest.Fields["line_warned"] = () => R().State.Journey.Choices.Values.Count(c => c.Warned >= 2);
-        Dev.Autotest.Fields["line_payments"] = () => LeftPayments.Here(R()).Count;
         Dev.Autotest.Fields["line_wave_due"] = () => R().State.Journey.ClosedWaveAt >= 0 ? 1 : 0;
         // line_mapfit: the galaxy map camera shows the whole run map (screenshots). line_tips: logs the lockdown tooltip of each system.
         Dev.Autotest.Commands["line_mapfit"] = _ =>

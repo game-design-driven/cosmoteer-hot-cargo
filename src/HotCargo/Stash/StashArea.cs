@@ -47,6 +47,17 @@ public static class StashArea
             Objective().GetDisplayLinesImpl(lines, game, CompletionState.InProgress);
             return lines.Count > 0 && Strings.KeyStringFmt("Objectives/InProgressFmt", lines[0].Text).Text.Contains(Objective().FindLine(game), StringComparison.Ordinal) ? 1 : 0;
         };
+        // Spec 977: the mission ends at the site (no pay step), and its rewards hold no money (no contract bonus, spec 102).
+        Autotest.Fields["st_mission_done"] = () =>
+        {
+            Objective();
+            return _lastMission?.Completion == CompletionState.Completed ? 1 : 0;
+        };
+        Autotest.Fields["st_mission_money"] = () =>
+        {
+            Objective();
+            return _lastMission is { } m ? m.Rewards.Sum(r => r.GetRewardSortValue(Cosmoteer.Modes.Career.Missions.Rewards.Reward.SortValueType.Money, m.Game)) : -1;
+        };
         Autotest.Fields["st_ambushers"] = () => Objective().Ambushers.Count(a => a.IsAlive);
         Autotest.Fields["st_chance_param"] = () => TunablesFor(Autotest.RequireRun().Game).OfferChance;
         // st_set <StashTunables field> <value>: changes a live tunable for this run.
@@ -95,7 +106,17 @@ public static class StashArea
 
     static SimRoot Sim() => Autotest.RequireRun().Game.Sim;
 
-    static StashObjective Objective() => MissionArea.FindObjective<StashObjective>() ?? throw new InvalidOperationException("no accepted stash");
+    /// <summary>The newest stash objective that a test command saw. A stash has no pay step (spec 977), so it leaves the log when it ends.</summary>
+    static StashObjective? _last;
+
+    static Mission? _lastMission;
+
+    static StashObjective Objective()
+    {
+        _last = MissionArea.FindObjective<StashObjective>() ?? _last ?? throw new InvalidOperationException("no accepted stash");
+        _lastMission = _last.Mission ?? _lastMission;
+        return _last;
+    }
 
     static StashObjective? Find(Mission m)
     {

@@ -175,6 +175,14 @@ The run map has 6 steps by default (was 8 sectors on the open galaxy), and the t
 - **Pursuit events.** The natural outage rolls in sectors 2 to 5: 4 rolls at 0.5 with a cap of 2 give about 1.6 a run (was about 1.9 with 6 rolls). The hacker rolls in the same 4 sectors. No change; check with telemetry.
 - **The lockdown line** (spec 2557 to 2566) adds heat only through closed systems: a jump into one keeps all heat, and hunters wait there. A run that moves forward meets neither, so the heat budget of finding 4 holds.
 
+### 13. Missions left behind and late pay (spec section 78)
+
+Playtest 2026-11-30: missions of past sectors stayed in the log, and pay that waited at a station was lost with the jump (requirement 2567). Now a mission that falls behind the line ends (requirement 2700), and finished work can still pay.
+
+- **Late pay.** Expected value of a finished job that the players leave unpaid = chance × share of its money. Neutral standing at heat 0: 0.75 × 0.65 ≈ 0.49 of the pay. Best case (top reputation, heat 0): 0.85 × 0.8 = 0.68. Worst case (hated, heat 100): 0.65 × 0.5 ≈ 0.33. So collecting at the station always pays more than leaving (pillar 2209): a late pay saves the trip back, not money. Fame and reputation of the mission never come late, so the heat budget (finding 4) does not change.
+- **Standing loss.** A guard job left behind costs 1 standard mission reputation with the client, about one mission's gain; another job costs 0.25. The corporate ally and rival trade 0.5 for a guard job. These are small next to the 500 reputation of shelter (spec 643): leaving one job does not close a shelter that the players earned.
+- **Stash and paid contracts.** A paid stash rumour no longer pays a bonus of 2 × the fee at the station (requirement 977): the fee (0.2 std) is the price of the lead. Expected stash value at once falls from 5.4 std + 0.2 std net to 5.4 std − 0.2 std; the stash still pays more than a mission when the players go quickly (finding 9).
+
 ## Changes
 
 | Tunable or rule | Before | After | Requirement |
@@ -219,6 +227,8 @@ The run map has 6 steps by default (was 8 sectors on the open galaxy), and the t
 | `Factions.AllyHeatFactor` | 1.5 | 1.2 | 641 |
 | `Factions.AllyMoneyFactor` | 1.3 | 1.2 | 642 |
 | Convoy reward sort value | int.MinValue (the sum wrapped) | 0 | — |
+| Pay that waits in a system the players leave | lost on the relay jump | when the system falls behind: one roll at the next station of the client, 65 % to 85 % chance, 50 % to 80 % of the money (`Settle.LatePay*`) | 2567, 2705 |
+| Contract bonus of a mission without a pay step (stash, Off the Books) | 2 × fee | none | 102, 977 |
 
 ## Dependencies on other areas
 

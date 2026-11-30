@@ -28,7 +28,6 @@ public static class JourneyArea
         Run.Hooks.SetScore = Buyer.SetScore;
         RunMap.Register();
         Lockdown.Register();
-        LeftPayments.Register();
         AddAutotest();
     }
 

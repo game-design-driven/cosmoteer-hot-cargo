@@ -28,7 +28,8 @@ namespace HotCargo.Worlds;
 /// Dive: a human ship within Radius of the site salvages; salvage time adds up over visits. At Worlds.SundiveSalvageSeconds
 /// the ship that finished gets one Recorder item in its storage (spec 1144); with no free storage the salvage waits.
 /// Escape: the objective completes when a human ship that holds the recorder is out of every heat zone. It fails when no recorder is
-/// left in the players' ships or loose in the system. When the mission leaves the log, the client takes the recorder (IMissionCargo).
+/// left in the players' ships or loose in the system. When the mission leaves the log before the escape ends, the recorder goes away
+/// (IMissionCargo); after it, the hand-over step owns the recorder (spec 2707).
 /// </summary>
 [ReflectiveSerialization(Explicit = true)]
 [SerialDerivedType(TypeName = "HotCargoSundive")]
@@ -75,7 +76,8 @@ internal sealed class SundiveObjective : Objective, IMissionMarkers, Events.IMis
     /// <summary>The salvage is done, but the salvaging ship has no free storage. Display only.</summary>
     bool _noRoom;
 
-    public IReadOnlyList<ID<ResourceRules>> CargoToTakeBack => Held ? [Recorder] : [];
+    /// <summary>Spec 1144, 2707: only until the escape ends. Then the hand-over step takes the recorder or takes it back.</summary>
+    public IReadOnlyList<ID<ResourceRules>> CargoToTakeBack => Held && Completion != CompletionState.Completed ? [Recorder] : [];
 
     public override string ScriptTypeName => "HotCargoSundive";
 

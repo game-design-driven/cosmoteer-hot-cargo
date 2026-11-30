@@ -114,12 +114,13 @@ public static class RunMap
         return 1 + run.Game.Map.Nodes.Where(n => visited.Contains(n.UniqueID) || n == run.Game.CurrentMapNode).Max(Band);
     }
 
-    /// <summary>Spec 2555: on the run map, the run's step and steps come from the map (Run.Step, Run.Steps).</summary>
+    /// <summary>Spec 2555: on the run map, the run's step and steps and the sector of a system come from the map (Run.Step, Run.Steps, SectorOf).</summary>
     internal static void Register()
     {
         var step = Run.Hooks.Step;
         var steps = Run.Hooks.Steps;
         Run.Hooks.Step = run => IsRunMap(run.Mode) ? Step(run) : step(run);
         Run.Hooks.Steps = run => IsRunMap(run.Mode) ? Steps(run) : steps(run);
+        Run.Hooks.SectorOf = (run, node) => IsRunMap(run.Mode) ? Band(node) + 1 : null;
     }
 }
