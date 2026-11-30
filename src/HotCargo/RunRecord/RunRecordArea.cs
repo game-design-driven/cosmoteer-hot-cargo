@@ -44,6 +44,8 @@ public static class RunRecordArea
         // Spec 10: the game-over screens on the HUD (one at most), and 1 when the end screen that shows has the result, the stored
         // score as the total of its parts, and the first part (money).
         Autotest.Fields["end_screens"] = () => Ui.RunEndUi.GameOverScreens(Autotest.RequireRun().Game);
+        // Spec 475: 1 when the game-over screen's first active button takes a click (no window covers it).
+        Autotest.Fields["end_screen_clicks"] = () => Ui.RunEndUi.GameOverTakesClicks(Autotest.RequireRun().Game) ? 1 : 0;
         Autotest.Fields["end_screen_ok"] = () =>
         {
             var run = Autotest.RequireRun();

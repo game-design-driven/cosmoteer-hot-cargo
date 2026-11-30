@@ -43,6 +43,7 @@ public static class EventsArea
         Run.Hooks.NewRunStarted += EventRunner.OnNewRun;
         Run.Hooks.SystemEntered += EventRunner.OnSystemEntered;
         Run.Hooks.Tick += EventRunner.OnTick;
+        Run.Hooks.RunEnded += run => EventRunner.ClosePages(run, "the run ended");
         Run.Hooks.Tick += MissionCargo.OnTick;
         Run.Hooks.Tick += TracerBeacon.OnTick;
         Run.Hooks.Tick += PatrolListen.OnTick;
@@ -98,7 +99,7 @@ public static class EventsArea
             Autotest.Wait(2);
         };
         // answer: answers a page that the test did not pick (a random trigger), as a player does. A plain last choice is taken.
-        // A last choice that submits options (spec 811, Vault Coolant Leak) first gets the first option the player can select, at
+        // A last choice that submits options (spec 811) first gets the first option the player can select, at
         // its full amount. A page with no option to select fails: in play it could not be closed.
         Autotest.Commands["answer"] = _ =>
         {
@@ -1062,6 +1063,10 @@ public static class EventsArea
         };
         Autotest.Fields["ev_buyer_mult"] = () => RequireRun().State.BuyerPriceMultiplier;
         Autotest.Fields["ev_pending"] = () => RequireRun().State.Events.Pending is null ? 0 : 1;
+        // Spec 476: the choices of the waiting page that the local player can pick now, as the page shows them.
+        Autotest.Fields["ev_open_choices"] = () => RequireRun().State.Events.Pending is { } p
+            ? EventView.Pending(RequireRun(), RequireSim(), p, RequireRun().Game.LocalPlayerIndex).Choices.Count(c => c.Enabled)
+            : throw new InvalidOperationException("no page waits");
         Autotest.Fields["ev_seen"] = () => RequireRun().State.Events.Seen.Values.Sum();
         Autotest.Fields["ev_result"] = () => RequireRun().State.Events.LastResult?.Serial ?? 0;
         // Spec 2230: recent paid heat cuts, and 1 while the paid heat cuts are on offer.

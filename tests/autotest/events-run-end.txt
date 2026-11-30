@@ -1,0 +1,53 @@
+# Pages and the run end (spec 474 to 476): no event or chain page waits or opens without crew or after the run end, the game-over
+# screen takes clicks with nothing above it, and a page whose paid choices are all unmet still has a way out.
+newgame
+wait 8
+closepanel
+ev_set Enabled false
+# Spec 476: with no money, the coolant leak still has a choice to pick.
+pu_setmoney 0
+event vault_coolant_leak
+wait 1
+expect ev_pending == 1
+expect ev_open_choices >= 1
+choose last 1
+wait 1
+expect ev_pending == 0
+ev_dismiss
+# Spec 474: a chain page waits, and the crew dies. The page closes, no page opens, and the vanilla game over takes clicks.
+tech_set LossGraceSeconds 8
+event blackout_dark
+wait 1
+expect ev_pending == 1
+kill
+wait 3
+expect ev_pending == 0
+ev_try_open blackout_dark
+expect ev_opened == 0
+expect end_screens == 1
+expect end_screen_clicks == 1
+# The loss: the Hot Cargo end screen replaces the vanilla one (spec 809) and takes clicks. Still no page opens.
+waitfor lost == 1 30
+wait 2
+expect end_screens == 1
+expect end_screen_ok == 1
+expect end_screen_clicks == 1
+ev_try_open blackout_dark
+expect ev_opened == 0
+# A new run: a chain page shows, and the run is lost with the crew alive. The page closes; the end screen takes clicks.
+newgame
+wait 8
+closepanel
+ev_set Enabled false
+event blackout_dark
+wait 1
+expect ux_event_open == 1
+lose
+wait 2
+expect ev_pending == 0
+expect ux_event_open == 0
+expect end_screens == 1
+expect end_screen_clicks == 1
+ev_try_open blackout_dark
+expect ev_opened == 0
+quit

@@ -101,6 +101,37 @@ public static class RunEndUi
         }
     }
 
+    /// <summary>
+    /// Spec 475: the game-over screen comes first. Vanilla puts it below the floating windows, so an open comms window (a carried page,
+    /// a hail) sat over it. Comms windows close when it opens; event pages close in the sim (EventRunner.ClosePages).
+    /// </summary>
+    [HarmonyPatch(typeof(GameOverGui), MethodType.Constructor, typeof(Cosmoteer.Game.GameRoot))]
+    static class GameOverFirst
+    {
+        static void Postfix(Cosmoteer.Game.GameRoot game) => Errors.Guard("game over first", () =>
+        {
+            var comms = game.Gui.FloatingWindows.GetChainedWidgets(recursive: false).OfType<Cosmoteer.Modes.Career.Comms.CommWindow>().ToList();
+            foreach (var w in comms) w.Unparent();
+            if (comms.Count > 0) Log.Info($"run end: the game-over screen closed {comms.Count} comms windows");
+        });
+    }
+
+    /// <summary>
+    /// For autotests (spec 475): true when a game-over screen shows, its first active button takes input, and no open floating
+    /// window (an event page, a comms window) overlaps that button.
+    /// </summary>
+    internal static bool GameOverTakesClicks(Cosmoteer.Game.GameRoot game)
+    {
+        var gui = game.Gui.RootWidget.Children.OfType<GameOverGui>().LastOrDefault();
+        var button = gui?.GetChainedWidgets(recursive: true).OfType<Halfling.Gui.Button>().FirstOrDefault(b => b.IsActive && b.IsInputActive);
+        if (button is null) return false;
+        var b = button.ScreenRect;
+        var covers = game.Gui.FloatingWindows.GetChainedWidgets(recursive: false).Where(w => w.IsActive)
+            .Where(w => w.ScreenRect is var r && r.X < b.X + b.Width && b.X < r.X + r.Width && r.Y < b.Y + b.Height && b.Y < r.Y + r.Height).ToList();
+        if (covers.Count > 0) Log.Info($"run end: windows over the game-over button: {string.Join(", ", covers.Select(w => w.GetType().Name))}");
+        return covers.Count == 0;
+    }
+
     /// <summary>Game-over screens on the HUD now. For autotests: the end screen is one window (spec 10).</summary>
     internal static int GameOverScreens(Cosmoteer.Game.GameRoot game) => game.Gui.RootWidget.Children.Count(c => c is GameOverGui);
 
