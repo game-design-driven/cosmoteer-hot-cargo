@@ -369,6 +369,14 @@ public sealed class Run
         Hooks.RaiseSystemEntered(this, firstVisit);
     }
 
+    /// <summary>
+    /// Spec 474: event, chain and callback pages open only while the run runs and a human ship with crew is in this system. Without
+    /// crew the vanilla game-over screen shows (CareerGameModeManager.Update), and a page over it locked the players out.
+    /// Limit: ships that wait in another system do not count, so no page opens until a recall. Revisit if a page must reach them.
+    /// </summary>
+    public bool PagesAllowed(SimRoot sim) =>
+        State.Result == RunResult.Running && sim.Ships.HumanPlayerShips.Any(s => s.Crew.Assigned.Count > 0);
+
     /// <summary>Ends the run as lost. Deterministic callers only (sim logic).</summary>
     public void Lose(string reason)
     {

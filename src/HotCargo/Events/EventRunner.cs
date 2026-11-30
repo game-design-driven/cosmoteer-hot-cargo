@@ -59,6 +59,7 @@ public static class EventRunner
         var t = run.T.Events;
         var s = State(run);
         if (sim != run.Game.Sim) return;
+        if (!run.PagesAllowed(sim)) ClosePages(run, "no player ship with crew is here");
         // A hand-over page that closed another way (its carrier gone, an error) also brings the parked page back.
         RestoreParked(run);
         CheckWanted(run, sim);
@@ -287,6 +288,11 @@ public static class EventRunner
     public static bool Open(Run run, SimRoot sim, EventRules e, string lead, ObjectID? carrier = null, bool carrierHails = false)
     {
         if (e.Wreck.Length > 0) throw new InvalidOperationException($"event {e.ID} is a signal wreck (spec 2353): it has no page");
+        if (!run.PagesAllowed(sim))
+        {
+            Log.Info($"event {e.ID} not opened: the run ended or no player ship with crew is here");
+            return false;
+        }
         var s = State(run);
         if (carrier is null && e.Carrier.Length > 0 && !EventHail.CanSpawnCarrier(sim))
         {
@@ -418,6 +424,20 @@ public static class EventRunner
         OutcomeChosen?.Invoke(run, sim, serial, playerIndex, outcome);
         RestoreParked(run);
     });
+
+    /// <summary>
+    /// Spec 474: closes the waiting page and the parked page, with no result page. At the run end (the RunEnded hook) and while no
+    /// player ship with crew is here (the tick). Sim logic, so every machine closes the same page.
+    /// </summary>
+    internal static void ClosePages(Run run, string why)
+    {
+        var s = State(run);
+        if (s.Pending is null && s.Parked is null) return;
+        Log.Info($"event pages closed ({why}): {s.Pending?.EventId ?? "none"} waiting, {s.Parked?.EventId ?? "none"} parked");
+        if (s.Pending is { } p) MultiChoice.MultiChoices.Clear(run, EventsMultiDomain.Name, p.Serial);
+        s.Pending = null;
+        s.Parked = null;
+    }
 
     /// <summary>Spec 2383: once no page waits, the page that a hand-over line parked comes back. Sim logic.</summary>
     internal static void RestoreParked(Run run)
