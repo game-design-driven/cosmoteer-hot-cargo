@@ -131,7 +131,7 @@ public static class UxArea
         };
         Autotest.Commands["lose"] = arg => Autotest.RequireRun().Lose(arg.Length > 0 ? arg : "The last Tech Vault was destroyed.");
         // ux_enemy_fired: test only, single player. Every enemy of the first own ship counts as having fired now (the vanilla
-        // WeaponManager.LastWeaponFireTime), so the ship is in combat (SimQueries.InCombat) without a slow real fight.
+        // WeaponManager.LastWeaponFireTime), so damage counts as a hit (DamagePings) without a slow real fight.
         Autotest.Commands["ux_enemy_fired"] = _ =>
         {
             var run = Autotest.RequireRun();

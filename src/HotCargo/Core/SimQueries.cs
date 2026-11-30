@@ -102,26 +102,6 @@ public static class SimQueries
         sim.Ships.HumanPlayerSignificantShips.OrderByDescending(s => weight?.Invoke(s) ?? 0f)
             .ThenBy(s => s.Metadata.PlayerIndex).ThenBy(s => s.UniqueID).FirstOrDefault();
 
-    /// <summary>
-    /// The players' combat block rule (CareerSimModeManager.GetConstructionLegality, used there only for the instant build modes):
-    /// an enemy ship within EnemyCombatNoBuildRadius fired in the last EnemyCombatNoBuildDuration (combat difficulty rules).
-    /// Reads sim state only. Used by AI repairs (spec 1317) and the under-fire mark (UX V8).
-    /// </summary>
-    public static bool InCombat(Ship ship) => CombatEnemy(ship) is not null;
-
-    /// <summary>The first enemy (by ID) that puts the ship in combat (InCombat), or null.</summary>
-    public static Ship? CombatEnemy(Ship ship)
-    {
-        var sim = ship.Sim ?? throw new InvalidOperationException($"ship {ship.Metadata.PlainShipName} is not in a simulation");
-        if (sim.Mode is not Cosmoteer.Modes.Career.CareerSimModeManager career) return null;
-        var rules = career.CombatDifficulty;
-        if (rules.EnemyCombatNoBuildRadius <= 0) return null;
-        var found = new List<Ship>();
-        sim.Ships.DetFindIntersectingWith(new Circle(ship.DetWorldCenter, rules.EnemyCombatNoBuildRadius), found, approximate: true, null,
-            s => s.IsEnemiesWith(ship) && s.Weapons.LastWeaponFireTime + rules.EnemyCombatNoBuildDuration >= sim.LogicalTime);
-        return found.OrderBy(s => s.UniqueID).FirstOrDefault();
-    }
-
     /// <summary>The human ship of the lowest player index with the lowest ID. Null when the players have no ship in this system.</summary>
     public static Ship? FirstHumanShip(SimRoot sim) =>
         sim.Ships.HumanPlayerShips.OrderBy(s => s.Metadata.PlayerIndex).ThenBy(s => s.UniqueID).FirstOrDefault();

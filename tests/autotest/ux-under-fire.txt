@@ -1,20 +1,21 @@
 # UX V8, the under-fire mark: only damage while an enemy near the ship fired counts, and the mark goes away DamagePingSeconds (4 s,
 # real time) after the last hit, also across a jump and a load. Playtest 2026-11-30: the mark stayed on with no enemy in sight.
-# The enemy's shot is a stand-in (ux_enemy_fired: the vanilla last fire time); the test damage stands in for its hits.
+# The enemy's shot is a stand-in (ux_enemy_fired: the vanilla last fire time); the test damage stands in for its hits. ux_poll runs
+# the 4 Hz real-time poll at once, because the headless sim runs faster than real time.
 newgame
 wait 8
 closepanel
 ev_set Enabled false
 # Health that drops with no enemy fire near is no hit: a fire after the fight, a collision, event hull damage.
 damage 0.5
-waitreal 1
+ux_poll
 expect ux_damage_hits == 0
 expect ux_under_fire == 0
 # A pirate near the ship fires: the next damage marks it.
 aispawn pirates 1
 ux_enemy_fired
 damage 0.4
-waitreal 1
+ux_poll
 expect ux_under_fire == 1
 expect ux_damage_hits >= 1
 # The fight ends: the mark goes away after the last hit.
@@ -25,7 +26,7 @@ expect ux_under_fire == 0
 aispawn pirates 1
 ux_enemy_fired
 damage 0.3
-waitreal 1
+ux_poll
 expect ux_under_fire == 1
 fr_kill_enemies all
 jump
@@ -37,7 +38,7 @@ expect ux_under_fire == 0
 aispawn pirates 1
 ux_enemy_fired
 damage 0.2
-waitreal 1
+ux_poll
 expect ux_under_fire == 1
 fr_kill_enemies all
 save uf
