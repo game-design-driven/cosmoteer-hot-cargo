@@ -18,7 +18,7 @@ namespace HotCargo.Missions;
 /// Entry point of the Missions area (spec section 11). Mission content is rules (mod/missions); the C# part is
 /// the custom objective and reward types (EscortObjective, ShadyTrapObjective, ScaledRewardSpawner) and autotest commands.
 /// </summary>
-public static class MissionArea
+public static partial class MissionArea
 {
     /// <summary>Hot Cargo mission metatypes, by the short name that autotest commands use.</summary>
     static readonly Dictionary<string, string> Metatypes = new(StringComparer.OrdinalIgnoreCase)
@@ -40,6 +40,7 @@ public static class MissionArea
     public static void Register()
     {
         MissionMarkers.Register();
+        RegisterPaceAutotest();
         // Spec 2600: content can name the Ore Tender and the Blind Courier; both fly for a faction, so one copy per faction.
         ShipDesigns.Add(() =>
         [
@@ -206,7 +207,10 @@ public static class MissionArea
         Autotest.Fields["hc_escort_cover"] = () => EscortCover().Heat;
         Autotest.Commands["hc_cover_give"] = _ => EscortCover().GiveReward(RequireRun().Game);
         Autotest.Fields["hc_money_gain"] = () => RequireRun().Game.LocalPlayerState.Money - _markedMoney;
-        Autotest.Fields["hc_escort_steering"] = () => RequireEscort() is var o && o.Escort.TargetShip?.Commands.CurConfirmedCommand is MoveCommand { Location: { } at } && at == o.Destination ? 1 : 0;
+        // 1 while the escort's move order leads it toward its destination (spec 1887: a pace point on the way, or the destination).
+        Autotest.Fields["hc_escort_steering"] = () => RequireEscort() is var o && o.Escort.TargetShip is { } ship
+            && ship.Commands.CurConfirmedCommand is MoveCommand { Location: { } at } && at.DistanceTo(o.Destination) < ship.DetWorldCenter.DistanceTo(o.Destination)
+            && (at - ship.DetWorldCenter).Normalize().Dot(o.Destination - ship.DetWorldCenter) >= 0.99f * ship.DetWorldCenter.DistanceTo(o.Destination) ? 1 : 0;
         Autotest.Fields["hc_escort_dist"] = () => EscortDistance();
         Autotest.Fields["hc_escort_progress"] = () => _markedEscortDist - EscortDistance();
         // Spec 36: route length, and its share of the nearest gate's distance from the center.
@@ -307,12 +311,24 @@ public static class MissionArea
             return RequireSim().Ships.HumanPlayerSignificantShips.Min(h => h.DetWorldCenter.DistanceTo(c.DetWorldCenter) - h.DetWorldBoundingCircle.Radius - c.DetWorldBoundingCircle.Radius);
         };
         Autotest.Fields["hc_lead_speed"] = () => (RequireLead().Escort.TargetShip ?? throw new InvalidOperationException("courier is not live")).Physics.Body?.LinearVelocity.Length() ?? 0f;
-        // hc_lead_lead <distance>: the players this much farther along the route than the courier (toward the jump point), so it follows them.
+        // hc_lead_lead <gap>: every player ship this far (hull to hull) ahead of the courier toward the jump point, fanned out 20 degrees
+        // apart, so it follows them. All at the same gap: a ship whose tactics fly it off (co-op: the host's ship attacked) leaves another.
         Autotest.Commands["hc_lead_lead"] = arg =>
         {
             var o = RequireLead();
-            Vector2 at = o.Escort.DetLocation() ?? throw new InvalidOperationException("courier is not in this system");
-            TeleportPlayers(at + (o.Destination - at).Normalize() * float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture), clear: true);
+            Ship c = o.Escort.TargetShip ?? throw new InvalidOperationException("courier is not live");
+            var sim = RequireSim();
+            float toward = c.DetWorldCenter.DirectionTo(o.Destination), gap = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture);
+            int i = 0;
+            foreach (Ship s in GuardLine(sim))
+            {
+                float angle = toward + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * MathF.PI / 9f;
+                i++;
+                // An old move order would fly the ship on (co-op: the client's ship had one).
+                s.Commands.Clear();
+                Autotest.Teleport(s, c.DetWorldCenter + Vector2.FromAngle(angle) * (c.WorldBoundingRadius + gap + s.WorldBoundingRadius));
+            }
+            Autotest.Wait(3);
         };
         // hc_lead_advance <share>: the live courier at this share of its route, the players next to it on the jump point side.
         Autotest.Commands["hc_lead_advance"] = arg =>
@@ -862,7 +878,7 @@ public static class MissionArea
         // ahead of it). The first one stays close, so the freighter stays guarded (EscortGuardRadius).
         Vector2 back = (o.Start - o.Destination).Normalize();
         float behind = escort.WorldBoundingRadius + 200f;
-        foreach (Ship s in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
+        foreach (Ship s in GuardLine(sim))
         {
             behind += s.WorldBoundingRadius;
             Autotest.Teleport(s, Autotest.ClearSpotNear(sim, at + back * behind, 0f, s.WorldBoundingRadius));

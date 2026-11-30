@@ -138,8 +138,4 @@ public static class WorldsModel
         var outward = passCenter == System.Numerics.Vector2.Zero ? System.Numerics.Vector2.UnitX : System.Numerics.Vector2.Normalize(passCenter);
         return (passCenter + outward * runLength, passCenter - outward * runLength);
     }
-
-    /// <summary>Spec 2442: a freighter flies to the pass center first, and to the exit once it is nearer the exit than the center is.</summary>
-    public static bool PastCenter(System.Numerics.Vector2 freighter, System.Numerics.Vector2 passCenter, System.Numerics.Vector2 exit) =>
-        System.Numerics.Vector2.Distance(freighter, exit) < System.Numerics.Vector2.Distance(passCenter, exit);
 }

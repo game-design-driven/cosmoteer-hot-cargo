@@ -25,7 +25,11 @@ pause off
 wait 5
 # Spec 1850: the freighter leaves only after a player answers its hail.
 hc_escort_ready
+# Spec 1887: it keeps the pace of the nearest player ship, so the players walk along behind it.
+hc_guard_walk 40
+wait 2
 expect hc_escort_steering == 1
+hc_guard_walk 0
 hc_escort_arrive
 wait 3
 expect hc_escort_done == 1

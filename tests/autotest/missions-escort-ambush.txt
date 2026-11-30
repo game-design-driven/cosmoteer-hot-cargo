@@ -1,5 +1,6 @@
 # Escort ambush (spec 36): no raiders before the trip. At EscortAmbushAt (0.3) of the route they spawn ahead of the freighter,
-# attack it, and it takes fire. Completion removes the marker; leftover raiders stay.
+# attack it, and it takes fire. Completion removes the marker; leftover raiders stay. Spec 1889: every raider spawns live, also with the
+# players right behind the escort at its pace (playtest 2026-11-30: raiders frozen in stasis let the escort pass).
 # missions: random
 newgame
 wait 8
@@ -14,18 +15,19 @@ wait 3
 hc_escort_ready
 # Just before the ambush point. The freighter flies on and springs the ambush itself.
 hc_escort_advance 0.25
+# Spec 1887: the players walk behind it at a typical ship speed (70), and it keeps their pace.
+hc_guard_walk 70
 pause off
 # #308: the freighter flies on at once after the advance (a fresh move order, not the one from its old place). The advance sets the mark.
 waitfor hc_escort_progress > 150 15
 waitfor hc_escort_raiders >= 2 60
 hc_escort_diag ambush
+expect hc_escort_raiders_frozen == 0
 expect hc_raiders_vs_escort >= 2
 expect hc_raiders_vs_player >= 2
-# The freighter outruns the parked players in about 45 s and goes into stasis. Join it again before each wait.
-hc_escort_goto
+# The players stop. The escort holds next to them, and the raiders come for it.
+hc_guard_walk 0
 waitfor hc_raiders_on_escort >= 1 45
-hc_escort_goto
-# The raiders spawn EscortAmbushLead ahead; in some layouts they first hit the freighter about 55 s later.
 waitfor hc_escort_health < 100 90
 hc_escort_diag hit
 expect hc_escort_done == 0

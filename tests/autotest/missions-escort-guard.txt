@@ -28,10 +28,12 @@ expect hc_guard_left >= 225
 hc_mark
 wait 10
 expect hc_escort_progress < 300
-# Back next to it: it flies on, and the time alone starts again from 0.
-hc_escort_goto
+# Back next to it (spec 1888: within EscortPaceGap): it flies on at the players' pace, and the time alone starts again from 0.
+hc_guard_gap 150
+hc_guard_walk 60
 pause off
 waitfor hc_escort_progress > 400 45
+hc_guard_walk 0
 expect hc_guard_alone == 0
 expect hc_guard_exposed == 0
 expect hc_guard_ring == 0
