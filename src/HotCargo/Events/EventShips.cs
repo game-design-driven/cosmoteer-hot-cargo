@@ -97,7 +97,7 @@ internal static class EventShips
     static readonly ShipBuilder.DecalAt[] OddMerchantDecals =
     [
         .. CockpitDecals,
-        new(0, "box", 1, 3, 3, 4), new(0, "box", -2, 3, 2, 2), new(0, "shape_caution_diamond", 2, 4, 2, 2),
+        new(0, "box", 1, 3, 3, 4), new(0, "box", -2, 3, 2, 2), new(2, "shape_caution_diamond", 2, 4, 2, 2),
         new(2, "box", -2, 7, 2, 2),
     ];
 
