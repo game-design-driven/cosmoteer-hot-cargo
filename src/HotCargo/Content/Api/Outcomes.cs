@@ -23,6 +23,9 @@ public static class Outcomes
 
     /// <summary>Tech units into the vaults of the human ship nearest to the place; what finds no room floats next to it.</summary>
     public static Effect Tech(Tuned<int> units) => new TechEffect(units);
+
+    /// <summary>The wanted alert sound: the players read what follows as a setup, not as chance (spec 40). Sound only, on each machine.</summary>
+    public static Effect Alarm() => new AlarmEffect();
 }
 
 internal sealed record EndEffect(Result Result, bool Pay) : Effect;
@@ -31,6 +34,7 @@ internal sealed record StartEffect(Step Step) : Effect;
 internal sealed record PayEffect(IReadOnlyList<PayDef> Pay) : Effect;
 internal sealed record RollEffect(Roll Roll) : Effect;
 internal sealed record TechEffect(Tuned<int> Units) : Effect;
+internal sealed record AlarmEffect : Effect;
 
 /// <summary>Spec 2627: pay from the vanilla tier tables with the mod's reward factors.</summary>
 public abstract record PayDef;
@@ -42,8 +46,11 @@ public static class Pay
     public static PayDef StandardMoney(Tuned<float> factor) => new MoneyPay(factor);
 
     /// <summary>A standard mission's fame at the mission's tier, times the factor.</summary>
-    public static PayDef StandardFame(float factor) => new FamePay(factor);
+    public static PayDef StandardFame(float factor) => new FamePay(_ => factor);
+
+    /// <summary>A standard mission's fame times a tunable factor.</summary>
+    public static PayDef StandardFame(Tuned<float> factor) => new FamePay(factor);
 }
 
 internal sealed record MoneyPay(Tuned<float> Factor) : PayDef;
-internal sealed record FamePay(float Factor) : PayDef;
+internal sealed record FamePay(Tuned<float> Factor) : PayDef;

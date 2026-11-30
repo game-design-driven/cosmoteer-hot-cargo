@@ -85,11 +85,11 @@
 		ProportionalSize = true
 	}
 }
-// Shady offer.
+// The Discreet Bounty (content): its metatype is hc_c_ and the content mission ID (spec 2617).
 {
 	Action = Add
 	AddTo = "<gui/text_sprites.rules>"
-	Name = hc_mission_HotCargoShadyBounty
+	Name = hc_mission_hc_c_shady_bounty
 	ToAdd
 	{
 		Texture

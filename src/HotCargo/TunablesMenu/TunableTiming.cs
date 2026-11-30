@@ -59,6 +59,7 @@ public static class TunableTiming
         ["HunterTunables.MaxLiveHunters"] = Applies.NextSpawn,
         ["HunterTunables.MinFuel"] = Applies.NextSpawn,
         ["HunterTunables.RouteTierFloor"] = Applies.NextSpawn,
+        ["MissionTunables.ShadyOfferChance"] = Applies.NextSystem,
         ["MissionTunables.ShadyRewardFactor"] = Applies.NextOffer,
         ["MissionTunables.ShadyTrapSurvivalReward"] = Applies.NextOffer,
         ["MissionTunables.EscortHeatChange"] = Applies.NextOffer,

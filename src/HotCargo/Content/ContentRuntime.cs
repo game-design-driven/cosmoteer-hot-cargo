@@ -26,7 +26,13 @@ namespace HotCargo.Content;
 /// </summary>
 internal static class ContentRuntime
 {
-    /// <summary>A bound content mission: its definition, the steps that the content objective runs, and its pay effects in order.</summary>
+    /// <summary>A pay effect of a track: the step whose end leads to it, and the first roll on the way (null: the step pays directly).</summary>
+    internal sealed record PayPlan(PayEffect Effect, Step Step, Roll? FirstRoll);
+
+    /// <summary>A track: the steps that one content objective runs (spec 2633), and its pay effects in a fixed order.</summary>
+    internal sealed record TrackPlan(IReadOnlyList<Step> Steps, IReadOnlyList<PayPlan> Pays);
+
+    /// <summary>A bound content mission: its definition, its objective tree, and its tracks.</summary>
     internal sealed class MissionPlan(Mission handle, string mod, string metatype, string hash)
     {
         public Mission Handle { get; } = handle;
@@ -38,11 +44,12 @@ internal static class ContentRuntime
         /// mod fails its missions in progress after a reload or a restart. Revisit when players keep long saves across content updates.
         /// </summary>
         public string Hash { get; } = hash;
-        public IReadOnlyList<Step> Steps { get; } = [.. handle.Required.Steps.Where(s => s.Definition is not CollectPayStep)];
-        public IReadOnlyList<Spawn> OfferSpawns { get; } = handle.Required.Spawns;
+        /// <summary>The spawns of the offer and all their children.</summary>
+        public IReadOnlyList<Spawn> OfferSpawns { get; } = [.. StepTree.WithChildren(handle.Required.Spawns)];
+        public StepTree Tree { get; } = new(handle.Required.Steps, StepTree.WithChildren(handle.Required.Spawns));
+        public IReadOnlyList<TrackPlan> Tracks { get; set; } = [];
         /// <summary>Spec 2627: true when the pay waits at a station (the last step is CollectPay); false when it pays at the site.</summary>
         public bool PaysAtStation { get; } = handle.Required.Steps.Count > 0 && handle.Required.Steps[^1].Definition is CollectPayStep;
-        public List<PayEffect> PayEffects { get; } = [];
         public SimulationGenerator? Generator { get; set; }
 
         /// <summary>The spawner tag of an offer spawn (spec 2617). Searched once, in the batch that spawns it; then the state holds the object.</summary>
@@ -52,7 +59,8 @@ internal static class ContentRuntime
     static readonly Dictionary<Spawn, SimulationGenerator> Generators = [];
     /// <summary>Spec 2617: the spawner tag of each content spawn. A mod's own spawn tags are short; another mod's carry its ID.</summary>
     static readonly Dictionary<Spawn, string> SpawnTags = [];
-    static readonly Dictionary<PayDef, RewardSpawner> RewardSpawners = [];
+    /// <summary>A reward spawner for each pay definition and fame factor: the factor is a tunable, so one pay can need more than one.</summary>
+    static readonly Dictionary<(PayDef, float), RewardSpawner> RewardSpawners = [];
 
     /// <summary>Spec 2674: one row for each mod with content, for the telemetry event content.loaded.</summary>
     internal sealed record ModLoad(string Mod, int Files, long CompileMs, bool Cached, int Missions, int Warnings, int Errors);
@@ -226,7 +234,7 @@ internal static class ContentRuntime
     static void Bind(MissionPlan plan)
     {
         var def = plan.Definition;
-        CollectPay(plan);
+        plan.Tracks = [.. plan.Tree.Tracks.Select(steps => new TrackPlan(steps, Pays(steps)))];
         string category = def.Offer switch
         {
             BoardOffer { List: Board.Bounty } => "bounties",
@@ -247,22 +255,25 @@ internal static class ContentRuntime
             ?? throw new InvalidDataException($"{file}: no {node}");
     }
 
-    /// <summary>The pay effects of a mission in a fixed order: the order in which its rolls name them.</summary>
-    static void CollectPay(MissionPlan plan)
+    /// <summary>The pay effects of a track in a fixed order: step by step, in the order in which the effects and rolls name them.</summary>
+    static List<PayPlan> Pays(IReadOnlyList<Step> steps)
     {
-        var seen = new HashSet<Roll>();
-        var todo = new Queue<Roll>(plan.Steps.Select(s => s.Required.ArriveRoll).OfType<Roll>());
-        while (todo.TryDequeue(out var roll))
+        var pays = new List<PayPlan>();
+        foreach (var step in steps)
         {
-            if (!seen.Add(roll)) continue;
-            foreach (var o in roll.Required.Hit.Concat(roll.Required.Miss))
-                foreach (var e in o.Do)
-                    switch (e)
-                    {
-                        case PayEffect p: if (!plan.PayEffects.Any(x => ReferenceEquals(x, p))) plan.PayEffects.Add(p); break;
-                        case RollEffect r: todo.Enqueue(r.Roll); break;
-                    }
+            var seen = new HashSet<Roll>();
+            var todo = new Queue<(Effect Effect, Roll? First)>(step.Required.OnEndEffects.Select(e => (e, (Roll?)null)));
+            while (todo.TryDequeue(out var item))
+                switch (item.Effect)
+                {
+                    case PayEffect p when !pays.Any(x => ReferenceEquals(x.Effect, p)): pays.Add(new PayPlan(p, step, item.First)); break;
+                    case RollEffect r when seen.Add(r.Roll):
+                        foreach (var o in r.Roll.Required.Hit.Concat(r.Roll.Required.Miss))
+                            foreach (var e in o.Do) todo.Enqueue((e, item.First ?? r.Roll));
+                        break;
+                }
         }
+        return pays;
     }
 
     /// <summary>
@@ -275,7 +286,7 @@ internal static class ContentRuntime
         var board = (BoardOffer)def.Offer;
         var sb = new StringBuilder();
         sb.Append("\t\t{\n\t\t\tType = None\n\t\t\tTags = [hc_group_content]\n\t\t\tSuppressLocationAssertions = true\n\t\t\tSubSpawners\n\t\t\t[\n");
-        foreach (var spawn in plan.OfferSpawns) sb.Append(ContentSpawnText.Write(spawn, SpawnTag, "\t\t\t\t"));
+        foreach (var spawn in def.Spawns) sb.Append(ContentSpawnText.Write(spawn, SpawnTag, "\t\t\t\t"));
         string station = board.At switch
         {
             Station.Trade => "trade_station",
@@ -285,22 +296,43 @@ internal static class ContentRuntime
           .Append("\t\t\t\t\tMetatype = ").Append(plan.Metatype).Append('\n')
           .Append("\t\t\t\t\tSpawnAt = Tag\n\t\t\t\t\tSpawnAtTag = { Mode=Nearest; Tag=").Append(station).Append("; }\n")
           .Append("\t\t\t\t\tFaction = None\n")
-          .Append("\t\t\t\t\tObjectives\n\t\t\t\t\t[\n\t\t\t\t\t\t{\n\t\t\t\t\t\t\tType = Sequential\n\t\t\t\t\t\t\tSubObjectives\n\t\t\t\t\t\t\t[\n")
-          .Append("\t\t\t\t\t\t\t\t{ Type = HotCargoContent; Content = \"").Append(plan.Handle.FullId).Append("\" }\n");
-        if (plan.PaysAtStation) sb.Append("\t\t\t\t\t\t\t\t{ Type = ReceiveRewards }\n");
-        sb.Append("\t\t\t\t\t\t\t]\n\t\t\t\t\t\t}\n\t\t\t\t\t]\n");
+          // A sequence keeps the vanilla mission shape: one root objective.
+          .Append("\t\t\t\t\tObjectives = [").Append(Objective(plan, plan.Tree.Root is SequenceNode ? plan.Tree.Root : new SequenceNode([plan.Tree.Root]))).Append("]\n");
+        sb.Append("\t\t\t\t\tRewards\n\t\t\t\t\t[\n");
+        for (int i = 0; i < def.Pay.Count; i++)
+            sb.Append("\t\t\t\t\t\t{ Type = HotCargoContentPay; Content = \"").Append(plan.Handle.FullId).Append("\"; Index = ").Append(i).Append(" }\n");
         if (def.Terms is { } terms)
         {
-            sb.Append("\t\t\t\t\tRewards\n\t\t\t\t\t[\n\t\t\t\t\t\t{ Type = HotCargoContract");
+            sb.Append("\t\t\t\t\t\t{ Type = HotCargoContract");
             if (terms.AcceptFee is { } fee) sb.Append("; AcceptFee = ").Append(ContentSpawnText.Num(fee));
             if (terms.FlatHeat is { } heat) sb.Append("; FlatHeat = ").Append(ContentSpawnText.Num(heat));
             if (terms.TrailWeight is { } trail) sb.Append("; TrailWeight = ").Append(ContentSpawnText.Num(trail));
             if (terms.InformantChance is { } inf) sb.Append("; InformantChance = ").Append(ContentSpawnText.Num(inf));
             if (terms.RivalGroup is { } rival) sb.Append("; RivalGroup = \"").Append(rival).Append('"');
-            sb.Append(" }\n\t\t\t\t\t]\n");
+            sb.Append(" }\n");
         }
-        sb.Append("\t\t\t\t}\n\t\t\t]\n\t\t}\n");
+        sb.Append("\t\t\t\t\t]\n\t\t\t\t}\n\t\t\t]\n\t\t}\n");
         return sb.ToString();
+    }
+
+    /// <summary>Spec 2633: a node of the step tree as one vanilla objective, on one line.</summary>
+    static string Objective(MissionPlan plan, StepNode node) => node switch
+    {
+        SequenceNode q => $"{{ Type = Sequential; SubObjectives = [{string.Join(", ", q.Items.Select(i => Objective(plan, i)))}] }}",
+        AnyOrderNode a => $"{{ Type = AnyOrder; SubObjectives = [{string.Join(", ", a.Branches.Select(b => Objective(plan, b)))}] }}",
+        CollectPayNode => "{ Type = ReceiveRewards }",
+        TrackNode t => $"{{ Type = HotCargoContent; Content = \"{plan.Handle.FullId}\"; Track = {t.Index} }}",
+        VanillaDefeatNode v => DefeatShips(v.Defeat),
+        _ => throw new InvalidOperationException($"{plan.Handle.Name}: unknown step node {node.GetType().Name}"),
+    };
+
+    /// <summary>A vanilla DefeatShips of an offer spawn. Hot Cargo targets do not surrender (vanilla bounties allow it).</summary>
+    static string DefeatShips(DefeatStep d)
+    {
+        var target = d.Target.Required;
+        int max = Math.Max(target.Count, target.CountMax);
+        string area = d.Area is { } a ? $"; TargetAreaTag = {{ Mode = Latest; Tag = {SpawnTag(a)} }}; AutoDiscoverTargetArea = true" : "";
+        return $"{{ Type = DefeatShips; TargetsTag = {{ Tag = {SpawnTag(d.Target)}; Max = {max} }}{area}; AllowSurrender = false }}";
     }
 
     /// <summary>The generator of a spawn that an outcome runs.</summary>
@@ -317,6 +349,9 @@ internal static class ContentRuntime
         return Generators[spawn] = g;
     }
 
+    /// <summary>True for the metatype of a content mission.</summary>
+    internal static bool IsContent(string metatype) => Plans.Values.Any(p => p.Metatype == metatype);
+
     internal static string SpawnTag(Spawn spawn) =>
         SpawnTags.TryGetValue(spawn, out var tag) ? tag : throw new InvalidOperationException($"{spawn.Name}: no spawn tag; the spawn is not loaded");
 
@@ -331,21 +366,22 @@ internal static class ContentRuntime
     }
 
     /// <summary>Spec 2627: a vanilla reward for a pay definition at a tier, with the factor applied.</summary>
-    internal static Reward? CreateReward(PayDef pay, VanillaMission mission, Rand rand, SpawnedObjectCollection objects, Vector2 loc, int tier, Tunables t)
+    internal static Reward? CreateReward(PayDef pay, VanillaMission mission, Rand rand, SpawnedObjectCollection objects, Vector2 loc, Range<int>? tier, Tunables t)
     {
-        if (!RewardSpawners.TryGetValue(pay, out var spawner))
+        float fame = pay is FamePay fp ? fp.Factor(t) : 0f;
+        if (!RewardSpawners.TryGetValue((pay, fame), out var spawner))
         {
             string body = pay switch
             {
                 MoneyPay => "{ Type = Money; MoneyPerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardMoneyPerTier; RoundToMultiple = 500 }",
-                FamePay f => $"{{ Type = Fame; FamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardFamePerTier; MaxFamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardMaxFamePerTier; FamePerTierMultiplier = {ContentSpawnText.Num(f.Factor)} }}",
+                FamePay => $"{{ Type = Fame; FamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardFamePerTier; MaxFamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardMaxFamePerTier; FamePerTierMultiplier = {ContentSpawnText.Num(fame)} }}",
                 _ => throw new InvalidOperationException($"unknown pay {pay.GetType().Name}"),
             };
             string file = Path.Combine(ModFolder, "pay", $"{pay.GetType().Name}-{RewardSpawners.Count}.rules");
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             File.WriteAllText(file, $"Pay {body}\n");
             spawner = App.ObjectTextSerializer.ReadFromPath<RewardSpawner>(new OTFile(file), "Pay") ?? throw new InvalidDataException($"{file}: no Pay");
-            RewardSpawners[pay] = spawner;
+            RewardSpawners[(pay, fame)] = spawner;
         }
         var reward = spawner.CreateReward(mission, rand, objects, loc, tier, null);
         if (reward is MoneyReward m && pay is MoneyPay money) m.Money = (int)(Math.Round(m.Money * money.Factor(t) / 500.0) * 500);

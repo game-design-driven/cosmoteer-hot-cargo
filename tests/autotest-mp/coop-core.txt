@@ -147,11 +147,12 @@ expect tactics_evals > 20
 step core.resync
 # The resync that follows a desync (and a late join): every machine reloads the host's game. A pending event, a sprung trap,
 # the stage and the ship tactics come back on both machines.
-mp hc_generate shady
-mp hc_accept shady
-mp hc_shady_spring
+mp ms_force shady_bounty
+waitfor ms_active == 1 20
+mp ms_when hit
+mp ms_step
 mp event smuggler_den
-waitfor hc_trap_state == 2 20
+waitfor ms_spawned >= 3 20
 # The event starts in the sim some ticks after the line, later on a slow machine: wait for it.
 waitevent smuggler_den 20
 # The fight can destroy a ship's control room (godmode cannot stop a one-hit kill); a ship without command becomes a wreck.
@@ -163,20 +164,20 @@ mpresync
 waitfor mpgames >= 2 120
 waitfor active == 1 60
 expectevent smuggler_den
-expect hc_trap_state == 2
+expect ms_spawned >= 3
 expect stages >= 1
 expect heat >= 30
 expect tactics_snapshot_kept >= 1
 expect tactics_snapshot_changed == 0
 on 1 waitfor active == 1 60
 on 1 expectevent smuggler_den
-on 1 expect hc_trap_state == 2
+on 1 expect ms_spawned >= 3
 on 1 expect tactics_snapshot_kept >= 1
 on 1 expect tactics_snapshot_changed == 0
 # The sprung trap's ambushers stay in the system. They held up the escort freighter of the next step (CI 2026-11-17), so they go
 # now, and nothing else: a kill of every enemy also took the freighter and stations of a faction that the players were wanted by
 # (queue run 45231373438).
-mp hc_kill_ambush
+mp ms_defeat corporate
 
 step missions.escort-ambush
 # Playtest 2026-11-15: after a resync, the convoy freighter reached the ambush point at a different tick on each machine,
@@ -269,12 +270,12 @@ waitfor paused == 0 10
 # The save is from the debris steps, so it holds their hunter cap of 0. The cap of tunablesmenu.file again.
 mp maxhunters 7
 expectevent smuggler_den
-expect hc_trap_state == 2
+expect ms_spawned >= 3
 expect stages >= 1
 expect heat >= 30
 on 1 waitfor active == 1 60
 on 1 expectevent smuggler_den
-on 1 expect hc_trap_state == 2
+on 1 expect ms_spawned >= 3
 
 step worlds.close-pass
 # Spec 2445: Close the Pass in co-op. The clock, the convoy spawn and the win run in the sim on both machines. Built in this system

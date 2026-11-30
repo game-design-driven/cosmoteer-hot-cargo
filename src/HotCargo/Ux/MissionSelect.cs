@@ -45,16 +45,15 @@ static class MissionSelect
     internal static MissionKind KindOf(Mission m) => Kinds.GetValue(m, mission => new StrongBox<MissionKind>(Classify(mission))).Value;
 
     /// <summary>
-    /// Hot Cargo metatypes all start with "HotCargo" (mod rules). A chain stage carries the chain mark reward; a shady offer
-    /// has the trap objective somewhere in its objective tree.
+    /// Hot Cargo metatypes start with "HotCargo" (mod rules) or are content metatypes. A chain stage carries the chain mark reward; a
+    /// shady offer is a content mission with a risk roll (spec 38).
     /// </summary>
     static MissionKind Classify(Mission m)
     {
         if (m.Rewards.Any(r => r is Chains.ChainStageReward)) return MissionKind.Chain;
-        var all = new List<Objective>();
-        foreach (var o in m.Objectives) o.GetObjectives(all);
-        if (all.Any(o => o is Missions.ShadyTrapObjective)) return MissionKind.Shady;
-        return m.MetatypeID.ToString().StartsWith("HotCargo", StringComparison.Ordinal) ? MissionKind.HotCargo : MissionKind.Vanilla;
+        if (Content.ContentObjective.RiskOf(m) is not null) return MissionKind.Shady;
+        return m.MetatypeID.ToString().StartsWith("HotCargo", StringComparison.Ordinal) || Content.ContentRuntime.IsContent(m.MetatypeID.ToString())
+            ? MissionKind.HotCargo : MissionKind.Vanilla;
     }
 
     static bool IsContract(Mission m) => RunOf(m) is { } run && run.PressureActive && Contracts.ContractBook.Preview(run, m) is not null;
@@ -69,7 +68,7 @@ static class MissionSelect
         float heat = HeatModel.FameHeat(t.Heat.HeatPerStandardMission, run.HeatMultiplier(run.State.FleetTech), fame, (int)Math.Round(run.StandardMissionFamePaid(run.CurrentTier)))
                      + m.Rewards.OfType<Missions.HeatReward>().Sum(r => r.Heat)
                      + (accepted ? 0f : terms?.FlatHeat ?? 0f);
-        float trap = KindOf(m) == MissionKind.Shady ? Missions.MissionModel.TrapChance(t.Missions.ShadyTrapChanceBase, t.Missions.ShadyTrapChancePerHeat, run.State.Heat) : 0f;
+        float trap = Content.ContentObjective.RiskOf(m) ?? 0f;
         return new Risk(heat, trap, terms?.InformantChance ?? 0f, accepted ? 0 : terms?.Fee ?? 0);
     }
 

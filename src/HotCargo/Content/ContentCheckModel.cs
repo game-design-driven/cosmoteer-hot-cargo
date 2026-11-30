@@ -12,12 +12,24 @@ public sealed record CheckProblem(CheckSeverity Severity, string Where, string M
 public sealed record HandleFact(string FullId, string Kind, int Definitions, bool BuiltIn);
 
 /// <summary>A step of a mission: whether it is hidden, the spawns that it reads, the spawns and steps that its effects spawn and start.</summary>
-public sealed record StepFact(string Id, bool Hidden, bool CollectPay, IReadOnlyList<string> Reads, IReadOnlyList<string> Spawns, IReadOnlyList<string> Starts, int LineLength);
+public sealed record StepFact(string Id, bool Hidden, bool CollectPay, IReadOnlyList<string> Reads, IReadOnlyList<string> Spawns, IReadOnlyList<string> Starts, int LineLength)
+{
+    /// <summary>The content objective (track) that runs the step (spec 2633); -1 for a vanilla objective.</summary>
+    public int Track { get; init; }
+    /// <summary>An effect of the step ends the mission.</summary>
+    public bool Ends { get; init; }
+    /// <summary>A vanilla objective with a content line: the game writes its own line.</summary>
+    public bool GameLine { get; init; }
+}
 
 /// <summary>A mission: its texts, the spawns of its offer, its steps in order, whether an effect adds pay, and the chances and weights at the default tunables.
 /// Pay waits at a station when the last step is CollectPay, else it pays at the site (spec 2627).</summary>
 public sealed record MissionFact(string Id, string Title, int TextLength, IReadOnlyList<string> OfferSpawns, IReadOnlyList<StepFact> Steps, bool Pays,
-    IReadOnlyList<(string Roll, float Chance)> Chances, IReadOnlyList<(string Roll, float Weight)> Weights);
+    IReadOnlyList<(string Roll, float Chance)> Chances, IReadOnlyList<(string Roll, float Weight)> Weights)
+{
+    /// <summary>The risk roll of the offer (spec 38), and whether a step of the mission runs it.</summary>
+    public (string Roll, bool OfMission)? Risk { get; init; }
+}
 
 /// <summary>Spec 2661, 2662, 2666: the content checks that need no game state. Pure; the unit tests call it.</summary>
 public static class ContentCheckModel
@@ -48,18 +60,30 @@ public static class ContentCheckModel
             for (int i = 0; i < m.Steps.Count - 1; i++)
                 if (m.Steps[i].CollectPay) Error(m.Id, "Steps.CollectPay must be the last step");
 
-            var started = m.Steps.SelectMany(s => s.Starts).ToHashSet(StringComparer.Ordinal);
-            var available = m.OfferSpawns.ToHashSet(StringComparer.Ordinal);
-            foreach (var s in m.Steps)
+            // Spec 2633: each track runs in its own objective, so an outcome starts steps and spawns places only for its own track.
+            foreach (var track in m.Steps.GroupBy(s => s.Track))
             {
-                string where = $"{m.Id} step {s.Id}";
-                if (s.Hidden && !started.Contains(s.Id)) Error(where, "the step is hidden and no outcome starts it (spec 2630)");
-                if (!s.Hidden && started.Contains(s.Id)) Error(where, "an outcome starts the step, but the step is not hidden: it runs in order anyway");
-                foreach (string read in s.Reads.Where(r => !available.Contains(r) && !s.Spawns.Contains(r)))
-                    Error(where, $"the step reads the spawn {read}, which this mission does not spawn before the step (spec 2661)");
-                if (s.LineLength > MaxLine) Warn(where, $"the line can reach {s.LineLength} characters; at most {MaxLine}");
-                available.UnionWith(s.Spawns);
+                var started = track.SelectMany(s => s.Starts).ToHashSet(StringComparer.Ordinal);
+                var available = m.OfferSpawns.ToHashSet(StringComparer.Ordinal);
+                foreach (var s in track)
+                {
+                    string where = $"{m.Id} step {s.Id}";
+                    if (s.Hidden && !started.Contains(s.Id)) Error(where, "the step is hidden and no outcome of its branch starts it (spec 2630)");
+                    if (!s.Hidden && started.Contains(s.Id)) Error(where, "an outcome starts the step, but the step is not hidden: it runs in order anyway");
+                    foreach (string read in s.Reads.Where(r => !available.Contains(r) && !s.Spawns.Contains(r)))
+                        Error(where, $"the step reads the spawn {read}, which this mission does not spawn before the step in its branch (spec 2661)");
+                    if (s.LineLength > MaxLine) Warn(where, $"the line can reach {s.LineLength} characters; at most {MaxLine}");
+                    if (s.GameLine) Error(where, "a defeat of an offer spawn is the vanilla objective, and the game writes its line: remove Line");
+                    available.UnionWith(s.Spawns);
+                }
             }
+            foreach (var s in m.Steps)
+                foreach (string id in s.Starts)
+                    if (m.Steps.FirstOrDefault(x => x.Id == id) is { } target && target.Track != s.Track)
+                        Error($"{m.Id} step {id}", $"the step {s.Id} of another branch starts it; a branch starts only its own steps (spec 2633)");
+            if (m.Steps.Any(s => s.Ends) && m.Steps.Any(s => s.Track != 0 && !s.CollectPay))
+                Error(m.Id, "End ends one objective of the mission, so it needs a mission of one branch with no vanilla objective (spec 2633)");
+            if (m.Risk is { OfMission: false } risk) Error(m.Id, $"the risk roll {risk.Roll} is not a roll of this mission's steps");
             foreach (var (roll, chance) in m.Chances)
                 if (chance is < 0f or > 1f || float.IsNaN(chance)) Error($"{m.Id} roll {roll}", $"the chance at the default tunables is {chance}; it must lie in 0 to 1");
             foreach (var (roll, weight) in m.Weights)

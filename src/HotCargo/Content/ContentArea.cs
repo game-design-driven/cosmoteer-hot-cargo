@@ -50,6 +50,10 @@ public static class ContentArea
             Objective().GetDisplayLinesImpl(lines, game, CompletionState.InProgress);
             return lines.Count > 0 && Strings.KeyStringFmt("Objectives/InProgressFmt", lines[0].Text).Text.Contains('%') ? 1 : 0;
         };
+        // Spec 38: the risk chance of the newest content mission (its risk roll, as the mission list shows it), as a whole percent; -1: no risk roll.
+        Autotest.Fields["ms_risk"] = () => Objective().Mission is { } m && ContentObjective.RiskOf(m) is { } risk ? ContentRuntimeModel.Percent(risk) : -1;
+        // ms_collect: flies to the offering station and collects the pay of the newest content mission (its CollectPay step).
+        Autotest.Commands["ms_collect"] = _ => Missions.MissionArea.CollectAt(Objective().Mission ?? _lastMission ?? throw new InvalidOperationException("no content mission"));
         // ms_offer <id>: spawns the offer of a content mission now, at the system center, with the sim random source.
         Autotest.Commands["ms_offer"] = arg =>
         {
@@ -75,6 +79,8 @@ public static class ContentArea
         };
         // ms_step: single player. Finishes the running step the way a player would: flies the ship to the place, or removes the ships to defeat.
         Autotest.Commands["ms_step"] = _ => Objective().TestStep(Sim());
+        // ms_defeat <spawn>: single player. Removes the loaded ships of a spawn of the newest content mission (also a vanilla Defeat step's target).
+        Autotest.Commands["ms_defeat"] = arg => Objective().TestDefeat(Sim(), arg);
         // ms_line: logs the objective line of the newest content mission.
         Autotest.Commands["ms_line"] = _ =>
         {

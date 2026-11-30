@@ -1,7 +1,7 @@
 """Hot Cargo mission pay and offer chances against vanilla (BALANCE.md, finding 10).
 
 Reads every mission spawner with a HotCargo* metatype from mod/**/*.rules, its money and fame multipliers (also through shared
-reward blocks and the tunable factor of HotCargoScaled), its spawn chance (rules SpawnChance, or the C# tunable that replaces it)
+reward blocks), its spawn chance (rules SpawnChance, or the C# tunable that replaces it)
 and its spawn gate (rules conditions). Reads the vanilla mission multipliers from the game data the same way.
 Prints a Markdown table: each Hot Cargo type, its pay, the vanilla mission that it compares to, and that mission's pay.
 
@@ -22,7 +22,6 @@ SRC = ROOT / "src/HotCargo"
 PEER = {
     "HotCargoEscort": ("StationRescue", "defend ships under attack, several waves"),
     "HotCargoFleetAssault": ("FactionBaseDestruction", "attack a fleet above the system tier"),
-    "HotCargoShadyBounty": ("Bounty", "destroy one target; a trap can spring"),
     "HotCargoChain": ("StationRescue", "story stage: escort, careful fight, salvage race"),
     "HotCargoCourier": ("Explore", "fly across the system and back"),
     "HotCargoDroneSiege": ("StationRescue", "hold a post against waves; its waves pay no kill fame"),

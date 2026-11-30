@@ -22,14 +22,17 @@ internal static class ContentChecks
         {
             if (mission.Definition is not { } def) continue;
             string where = mission.Name;
-            foreach (var s in def.Spawns) Use(s, where);
+            foreach (var s in StepTree.WithChildren(def.Spawns)) Use(s, where);
+            if (def.Risk is { } risk) Use(risk, where);
+            foreach (var step in AllSteps(def.Steps)) Use(step, where);
+            var tree = new StepTree(def.Steps, StepTree.WithChildren(def.Spawns));
             var chances = new List<(string, float)>();
             var weights = new List<(string, float)>();
             bool pays = false;
             var steps = new List<StepFact>();
-            foreach (var step in def.Steps)
+            var rollsOfMission = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var (step, track) in tree.Flatten())
             {
-                Use(step, where);
                 var sd = step.Definition;
                 var reads = new List<string>();
                 var spawns = new List<string>();
@@ -37,35 +40,52 @@ internal static class ContentChecks
                 switch (sd)
                 {
                     case ReachStep r: Use(r.Place, where); reads.Add(r.Place.Name); break;
-                    case DefeatStep d: Use(d.Target, where); reads.Add(d.Target.Name); break;
+                    case DefeatStep d:
+                        Use(d.Target, where);
+                        reads.Add(d.Target.Name);
+                        if (d.Area is { } area) { Use(area, where); reads.Add(area.Name); }
+                        break;
                 }
-                var rolls = new Stack<Roll>();
+                bool ends = false;
+                var effects = new Stack<Effect>(sd?.OnEndEffects ?? []);
                 var seen = new HashSet<Roll>();
-                if (sd?.ArriveRoll is { } first) rolls.Push(first);
-                while (rolls.TryPop(out var roll))
-                {
-                    Use(roll, where);
-                    if (!seen.Add(roll) || roll.Definition is not { } rd) continue;
-                    chances.Add((roll.Name, ChanceAtDefaults(rd.Chance, defaults)));
-                    foreach (var o in rd.Hit.Concat(rd.Miss))
+                while (effects.TryPop(out var e))
+                    switch (e)
                     {
-                        if (o.Weight is { } w) weights.Add((roll.Name, w(defaults)));
-                        foreach (var e in o.Do)
-                            switch (e)
+                        case SpawnEffect sp: Use(sp.Spawn, where); spawns.Add(sp.Spawn.Name); break;
+                        case StartEffect st: Use(st.Step, where); starts.Add(st.Step.Name); break;
+                        case PayEffect: pays = true; break;
+                        case EndEffect: ends = true; break;
+                        case RollEffect { Roll: var roll }:
+                            Use(roll, where);
+                            if (!seen.Add(roll) || roll.Definition is not { } rd) break;
+                            rollsOfMission.Add(roll.Name);
+                            chances.Add((roll.Name, ChanceAtDefaults(rd.Chance, defaults)));
+                            foreach (var o in rd.Hit.Concat(rd.Miss))
                             {
-                                case SpawnEffect sp: Use(sp.Spawn, where); spawns.Add(sp.Spawn.Name); break;
-                                case StartEffect st: Use(st.Step, where); starts.Add(st.Step.Name); break;
-                                case RollEffect re: rolls.Push(re.Roll); break;
-                                case PayEffect: pays = true; break;
+                                if (o.Weight is { } w) weights.Add((roll.Name, w(defaults)));
+                                foreach (var x in o.Do) effects.Push(x);
                             }
+                            break;
                     }
-                }
-                steps.Add(new StepFact(step.Name, sd?.IsHidden == true, sd is CollectPayStep, reads, spawns, starts, sd?.LineText?.MaxLength ?? 0));
+                steps.Add(new StepFact(step.Name, sd?.IsHidden == true, sd is CollectPayStep, reads, spawns, starts, sd?.LineText?.MaxLength ?? 0)
+                    { Track = track, Ends = ends, GameLine = track < 0 && sd is DefeatStep && sd.LineText is not null });
             }
-            missions.Add(new MissionFact(where, def.Title, def.Text.MaxLength, [.. def.Spawns.Select(s => s.Name)], steps, pays, chances, weights));
+            if (def.Pay.Count > 0) pays = true;
+            missions.Add(new MissionFact(where, def.Title, def.Text.MaxLength, [.. StepTree.WithChildren(def.Spawns).Select(s => s.Name)], steps, pays, chances, weights)
+                { Risk = def.Risk is { } riskRoll ? (riskRoll.Name, rollsOfMission.Contains(riskRoll.Name)) : null });
         }
         var facts = handles.Select(h => new HandleFact(h.Name, h.Kind, h.Definitions, h.BuiltIn || !h.NeedsDefinition)).ToList();
         var problems = ContentCheckModel.Check(facts, missions, unbound);
+        // Spec 2632: a defeat targets ships, and its area is a marker.
+        foreach (var step in handles.OfType<Step>())
+            if (step.Definition is DefeatStep d)
+            {
+                if (d.Target.Definition is MarkerSpawn or GroupSpawn)
+                    problems.Add(new CheckProblem(CheckSeverity.Error, step.Name, $"Defeat needs a ship spawn; {d.Target.Name} is a {d.Target.Definition.GetType().Name}"));
+                if (d.Area is { Definition: not null and not MarkerSpawn } area)
+                    problems.Add(new CheckProblem(CheckSeverity.Error, step.Name, $"the area of a defeat is a marker spawn; {area.Name} is a {area.Definition.GetType().Name}"));
+            }
         foreach (var page in handles.OfType<Page>())
             foreach (var (choice, i) in (page.Definition?.Choices ?? []).Select((c, i) => (c, i)))
                 if (!choice.Gamble && choice.Outcomes.Select(OutcomeKey).Distinct().Count() > 1)
@@ -80,10 +100,19 @@ internal static class ContentChecks
         o.DropNear?.Value, o.HullDamage, o.Spawn?.Name, o.Next?.Name, string.Join(",", o.SetFlags.Select(f => f.Name)),
         string.Join(",", o.ClearFlags.Select(f => f.Name)), o.HandOver, o.HandOverPay, o.ContactTurns, o.Result?.Name, o.Effect?.Value);
 
+    /// <summary>Every step handle of a step list, with the steps of All branches.</summary>
+    static IEnumerable<Step> AllSteps(IEnumerable<Step> steps) =>
+        steps.SelectMany(s => s.Definition is AllStep a ? AllSteps(a.Branches.SelectMany(b => b)).Prepend(s) : [s]);
+
+    /// <summary>
+    /// The chance to check at the default tunables: the highest of a growing chance. A heat chance gives its start, or -1 (an error)
+    /// when it falls with heat; above 1 at high heat it is a sure hit, so that is no error.
+    /// </summary>
     static float ChanceAtDefaults(Chance chance, Tunables t) => chance switch
     {
         FixedChance f => f.Value(t),
         GrowingChance g => Math.Max(g.Start(t), g.Max(t)),
+        HeatChance h => h.PerHeat(t) < 0f ? -1f : h.Start(t),
         _ => throw new InvalidOperationException($"unknown chance {chance.GetType().Name}"),
     };
 }

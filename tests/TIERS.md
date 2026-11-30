@@ -118,7 +118,7 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | missions-markers | KEEP | Regression test for fix 1483c8c. | 115 |
 | missions-offers | KEEP | Offers and AI sides; kept over the co-op step. | 60 |
 | missions-save | KEEP | Save and load of custom mission objectives. | 82 |
-| missions-shady | KEEP | Shady roll and trap; kept over the co-op step. | 54 |
+| content-shady | KEEP | Discreet Bounty as content: risk, trap roll, ambush, survival pay, station pay; kept over the co-op step. | 54 |
 | missions-visit | KEEP | Visit mission through the accept patch, the jump hook and the station payment (spec 2251; playtest report of 2026-11-14). | - |
 | onboarding-hints | KEEP | Onboarding smoke test (PC only). | PC |
 | onboarding-log | KEEP | Run log hooks, saved with the run. | 215 |

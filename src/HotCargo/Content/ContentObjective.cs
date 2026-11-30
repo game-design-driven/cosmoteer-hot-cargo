@@ -41,28 +41,36 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
     {
         /// <summary>The full content ID of the mission.</summary>
         [Serialize, PortableHash] public string Content = "";
+        /// <summary>The track of the mission that this objective runs (spec 2633).</summary>
+        [Serialize(Optional = true), PortableHash] public int Track;
 
         public override Objective? CreateObjectiveImpl(SimRoot sim, VanillaMission mission, Rand rand, SpawnedObjectCollection objects, Vector2 loc, out bool invalid)
         {
             var plan = ContentRuntime.Plan(Content);
             var game = sim.RequireGame();
             double now = Run.Current is { } run && run.Game == game ? run.State.GameSeconds : 0;
-            var objective = new ContentObjective(Content, plan.Hash, sim.NodeId(), now, rand.UInt64());
+            if (Track < 0 || Track >= plan.Tracks.Count) throw new InvalidOperationException($"{Content}: no track {Track}; the mission has {plan.Tracks.Count}");
+            var objective = new ContentObjective(Content, plan.Hash, sim.NodeId(), now, rand.UInt64(), Track);
             foreach (var spawn in plan.OfferSpawns)
             {
-                // The latest object with the spawn's tag: the one that this offer group just spawned (vanilla SpawnedObjectSearch Latest).
+                // This offer group spawned the objects with the spawn's tag. A spawn with a chance can be missing.
                 if (!objects.TryGetValue(new ID<SimObjectSpawner>(ContentRuntime.SpawnTag(spawn)), out var list) || list.Count == 0)
                 {
+                    if (spawn.Required.Chance is not null) continue;
                     invalid = true;
                     return null;
                 }
-                var found = list[^1];
-                objective.Spawns.Add(new SpawnState { Spawn = spawn.Name, Location = found.Location.Center, Marker = found.UniqueID });
+                var state = new SpawnState { Spawn = spawn.Name, Location = list[^1].Location.Center };
+                if (spawn.Required is ShipsSpawn)
+                    state.Ships.AddRange(list.Select(o => new ObjectiveTargetShip(game, sim.NodeId(), o.UniqueID ?? throw new InvalidOperationException($"{spawn.Name}: a ship without an ID"))));
+                else state.Marker = list[^1].UniqueID;
+                objective.Spawns.Add(state);
             }
             int tier = Math.Max(1, ((CareerSimModeManager)sim.Mode).TierFields.GetTier(objective.Spawns.Count > 0 ? objective.Spawns[0].Location : loc));
             var t = ContentRuntime.TunablesFor(game);
-            for (int i = 0; i < plan.PayEffects.Count; i++)
-                foreach (var pay in plan.PayEffects[i].Pay)
+            var pays = plan.Tracks[Track].Pays;
+            for (int i = 0; i < pays.Count; i++)
+                foreach (var pay in pays[i].Effect.Pay)
                     if (ContentRuntime.CreateReward(pay, mission, rand, objects, loc, tier, t) is { } reward)
                     {
                         objective.AddReward(reward);
@@ -97,7 +105,9 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
     /// <summary>Run game seconds at the offer: the start of a growing chance (spec 2635).</summary>
     [Serialize] public double OfferedAt { get; private set; }
     [Serialize] public ulong Seed { get; private set; }
-    /// <summary>The index of the running step in the plan.</summary>
+    /// <summary>The track of the mission that this objective runs (spec 2633).</summary>
+    [Serialize(Optional = true)] public int Track { get; private set; }
+    /// <summary>The index of the running step in the track.</summary>
     [Serialize(Optional = true)] public int StepIndex { get; private set; }
     /// <summary>Full IDs of the hidden steps that an outcome started.</summary>
     [Serialize(Optional = true)] public List<string> Started { get; private set; } = [];
@@ -112,8 +122,9 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
 
     IEnumerable<ObjectID> Missions.IMissionMarkers.MarkerIds => Spawns.Where(s => s.Marker is not null).Select(s => s.Marker!.Value);
 
-    ContentObjective(string content, string hash, ObjectID nodeId, double offeredAt, ulong seed)
+    ContentObjective(string content, string hash, ObjectID nodeId, double offeredAt, ulong seed, int track)
     {
+        Track = track;
         Content = content;
         DefinitionHash = hash;
         NodeId = nodeId;
@@ -127,12 +138,16 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
     /// <summary>The plan, or null when the content is gone or changed since this mission started (spec 2672).</summary>
     ContentRuntime.MissionPlan? Plan => ContentRuntime.TryPlan(Content) is { } p && p.Hash == DefinitionHash ? p : null;
 
-    StepDef? CurrentStep => Plan is { } p && StepIndex < p.Steps.Count ? p.Steps[StepIndex].Definition : null;
+    /// <summary>The steps of this objective's track; empty when the content is gone or changed.</summary>
+    IReadOnlyList<Step> Steps => Plan is { } p ? p.Tracks[Track].Steps : [];
+
+    StepDef? CurrentStep => StepIndex < Steps.Count ? Steps[StepIndex].Definition : null;
 
     public override void GetIntegrityHash(IntegrityHash iHash)
     {
         base.GetIntegrityHash(iHash);
         StepIndex.GetIntegrityHash(iHash);
+        Track.GetIntegrityHash(iHash);
         Started.Count.GetIntegrityHash(iHash);
         PayFired.Count.GetIntegrityHash(iHash);
         foreach (var r in Rolls) r.Count.GetIntegrityHash(iHash);
@@ -146,7 +161,7 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
     public override MapNode? GetFirstMapNode(GameRoot game) => game.Map.Nodes[NodeId];
 
     public override Circle? GetAreaLocation(GameRoot game) =>
-        CurrentStep is ReachStep r && game.CurrentMapNode.UniqueID.Equals(NodeId) && Spawn(r.Place) is { } s ? new Circle(s.Location, r.Radius) : null;
+        CurrentStep is ReachStep r && game.CurrentMapNode.UniqueID.Equals(NodeId) && Spawn(r.Place) is { Marker: not null } s ? new Circle(s.Location, r.Radius) : null;
 
     public override bool IsShipAssociated(MetaShip ship) =>
         Completion == CompletionState.InProgress && CurrentStep is DefeatStep d && Spawn(d.Target)?.Ships.Any(a => a.TargetMetaShip == ship) == true;
@@ -162,14 +177,23 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         args["content_desc"] = plan.Definition.Text.Render(t => Fill(t, game));
     }
 
-    /// <summary>Spec 2627: pay that an outcome can still add shows; once a roll fired, only the pay that fired shows.</summary>
+    /// <summary>
+    /// Spec 2627: a pay shows when it fired, or when it can still fire: its step has not ended, the step is not hidden or an outcome
+    /// started it, and the roll on its way has not fired. So a trap's survival pay stays hidden until the trap springs.
+    /// </summary>
     public override void GetRewardDisplayLines(List<(ITextProvider Text, ITextProvider? Tooltip)> lines, GameRoot game, Dictionary<int, int>? implicitFame = null)
     {
+        if (Plan is not { } plan) return;
+        var pays = plan.Tracks[Track].Pays;
         var rewards = Rewards ?? [];
-        bool anyRoll = Rolls.Count > 0;
         for (int i = 0; i < rewards.Count; i++)
         {
-            if (anyRoll && !PayFired.Contains(RewardEffects.ElementAtOrDefault(i))) continue;
+            int effect = RewardEffects.ElementAtOrDefault(i);
+            var pay = pays[effect];
+            int stepIndex = Steps.ToList().IndexOf(pay.Step);
+            bool canFire = stepIndex >= StepIndex && (!pay.Step.Required.IsHidden || Started.Contains(pay.Step.Name))
+                           && (pay.FirstRoll is null || !Rolls.Any(r => r.Roll == pay.FirstRoll.Name && r.Count > 0));
+            if (!PayFired.Contains(effect) && !canFire) continue;
             rewards[i].GetDisplayLines(lines, game, implicitFame);
             if (rewards[i] is FameReward fame) implicitFame?.Remove(fame.MaxFame);
         }
@@ -177,10 +201,11 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
 
     public override void GetDisplayLinesImpl(List<DisplayLine> lines, GameRoot game, CompletionState parentState)
     {
-        if (Plan is not { } plan) return;
-        int index = Math.Min(StepIndex, plan.Steps.Count - 1);
+        // The running step, or the last step that ran: a hidden step that no outcome started never shows.
+        int index = Math.Min(StepIndex, Steps.Count - 1);
+        while (index >= 0 && Steps[index].Required.IsHidden && !Started.Contains(Steps[index].Name)) index--;
         if (index < 0) return;
-        var def = plan.Steps[index].Definition;
+        var def = Steps[index].Definition;
         if (def?.LineText is not { } text) return;
         // Live text: a growing chance or a count changes while the offer or the log shows it.
         lines.Add(new DisplayLine { Text = new LiveText(() => text.Render(t => Fill(t, game))), State = Completion });
@@ -194,11 +219,12 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         "defeated" when token.Subject is Spawn spawn && this.Spawn(spawn) is { } s =>
             string.Create(CultureInfo.InvariantCulture, $"{s.Ships.Count(a => !a.IsAlive)}/{s.Ships.Count}"),
         "defeated" => "0/0",
+        "ship" when token.Subject is Spawn spawn && this.Spawn(spawn) is { Ships: [var first, ..] } => first.GetXmlTargetName(game.Sim),
         "crates" => Run.Current is { } run ? run.State.FleetTech.ToString(CultureInfo.InvariantCulture) : "",
         _ => throw new InvalidOperationException($"content token {token.Key} has no value here ({Content})"),
     };
 
-    float ChanceNow(Roll roll, GameRoot game)
+    internal float ChanceNow(Roll roll, GameRoot game)
     {
         var t = ContentRuntime.TunablesFor(game);
         double now = Run.Current is { } run && run.Game == game ? run.State.GameSeconds : OfferedAt;
@@ -206,8 +232,20 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         {
             FixedChance f => Math.Clamp(f.Value(t), 0f, 1f),
             GrowingChance g => ContentRuntimeModel.Growing(now - OfferedAt, g.Start(t), g.PerMinute(t), g.Max(t)),
+            HeatChance h => Math.Clamp(h.Start(t) + h.PerHeat(t) * (Run.Current is { } r && r.Game == game ? r.State.Heat : 0f), 0f, 1f),
             var c => throw new InvalidOperationException($"unknown chance {c.GetType().Name}"),
         };
+    }
+
+    /// <summary>Spec 38: the risk chance of a mission now, from its content objective that runs the risk roll. Null: no risk roll.</summary>
+    internal static float? RiskOf(VanillaMission m)
+    {
+        var all = new List<Objective>();
+        foreach (var o in m.Objectives) o.GetObjectives(all);
+        foreach (var o in all.OfType<ContentObjective>())
+            if (o.Plan is { Definition.Risk: { } risk } plan && plan.Tracks[o.Track].Steps.Any(s => s.Required.OnEndEffects.OfType<RollEffect>().Any(r => r.Roll == risk)))
+                return o.ChanceNow(risk, m.Game);
+        return null;
     }
 
     SpawnState? Spawn(Spawn spawn) => Spawns.FirstOrDefault(s => s.Spawn == spawn.Name);
@@ -238,11 +276,11 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
     void OnTick(object? sender, SimRoot sim)
     {
         if (Mission is null || Completion != CompletionState.InProgress || sim != Mission.Game.Sim || Plan is not { } plan) return;
-        RefreshLiveLines(sim.RequireGame(), plan);
+        RefreshLiveLines(sim.RequireGame());
         if (!sim.NodeId().Equals(NodeId)) return;
-        while (Completion == CompletionState.InProgress && StepIndex < plan.Steps.Count)
+        while (Completion == CompletionState.InProgress && StepIndex < Steps.Count)
         {
-            var step = plan.Steps[StepIndex];
+            var step = Steps[StepIndex];
             var def = step.Required;
             if (def.IsHidden && !Started.Contains(step.Name))
             {
@@ -257,7 +295,7 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         if (Completion == CompletionState.InProgress) CompleteWithPay();
     }
 
-    void RefreshLiveLines(GameRoot game, ContentRuntime.MissionPlan plan)
+    void RefreshLiveLines(GameRoot game)
     {
         if (CurrentStep?.LineText is not { } text) return;
         int percent = text.Tokens.Where(t => t.Subject is Roll).Sum(t => ContentRuntimeModel.Percent(ChanceNow((Roll)t.Subject!, game)));
@@ -274,17 +312,43 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
             case ReachStep reach:
             {
                 if (Spawn(reach.Place) is not { } place) throw new InvalidOperationException($"{Content}: the place {reach.Place.Name} has no spawn state");
+                // A ship place moves with its live ship. When its ships are all gone, the step ends at their last place (the players
+                // killed the target from afar).
+                bool gone = place.Ships.Count > 0 && !place.Ships.Any(a => a.IsAlive);
+                Follow(place);
                 // Limit: the distance is center to center, like the objectives it replaces. Hull distance comes with Measure (spec 2631).
-                if (SimQueries.NearestHumanShip(sim, place.Location) is not { } ship || ship.DetWorldCenter.DistanceTo(place.Location) > reach.Radius) return false;
+                var ship = SimQueries.NearestHumanShip(sim, place.Location);
+                if (!gone && (ship is null || ship.DetWorldCenter.DistanceTo(place.Location) > reach.Radius)) return false;
                 RemoveMarker(sim, place);
-                if (def.ArriveRoll is { } roll) RunRoll(sim, roll, ship.DetWorldCenter);
+                Apply(sim, def.OnEndEffects, ship?.DetWorldCenter ?? place.Location);
                 return true;
             }
             case DefeatStep defeat:
-                return Spawn(defeat.Target) is { } s && s.Ships.All(a => !a.IsAlive);
+            {
+                if (Spawn(defeat.Target) is not { } s || s.Ships.Any(a => a.IsAlive)) return false;
+                Apply(sim, def.OnEndEffects, s.Location);
+                return true;
+            }
             default:
                 throw new InvalidOperationException($"{Content}: the step kind {def.GetType().Name} has no runtime");
         }
+    }
+
+    /// <summary>A ship place moves with its first loaded ship; a ship in stasis keeps its last place.</summary>
+    static void Follow(SpawnState place)
+    {
+        if (place.Ships.FirstOrDefault(a => a.TargetShip is not null)?.TargetShip is { } ship) place.Location = ship.DetWorldCenter;
+    }
+
+    /// <summary>Tests (ms_defeat): removes the loaded ships of a spawn of this mission, by the spawn's full ID or the last part of its ID.</summary>
+    internal void TestDefeat(SimRoot sim, string spawn)
+    {
+        var state = Spawns.SingleOrDefault(s => s.Spawn == spawn || s.Spawn.EndsWith("." + spawn, StringComparison.Ordinal))
+            ?? throw new InvalidOperationException($"{Content}: no spawn '{spawn}' (spawns: {string.Join(", ", Spawns.Select(s => s.Spawn))})");
+        int removed = 0;
+        foreach (var a in state.Ships)
+            if (a.TargetShip is { } ship) { sim.Ships.Remove(ship, dispose: true, handleLostShip: false); removed++; }
+        if (removed == 0) throw new InvalidOperationException($"{Content}: the spawn {state.Spawn} has no loaded ship; bring a player near it first");
     }
 
     /// <summary>Tests: the first chance token of the running step's line, as a whole percent; -1 when it has none.</summary>
@@ -301,6 +365,7 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         {
             case ReachStep r:
                 var place = Spawn(r.Place) ?? throw new InvalidOperationException($"{Content}: the place {r.Place.Name} has no spawn state");
+                Follow(place);
                 var player = SimQueries.NearestHumanShip(sim, place.Location) ?? throw new InvalidOperationException("no human ship");
                 Dev.Autotest.Teleport(player, Dev.Autotest.ClearSpotNear(sim, place.Location, 200f, player.WorldBoundingRadius));
                 break;
@@ -340,9 +405,16 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
     {
         var game = sim.RequireGame();
         if (outcome.Text is { } text) Say(game, text.Render(tok => Fill(tok, game)));
-        var plan = Plan!;
+        Apply(sim, outcome.Do, near);
+    }
+
+    void Apply(SimRoot sim, IReadOnlyList<Effect> effects, Vector2 near)
+    {
+        if (effects.Count == 0) return;
+        var game = sim.RequireGame();
+        var pays = Plan!.Tracks[Track].Pays;
         var t = ContentRuntime.TunablesFor(game);
-        foreach (var effect in outcome.Do)
+        foreach (var effect in effects)
         {
             if (Completion != CompletionState.InProgress) return;
             switch (effect)
@@ -351,7 +423,11 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
                 case EndEffect { Pay: true }: CompleteWithPay(); break;
                 case EndEffect: FinishWithoutPay(); break;
                 case StartEffect start: if (!Started.Contains(start.Step.Name)) Started.Add(start.Step.Name); break;
-                case PayEffect pay: PayFired.Add(plan.PayEffects.FindIndex(p => ReferenceEquals(p, pay))); break;
+                case PayEffect pay:
+                    int index = pays.ToList().FindIndex(p => ReferenceEquals(p.Effect, pay));
+                    if (index < 0) throw new InvalidOperationException($"{Content}: a pay effect outside track {Track}");
+                    PayFired.Add(index);
+                    break;
                 case RollEffect re: RunRoll(sim, re.Roll, near); break;
                 case TechEffect tech:
                     int units = tech.Units(t);
@@ -362,6 +438,8 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
                     }
                     break;
                 case SpawnEffect spawn: SpawnNow(sim, spawn.Spawn, near); break;
+                // UI and audio only, like a hunter wave alert.
+                case AlarmEffect: Run.OnNextFrame(() => App.Audio.Play(GameApp.Rules.CareerMode.Wanted.WantedAlertSound, AudioGroups.Interface)); break;
                 default: throw new InvalidOperationException($"{Content}: the effect {effect.GetType().Name} has no runtime");
             }
         }
@@ -402,6 +480,13 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         {
             case Leave.EndWithoutPay: FinishWithoutPay(); break;
             case Leave.Fail: Fail(); break;
+            case Leave.Skip:
+                Log.Info($"content mission {Content}: step {Steps[StepIndex].Name} skipped, the players left");
+                StepIndex++;
+                OnDisplayLinesChanged();
+                // The players are away, so the tick does not run: when no started step is left, the track ends now.
+                if (Steps.Skip(StepIndex).All(s => s.Required.IsHidden && !Started.Contains(s.Name))) CompleteWithPay();
+                break;
         }
     }
 

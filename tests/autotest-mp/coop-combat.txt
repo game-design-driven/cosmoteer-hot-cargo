@@ -101,17 +101,20 @@ pause off
 waitfor ev_paused == 0 10
 
 step missions.trap
-# A forced trap. The client kills the ambush; the reward pays both players. Spec 331 raises the base 2 ambushers.
-mp hc_generate shady
-mp hc_accept shady
-waitfor hc_trap_state == 0 20
-mp hc_shady_spring
-waitfor hc_trap_state == 2 20
-expect hc_ambushers >= 2
+# A forced trap of the Discreet Bounty (content). The client kills the ambush; the survival pay pays both players. The target and at
+# least two ambushers (spec 331 raises the base 2).
+mp ms_force shady_bounty
+waitfor ms_active == 1 20
+on 1 waitfor ms_active == 1 30
+mp ms_when hit
+mp ms_step
+waitfor ms_spawned >= 3 20
+on 1 waitfor ms_spawned >= 3 30
 hc_mark
 on 1 hc_mark
-as 1 hc_kill_ambush
-waitfor hc_trap_done == 1 30
+as 1 ms_defeat corporate
+waitfor ms_paid == 1 30
+on 1 waitfor ms_paid == 1 30
 expect hc_money_gain > 0
 on 1 expect hc_money_gain > 0
 

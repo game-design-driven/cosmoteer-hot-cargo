@@ -24,16 +24,26 @@ public abstract record SpawnDef
     public int CountMax { get; init; }
     /// <summary>The chance that the spawn happens at all. Null: always.</summary>
     public float? Chance { get; init; }
-    /// <summary>Keep at least this far from objects with each tag.</summary>
-    public IReadOnlyList<(Tag Tag, Dist Distance)> AwayFrom { get; init; } = [];
-    /// <summary>Stay at most this far from objects with each tag.</summary>
-    public IReadOnlyList<(Tag Tag, Dist Distance)> NearTo { get; init; } = [];
+    /// <summary>Keep at least this far from each place.</summary>
+    public IReadOnlyList<(Place Of, Dist Distance)> AwayFrom { get; init; } = [];
+    /// <summary>Stay at most this far from each place.</summary>
+    public IReadOnlyList<(Place Of, Dist Distance)> NearTo { get; init; } = [];
     /// <summary>Keep at least this far from nebulas of each type.</summary>
     public IReadOnlyList<(NebulaId Nebula, Dist Distance)> AwayFromNebulas { get; init; } = [];
     /// <summary>Spawns placed from this one (vanilla SubSpawners). Each is a handle, so steps can name it.</summary>
     public IReadOnlyList<Spawn> Children { get; init; } = [];
     /// <summary>Extra tags that other code searches (for example the convoy freighter tag of requirement 1885).</summary>
     public IReadOnlyList<Tag> Tags { get; init; } = [];
+}
+
+/// <summary>What a distance rule measures from: the objects with a game tag, or the objects of a content spawn (of any mission).</summary>
+public readonly record struct Place
+{
+    internal Tag? Tag { get; init; }
+    internal Spawn? Spawn { get; init; }
+
+    public static implicit operator Place(Tag tag) => new() { Tag = tag };
+    public static implicit operator Place(Spawn spawn) => new() { Spawn = spawn };
 }
 
 /// <summary>A group: a placement with no object of its own; its children place from it (vanilla Type = None).</summary>

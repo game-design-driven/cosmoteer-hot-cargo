@@ -19,6 +19,10 @@ public sealed record MissionDef
     /// <summary>Spawns that spawn with the offer (spec 2624).</summary>
     public IReadOnlyList<Spawn> Spawns { get; init; } = [];
     public required IReadOnlyList<Step> Steps { get; init; }
+    /// <summary>The pay of the mission, shown on the offer. The players collect it at the CollectPay step.</summary>
+    public IReadOnlyList<PayDef> Pay { get; init; } = [];
+    /// <summary>Spec 38: a roll of this mission whose chance the mission list shows as the offer's risk, for example a trap.</summary>
+    public Roll? Risk { get; init; }
 }
 
 /// <summary>Spec 2626: where a mission comes from.</summary>
@@ -76,6 +80,8 @@ public enum Leave
     EndWithoutPay,
     /// <summary>The step fails.</summary>
     Fail,
+    /// <summary>The step ends without its pay; the mission goes on.</summary>
+    Skip,
 }
 
 /// <summary>Spec 2631: the subjects of a condition.</summary>

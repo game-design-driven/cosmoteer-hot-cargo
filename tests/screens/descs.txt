@@ -25,7 +25,7 @@ comms close
 # The other offers spawn at their own stations, often not this one, so they show in the mission log after the accept.
 hc_accept escort
 mech_accept siege
-hc_accept shady
+ms_force shady_bounty
 wait 2
 missionlog open
 wait 1

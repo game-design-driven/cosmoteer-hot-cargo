@@ -90,4 +90,7 @@ public sealed class Token
 
     /// <summary>How many ships of a spawn are out of the fight, and how many it has: "1/2".</summary>
     public static Token Defeated(Spawn spawn) => new("defeated", 5, spawn);
+
+    /// <summary>A mission token: the name of the first ship of a ship spawn.</summary>
+    public static Token Ship(Spawn spawn) => new("ship", 30, spawn);
 }

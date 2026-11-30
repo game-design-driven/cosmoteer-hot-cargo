@@ -18,7 +18,7 @@ sealed class RumouredStash : Story
             // Spec 105: distances from the center and gaps scale with the system size.
             Distance = Dist.System(3000),
             DistanceMax = Dist.System(12000),
-            AwayFrom = [(Game.Tags.Sun, Dist.SunGap(6000)), (Game.Tags.Station, Dist.Gap(4000)), (Game.Tags.Bounty, Dist.Gap(3000)), (Game.Tags.HcShadyShip, Dist.Gap(5000))],
+            AwayFrom = [(Game.Tags.Sun, Dist.SunGap(6000)), (Game.Tags.Station, Dist.Gap(4000)), (Game.Tags.Bounty, Dist.Gap(3000)), (DiscreetBounty.Target, Dist.Gap(5000))],
             AwayFromNebulas = [(Game.Nebulas.IonStorm, 1000)],
         });
 
@@ -29,7 +29,7 @@ sealed class RumouredStash : Story
             Hit =
             [
                 new() { Weight = t => t.Stash.EmptyWeight, Text = "Empty. Someone got here first.", Do = [Outcomes.End(Result.Success, pay: false)] },
-                new() { Weight = t => t.Stash.AmbushWeight, Text = "The corporation got here first. It's a trap!", Do = [Outcomes.Spawn(Ambush.Corporate), Outcomes.Start(survive)] },
+                new() { Weight = t => t.Stash.AmbushWeight, Text = "The corporation got here first. It's a trap!", Do = [Outcomes.Alarm(), Outcomes.Spawn(Ambush.Corporate), Outcomes.Start(survive)] },
             ],
             // Spec 973: LootMoneyFactor times a standard mission's money, twice its fame, and tech by chance.
             Miss = [new() { Text = "The stash is still here.", Do = [Outcomes.Pay(Pay.StandardMoney(t => t.Stash.LootMoneyFactor), Pay.StandardFame(2)), Outcomes.Roll(tech)] }],
@@ -39,7 +39,7 @@ sealed class RumouredStash : Story
         // Spec 974: the line shows both chances, live.
         find.Is(Steps.Reach(Fleet.Any, site, radius: 1200)
             .Line($"Find the stash. Found first: {Token.ChanceOf(found)}. Tech: {Token.ChanceOf(tech)}.")
-            .OnArrive(found));
+            .OnEnd(Outcomes.Roll(found)));
         survive.Is(Steps.Defeat(Ambush.Corporate).Hidden()
             .Line($"Survive the ambush ({Token.Defeated(Ambush.Corporate)})")
             .OnLeave(Leave.EndWithoutPay));
