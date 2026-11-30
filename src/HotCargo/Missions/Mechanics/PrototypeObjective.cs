@@ -26,11 +26,11 @@ namespace HotCargo.Missions.Mechanics;
 /// <summary>
 /// Rules type "HotCargoPrototype" (spec 133): a pirate ship carries a Prototype Core part. Recover it intact.
 /// The core goes onto the carrier's hull the first time the carrier is live after the players accept (ships in stasis have no parts).
-/// Recovered: the ship that holds the core surrenders to the players (they hand the core over at once), or it is a wreck or a
-/// player ship and a human ship is within RecoverRange of the core. The crew then lift the core out: the part goes away, and with a
-/// CargoResource the nearest human ship with room gets one unit of it (spec 1108). With no room anywhere, the lift waits.
-/// Failed: the core part is destroyed, or the ship that holds it is gone.
-/// When the carrier breaks apart, the core moves to a new ship with the same cell; the objective follows it.
+/// Spec 1108: the core is a real part. Cut off, it floats as a piece of debris like any part that loses its connection, and the objective
+/// follows it. The players salvage it the vanilla way (a salvage beam, or crew that deconstruct it): then one CargoResource unit always
+/// drops loose at its place, whatever the economy difficulty (<see cref="CoreSalvaged"/>). A carrier that surrenders jettisons it.
+/// Recovered: a ship of the players holds the unit. Failed: the core part is destroyed, the ship that holds it is gone, or the loose unit
+/// is gone and no ship of the players took it.
 /// </summary>
 [ReflectiveSerialization(Explicit = true)]
 [SerialDerivedType(TypeName = "HotCargoPrototype")]
@@ -47,9 +47,8 @@ internal sealed class PrototypeObjective : Objective, IMissionMarkers
         [Serialize, PortableHash] public SpawnedObjectSearch CarrierTag = null!;
         /// <summary>A POI that marks the search area. The objective reveals it on acceptance.</summary>
         [Serialize(Optional = true), PortableHash] public SpawnedObjectSearch? AreaTag;
-        [Serialize(Optional = true), PortableHash] public float RecoverRange = 400f;
         [Serialize(Optional = true), PortableHash] public int TierOffset;
-        /// <summary>The item that the lifted core becomes in the hold (spec 1108). A hand-over step after this one delivers it.</summary>
+        /// <summary>The item that the salvaged core becomes (spec 1108). A hand-over step after this one delivers it.</summary>
         [Serialize(Optional = true), PortableHash] public ID<ResourceRules>? CargoResource;
 
         public override Objective? CreateObjectiveImpl(SimRoot sim, Mission mission, Rand rand, SpawnedObjectCollection objects, Vector2 loc, out bool invalid)
@@ -60,13 +59,12 @@ internal sealed class PrototypeObjective : Objective, IMissionMarkers
             if (AreaTag is not null && !objects.TryFindObject(AreaTag, loc, rand, out area)) { invalid = true; return null; }
             ObjectID id = carrier!.UniqueID ?? throw new InvalidOperationException($"carrier tag {CarrierTag} found an object without an ID");
             int tier = Math.Max(1, ((CareerSimModeManager)sim.Mode).TierFields.GetTier(carrier.Location.Center) + TierOffset);
-            return new PrototypeObjective(new HullRef(sim, id), RecoverRange, tier) { AreaPoiId = area?.UniqueID, CargoResource = CargoResource };
+            return new PrototypeObjective(new HullRef(sim, id), tier) { AreaPoiId = area?.UniqueID, CargoResource = CargoResource };
         }
     }
 
     /// <summary>The ship that holds the core now. It changes when the carrier breaks apart.</summary>
     [Serialize] public HullRef Holder { get; private set; }
-    [Serialize] public float RecoverRange { get; private set; }
     [Serialize] public int Tier { get; private set; }
     [Serialize(Optional = true)] public ObjectID? AreaPoiId { get; private set; }
 
@@ -75,16 +73,18 @@ internal sealed class PrototypeObjective : Objective, IMissionMarkers
     [Serialize(Optional = true)] public IntVector2? CoreCell { get; private set; }
     [Serialize(Optional = true)] public Vector2? LastCoreLocation { get; private set; }
     [Serialize(Optional = true)] public ID<ResourceRules>? CargoResource { get; private set; }
-    /// <summary>Display only: the last lift found no free storage.</summary>
-    bool _noRoom;
+    /// <summary>Spec 1108: true once the core is loose cargo (salvaged or jettisoned). The objective then waits for a ship of the players to take it.</summary>
+    [Serialize(Optional = true)] public bool Loose { get; private set; }
+    /// <summary>Where the unit dropped.</summary>
+    [Serialize(Optional = true)] public Vector2? LooseAt { get; private set; }
+    /// <summary>Units of CargoResource that the players' ships held when the core dropped. One more completes the objective.</summary>
+    [Serialize(Optional = true)] public int HeldAtDrop { get; private set; }
 
     public override string ScriptTypeName => "HotCargoPrototype";
 
-    public PrototypeObjective(HullRef holder, float recoverRange, int tier)
+    public PrototypeObjective(HullRef holder, int tier)
     {
         Holder = holder ?? throw new ArgumentNullException(nameof(holder));
-        if (recoverRange <= 0f) throw new ArgumentOutOfRangeException(nameof(recoverRange), recoverRange, "must be above 0");
-        RecoverRange = recoverRange;
         Tier = tier;
     }
 
@@ -101,20 +101,24 @@ internal sealed class PrototypeObjective : Objective, IMissionMarkers
         Holder.ShipId.GetIntegrityHash(iHash);
         (CoreCell?.X ?? -9999).GetIntegrityHash(iHash);
         (CoreCell?.Y ?? -9999).GetIntegrityHash(iHash);
+        Loose.GetIntegrityHash(iHash);
     }
 
     public override Range<int>? GetTierRange(SimRoot curSim) => Tier;
 
     public override MapNode? GetFirstMapNode(GameRoot game) => game.Map.Nodes[Holder.NodeId];
 
-    public override Circle? GetAreaLocation(GameRoot game) =>
-        Completion == CompletionState.InProgress && Holder.Location(game.Sim) is { } at ? new Circle(at, 1500f) : null;
+    /// <summary>The carrier's search area; once the core is loose, the loose unit (sim state only, spec 2293).</summary>
+    public override Circle? GetAreaLocation(GameRoot game)
+    {
+        if (Completion != CompletionState.InProgress) return null;
+        if (!Loose) return Holder.Location(game.Sim) is { } at ? new Circle(at, 1500f) : null;
+        return Holder.InSystem(game.Sim) && (LooseUnit(game.Sim!)?.DetWorldLocation ?? LooseAt) is { } unit ? new Circle(unit, 300f) : null;
+    }
 
     public override bool IsShipAssociated(MetaShip ship) => Completion == CompletionState.InProgress && ship.UniqueID == Holder.ShipId;
 
     public override bool IsPOIAssociated(POIDoodad poi) => Completion == CompletionState.InProgress && poi.UniqueID == AreaPoiId;
-
-    public override bool CheckExpired(GameRoot game) => Completion == CompletionState.Failed || !Holder.Exists(game.Sim);
 
     public override void GetStringArgs(Dictionary<string, object?> args, GameRoot game)
     {
@@ -134,7 +138,7 @@ internal sealed class PrototypeObjective : Objective, IMissionMarkers
         lines.Add(new DisplayLine
         {
             Text = Completion == CompletionState.Failed ? Strings.KeyString("HotCargoMechanics/CoreLost")
-                : _noRoom && Completion == CompletionState.InProgress ? Strings.KeyString("HotCargoMechanics/CoreNoRoom")
+                : Loose && Completion == CompletionState.InProgress ? Strings.KeyString("HotCargoMechanics/CoreLoose")
                 : Strings.KeyStringFmt("HotCargoMechanics/CoreFmt", Holder.XmlName(game)),
             State = Completion,
             CanFocus = CanFocusDisplayLine,
@@ -154,35 +158,87 @@ internal sealed class PrototypeObjective : Objective, IMissionMarkers
     void OnTick(object? sender, SimRoot sim)
     {
         if (Mission is null || Completion != CompletionState.InProgress || sim != Mission.Game.Sim || !Holder.InSystem(sim)) return;
+        if (Loose) { WatchLoose(sim); return; }
         if (!Holder.Exists(sim)) { Lose("the ship that held the core is gone"); return; }
         if (Holder.Live(sim) is not { } holder) return;
         if (CoreCell is null) { Install(sim, holder); return; }
         Part? core = FindCore(sim, ref holder);
         if (core is null) { Lose("the core part was destroyed"); return; }
-        Vector2 at = holder.DetTransformPointToWorld(core.LocalCenter);
-        LastCoreLocation = at;
-        // A carrier that surrendered hands the core over at once: without a faction it leaves the system soon after (AIExitSectorModule).
-        bool surrendered = ((CareerSimModeManager)sim.Mode).SurrenderedAIs.Contains(holder.UniqueID);
-        if (!surrendered)
+        LastCoreLocation = holder.DetTransformPointToWorld(core.LocalCenter);
+        // A carrier that surrendered jettisons the core at once: without a faction it leaves the system soon after (AIExitSectorModule).
+        if (((CareerSimModeManager)sim.Mode).SurrenderedAIs.Contains(holder.UniqueID))
         {
-            if (!holder.IsJunk && !holder.IsHumanPlayerShip) return;
-            if (!sim.Ships.HumanPlayerSignificantShips.Any(s => s != holder && MechanicsModel.Gap(s.DetWorldCenter.DistanceTo(at), s.DetWorldBoundingCircle.Radius, 0f) <= RecoverRange)) return;
+            holder.Parts.RemovePart(core, PartsManager.CrewAction.None, destroyed: false, removeDoors: true);
+            Drop(sim, holder.DetWorldCenter, holder.DetWorldBoundingCircle.Radius, $"{holder.Metadata.PlainShipName} surrendered and jettisoned it");
         }
-        if (CargoResource is { } item)
+    }
+
+    /// <summary>The unit of CargoResource that the players' ships hold now, stored or carried by crew.</summary>
+    int HeldByPlayers(SimRoot sim) => CargoResource is { } item
+        ? sim.Ships.HumanPlayerShips.Sum(s => s.Resources.GetResourceTotal(item, includeStored: true, includeCarried: true)) : 0;
+
+    /// <summary>A loose unit of CargoResource in this system: the nearest to where the core dropped.</summary>
+    Cosmoteer.Resources.Nugget? LooseUnit(SimRoot sim)
+    {
+        if (CargoResource is not { } item) return null;
+        Cosmoteer.Resources.Nugget? best = null;
+        for (int i = 0; i < sim.Nuggets.Count; i++)
         {
-            var into = sim.Ships.HumanPlayerSignificantShips.Where(s => s != holder)
-                .OrderBy(s => s.DetWorldCenter.DistanceSquaredTo(at)).ThenBy(s => s.UniqueID)
-                .FirstOrDefault(s => s.Resources.GetBestReceivingSink(item, 1, MPValueType.Confirmed, out _, includeAnticipatedDeliveries: false, externalDelivery: false,
-                    excludeDeconstructionQueued: false, ignoreAllowManualReceiveToggles: true, excludeConstructionSinks: true) is not null);
-            bool noRoom = into is null;
-            if (noRoom != _noRoom) { _noRoom = noRoom; OnDisplayLinesChanged(); }
-            if (into is null) return;
-            if (into.Resources.AddResources(item, 1, excludeConstructionSinks: true) != 1) throw new InvalidOperationException($"{into.Metadata.PlainShipName} did not take {item}");
-            Log.Info($"prototype core loaded into {into.Metadata.PlainShipName}");
+            var n = sim.Nuggets[i];
+            if (n.ResourceType == item && (best is null || n.DetWorldLocation.DistanceTo(LooseAt ?? n.DetWorldLocation) < best.DetWorldLocation.DistanceTo(LooseAt ?? best.DetWorldLocation))) best = n;
         }
-        Log.Info($"prototype core recovered from {holder.Metadata.PlainShipName} (surrendered={surrendered}, junk={holder.IsJunk}, player={holder.Metadata.PlayerIndex})");
-        holder.Parts.RemovePart(core, PartsManager.CrewAction.None, destroyed: false, removeDoors: true);
-        Complete();
+        return best;
+    }
+
+    /// <summary>
+    /// Spec 1108: the core became loose cargo. One unit of CargoResource drops just outside the circle, with no drop roll; without a
+    /// CargoResource the objective completes at once. Sim only.
+    /// </summary>
+    void Drop(SimRoot sim, Vector2 center, float radius, string why)
+    {
+        if (CargoResource is not { } item)
+        {
+            Log.Info($"prototype core recovered: {why}");
+            Complete();
+            return;
+        }
+        HeldAtDrop = HeldByPlayers(sim);
+        SimQueries.DropLoose(sim, center, radius, item, 1);
+        Loose = true;
+        LooseAt = center;
+        Log.Info($"prototype core loose at {center}: {why}");
+        OnDisplayLinesChanged();
+    }
+
+    /// <summary>Spec 1108: a ship of the players took the loose unit: recovered. The unit is gone and nobody took it: lost.</summary>
+    void WatchLoose(SimRoot sim)
+    {
+        int held = HeldByPlayers(sim);
+        if (held > HeldAtDrop)
+        {
+            Log.Info($"prototype core recovered: the players hold it ({held})");
+            Complete();
+            return;
+        }
+        if (LooseUnit(sim) is null) Lose("the loose core is gone and no ship of the players took it");
+    }
+
+    /// <summary>
+    /// Spec 1108: the core part was salvaged (vanilla PartFlags.Salvaged when the last hit is salvage damage), on any ship, also a piece
+    /// that broke off. The objective whose core it is drops its unit there. Runs in the sim, in the part's removal.
+    /// </summary>
+    internal static void CoreSalvaged(Ship ship, Part part)
+    {
+        if (Run.Current is not { } run || ship.Sim is not { } sim) return;
+        Vector2 at = ship.DetTransformPointToWorld(part.LocalCenter);
+        var found = new List<PrototypeObjective>();
+        foreach (Mission m in run.Mode.Missions)
+            if (m.Completion == CompletionState.InProgress) m.GetObjectives(found);
+        // The core keeps its cell when the carrier breaks apart; the place tells two cores apart.
+        if (found.Where(o => o.Completion == CompletionState.InProgress && !o.Loose && o.CoreCell == part.Location
+                && (o.LastCoreLocation ?? at).DistanceTo(at) <= 200f).OrderBy(o => (o.LastCoreLocation ?? at).DistanceTo(at)).FirstOrDefault() is not { } objective)
+            return;
+        objective.Drop(sim, at, 0f, $"salvaged from {ship.Metadata.PlainShipName}");
     }
 
     /// <summary>
@@ -238,6 +294,8 @@ internal sealed class PrototypeObjective : Objective, IMissionMarkers
     static Part? CoreAt(Ship ship, IntVector2 cell) =>
         ship.Parts[cell] is { } p && p.Rules.ID == CoreId && p.Location == cell && p.Health > 0 ? p : null;
 
+    public override bool CheckExpired(GameRoot game) => Completion == CompletionState.Failed || !Loose && !Holder.Exists(game.Sim);
+
     void Lose(string why)
     {
         Log.Info($"prototype mission failed: {why}");
@@ -245,4 +303,15 @@ internal sealed class PrototypeObjective : Objective, IMissionMarkers
     }
 
     public override int GetTypeIntegrityHash() => 0x4843_5052; // "HCPR"
+}
+
+/// <summary>Spec 1108: vanilla removes a part whose health ends, salvaged or destroyed, here. A salvaged Prototype Core drops its unit.</summary>
+[HarmonyLib.HarmonyPatch(typeof(PartsManager), "OnPartDestroyed")]
+static class PrototypeCoreSalvagedPatch
+{
+    static void Postfix(PartsManager __instance, object? sender)
+    {
+        if (sender is not Part part || part.Rules.ID != PrototypeObjective.CoreId || !part.Flags.HasFlag(PartFlags.Salvaged)) return;
+        Errors.Guard("prototype core salvaged", () => PrototypeObjective.CoreSalvaged(__instance.Ship, part));
+    }
 }
