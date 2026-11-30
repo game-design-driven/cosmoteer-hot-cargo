@@ -10,6 +10,8 @@ public readonly record struct PartId(string Value);
 public readonly record struct ShipId(string Value);
 public readonly record struct FactionId(string Value);
 public readonly record struct NebulaId(string Value);
+/// <summary>A hulk kind of mod/events/hulks.rules: a dark hull with its hold cargo and its messages (spec 1124 to 1127).</summary>
+public readonly record struct HulkId(string Value);
 
 /// <summary>Only the generated game IDs call these. The content rules refuse them in content files.</summary>
 public static class GameId
@@ -21,4 +23,5 @@ public static class GameId
     public static ShipId Ship(string id) => new(id);
     public static FactionId Faction(string id) => new(id);
     public static NebulaId Nebula(string id) => new(id);
+    public static HulkId Hulk(string id) => new(id);
 }

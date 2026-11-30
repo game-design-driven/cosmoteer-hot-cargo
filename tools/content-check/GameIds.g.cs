@@ -1836,4 +1836,12 @@ public static class Game
         public static readonly NebulaId HcCurrent = GameId.Nebula("hc_current");
         public static readonly NebulaId IonStorm = GameId.Nebula("ion_storm");
     }
+    public static class Hulks
+    {
+        public static readonly HulkId AbandonedShip = GameId.Hulk("abandoned_ship");
+        public static readonly HulkId ColdHulk = GameId.Hulk("cold_hulk");
+        public static readonly HulkId HunterWreck = GameId.Hulk("hunter_wreck");
+        public static readonly HulkId StashCache = GameId.Hulk("stash_cache");
+        public static readonly HulkId SurveyWreck = GameId.Hulk("survey_wreck");
+    }
 }

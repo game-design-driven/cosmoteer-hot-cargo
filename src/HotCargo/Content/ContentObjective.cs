@@ -342,6 +342,8 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         if (outcome.Text is { } text) Say(game, text.Render(tok => Fill(tok, game)));
         var plan = Plan!;
         var t = ContentRuntime.TunablesFor(game);
+        // The place of the effects: a loot hull moves the later effects beside it.
+        var at = near;
         foreach (var effect in outcome.Do)
         {
             if (Completion != CompletionState.InProgress) return;
@@ -352,20 +354,38 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
                 case EndEffect: FinishWithoutPay(); break;
                 case StartEffect start: if (!Started.Contains(start.Step.Name)) Started.Add(start.Step.Name); break;
                 case PayEffect pay: PayFired.Add(plan.PayEffects.FindIndex(p => ReferenceEquals(p, pay))); break;
-                case RollEffect re: RunRoll(sim, re.Roll, near); break;
-                case TechEffect tech:
+                case RollEffect re: RunRoll(sim, re.Roll, at); break;
+                case LootEffect loot: at = SpawnLoot(sim, loot.Hulk, at); break;
+                case TechCrateEffect tech:
                     int units = tech.Units(t);
-                    if (units > 0)
-                    {
-                        int added = (ContentEffects.GiveTech ?? throw new InvalidOperationException("the Tech area set no GiveTech"))(sim, near, units);
-                        Log.Info($"content mission {Content}: tech {added}/{units} aboard");
-                    }
+                    if (units > 0) (ContentEffects.DropTech ?? throw new InvalidOperationException("the Tech area set no DropTech"))(sim, at, units);
+                    Log.Info($"content mission {Content}: tech crate of {units}");
                     break;
-                case SpawnEffect spawn: SpawnNow(sim, spawn.Spawn, near); break;
+                case SpawnEffect spawn: SpawnNow(sim, spawn.Spawn, at); break;
                 default: throw new InvalidOperationException($"{Content}: the effect {effect.GetType().Name} has no runtime");
             }
         }
         OnDisplayLinesChanged();
+    }
+
+    /// <summary>
+    /// Spec 2678: spawns a loot hulk at the place, or farther along the line from the nearest human ship when that ship is closer than its
+    /// radius + 1,000, so the hull never spawns into a player ship. Returns where it spawned.
+    /// </summary>
+    Vector2 SpawnLoot(SimRoot sim, HulkId hulk, Vector2 near)
+    {
+        const float Clearance = 1000f;
+        var spot = near;
+        if (SimQueries.NearestHumanShip(sim, near) is { } finder)
+        {
+            var from = finder.DetWorldCenter;
+            float gap = finder.DetWorldBoundingCircle.Radius + Clearance, d = from.DistanceTo(near);
+            if (d < gap) spot = from + (d > 1f ? (near - from) / d : new Vector2(1f, 0f)) * gap;
+        }
+        var run = Run.Current is { } r && r.Game == sim.RequireGame() ? r : throw new InvalidOperationException("content loot spawns only in a run");
+        Events.Hulks.SpawnSignalWreck(run, sim, Events.Hulks.Kind(hulk.Value), spot);
+        Log.Info($"content mission {Content}: loot {hulk.Value}");
+        return spot;
     }
 
     void SpawnNow(SimRoot sim, Spawn spawn, Vector2 near)

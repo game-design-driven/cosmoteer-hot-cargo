@@ -183,6 +183,7 @@ internal static class ContentRuntime
             [GameIds.Kind.Ships] = rules.BuiltinShips.Select(b => b.ID.ToString()),
             [GameIds.Kind.Factions] = rules.Factions.Select(f => f.ID.ToString()),
             [GameIds.Kind.Nebulas] = rules.Nebulas.NebulaTypes.Select(n => n.ID.ToString()),
+            [GameIds.Kind.Hulks] = Events.Hulks.Kinds.Select(k => k.ID),
         });
     }
 
