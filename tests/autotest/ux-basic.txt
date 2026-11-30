@@ -55,7 +55,10 @@ uxlog
 wait 4
 expect ux_ship_alerts >= 1
 # The tech went with the ship, so the run is lost. The loss panel is centered and inside the screen.
+# Spec 10: the vanilla game over opened first (no crew left); the loss replaced it, so one game-over screen shows.
 expect lost == 1
 expect ux_loss_centered == 1
+expect end_screens == 1
+expect end_screen_ok == 1
 quit
 # tier: smoke

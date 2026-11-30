@@ -109,16 +109,28 @@ public static class Buyer
         var s = run.State;
         if (s.Result == RunResult.Lost) return;
         s.DeliveredUnits += units;
+        Log.Info($"Buyer delivery: {units} units, {s.DeliveredUnits} in total");
+        // The win sets the score (Run.Hooks.SetScore); a delivery after the win sets it again.
+        if (s.Result == RunResult.Won) SetScore(run);
+        else run.Win(Strings.GetText("HotCargoJourney/WinReason"));
+    }
+
+    /// <summary>
+    /// Spec 7, 10, 2590: the score and its saved parts from one breakdown, at a win, a loss and each delivery after the win.
+    /// At a loss the corporation has the tech, so no unit counts as held. The loss rule (requirement 9) already leaves none in
+    /// the fleet; the rule here also covers a test loss and a future loss cause with tech on board. Sim logic.
+    /// </summary>
+    internal static void SetScore(Run run)
+    {
+        var s = run.State;
         var players = new List<PlayerState>();
         run.Game.GetHumanPlayerStates(players, deterministic: true);
-        int held = Run.Hooks.CountFleetTech(run.Game.Sim);
-        // Spec 7, 2590: the score and its saved parts come from one breakdown.
+        int held = s.Result == RunResult.Lost ? 0 : Run.Hooks.CountFleetTech(run.Game.Sim);
         var score = ScoreModel.Terms(players.Sum(p => (long)p.Money), held, UnitPrice(run));
         Run.Hooks.ScoreTerms(run, score);
         s.Score = (long)score.Total;
         s.ScoreParts = [.. score.SumParts().Select(ScorePartState.From)];
-        Log.Info($"Buyer delivery: {units} units, {s.DeliveredUnits} in total, {held} still held, score {s.Score}");
-        run.Win(Strings.GetText("HotCargoJourney/WinReason"));
+        Log.Info($"score {s.Score}: {held} tech still held, {s.ScoreParts.Count} parts");
     }
 
     /// <summary>

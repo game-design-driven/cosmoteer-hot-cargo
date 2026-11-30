@@ -97,8 +97,8 @@ Nothing on screen names an enemy personality, trait or role: read them from the 
 1. Open the galaxy map at the start. Check that no system near the start shows a much higher danger tier than the systems on the way out (spec 3).
 2. Hail a station. Check that the game pauses, and that it runs again when you close the comms window.
 3. Pause the game by hand, hail a station and close the window. Check that the game stays paused.
-4. Lose a run (sell the last unit). Check that the game-over lines sit in a readable panel and do not overlap.
-5. Win a run. Check that the win panel shows the score as a big number, and that the heat panel shows the score after the win.
+4. Lose a run (sell the last unit). Check that one game-over screen shows, with LOST, the reason, the score and its parts, and that its lines do not overlap.
+5. Win a run. Check that the win panel shows WON, the score as a big number and its parts, and that the heat panel shows the score after the win.
 6. Load a career save from before you turned the mod on. Check that a run starts: a Tech Vault with tech, and the run intro.
 
 ## Events (spec 67-78, EVENTS.md)
@@ -120,6 +120,14 @@ To see more events fast, put `Events { ArrivalEventChance = 1  StationEventChanc
 12. Fights: "Freighter Under Fire" (4-minute limit), "The Magpies" and corporate patrols. Do the spawned ships appear at a fair distance? Is the siege winnable in time? Do the Magpies go for the vault?
 13. Multiplayer (co-op): both players see the window. One player chooses. Does the other player's window switch to the result? Does a second click on an old page do nothing?
 14. Frequency: over a full run, are there too many or too few events? Do two events ever come right after each other?
+
+## Missions left behind (spec 2700 to 2709)
+
+1. Finish a Drone Siege and do not collect the pay. Accept a second mission and leave it. Jump to the next band. Does the ENGAGE dialog count both? After the jump, do the chat lines name them, and is the log empty of them?
+2. Two minutes later: does the news line of the unfinished job show, with the reputation change?
+3. Fly near a station of the first job's faction. Does it pay (or refuse) with a clear line that shows the chance? Does the money feel fair next to the trip back that you skipped?
+4. Rumoured Stash with a fee: an empty stash ends at the site, and nothing comes back. Does the offer read right?
+5. Sundive: after the escape, hand the recorder over in the station's comms.
 
 ## Missions (review changes)
 
@@ -164,7 +172,7 @@ Checks:
 11. The host saves. Quit, host again, load the save, and the friend joins. Do heat, stage, the pending event and the missions come back?
 12. The friend leaves mid-run. Does the run continue for the host without errors? The game does not accept a join into a running game. To bring the friend back, use the save and load steps of check 11.
 13. Sell the last unit or lose the vault. Does the loss show for both players at the same time?
-14. Deliver tech to the Buyer. Does the win show for both, with the same score?
+14. Deliver tech to the Buyer. Does the win show for both, with the same score and parts? After a loss, does each player see one game-over screen with the same score?
 
 ## Mechanics missions (spec 130-141, MISSIONS.md)
 

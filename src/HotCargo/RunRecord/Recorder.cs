@@ -70,12 +70,11 @@ public static class Recorder
     internal static RunEntry Entry(Run run)
     {
         var s = run.State;
-        bool won = s.Result == RunResult.Won;
         return new RunEntry(
             Id: run.Mode.Init.RandSeed.ToString(System.Globalization.CultureInfo.InvariantCulture),
             Ended: default,
-            Won: won,
-            Score: won ? s.Score : 0,
+            Won: s.Result == RunResult.Won,
+            Score: s.Score,
             Delivered: s.DeliveredUnits,
             Seconds: Math.Round(s.GameSeconds),
             Sector: run.Step,
@@ -83,7 +82,7 @@ public static class Recorder
             PeakHeat: MathF.Round(s.RunRecord.PeakHeat),
             VaultsLost: s.Log.Count(e => e.Kind == Onboarding.RunLogKind.Loss),
             Players: run.Game.HumanPlayerCount,
-            Parts: won && s.ScoreParts.Count > 0 ? [.. s.ScoreParts.Select(p => p.ToPart())] : null);
+            Parts: s.ScoreParts.Count > 0 ? [.. s.ScoreParts.Select(p => p.ToPart())] : null);
     }
 
     /// <summary>Autotests: forgets the last checked entry and a broken file, so a test starts clean.</summary>

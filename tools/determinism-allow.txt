@@ -13,7 +13,7 @@ src/HotCargo/Missions/Mechanics/MechanicsArea.cs local 1 # hold-out order test c
 src/HotCargo/Pursuit/PursuitArea.cs local 2              # pursuit money test fields
 src/HotCargo/SharedChoice/SharedChoiceArea.cs local 1    # AUTOTEST LISTEN log line
 src/HotCargo/ShipAi/ShipAiArea.cs local 2                # tactics_ally test command, single player only
-src/HotCargo/Ux/UxArea.cs ui-mutation 2                  # win test command: a sample score before Run.Win
+src/HotCargo/Ux/UxArea.cs ui-mutation 1                  # win test command: sample delivered units before Run.Win
 
 # This machine's own view: text, sound, comms pages and buttons for the local player. The sim result is the same everywhere.
 src/HotCargo/Contracts/AcceptPatch.cs local 1            # refusal line only on the acting player's screen

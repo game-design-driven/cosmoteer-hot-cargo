@@ -162,9 +162,9 @@ static class JumpWarnings
         // Spec 2522: some tech stays and is lost. When all of it stays, Ask shows the loss of the run on its own (spec 2527).
         if (Run.Current is { } run && run.Game == game && TechLeftNow(run, JumpsOnEngage) is (TechLeft.Some, var stays))
             lines.Add(UxKit.Format("TechLeftFmt", stays));
-        // Spec 2567: on the run map, pay that waits here is lost with the jump.
-        if (Run.Current is { } p && p.Game == game && Journey.Lockdown.Active(p) && Journey.LeftPayments.Here(p).Count is > 0 and var pays)
-            lines.Add(UxKit.Format("PaymentsLostFmt", pays));
+        // Spec 2706: on the run map, the missions that the jump leaves behind (spec 2700).
+        if (Run.Current is { } p && p.Game == game && Settle.SettleArea.LeftByJump(p, game.DestinationMapNode.Confirmed) is > 0 and var left)
+            lines.Add(Settle.SettleArea.Format("JumpLeavesFmt", left));
         // Spec 2566: a jump to a closed system of the run map asks first.
         if (Run.Current is { } r && r.Game == game && Journey.Lockdown.ConfirmLine(r, game.DestinationMapNode.Confirmed) is { } closed) lines.Add(closed);
         return lines;

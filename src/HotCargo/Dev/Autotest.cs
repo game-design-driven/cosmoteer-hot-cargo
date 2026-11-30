@@ -452,13 +452,15 @@ public static class Autotest
     /// It also stays out of the heat zone of a sun (Worlds.HeatZone): the heat sets the ship on fire, and the fire kills crew. Under
     /// godmode the parts never burn out, so the fire never ends (friendly-troublemaker, #184).
     /// It tries 16 directions on rings that grow by 150 from minDistance, and throws when 20 rings have no free point.
+    /// Human ships are no obstacle by default (a teleport moves them all). avoidHumanShips: they are, for a new ship next to them.
     /// It reads only sim state, so the result is the same on every machine (co-op inputs can use it).
     /// </summary>
-    public static Halfling.Geometry.Vector2 ClearSpotNear(Cosmoteer.Simulation.SimRoot sim, Halfling.Geometry.Vector2 target, float minDistance, float shipRadius)
+    public static Halfling.Geometry.Vector2 ClearSpotNear(Cosmoteer.Simulation.SimRoot sim, Halfling.Geometry.Vector2 target, float minDistance, float shipRadius,
+        bool avoidHumanShips = false)
     {
         var solids = new List<(Halfling.Geometry.Circle Area, string What)>();
         foreach (Ship s in sim.Ships)
-            if (!s.IsHumanPlayerShip) solids.Add((s.DetWorldBoundingCircle, s.Metadata.PlainShipName));
+            if (avoidHumanShips || !s.IsHumanPlayerShip) solids.Add((s.DetWorldBoundingCircle, s.Metadata.PlainShipName));
         foreach (var stasis in sim.Stasis)
         {
             switch (stasis)

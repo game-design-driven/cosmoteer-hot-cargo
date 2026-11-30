@@ -360,6 +360,14 @@ SolarZone
 									// Spec 1144: the salvage gives a real recorder; it needs a free storage slot.
 									Recorder = yarden_zamir.flight_recorder
 								}
+								// Spec 2707: the station pays for the recorder, so its client takes it in comms (events.rules, sundive_client).
+								{
+									Type = HotCargoHandOver
+									ResourceType = yarden_zamir.flight_recorder
+									GiveOnAccept = false
+									ContactShipTag = { Mode=Nearest; Tag=trade_station; }
+									Page = sundive_client
+								}
 								{
 									Type = ReceiveRewards
 								}

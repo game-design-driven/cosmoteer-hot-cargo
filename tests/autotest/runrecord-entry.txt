@@ -1,5 +1,6 @@
-# Run record (spec 1220 to 1226): a won run writes one entry with its numbers, a later delivery updates it, a load adds no
-# second entry, a loss writes its entry, and the career log tab shows the past runs.
+# Run record and end screen (spec 7, 10, 1220 to 1226): a won run shows one end screen and writes one entry with its numbers, a later
+# delivery updates it, a load does not add a second one. A loss has a score too: the game-over screen is the one end screen, it
+# stays while the crew lives, and the entry keeps the score and its parts. The career log tab shows the past runs.
 # tier: smoke
 newgame
 wait 8
@@ -18,17 +19,22 @@ win
 wait 2
 expect rr_entries == 1
 expect rr_won == 1
-expect rr_score == 184500
 expect rr_peakheat >= 30
 expect rr_delivered == 4
 expect rr_sectors == 6
-# A delivery after the win sets the score again (spec 7), and the entry follows.
+# Spec 7, 2590: the win sets the score from the run (money, held units, debt); the parts add up to it.
+expect rr_score > 0
+expect rr_parts >= 3
+expect rr_parts_gap == 0
+# Spec 10: the win panel is the one end screen. It shows the result, the score and its parts.
+expect end_screens == 0
+expect end_screen_ok == 1
+# A delivery after the win sets the score again (spec 7), and the entry follows. A delivered unit moves from the held units to the
+# money at the same price, so the score holds.
 buyer deliver 1
 wait 2
 expect rr_entries == 1
-expect rr_score > 184500
 expect rr_delivered == 5
-# Spec 2590: a real delivery saves the parts of the score (money, held units, debt), and they add up to it.
 expect rr_parts >= 3
 expect rr_parts_gap == 0
 careerlog
@@ -46,9 +52,18 @@ wait 8
 closepanel
 ev_set Enabled false
 lose
-wait 2
+wait 3
 expect rr_entries == 1
 expect rr_has == 1
 expect rr_won == 0
-expect rr_score == 0
+# Spec 10: a loss scores with the same rule. The start money counts; no tech is held.
+expect rr_score > 0
+expect rr_parts >= 3
+expect rr_parts_gap == 0
+# One game-over screen with the loss, its score and its parts. The crew lives, and the screen stays: a loss is final.
+expect end_screens == 1
+expect end_screen_ok == 1
+wait 3
+expect end_screens == 1
+expect end_screen_ok == 1
 quit
