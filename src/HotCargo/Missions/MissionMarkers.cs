@@ -383,14 +383,32 @@ internal static class MissionMarkers
         return ring.UniqueID;
     }
 
-    /// <summary>Spec 2293: the mission names its shared ring, so the map draws the ring with the mission icon and its name.</summary>
+    /// <summary>
+    /// Spec 2293: the mission names its shared ring, and every marker that an objective in progress owns (IMissionMarkers) when the
+    /// objective does not decide that itself (no IsPOIAssociated of its own). So the map draws them with the mission icon and name, and
+    /// no objective can forget it (the Mayday ring and the escort's alone ring did).
+    /// </summary>
     [HarmonyLib.HarmonyPatch(typeof(Mission), nameof(Mission.IsPOIAssociated))]
     static class RingAssociated
     {
         static void Postfix(Mission __instance, POIDoodad poi, ref bool __result)
         {
             if (__result || Run.Current is not { } run) return;
-            __result = run.State.AreaRings.TryGetValue(__instance.MissionID, out var ring) && ring.Ring == poi.UniqueID;
+            __result = run.State.AreaRings.TryGetValue(__instance.MissionID, out var ring) && ring.Ring == poi.UniqueID
+                || Objectives(__instance).Any(o => o.Completion == CompletionState.InProgress && o is IMissionMarkers && !NamesOwnPois(o.GetType())
+                    && OwnedBy(o).Contains(poi.UniqueID));
+        }
+    }
+
+    static readonly Dictionary<Type, bool> OwnPoiRule = [];
+
+    /// <summary>True when the objective type has its own IsPOIAssociated, so it decides which of its markers the map names.</summary>
+    static bool NamesOwnPois(Type type)
+    {
+        lock (OwnPoiRule)
+        {
+            if (OwnPoiRule.TryGetValue(type, out bool own)) return own;
+            return OwnPoiRule[type] = type.GetMethod(nameof(Objective.IsPOIAssociated), [typeof(POIDoodad)])?.DeclaringType != typeof(Objective);
         }
     }
 }
