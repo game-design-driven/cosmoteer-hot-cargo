@@ -18,7 +18,7 @@ namespace HotCargo.Missions;
 /// Entry point of the Missions area (spec section 11). Mission content is rules (mod/missions); the C# part is
 /// the custom objective and reward types (EscortObjective, ShadyTrapObjective, ScaledRewardSpawner) and autotest commands.
 /// </summary>
-public static class MissionArea
+public static partial class MissionArea
 {
     /// <summary>Hot Cargo mission metatypes, by the short name that autotest commands use.</summary>
     static readonly Dictionary<string, string> Metatypes = new(StringComparer.OrdinalIgnoreCase)
@@ -40,6 +40,7 @@ public static class MissionArea
     public static void Register()
     {
         MissionMarkers.Register();
+        RegisterPaceAutotest();
         // Spec 2600: content can name the Ore Tender and the Blind Courier; both fly for a faction, so one copy per faction.
         ShipDesigns.Add(() =>
         [
@@ -181,7 +182,10 @@ public static class MissionArea
         Autotest.Fields["hc_escort_cover"] = () => EscortCover().Heat;
         Autotest.Commands["hc_cover_give"] = _ => EscortCover().GiveReward(RequireRun().Game);
         Autotest.Fields["hc_money_gain"] = () => RequireRun().Game.LocalPlayerState.Money - _markedMoney;
-        Autotest.Fields["hc_escort_steering"] = () => RequireEscort() is var o && o.Escort.TargetShip?.Commands.CurConfirmedCommand is MoveCommand { Location: { } at } && at == o.Destination ? 1 : 0;
+        // 1 while the escort's move order leads it toward its destination (spec 1887: a pace point on the way, or the destination).
+        Autotest.Fields["hc_escort_steering"] = () => RequireEscort() is var o && o.Escort.TargetShip is { } ship
+            && ship.Commands.CurConfirmedCommand is MoveCommand { Location: { } at } && at.DistanceTo(o.Destination) < ship.DetWorldCenter.DistanceTo(o.Destination)
+            && (at - ship.DetWorldCenter).Normalize().Dot(o.Destination - ship.DetWorldCenter) >= 0.99f * ship.DetWorldCenter.DistanceTo(o.Destination) ? 1 : 0;
         Autotest.Fields["hc_escort_dist"] = () => EscortDistance();
         Autotest.Fields["hc_escort_progress"] = () => _markedEscortDist - EscortDistance();
         // Spec 36: route length, and its share of the nearest gate's distance from the center.

@@ -25,7 +25,7 @@ namespace HotCargo.Missions;
 /// <summary>
 /// Rules type "HotCargoEscort" (spec requirement 36): completes when the escorted AI ship arrives at the destination (spec 1877, ShipDelivery).
 /// While the mission is active, the escort is live and a player ship is near (spec 1881, <see cref="EscortGuard"/>), the objective gives
-/// the escort a move order to the destination. Its AI has no strategy modules (mod/missions/ai_mission_ship.rules), so no enemy turns it (#372). Alone, the escort holds where it is, draws raiders, and in stasis it is lost (spec 1882, 1883).
+/// the escort a move order to the destination at the pace of the nearest player ship (spec 1887). Its AI has no strategy modules (mod/missions/ai_mission_ship.rules), so no enemy turns it (#372). Alone, the escort holds where it is, draws raiders, and in stasis it is lost (spec 1882, 1883).
 /// Put it in an AnyOrder next to a ProtectShips on the same ship: ProtectShips fails the mission if the escort dies.
 /// At creation it moves the destination POI to MissionTunables.EscortRouteShare of the gate ring. When the escort covers
 /// EscortAmbushAt of the route, it spawns the raiders from missions/convoy_ambush.rules ahead of the escort.
@@ -272,9 +272,15 @@ internal sealed class EscortObjective : Objective, IMissionMarkers, IMeetingEsco
         // Spec 1881: alone, the escort holds where it was when the last player ship left.
         bool guarded = EscortGuard.Tick(sim, Escort, Guard, Tier, RaiderTag, OnDisplayLinesChanged, () => OnEscortKilled(null, EventArgs.Empty));
         if (Completion != CompletionState.InProgress) return;
-        if (Escort.TargetShip is { } ship) MoveOrder.To(ship, guarded ? Via ?? Destination : Guard.HoldAt ?? at, 0f);
+        // Spec 1887: guarded, it keeps the pace of the nearest player ship.
+        if (Escort.TargetShip is { } ship)
+        {
+            if (guarded) EscortGuard.PaceTo(sim, ship, Via ?? Destination);
+            else MoveOrder.To(ship, Guard.HoldAt ?? at, 0f);
+        }
         float left = at.DistanceTo(Destination);
-        if (!AmbushSprung && Escort.TargetShip is not null
+        // Spec 1889: only while guarded, so a player ship is within EscortGuardRadius and every raider spawns live.
+        if (!AmbushSprung && guarded && Escort.TargetShip is not null
             && MissionModel.RouteProgress(Start.DistanceTo(Destination), left) >= MissionArea.TunablesFor(sim.RequireGame()).EscortAmbushAt)
             SpringAmbush(sim, at);
         if (AtPoint(Destination))

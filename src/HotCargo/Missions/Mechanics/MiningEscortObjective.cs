@@ -410,7 +410,8 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
                     if (ship.Commands.CurConfirmedCommand is not null) ship.Commands.Clear();
                     break;
                 }
-                MoveTo(ship, Field, null, FieldSize * 0.25f);
+                // Spec 1887: on the way it keeps the pace of the nearest player ship.
+                EscortGuard.PaceTo(sim, ship, Field);
                 if (ship.DetWorldCenter.DistanceTo(Field) <= FieldSize * 0.5f) SetPhase(MiningEscortPhase.Mining, "at the field");
                 break;
             case MiningEscortPhase.Mining:
@@ -487,17 +488,17 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
             a => a.Center.DistanceTo(Field) <= FieldSize && !Worlds.HeatZone.Touches(suns, new Circle(a.Center, a.Radius)));
     }
 
-    /// <summary>Spec 1865, 1877: flies DockGap from the station's hull; arrival (ShipDelivery) completes the objective, and the pay waits at the station.</summary>
+    /// <summary>Spec 1865, 1877, 1887: flies DockGap from the station's hull at the pace of the nearest player ship; arrival (ShipDelivery) completes the objective, and the pay waits at the station.</summary>
     void Dock(Ship ship, MiningEscortTunables t)
     {
         if (Station.TargetShip is not { } station)
         {
-            if (Station.DetLocation() is { } far) MoveTo(ship, far, null, ShipDelivery.Gap(ship.Sim!.RequireGame()));
+            if (Station.DetLocation() is { } far) EscortGuard.PaceTo(ship.Sim!, ship, far);
             return;
         }
         Circle s = station.DetWorldBoundingCircle, m = ship.DetWorldBoundingCircle;
         Vector2 dir = Vector2.FromAngle(s.Center.DirectionTo(m.Center));
-        MoveTo(ship, s.Center + dir * (s.Radius + m.Radius + t.DockGap), null, t.DockGap);
+        EscortGuard.PaceTo(ship.Sim!, ship, s.Center + dir * (s.Radius + m.Radius + t.DockGap));
         if (!ShipDelivery.Arrived(ship.Sim!.RequireGame(), m, s)) return;
         Log.Info($"mining escort: {ship.Metadata.PlainShipName} docked with {Mined} {Ore}");
         Complete();

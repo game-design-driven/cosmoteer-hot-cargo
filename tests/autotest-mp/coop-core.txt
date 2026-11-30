@@ -205,11 +205,15 @@ on 1 waitfor hc_escort_waiting == 0 15
 # that: queue run 2026-11-24 stopped right after the client's comms window opened (PauseLog now names any pause and who made it).
 pause off
 waitfor paused == 0 10
+# Spec 1887: the freighter keeps the pace of the nearest player ship, so the players walk along behind it (a sim command on both machines).
+mp hc_guard_walk 40
+wait 1
 hc_mark
 waitfor hc_escort_progress > 50 45
 # Just before the ambush point (EscortAmbushAt 0.3). The freighter flies on and springs the ambush itself. From 0.25 the
 # flight took 11 to 60+ s in CI queue runs (the hunters of the steps before fight it), too close to the 60 s limit.
 mp hc_escort_advance 0.29
+mp hc_guard_walk 70
 # The ambush raiders spawn when the freighter reaches 0.3.
 pause off
 # #308: the freighter flies on at once after the advance. The advance clears its old move order (with it the freighter steered to its
@@ -220,6 +224,10 @@ hc_escort_diag advance
 waitfor hc_escort_progress > 150 15
 waitfor hc_escort_raiders >= 2 60
 on 1 waitfor hc_escort_raiders >= 2 60
+# Spec 1889: with the players right behind the freighter, every raider spawns live on both machines.
+expect hc_escort_raiders_frozen == 0
+on 1 expect hc_escort_raiders_frozen == 0
+mp hc_guard_walk 0
 # Spec 1881, 1882: both players leave the freighter. It holds alone, and its raid spawns at the same tick and place on both machines.
 mp hc_escort_goto 1800
 pause off

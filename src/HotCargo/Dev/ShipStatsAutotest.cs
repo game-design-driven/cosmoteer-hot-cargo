@@ -17,6 +17,9 @@ static class ShipStatsAutotest
 {
     static readonly List<(BuiltinShipRules Rules, Ship Ship)> Spawned = [];
     static string _label = "";
+    static Ship? _target, _attacker;
+    static double _killStart;
+    static float _killSeconds = -1f;
 
     internal static void Register()
     {
@@ -38,6 +41,49 @@ static class ShipStatsAutotest
                 Spawned.Add((ships[i], sim.Ships[spawner.ReservedObjectID] ?? throw new InvalidOperationException($"{ships[i].ID} did not spawn")));
             }
             _label = $"{tag} tier {tier}";
+        };
+        // kill_time <attacker tier> <target tier>: one built-in combat ship of the attacker tier attacks one built-in trade ship of the
+        // target tier, both on the module-less mission AI, so the attack order alone flies them (the Close the Pass pace, spec 2446).
+        // Field kill_seconds: game seconds from the order to the target's death, -1 while it lives.
+        Autotest.Commands["kill_time"] = arg =>
+        {
+            var p = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(x => int.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            var sim = Autotest.RequireRun().Game.Sim;
+            var mode = (Cosmoteer.Modes.Career.CareerSimModeManager)sim.Mode;
+            var fleet = SimQueries.FleetCenter(sim) ?? throw new InvalidOperationException("no player ships");
+            var at = Autotest.ClearSpotNear(sim, fleet, 1500f, 300f);
+            Ship Spawn(string tag, int tier, Vector2 spot, int allegiance)
+            {
+                var b = Missions.Mechanics.WaveSpawns.PickShipNearTier(sim, [new ID<BuiltinShipTag>(tag)], tier);
+                var spawner = new Cosmoteer.Simulation.Stasis.StasisShipSpawner(sim, b.ID, spot, Cosmoteer.Generators.Simulation.SpawnedShipFeatures.None, sim.Rand.UInt64())
+                {
+                    AI = Missions.Mechanics.MinerShip.AiId,
+                    AIParameters = new Cosmoteer.Ships.AI.AIParameters { ChanceToConsiderSurrenderingToPlayer = 0f },
+                    ObjectAllegiance = allegiance,
+                };
+                spawner.Spawn(sim);
+                return sim.Ships[spawner.ReservedObjectID] ?? throw new InvalidOperationException($"{b.ID} did not spawn");
+            }
+            _target = Spawn("trade", p[1], at, mode.AllocUniquePlayerIndex());
+            _attacker = Spawn("combat", p[0], at + (at - fleet).Normalize() * 700f, mode.AllocUniquePlayerIndex());
+            _killStart = sim.LogicalTime.Seconds;
+            _killSeconds = -1f;
+            Log.Info($"AUTOTEST kill_time start: {_attacker.Metadata.PlainShipName} (tier {p[0]}) attacks {_target.Metadata.PlainShipName} (tier {p[1]}, {_target.Parts.Count} parts)");
+        };
+        Autotest.Fields["kill_seconds"] = () =>
+        {
+            var sim = Autotest.RequireRun().Game.Sim;
+            if (_target is null || _attacker is null) throw new InvalidOperationException("kill_time first");
+            if (_killSeconds < 0f && (_target.IsJunk || !sim.Ships.Contains(_target)))
+            {
+                _killSeconds = (float)(sim.LogicalTime.Seconds - _killStart);
+                Log.Info($"AUTOTEST kill_time {_attacker.Metadata.PlainShipName} killed {_target.Metadata.PlainShipName} in {_killSeconds:0} s");
+                foreach (var s in new[] { _attacker, _target }) if (sim.Ships.Contains(s)) sim.Ships.Remove(s, dispose: true, handleLostShip: false);
+            }
+            else if (_killSeconds < 0f && _attacker.Commands.CurConfirmedCommand is not Cosmoteer.Ships.Commands.AttackCommand)
+                _attacker.Commands.EnqueueCommand(new Cosmoteer.Ships.Commands.AttackCommand(_attacker, _attacker.Commands.AllocGlobalCommandID(), _target,
+                    Cosmoteer.Ships.Commands.CollisionAvoidanceFlags.All, isTentative: false, isConfirmed: true), append: false, confirmed: true);
+            return _killSeconds;
         };
         Autotest.Commands["ship_stats_report"] = _ =>
         {

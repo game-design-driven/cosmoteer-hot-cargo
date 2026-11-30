@@ -174,6 +174,13 @@ The run map has 6 steps by default (was 8 sectors on the open galaxy), and the t
 - **Pursuit events.** The natural outage rolls in sectors 2 to 5: 4 rolls at 0.5 with a cap of 2 give about 1.6 a run (was about 1.9 with 6 rolls). The hacker rolls in the same 4 sectors. No change; check with telemetry.
 - **The lockdown line** (spec 2557 to 2566) adds heat only through closed systems: a jump into one keeps all heat, and hunters wait there. A run that moves forward meets neither, so the heat budget of finding 4 holds.
 
+### 13. Escort distances from the game (spec 64, 2026-11-30)
+
+- **Playtest:** a chain escort flew far ahead of the player, through raiders that did not shoot it, waited far away and went on before the player came close.
+- **Measured** (`ship_stats`, all 800 vanilla combat ships of tiers 1 to 18): direct-fire weapons reach 260 (median, tiers 1 to 6) to 450 (tiers 13 to 18), the control room sees about 410, radar reaches 1,800 to 2,450, the median top speed is 77. The guard radius was 1,500: six weapon ranges.
+- **Cause of the silent raiders:** the ambush spawned 1,800 ahead of an escort that could be 1,500 ahead of the player, so past the game's live range (2,500) of every player ship: frozen in stasis.
+- **Changes:** the escort keeps the pace of the nearest player ship, at most `EscortPaceGap` 260 ahead (one weapon range); it waits alone past `EscortGuardRadius` 400 (the control room's sight) and goes on within 260; `EscortAmbushLead` 1,800 → 1,500, so every raider spawns live (requirements 1887 to 1889).
+
 ## Changes
 
 | Tunable or rule | Before | After | Requirement |
@@ -218,6 +225,9 @@ The run map has 6 steps by default (was 8 sectors on the open galaxy), and the t
 | `Factions.AllyHeatFactor` | 1.5 | 1.2 | 641 |
 | `Factions.AllyMoneyFactor` | 1.3 | 1.2 | 642 |
 | Convoy reward sort value | int.MinValue (the sum wrapped) | 0 | — |
+| `Missions.EscortGuardRadius` | 1,500 | 400 | 1881, 1888 |
+| `Missions.EscortPaceGap` (new) | escort at full speed | 260 ahead of the nearest player ship | 1887, 1888 |
+| `Missions.EscortAmbushLead` | 1,800 | 1,500 | 1889 |
 
 ## Dependencies on other areas
 

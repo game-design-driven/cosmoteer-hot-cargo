@@ -38,8 +38,8 @@
 | `ShadyTrapChancePerHeat` | 0.006 | 39 |
 | `ShadyTrapSurvivalReward` | 0.5 | 40 |
 | `EscortHeatChange` | −8 | 36 |
-| `EscortRouteShare`, `EscortAmbushAt`, `EscortAmbushLead`, `EscortRaiderFocus` | 0.65, 0.3, 1800, 20 | 36 |
-| `EscortGuardRadius`, `EscortRaidSeconds`, `EscortLostSeconds`, `EscortLostWarnSeconds` | 1500, 60, 240, 60 | 1881 to 1883, 1886 |
+| `EscortRouteShare`, `EscortAmbushAt`, `EscortAmbushLead`, `EscortRaiderFocus` | 0.65, 0.3, 1500, 20 | 36, 1889 |
+| `EscortGuardRadius`, `EscortPaceGap`, `EscortRaidSeconds`, `EscortLostSeconds`, `EscortLostWarnSeconds` | 400, 260, 60, 240, 60 | 1881 to 1883, 1886 to 1888 |
 | `EscortRaidShips`, `EscortRaidMaxLive`, `EscortRaidTierOffset`, `EscortRaidShipTags`, `EscortRaidDistanceMin`, `EscortRaidDistanceMax` | 2, 4, −1, [combat], 900, 1300 | 1882 |
 | `LeadSpawnDistanceMin`, `LeadSpawnDistanceMax`, `LeadFollowGap`, `LeadFollowSlack` | 500, 800, 250, 150 | 1891, 1892 |
 | `LeadAmbushAt`, `LeadAmbushDistanceMin`, `LeadAmbushDistanceMax` | 0.5, 1300, 1700 | 1893 |

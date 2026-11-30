@@ -50,14 +50,48 @@ internal static class EscortGuard
     /// <summary>Spec 1886: the warning ring, a red copy of the vanilla target area ring (mod/missions/escort_alone.rules).</summary>
     static readonly ID<DoodadRules> AloneRing = new("yarden_zamir.poi_escort_alone");
 
-    /// <summary>Spec 1881: the hull of a player ship (significant ships) is within EscortGuardRadius of the escort's hull. In stasis the escort has no hull, so its center counts.</summary>
-    internal static bool IsGuarded(SimRoot sim, ObjectiveTargetShip escort)
+    /// <summary>
+    /// Spec 1881, 1888: a guarded escort stays guarded while the hull of a player ship (significant ships) is within EscortGuardRadius of
+    /// its hull. A waiting escort is guarded again only within EscortPaceGap, so it does not go on while the players are still far, and
+    /// does not toggle at one edge. In stasis the escort has no hull, so its center counts.
+    /// </summary>
+    internal static bool IsGuarded(SimRoot sim, ObjectiveTargetShip escort, bool wasGuarded)
     {
-        if (escort.TargetMetaShip is not { } meta) return false;
-        Circle e = meta.DetWorldBoundingCircle;
-        float radius = MissionArea.TunablesFor(sim.RequireGame()).EscortGuardRadius;
-        return sim.Ships.HumanPlayerSignificantShips.Any(s => MechanicsModel.Gap(s.DetWorldCenter.DistanceTo(e.Center), s.DetWorldBoundingCircle.Radius, e.Radius) <= radius);
+        if (escort.TargetMetaShip is not { } meta || NearestGuard(sim, meta.DetWorldBoundingCircle) is not { } nearest) return false;
+        var t = MissionArea.TunablesFor(sim.RequireGame());
+        return nearest.Gap <= (wasGuarded ? t.EscortGuardRadius : t.EscortPaceGap);
     }
+
+    /// <summary>The player ship (significant ships) whose hull is nearest to the circle's edge, lowest ship ID on a tie, and that gap. Null without one.</summary>
+    static (Ship Ship, float Gap)? NearestGuard(SimRoot sim, Circle escort) =>
+        sim.Ships.HumanPlayerSignificantShips
+            .Select(s => (Ship: s, Gap: MechanicsModel.Gap(s.DetWorldCenter.DistanceTo(escort.Center), s.DetWorldBoundingCircle.Radius, escort.Radius)))
+            .OrderBy(g => g.Gap).ThenBy(g => g.Ship.UniqueID)
+            .Select(g => ((Ship, float)?)g).FirstOrDefault();
+
+    /// <summary>A moving guard changes the pace point every tick. The move order follows only past this distance, so it does not re-plan every tick.</summary>
+    const float PaceSlack = 50f;
+
+    /// <summary>
+    /// Spec 1887: a guarded escort flies toward <paramref name="target"/> at the pace of the nearest player ship. Its move order goes at most
+    /// EscortPaceGap (hull to hull) ahead of that ship along the way (MissionModel.PaceSpot), so it holds when the ship stops and keeps its
+    /// speed when it moves. Vanilla move orders have no speed cap (Command.MatchArrivalTimesOf works only within one team), so the moving
+    /// point is the cap. Sim tick only.
+    /// </summary>
+    internal static void PaceTo(SimRoot sim, Ship escort, Vector2 target)
+    {
+        Circle e = escort.DetWorldBoundingCircle;
+        Vector2 to = target;
+        if (NearestGuard(sim, e) is { } nearest)
+        {
+            float lead = MissionArea.TunablesFor(sim.RequireGame()).EscortPaceGap + e.Radius + nearest.Ship.DetWorldBoundingCircle.Radius;
+            var spot = MissionModel.PaceSpot(N(e.Center), N(target), N(nearest.Ship.DetWorldCenter), lead);
+            to = new Vector2(spot.X, spot.Y);
+        }
+        MoveOrder.To(escort, to, PaceSlack);
+    }
+
+    static System.Numerics.Vector2 N(Vector2 v) => new(v.X, v.Y);
 
     /// <summary>
     /// Spec 1886: a rules override of the time alone must leave room for the raid and the last warning. Throws on a bad value, so a rules
@@ -79,7 +113,7 @@ internal static class EscortGuard
     internal static bool Tick(SimRoot sim, ObjectiveTargetShip escort, EscortGuardState state, int tier, ID<SimObjectSpawner> raidTag, Action changed, Action fail)
     {
         var t = MissionArea.TunablesFor(sim.RequireGame());
-        bool guarded = IsGuarded(sim, escort);
+        bool guarded = IsGuarded(sim, escort, state.Guarded);
         Ship? ship = escort.TargetShip;
         if (guarded != state.Guarded)
         {
