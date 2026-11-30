@@ -294,7 +294,7 @@ public static partial class MissionArea
             var sim = RequireSim();
             Vector2 dir = (o.Destination - c.DetWorldCenter).Normalize();
             float ahead = c.WorldBoundingRadius + float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture);
-            foreach (Ship s in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
+            foreach (Ship s in GuardLine(sim))
             {
                 ahead += s.WorldBoundingRadius;
                 // An old move order would fly the ship on (co-op: the client's ship had one).
@@ -814,7 +814,7 @@ public static partial class MissionArea
         // ahead of it). The first one stays close, so the freighter stays guarded (EscortGuardRadius).
         Vector2 back = (o.Start - o.Destination).Normalize();
         float behind = escort.WorldBoundingRadius + 200f;
-        foreach (Ship s in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
+        foreach (Ship s in GuardLine(sim))
         {
             behind += s.WorldBoundingRadius;
             Autotest.Teleport(s, Autotest.ClearSpotNear(sim, at + back * behind, 0f, s.WorldBoundingRadius));

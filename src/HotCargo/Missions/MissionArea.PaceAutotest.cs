@@ -13,6 +13,13 @@ public static partial class MissionArea
     static EventHandler<SimRoot>? _walk;
     static float _walkMaxGap, _walkAloneSeconds;
 
+    /// <summary>
+    /// The player ships in the order that a test lines them up near an escort: ships without an AI of their own first, so an autonomous
+    /// ship (co-op: a scavenger) that flies off by itself is never the one nearest to the escort. Then by ship ID.
+    /// </summary>
+    static List<Ship> GuardLine(SimRoot sim) =>
+        [.. sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.AI is null && !HotCargo.Autonomy.Autonomous.IsAutonomous(s) ? 0 : 1).ThenBy(s => s.UniqueID)];
+
     /// <summary>Where the newest escort goes now: the convoy's stop or destination, the courier's jump point, the miner's field or station.</summary>
     static Vector2 WayOf(IMeetingEscort o) => o switch
     {
@@ -32,7 +39,7 @@ public static partial class MissionArea
         var sim = RequireSim();
         Vector2 dir = (WayOf(o) - escort.DetWorldCenter).Normalize();
         float behind = escort.WorldBoundingRadius + gap;
-        foreach (Ship s in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
+        foreach (Ship s in GuardLine(sim))
         {
             behind += s.WorldBoundingRadius;
             s.Commands.Clear();
@@ -78,7 +85,7 @@ public static partial class MissionArea
             float gap = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture);
             Ship escort = RequireGuarded().Escort.TargetShip ?? throw new InvalidOperationException("escort is not live");
             var sim = RequireSim();
-            var players = sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList();
+            var players = GuardLine(sim);
             Vector2 side = players.Count == 0 || players[0].DetWorldCenter == escort.DetWorldCenter ? new Vector2(1f, 0f) : (players[0].DetWorldCenter - escort.DetWorldCenter).Normalize();
             float away = escort.WorldBoundingRadius + gap;
             foreach (Ship s in players)
