@@ -87,7 +87,7 @@ Reads as: fuel is a currency. Kindness buys heat, greed buys money, piracy buys 
 Reads as: the more tech you hold, the less a scan can hide. Selling down makes this event safer.
 
 #### 5. The Defector (Arrival, sector 3+; her escape pod hails, spec 2420)
-Dr. Ines Varga, a corporate engineer in an escape pod.
+Dr. Ines Varga, a corporate engineer in an escape pod: the mod's Escape Pod design, a crewed lifeboat smaller than any vanilla ship (spec 2605).
 | Choice | Outcomes |
 |---|---|
 | Bring her aboard | Weights 75 vs 25 + 0.2 × heat (at heat 50: 68 % vs 32 %). Good: +1 crew, heat −20, flag `defector`. Bad: a plant, heat +25, corporate patrol. |
@@ -124,6 +124,7 @@ A freighter with failing shields and two raiders (tier − 1), 2,000 to 2,600 aw
 Reads as: FTL's station under siege. The time limit makes "move on or burn" a real choice; fame from the rescue adds heat.
 
 #### 9. The Odd Merchant (Arrival, any sector; the merchant's ship hails, spec 2420)
+The merchant flies Three Hulls, the mod's design of three hulls welded along one corridor (spec 2606).
 | Choice | Cost | Outcomes |
 |---|---|---|
 | Buy the mystery crate | 0.5 money | 35 % processors, 20 % diamonds, 20 % +1 crew, 15 % scrap, 10 % a corporate tracker (heat +15). |
@@ -385,6 +386,7 @@ From sector 2, the first trade station that you come near in a new system can be
 - Do not write counts that live elsewhere (the starting tech, spawn counts in spawns.rules): they drift. Use `{crates}` for the live fleet tech count. Counts that the same choice's Cost sets are fine.
 - Do not number the choices: the UX area draws the key numbers next to the buttons.
 - A page that a ship should say (a hail, a demand, a deal) gets a `Carrier` or is a `Hail` line, so it shows in that ship's comms.
+- A carrier whose story needs a ship that vanilla does not have uses a mod design (spec 76): its spawn names `Ship = hc_<design>`, or `ShipCriteria { UseLocalFactionWeights = true; Tags = [hc_<design>] }` for the local faction's copy. Add the design in `Events/EventShips.cs`.
 - Keep text to 2 to 4 short sentences. Name concrete things (a crate, a cutter, a forger), not abstractions.
 - Put the cost on the button (`Cost`), not in the text. The window adds "(-10,000 credits)" for you.
 - Hide story options (`HideIfUnmet = true`) when a flag gates them. Show part and crew options greyed out, so players learn what to build.

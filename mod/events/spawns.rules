@@ -1320,7 +1320,7 @@ CustomsCutter
 	]
 }
 
-// Spec 2420: Dr. Varga's escape pod (The Defector): the smallest civilian hull of the system tier.
+// Spec 2420, 2605: Dr. Varga's escape pod (The Defector): the mod's Escape Pod design (Events/EventShips.cs) of the local faction.
 EscapePod
 {
 	Spawners
@@ -1335,10 +1335,7 @@ EscapePod
 			ShipCriteria
 			{
 				UseLocalFactionWeights = true
-				UseTierField = true
-				AllowTierRangeExpansion = true
-				Tags = [trade]
-				Tier = -2
+				Tags = [hc_escape_pod]
 			}
 			AI
 			{
@@ -1383,7 +1380,7 @@ RookShip
 	]
 }
 
-// Spec 2420: the merchant's ship of three welded hulls (The Odd Merchant).
+// Spec 2420, 2606: the merchant's ship of three welded hulls (The Odd Merchant): the mod's Three Hulls design (Events/EventShips.cs) of the local faction.
 OddMerchant
 {
 	Spawners
@@ -1398,9 +1395,7 @@ OddMerchant
 			ShipCriteria
 			{
 				UseLocalFactionWeights = true
-				UseTierField = true
-				AllowTierRangeExpansion = true
-				Tags = [trade]
+				Tags = [hc_odd_merchant]
 			}
 			AI
 			{

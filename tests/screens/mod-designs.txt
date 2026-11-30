@@ -1,0 +1,21 @@
+# Spec 2605, 2606: the mod's Escape Pod and Three Hulls designs next to vanilla ships of the same faction and kind: the smallest trade
+# ship and the smallest crew transport. Graphics needed: see the hot-cargo-screenshots skill.
+render on
+newgame run 0
+wait 10
+reveal on
+closepanel
+wait 1
+ev_set Enabled false
+design_lineup imperium hc_escape_pod hc_odd_merchant trade crew_transport
+wait 2
+pause on
+wait 1
+screenshot lineup-imperium
+pause off
+design_lineup fringe hc_escape_pod hc_odd_merchant trade crew_transport
+wait 2
+pause on
+wait 1
+screenshot lineup-fringe
+quit

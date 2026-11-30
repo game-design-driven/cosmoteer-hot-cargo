@@ -1,5 +1,7 @@
 # Hot Cargo missions
 
+Mission spawners can name the mod's own ship designs like vanilla ships (spec 76): `Ship = hc_<design>`, or `ShipCriteria { UseLocalFactionWeights = true; Tags = [hc_<design>] }` for the local faction's copy. A name that no built-in ship has is a content error at load.
+
 `spec/24-mechanics-missions.md` holds the numbered requirements. This file describes how each mission plays. Numbers are defaults. The `Mechanics` section of `tunables.rules` holds the live numbers. Rewards are in `mod/missions/mechanics/sysgen_mechanics.rules`.
 
 ## Escorts
