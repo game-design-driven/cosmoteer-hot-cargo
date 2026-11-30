@@ -144,6 +144,8 @@ step mechanics.claim-jumpers
 # Spec 137, 141: the barge mines and the first wave comes at the same ore count on both machines. The client leaves early from its own
 # machine: its click opens the dialog there, its "End the job" sends the leave input, and the job ends with the same share on both.
 mp mech_claim_set OreGoal 20
+# The barge moves from rock to rock in its field: a wide guard radius keeps the parked ships on guard.
+mp mech_claim_set GuardRadius 4000
 mp mech_generate guard
 mp mech_accept guard
 mp mech_claim_goto

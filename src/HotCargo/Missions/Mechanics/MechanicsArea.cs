@@ -183,19 +183,7 @@ public static class MechanicsArea
         Autotest.Commands["mech_mine_diag"] = label =>
         {
             var o = Miner();
-            Ship ship = o.Escort.TargetShip ?? throw new InvalidOperationException("miner is not live");
-            var sim = RequireSim();
-            string cmd = ship.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.MoveCommand { Location: { } to } ? $"move {to.DistanceTo(ship.DetWorldCenter):0} away" : ship.Commands.CurConfirmedCommand?.GetType().Name ?? "none";
-            string rock = o.Rock(ship) is { } a ? $"{a.Id} live={a.Live is not null} edge={Math.Max(0f, Autonomy.AutonomyWorld.EdgeDistance(ship, a.Center) - a.Radius):0}" : "none";
-            string weapons = string.Join("; ", ship.Weapons.Where(w => w.Part.Rules.ID.ToString().Contains("mining")).Select(w =>
-                $"{w.Part.Rules.ID.ToString().Replace("cosmoteer.", "")} target={(w is Cosmoteer.Ships.Parts.Weapons.TurretWeapon { Target: { } t } ? t.GetType().Name : "none")} " +
-                $"on={string.Join(",", w.Part.Components.OfType<Cosmoteer.Ships.Parts.Logic.IPartComponentToggle>().Where(c => ((Cosmoteer.Ships.Parts.PartComponent)c).Rules.ID.ToString() is "IsOperational" or "PowerToggle" or "AutoTargetToggle").Select(c => (c.IsToggleOn ? 1 : 0)))}"));
-            string jobs = string.Join(",", ship.Crew.Assigned.GroupBy(c => c.Job?.GetType().Name ?? "none").OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
-            int loose = 0;
-            for (int i = 0; i < sim.Nuggets.Count; i++)
-                if (sim.Nuggets[i].DetWorldLocation.DistanceTo(ship.DetWorldCenter) <= 1500f) loose += sim.Nuggets[i].Quantity;
-            Log.Info($"AUTOTEST MINERDIAG {label}: ore {o.Mined}/{o.Goal} cmd={cmd} rock={rock} salvage={ship.Resources.GetSalvageJobs(Cosmoteer.Game.Multiplayer.MPValueType.Confirmed).Count()} " +
-                     $"speed={(ship.Physics.Body?.LinearVelocity.Length() ?? 0f):0} pickups={ship.Resources.ManualTransferJobs.Count} loose1500={loose} crew=[{jobs}] weapons=[{weapons}]");
+            MinerDiag("MINERDIAG", label, o.Escort.TargetShip ?? throw new InvalidOperationException("miner is not live"), o.Rock, $"{o.Mined}/{o.Goal}");
         };
         // mech_mine_skipped_pois: POIs with the field tag that the last Mining Escort offer skipped for their type (graveyards, spec 1860).
         Autotest.Fields["mech_mine_skipped_pois"] = () => MiningEscortObjective.LastSkippedPois;
@@ -376,6 +364,8 @@ public static class MechanicsArea
             StatusType S(string id) => Cosmoteer.GameApp.Rules.Statuses[new ID<StatusType>(id)];
             var ext = new ID<ResourceRules>("fire_extinguisher");
             string jobs = string.Join(",", barge.Crew.Assigned.GroupBy(c => c.Job?.GetType().Name ?? "none").OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
+            var o = Claim();
+            MinerDiag("CLAIMWORK", label, barge, b => MinerWork.Rock(b, o.Ore, new Circle(o.Field, o.FieldSize)), $"{o.Mined}/{o.Goal} guarded={o.Guarded} raiders={SimQueries.TaggedShips(RequireSim(), ClaimJumpersObjective.WaveTag).Count(r => r.PlayerIndex == o.WaveAllegiance && o.WaveAllegiance != 0)}");
             Log.Info($"AUTOTEST CLAIMDIAG {label}: fire {barge.Statuses.GetStatusCount(S("cosmoteer.fire"))} foam {barge.Statuses.GetStatusCount(S("cosmoteer.fire_foam"))} " +
                      $"extinguisher {barge.Resources.GetResourceTotal(ext, includeStored: true, includeCarried: true)} crew [{jobs}] ai={barge.AI?.Rules.ID} " +
                      $"player={barge.Metadata.PlayerIndex} health={100f * Hunters.HunterOrders.HealthFraction(barge):0}");
@@ -602,6 +592,23 @@ public static class MechanicsArea
         IEnumerable<ObjectiveSpawner> Flat(IEnumerable<ObjectiveSpawner> all) =>
             all.SelectMany(o => o is SequentialObjective.Spawner seq ? Flat(seq.SubObjectives).Prepend(o) : [o]);
         return MissionArea.AllSpawners([group]).OfType<MissionSpawner>().SelectMany(m => Flat(m.Objectives)).OfType<MiningEscortObjective.Spawner>().Single();
+    }
+
+    /// <summary>One log line with a miner's order, rock, salvage jobs, mining weapons (target, toggles), pickup jobs, crew jobs and loose ore near.</summary>
+    static void MinerDiag(string tag, string label, Ship ship, Func<Ship, Autonomy.AsteroidRef?> rockOf, string ore)
+    {
+        var sim = RequireSim();
+        string cmd = ship.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.MoveCommand { Location: { } to } ? $"move {to.DistanceTo(ship.DetWorldCenter):0} away" : ship.Commands.CurConfirmedCommand?.GetType().Name ?? "none";
+        string rock = rockOf(ship) is { } a ? $"{a.Id} live={a.Live is not null} edge={Math.Max(0f, Autonomy.AutonomyWorld.EdgeDistance(ship, a.Center) - a.Radius):0}" : "none";
+        string weapons = string.Join("; ", ship.Weapons.Where(w => w.Part.Rules.ID.ToString().Contains("mining")).Select(w =>
+            $"{w.Part.Rules.ID.ToString().Replace("cosmoteer.", "")} target={(w is Cosmoteer.Ships.Parts.Weapons.TurretWeapon { Target: { } t } ? t.GetType().Name : "none")} " +
+            $"on={string.Join(",", w.Part.Components.OfType<Cosmoteer.Ships.Parts.Logic.IPartComponentToggle>().Where(c => ((Cosmoteer.Ships.Parts.PartComponent)c).Rules.ID.ToString() is "IsOperational" or "PowerToggle" or "AutoTargetToggle").Select(c => (c.IsToggleOn ? 1 : 0)))}"));
+        string jobs = string.Join(",", ship.Crew.Assigned.GroupBy(c => c.Job?.GetType().Name ?? "none").OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
+        int loose = 0;
+        for (int i = 0; i < sim.Nuggets.Count; i++)
+            if (sim.Nuggets[i].DetWorldLocation.DistanceTo(ship.DetWorldCenter) <= 1500f) loose += sim.Nuggets[i].Quantity;
+        Log.Info($"AUTOTEST {tag} {label}: ore {ore} cmd={cmd} rock={rock} salvage={ship.Resources.GetSalvageJobs(Cosmoteer.Game.Multiplayer.MPValueType.Confirmed).Count()} " +
+                 $"speed={(ship.Physics.Body?.LinearVelocity.Length() ?? 0f):0} pickups={ship.Resources.ManualTransferJobs.Count} loose1500={loose} crew=[{jobs}] weapons=[{weapons}]");
     }
 
     static int _markedOre;

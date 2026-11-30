@@ -8,6 +8,8 @@ wait 8
 ev_set Enabled false
 godmode on
 mech_claim_set OreGoal 30
+# The barge moves from rock to rock in its field: a wide guard radius keeps the parked player's ship on guard.
+mech_claim_set GuardRadius 4000
 mech_generate guard
 mech_accept guard
 mech_claim_goto
