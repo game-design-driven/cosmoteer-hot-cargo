@@ -195,6 +195,7 @@ internal static class ContentRuntime
             [GameIds.Kind.Factions] = rules.Factions.Select(f => f.ID.ToString()),
             [GameIds.Kind.Nebulas] = rules.Nebulas.NebulaTypes.Select(n => n.ID.ToString()),
             [GameIds.Kind.Effects] = Events.EventRunner.Effects.Keys,
+            [GameIds.Kind.Hulks] = Events.Hulks.Kinds.Select(k => k.ID),
         });
     }
 

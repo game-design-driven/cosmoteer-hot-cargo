@@ -283,7 +283,7 @@ Reads as: tech units are also research currency. Spending one buys parts now and
 
 ### Abandoned ships (spec 764-765)
 
-Vanilla 0.30.5 spawns abandoned civilian ships. 60 % of them hold Hot Cargo loot (spec 1124 to 1126, `mod/events/hulks.rules`). No dialog: the loot is real cargo in the hulk's storage and tanks, rolled when the hulk first shows up live. Flying within 800 shows the hulk's message. Wreck it or salvage it the vanilla way and tractor in what drops (vanilla drop rates). When the hold breaks open, a message names the outcome. The signal wrecks (13, 15) use the same hulk loot, but only a signal spawns them (spec 2353).
+Vanilla 0.30.5 spawns abandoned civilian ships. 60 % of them hold Hot Cargo loot (spec 1124 to 1126, `mod/events/hulks.rules`). No dialog: the loot is real cargo in the hulk's storage and tanks, rolled when the hulk first shows up live. Flying within 800 shows the hulk's message. Wreck it or salvage it the vanilla way and tractor in what drops (vanilla drop rates). When the hold breaks open, a message names the outcome. The signal wrecks (13, 15) use the same hulk loot, but only a signal spawns them (spec 2353). The Rumoured Stash spawns its cache ship the same way (spec 973).
 
 #### 30. Abandoned Ship (hulk loot; weight 10; no run limit)
 Loot: 40 % steel and processors, 30 % hyperium, 15 % nothing, 15 % + 0.25 × heat the corporate trap: bait steel and a Tracer Beacon (spec 1116). Shots destroy the beacon; careful salvage drops it, and once aboard it calls home each minute until you space it.

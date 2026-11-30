@@ -315,4 +315,12 @@ public class EventModelOptionTests
     [Fact]
     public void No_hand_over_means_no_job_pay() =>
         Assert.Equal(new ChoiceGain(0, 0, 20f, 0), EventModel.Gain(0, 0, 20f, 0, handOver: false, [25_500], 27, 0f));
+
+    [Fact]
+    public void Units_worth_a_value_round_and_never_drop_to_zero()
+    {
+        Assert.Equal(22, EventModel.UnitsWorth(56_250f, 2500));
+        Assert.Equal(1, EventModel.UnitsWorth(10f, 2500));
+        Assert.Throws<ArgumentOutOfRangeException>(() => EventModel.UnitsWorth(1000f, 0));
+    }
 }

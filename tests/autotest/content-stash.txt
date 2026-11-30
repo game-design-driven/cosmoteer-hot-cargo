@@ -21,41 +21,36 @@ expect ms_chance <= 35
 # The mission log formats the line into a string: it shows the live percent, not a type name.
 expect ms_shown == 1
 
-# Loot without tech: money and no tech.
+# Loot without tech (spec 973): a cache ship with real cargo in its hold; the mission pays fame and no money.
 tune Stash.LootTechChance 0
 ms_when miss
 hc_mark
+ev_mark
 ms_step
 wait 3
 expect ms_state == 1
 expect ms_paid == 1
-expect hc_money_gain > 0
+expect ms_loot_stash_cache == 1
+expect ms_loot_cargo_stash_cache > 0
+expect hc_money_gain == 0
+expect ev_fame_gain > 0
+expect techcrates == 0
 expect tech == 8
-# Spec 977, 102: the loot pays at the site. The mission ends there, and the paid rumour holds no contract bonus.
+# Spec 977, 102: the mission ends at the site, and the paid rumour holds no contract bonus.
 expect ms_active == 0
 expect ms_mission_money == 0
 
-# Loot with tech: one more unit in the vaults (one slot freed first).
-tech remove 1
-wait 1
-expect tech == 7
+# Loot with tech: the tech unit floats as a crate beside the cache; the vaults do not change.
 tune Stash.LootTechChance 1
 ms_force rumoured_stash
 ms_when miss
 ms_step
 wait 3
 expect ms_state == 1
+# The first cache is in stasis by now (far away), so only the new one counts.
+expect ms_loot_stash_cache >= 1
+expect techcrates == 1
 expect tech == 8
-
-# Loot with tech and full vaults: the unit goes to normal storage (spec 1543), where it decays.
-expect storagetech == 0
-ms_force rumoured_stash
-ms_when miss
-ms_step
-wait 3
-expect ms_state == 1
-expect storagetech == 1
-expect techcrates == 0
 
 # Empty: done, no loot.
 ms_force rumoured_stash

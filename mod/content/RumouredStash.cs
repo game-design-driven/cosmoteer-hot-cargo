@@ -31,10 +31,22 @@ sealed class RumouredStash : Story
                 new() { Weight = t => t.Stash.EmptyWeight, Text = "Empty. Someone got here first.", Do = [Outcomes.End(Result.Success, pay: false)] },
                 new() { Weight = t => t.Stash.AmbushWeight, Text = "The corporation got here first. It's a trap!", Do = [Outcomes.Spawn(ambush), Outcomes.Start(survive)] },
             ],
-            // Spec 973: LootMoneyFactor times a standard mission's money, twice its fame, and tech by chance.
-            Miss = [new() { Text = "The stash is still here.", Do = [Outcomes.Pay(Pay.StandardMoney(t => t.Stash.LootMoneyFactor), Pay.StandardFame(2)), Outcomes.Roll(tech)] }],
+            // Spec 973: the stash is a real cache ship with cargo; the mission pays twice a standard mission's fame and no money.
+            Miss =
+            [
+                new()
+                {
+                    Text = "The stash is still here: a dark cache ship. Wreck it and tractor in its cargo.",
+                    Do = [Outcomes.Pay(Pay.StandardFame(2)), Outcomes.SpawnLoot(Game.Hulks.StashCache), Outcomes.Roll(tech)],
+                },
+            ],
         });
-        tech.Is(new() { Chance = Chance.Fixed(t => t.Stash.LootTechChance), Hit = [new() { Do = [Outcomes.Tech(t => t.Stash.LootTechUnits)] }] });
+        // Spec 973: the tech floats as a crate beside the cache.
+        tech.Is(new()
+        {
+            Chance = Chance.Fixed(t => t.Stash.LootTechChance),
+            Hit = [new() { Text = "A sealed tech case floats beside it.", Do = [Outcomes.TechCrate(t => t.Stash.LootTechUnits)] }],
+        });
 
         // Spec 974: the line shows both chances, live.
         find.Is(Steps.Reach(Fleet.Any, site, radius: 1200)
@@ -48,7 +60,7 @@ sealed class RumouredStash : Story
         {
             Offer = Offers.Board(Board.Bounty, at: Station.Trade, chance: t => t.Stash.OfferChance),
             Title = "Rumoured Stash",
-            Text = $"A drunk at the bar sells you coordinates in the {Token.MissionSystem} system: a smuggler's stash, credits and maybe tech. Others heard the rumour too. Go now, or the corporation gets there first.",
+            Text = $"A drunk at the bar sells you coordinates in the {Token.MissionSystem} system: a smuggler's cache, contents unknown, maybe tech. Others heard the rumour too. Go now, or the corporation gets there first.",
             // Spec 100: the rumour costs a little, and a stash grab is quiet.
             Terms = new() { AcceptFee = 0.2f, FlatHeat = 2, InformantChance = 0 },
             Spawns = [site],

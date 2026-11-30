@@ -75,7 +75,7 @@ Spec 78 (requirements 2700 to 2709). The run moves forward. When you jump to the
 - **Another client job:** two minutes later, the client marks you as unreliable (−0.25 mission of reputation).
 - **No client faction**, or a chain stage: the mission only ends. A chain uses its own "abandoned" result.
 
-The Rumoured Stash has no station step: what you find is the pay, and a paid rumour pays nothing back. The Sundive client takes the recorder in the station's comms before it pays.
+The Rumoured Stash has no station step: what you find is the pay. A found stash is a dark cache ship with processors in its hold (and sometimes a tech case floating beside it): wreck or salvage it and tractor in what drops. The mission itself pays fame only, and a paid rumour pays nothing back. The Sundive client takes the recorder in the station's comms before it pays.
 
 ## Debt missions
 

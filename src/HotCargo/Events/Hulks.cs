@@ -29,9 +29,25 @@ public sealed class HulkLootRules
     [Serialize] public string Text = "";
     /// <summary>Spec 1126: when the hold breaks open, player ships within Events.HulkBlastRadius lose this fraction of max health on their nearest parts.</summary>
     [Serialize(Optional = true)] public float Blast;
+    /// <summary>
+    /// Spec 1127: cargo of this resource worth Value standard missions of money at the sector tier (with the mission money factors), at
+    /// its buy price. It follows the tier like mission pay, where Cargo amounts grow in a straight line.
+    /// </summary>
+    [Serialize(Optional = true)] public string ValueCargo = "";
+    [Serialize(Optional = true)] public float Value;
+
+    /// <summary>The cargo at this tier: Cargo, then ValueCargo. moneyPerStd: one standard mission's money with the mission factors.</summary>
+    internal List<(ID<ResourceRules> Id, int Amount)> CargoAt(int tier, float moneyPerStd)
+    {
+        var list = Cargo.Select(c => (new ID<ResourceRules>(c.ID), c.At(tier))).ToList();
+        if (Value > 0) list.Add((new ID<ResourceRules>(ValueCargo), EventModel.UnitsWorth(Value * moneyPerStd, new ID<ResourceRules>(ValueCargo).GetResourceRules().BuyPrice)));
+        return list;
+    }
+
+    internal IEnumerable<string> CargoIds => Cargo.Select(c => c.ID).Concat(Value > 0 ? [ValueCargo] : []);
 }
 
-/// <summary>A kind of hulk (spec 1124): Abandoned Ship, Cold Hulk, and the signal wrecks (spec 2353).</summary>
+/// <summary>A kind of hulk (spec 1124): Abandoned Ship, Cold Hulk, the signal wrecks (spec 2353) and the stash cache (spec 973).</summary>
 [ReflectiveSerialization(Explicit = true)]
 public sealed class HulkKindRules
 {
@@ -43,7 +59,7 @@ public sealed class HulkKindRules
     [Serialize] public string Text = "";
     [Serialize] public HulkLootRules[] Loot = [];
     /// <summary>
-    /// Spec 2353: a generator in spawns.rules that makes a signal wreck of this kind. Exactly one of its ships has the label
+    /// Spec 2353, 973: a generator in spawns.rules that makes a story wreck of this kind (a signal wreck, the stash cache). Exactly one of its ships has the label
     /// "abandoned": the hulk. Vanilla abandoned ships never roll a kind with a Spawn.
     /// </summary>
     [Serialize(Optional = true)] public string Spawn = "";
@@ -106,6 +122,8 @@ public static class Hulks
                 if (l.Blast is < 0 or > 1) throw new InvalidDataException($"{at}: Blast must be 0 to 1");
                 foreach (var c in l.Cargo)
                     if (GameApp.Rules.Resources.All(r => r.ID.ToString() != c.ID) || c.Amount <= 0) throw new InvalidDataException($"{at}: cargo '{c.ID}' is not a resource or has no amount");
+                if (l.Value < 0 || l.Value > 0 && GameApp.Rules.Resources.All(r => r.ID.ToString() != l.ValueCargo))
+                    throw new InvalidDataException($"{at}: Value must be 0 or more, and ValueCargo '{l.ValueCargo}' must be a resource");
             }
         }
         return file.Hulks;
@@ -121,7 +139,7 @@ public static class Hulks
     /// <summary>The hold of a freshly stocked hulk (HulkState.Hold), by part location.</summary>
     static List<HoldPart> HoldOf(Ship hulk, HulkLootRules loot)
     {
-        var ids = loot.Cargo.Select(c => new ID<ResourceRules>(c.ID)).ToHashSet();
+        var ids = loot.CargoIds.Select(c => new ID<ResourceRules>(c)).ToHashSet();
         var parts = ids.Count > 0 ? hulk.Parts.Where(p => Holds(p, ids)) : hulk.Parts.Where(p => FlexResourceGrid.GetAllOnPart(p).Any());
         return [.. parts.OrderBy(p => p.Location.Y).ThenBy(p => p.Location.X).Select(p => new HoldPart { Cell = p.Location, Part = p.Rules.ID.ToString() })];
     }
@@ -164,23 +182,23 @@ public static class Hulks
         if (loot < 0 || loot >= kind.Loot.Length) throw new InvalidOperationException($"hulk {kind.ID}: loot {loot} of {kind.Loot.Length}");
 
         foreach (var tile in Tiles(hulk).Where(t => t.HasResources && t.PreferredResourceType.Confirmed is null)) tile.ClearResources();
+        var cargo = kind.Loot[loot].CargoAt(run.CurrentTier, GameData.StandardMissionMoney(run.CurrentTier) * Journey.RewardScalePatch.MoneyFactor(run.Mode.EconDifficulty));
         // Spec 2354: the story of a signal wreck puts its loot in that ship, so a hull without storage gets a bay.
         if (signalKind is not null)
-            foreach (var c in kind.Loot[loot].Cargo) EnsureHold(hulk, new ID<ResourceRules>(c.ID));
+            foreach (var (id, _) in cargo) EnsureHold(hulk, id);
         var placed = new List<string>();
         int total = 0;
-        foreach (var c in kind.Loot[loot].Cargo)
+        foreach (var (id, want) in cargo)
         {
-            var id = new ID<ResourceRules>(c.ID);
-            int want = c.At(run.CurrentTier), done = Fill(hulk, id, want);
+            int done = Fill(hulk, id, want);
             // Cargo that the cargo tiles do not take goes where the game puts it: tanks (hyperium in a hyperdrive) and other storage.
             if (done < want) done += hulk.Resources.AddResources(id, want - done, excludeConstructionSinks: true);
-            placed.Add($"{c.ID} {done}/{want}");
+            placed.Add($"{id} {done}/{want}");
             total += done;
         }
         // A hull with no room for any of the cargo gets no loot and no messages, so a message never promises cargo that is not there.
         // Its vanilla cargo is already gone. Limit: rare (a hulk without storage or tanks); revisit if playtests find empty hulks often.
-        if (total == 0 && kind.Loot[loot].Cargo.Length > 0)
+        if (total == 0 && cargo.Count > 0)
         {
             Log.Info($"hulk {hulk.Metadata.PlainShipName}: {kind.ID} loot {loot + 1} has no room ({string.Join(", ", placed)}); no loot");
             return;

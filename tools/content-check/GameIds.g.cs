@@ -1887,4 +1887,12 @@ public static class Game
         public static readonly PageEffect Troublemaker = GameId.Effect("troublemaker");
         public static readonly PageEffect WayfarersLeave = GameId.Effect("wayfarers_leave");
     }
+    public static class Hulks
+    {
+        public static readonly HulkId AbandonedShip = GameId.Hulk("abandoned_ship");
+        public static readonly HulkId ColdHulk = GameId.Hulk("cold_hulk");
+        public static readonly HulkId HunterWreck = GameId.Hulk("hunter_wreck");
+        public static readonly HulkId StashCache = GameId.Hulk("stash_cache");
+        public static readonly HulkId SurveyWreck = GameId.Hulk("survey_wreck");
+    }
 }

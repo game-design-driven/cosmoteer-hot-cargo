@@ -28,7 +28,7 @@ internal static class FleetHold
             .Concat(sim.Crew.InSpace.Select(c => c.Soul).Where(s => s.HomeShip is null && humans.Contains(s.PlayerIndex)));
     }
 
-    static int Stored(Ship ship, ID<ResourceRules> resource) =>
+    internal static int Stored(Ship ship, ID<ResourceRules> resource) =>
         ship.Resources.GetResourceTotal(resource, includeStored: true, includeCarried: false, includeOffShipCarried: false);
 
     internal static int Units(SimRoot sim, ID<ResourceRules> resource) => Vaults.HumanShips(sim).Sum(s => Stored(s, resource)) + Carried(sim, resource);
