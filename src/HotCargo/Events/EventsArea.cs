@@ -433,6 +433,23 @@ public static class EventsArea
             MultiChoice.DraftSender.Toggle(run, EventsMultiDomain.Name, p.Serial, 0, true, units);
             Autotest.Wait(1);
         };
+        // ev_goods_text: the title and description of the latest open goods delivery's mission name its resource, its amount and its
+        // contact, with every placeholder filled (spec 998, 2384; playtest 2026-11-30: "{resource_type} Procurement"). Test only.
+        Autotest.Commands["ev_goods_text"] = _ =>
+        {
+            var h = OpenHandOvers().LastOrDefault(o => o.Goods) ?? throw new InvalidOperationException("no open goods delivery");
+            var m = h.Mission ?? throw new InvalidOperationException("the goods delivery has no mission");
+            var r = h.ResourceType!.Value.GetResourceRules();
+            string title = EventView.Plain(m.Name.Text), desc = EventView.Plain(m.Description?.Text ?? "");
+            Log.Info($"AUTOTEST goods text: \"{title}\" / \"{desc}\"");
+            foreach (var text in new[] { m.Name.Text, m.Description?.Text ?? "" })
+                Autotest.Check(Dev.InvariantsModel.TextProblem(text, xml: true) is null, $"goods text has no unfilled placeholder: {text}");
+            Autotest.Check(title.Contains(r.NameKey.Text, StringComparison.OrdinalIgnoreCase), $"goods title names {r.NameKey.Text}: {title}");
+            Autotest.Check(desc.Contains(r.GetPluralNameKey().Text, StringComparison.OrdinalIgnoreCase), $"goods description names {r.GetPluralNameKey().Text}: {desc}");
+            Autotest.Check(desc.Contains($"{h.MinAmount}"), $"goods description names the amount {h.MinAmount}: {desc}");
+            string contact = EventView.Plain(h.Contact.GetXmlTargetName(RequireSim()));
+            Autotest.Check(desc.Contains(contact), $"goods description names the contact {contact}: {desc}");
+        };
         Autotest.Fields["ev_goods_held"] = () => OpenHandOvers().LastOrDefault(o => o.Goods) is { Held: true } ? 1 : 0;
         // The money reward of the latest goods delivery's mission (after the hand-over: what the amount pays).
         Autotest.Fields["ev_goods_reward"] = () =>
