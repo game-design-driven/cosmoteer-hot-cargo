@@ -57,9 +57,12 @@ internal static class MissionMarkers
     internal static IEnumerable<ObjectID> LiveOf(Mission m) =>
         m.Completion == CompletionState.InProgress ? Objectives(m).Where(o => o.Completion == CompletionState.InProgress).SelectMany(OwnedBy).Concat(RingOf(m)) : [];
 
-    /// <summary>Spec 2293: the shared map ring of the mission, when it has one.</summary>
+    /// <summary>
+    /// Spec 2293: the shared map ring of the mission, when it has one. Only a mission in the log has a ring. An offer never owns one,
+    /// also when it briefly has the ID of a mission in the log (content offers get a new ID at the accept).
+    /// </summary>
     static IEnumerable<ObjectID> RingOf(Mission m) =>
-        Run.Current?.State.AreaRings.TryGetValue(m.MissionID, out var ring) == true ? [ring.Ring] : [];
+        Run.Current is { } run && run.State.AreaRings.TryGetValue(m.MissionID, out var ring) && run.Mode.Missions.Any(x => ReferenceEquals(x, m)) ? [ring.Ring] : [];
 
     static List<Objective> Objectives(Mission m)
     {
