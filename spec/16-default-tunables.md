@@ -113,6 +113,7 @@
 | `Worlds.CurrentFlowSpeed`, `CurrentAccel`, `CurrentSideShare`, `CurrentArrows` | 45, 9, 0.25, on | 221 |
 | `Worlds.PassHoldSeconds`, `PassLostSeconds`, `PassWaveSeconds`, `PassWaveDistance` | 120 s, 15 s, 35 s, 2500 | 222 |
 | `Worlds.SundiveSalvageSeconds`, `HeatWarnDepth` | 5 s, 0.5 | 223 |
+| `Worlds.ClosePassRunSeconds`, `ClosePassRunFactorPerHullTier` | 165 s, 2.6 | 2446 |
 | `Worlds.LairDiscoverDistance` | 2000 | 224 |
 | `Worlds.ArrivalLine`, `ArrivalLineDelaySeconds` | on, 4 s | 225 |
 | `Onboarding.VanillaTutorialDelaySeconds` | 300 s | 723 |

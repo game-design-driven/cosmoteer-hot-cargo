@@ -44,7 +44,7 @@ static class ShipStatsAutotest
         };
         // kill_time <attacker tier> <target tier>: one built-in combat ship of the attacker tier attacks one built-in trade ship of the
         // target tier, both on the module-less mission AI, so the attack order alone flies them (the Close the Pass pace, spec 2446).
-        // Field kill_seconds: game seconds from the order to the target's death, -1 while it lives.
+        // Field kill_seconds: game seconds from the order to the target's death, -1 while both live, -2 when the attacker died first.
         Autotest.Commands["kill_time"] = arg =>
         {
             var p = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(x => int.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
@@ -52,6 +52,7 @@ static class ShipStatsAutotest
             var mode = (Cosmoteer.Modes.Career.CareerSimModeManager)sim.Mode;
             var fleet = SimQueries.FleetCenter(sim) ?? throw new InvalidOperationException("no player ships");
             var at = Autotest.ClearSpotNear(sim, fleet, 1500f, 300f);
+            var tiers = new List<int?>();
             Ship Spawn(string tag, int tier, Vector2 spot, int allegiance)
             {
                 var b = Missions.Mechanics.WaveSpawns.PickShipNearTier(sim, [new ID<BuiltinShipTag>(tag)], tier);
@@ -62,13 +63,14 @@ static class ShipStatsAutotest
                     ObjectAllegiance = allegiance,
                 };
                 spawner.Spawn(sim);
+                tiers.Add(b.Tier);
                 return sim.Ships[spawner.ReservedObjectID] ?? throw new InvalidOperationException($"{b.ID} did not spawn");
             }
             _target = Spawn("trade", p[1], at, mode.AllocUniquePlayerIndex());
             _attacker = Spawn("combat", p[0], at + (at - fleet).Normalize() * 700f, mode.AllocUniquePlayerIndex());
             _killStart = sim.LogicalTime.Seconds;
             _killSeconds = -1f;
-            Log.Info($"AUTOTEST kill_time start: {_attacker.Metadata.PlainShipName} (tier {p[0]}) attacks {_target.Metadata.PlainShipName} (tier {p[1]}, {_target.Parts.Count} parts)");
+            Log.Info($"AUTOTEST kill_time start: {_attacker.Metadata.PlainShipName} (tier {tiers[1]}) attacks {_target.Metadata.PlainShipName} (tier {tiers[0]}, {_target.Parts.Count} parts)");
         };
         Autotest.Fields["kill_seconds"] = () =>
         {
@@ -80,11 +82,18 @@ static class ShipStatsAutotest
                 Log.Info($"AUTOTEST kill_time {_attacker.Metadata.PlainShipName} killed {_target.Metadata.PlainShipName} in {_killSeconds:0} s");
                 foreach (var s in new[] { _attacker, _target }) if (sim.Ships.Contains(s)) sim.Ships.Remove(s, dispose: true, handleLostShip: false);
             }
-            else if (_killSeconds < 0f && _attacker.Commands.CurConfirmedCommand is not Cosmoteer.Ships.Commands.AttackCommand)
+            else if (_killSeconds == -1f && (_attacker.IsJunk || !sim.Ships.Contains(_attacker)))
+            {
+                _killSeconds = -2f;
+                Log.Info($"AUTOTEST kill_time {_target.Metadata.PlainShipName} killed the attacker {_attacker.Metadata.PlainShipName} after {sim.LogicalTime.Seconds - _killStart:0} s");
+                foreach (var s in new[] { _attacker, _target }) if (sim.Ships.Contains(s)) sim.Ships.Remove(s, dispose: true, handleLostShip: false);
+            }
+            else if (_killSeconds == -1f && _attacker.Commands.CurConfirmedCommand is not Cosmoteer.Ships.Commands.AttackCommand)
                 _attacker.Commands.EnqueueCommand(new Cosmoteer.Ships.Commands.AttackCommand(_attacker, _attacker.Commands.AllocGlobalCommandID(), _target,
                     Cosmoteer.Ships.Commands.CollisionAvoidanceFlags.All, isTentative: false, isConfirmed: true), append: false, confirmed: true);
             return _killSeconds;
         };
+        Autotest.Fields["kill_done"] = () => Autotest.Fields["kill_seconds"]() == -1 ? 0 : 1;
         Autotest.Commands["ship_stats_report"] = _ =>
         {
             var sim = Autotest.RequireRun().Game.Sim;

@@ -36,6 +36,7 @@ static class WorldsAutotest
     static float _markedHeat, _keptGain;
     /// <summary>The mission that "worlds accept" accepted last. Objective fields read it.</summary>
     static Mission? _accepted;
+    static EventHandler<Cosmoteer.Simulation.SimRoot>? _shadow;
 
     internal static void Register()
     {
@@ -121,6 +122,9 @@ static class WorldsAutotest
             if (live.Count == 0) throw new InvalidOperationException("no live freighter");
             return live.Min(s => s.DetWorldCenter.DistanceTo(o.Exit));
         };
+        // Spec 2446: game seconds since the convoy came.
+        Autotest.Fields["worlds_closepass_run_seconds"] = () => (float)Objective<ClosePassObjective>().RunSeconds;
+        Autotest.Fields["worlds_closepass_run_total"] = () => Objective<ClosePassObjective>().RunTotalSeconds;
         Autotest.Fields["worlds_pass_waves"] = () => Objective<HoldPassObjective>().WavesSpawned;
         // Objective states of the latest accepted mission: 1 completed, -1 failed, 0 in progress. A completed mission still waits
         // for its reward at the station (ReceiveRewards), so these read the Worlds objective, not the mission.
@@ -337,6 +341,28 @@ static class WorldsAutotest
                 var lead = o.Freighters.FirstOrDefault(f => f.TargetShip is not null)?.TargetShip ?? throw new InvalidOperationException("no live freighter");
                 Autotest.Teleport(lead, o.Exit);
                 Autotest.Wait(2);
+                break;
+            }
+            // closepass_shadow <distance>: every sim tick the player ships go this far beside the lead freighter, out of gun range and
+            // inside its live range, so the convoy runs its whole way without a fight (spec 2446: its time to the exit). closepass_shadow 0 stops.
+            case ["closepass_shadow", var distanceText]:
+            {
+                float distance = float.Parse(distanceText, CultureInfo.InvariantCulture);
+                var game = Autotest.RequireRun().Game;
+                if (_shadow is not null) game.EventHub.Tick -= _shadow;
+                _shadow = null;
+                if (distance == 0f) break;
+                _shadow = Errors.Guarded<Cosmoteer.Simulation.SimRoot>("closepass_shadow", (_, sim) =>
+                {
+                    var o = Objective<ClosePassObjective>();
+                    if (o.Completion != CompletionState.InProgress || o.Freighters.FirstOrDefault(f => f.TargetShip is not null)?.TargetShip is not { } lead) return;
+                    Vector2 side = (o.Exit - o.Center).Normalize();
+                    side = new Vector2(-side.Y, side.X);
+                    int i = 0;
+                    foreach (var s in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
+                        Autotest.Teleport(s, lead.DetWorldCenter + side * (distance + 250f * i++));
+                });
+                game.EventHub.Tick += _shadow;
                 break;
             }
             case ["goto", "away"]:

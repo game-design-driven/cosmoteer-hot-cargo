@@ -72,6 +72,10 @@ internal sealed class ClosePassObjective : Objective, IMissionMarkers
     /// <summary>The convoy's allegiance (freighters and escorts). 0 until it comes.</summary>
     [Serialize(Optional = true)] public int Convoy { get; private set; }
     [Serialize(Optional = true)] public Vector2 Exit { get; private set; }
+    /// <summary>Spec 2446: game seconds since the convoy came. Its schedule point moves on with it.</summary>
+    [Serialize(Optional = true)] public double RunSeconds { get; private set; }
+    /// <summary>Spec 2446: game seconds from the entry until the freighters can reach the exit, set when the convoy comes.</summary>
+    [Serialize(Optional = true)] public float RunTotalSeconds { get; private set; }
     /// <summary>The red ring on the exit point.</summary>
     [Serialize(Optional = true)] public ObjectID? ExitRingId { get; private set; }
 
@@ -98,6 +102,7 @@ internal sealed class ClosePassObjective : Objective, IMissionMarkers
         Running.GetIntegrityHash(iHash);
         Convoy.GetIntegrityHash(iHash);
         ((int)Elapsed).GetIntegrityHash(iHash);
+        ((int)RunSeconds).GetIntegrityHash(iHash);
     }
 
     public override Range<int>? GetTierRange(SimRoot curSim) => Tier;
@@ -185,6 +190,7 @@ internal sealed class ClosePassObjective : Objective, IMissionMarkers
             Errors.Guard("close pass convoy", () => Come(sim, t));
             return;
         }
+        RunSeconds += sim.FixedUpdater.Interval.Seconds;
         var live = Freighters.Where(f => f.TargetShip is not null).Select(f => f.TargetShip!).ToList();
         if (!Freighters.Any(f => f.IsAlive))
         {
@@ -200,12 +206,29 @@ internal sealed class ClosePassObjective : Objective, IMissionMarkers
                 End(sim, fail: true, $"{ship.Metadata.PlainShipName} reached the exit");
                 return;
             }
-            MoveTo(ship, WorldsModel.PastCenter(N(ship.DetWorldCenter), N(Center), N(Exit)) ? Exit : Center, 100f);
+            Vector2 leg = WorldsModel.PastCenter(N(ship.DetWorldCenter), N(Center), N(Exit)) ? Exit : Center;
+            // Spec 2446: the freighter keeps the pace of the schedule point (the escort pace of spec 1887, with that point as the guard).
+            var spot = MissionModel.PaceSpot(N(ship.DetWorldCenter), N(leg), N(Schedule(sim)), 0f);
+            MoveTo(ship, new Vector2(spot.X, spot.Y), 50f);
         }
         // The escorts guard the lead freighter.
         if (live.FirstOrDefault() is { } lead)
             for (int i = 0; i < sim.Ships.Count; i++)
                 if (sim.Ships[i] is { } e && e.Metadata.PlayerIndex == Convoy && e.HasTag(EscortTag)) Steer(e, lead.DetWorldCenter, 300f);
+    }
+
+    /// <summary>
+    /// Spec 2446: the point that runs from the entry through the pass center toward the exit. It reaches the exit's arrival ring (the
+    /// delivery gap, spec 1877) after ClosePassRunSeconds and stops at the exit. Vanilla move orders have no speed cap, so a freighter's move
+    /// order follows this point: it never runs faster, and a slow hull keeps its own speed. The time: ClosePassRunSeconds, times
+    /// ClosePassRunFactorPerHullTier for each tier that the largest freighter hull is above the convoy tier.
+    /// </summary>
+    Vector2 Schedule(SimRoot sim)
+    {
+        if (RunTotalSeconds <= 0f) throw new InvalidOperationException("the convoy runs without a run time");
+        Vector2 entry = Center * 2f - Exit;
+        float run = entry.DistanceTo(Exit), toRing = Math.Max(0f, run - ShipDelivery.Gap(sim.RequireGame()));
+        return entry + (Exit - entry).Normalize() * Math.Min(run, toRing * (float)(RunSeconds / RunTotalSeconds));
     }
 
     /// <summary>Spec 2441, 2442: the convoy jumps in outside the pass. Sim tick only (sim.Rand).</summary>
@@ -221,9 +244,11 @@ internal sealed class ClosePassObjective : Objective, IMissionMarkers
         int freighters = Scaling.EnemyScale.FightCount(t.ClosePassFreighters, sim);
         var tags = t.ClosePassFreighterTags.Select(s => new ID<BuiltinShipTag>(s)).ToArray();
         var game = sim.RequireGame();
+        int hullsAbove = 0;
         for (int i = 0; i < freighters; i++)
         {
             var hull = WaveSpawns.PickShipNearTier(sim, tags, tier);
+            hullsAbove = Math.Max(hullsAbove, (hull.Tier ?? tier) - tier);
             Vector2 spot = WaveSpawns.Location(sim, at, sim.Rand.Direction(), 0f, 300f);
             var spawner = new StasisShipSpawner(sim, hull.ID, spot, SpawnedShipFeatures.None, sim.Rand.UInt64(), [FreighterTag])
             {
@@ -238,10 +263,11 @@ internal sealed class ClosePassObjective : Objective, IMissionMarkers
             _ = ship.Renderer.AnimateFtlJumpIn(ship.WorldFlightDirection);
             Freighters.Add(new ObjectiveTargetShip(game, ship));
         }
+        RunTotalSeconds = t.ClosePassRunSeconds * MathF.Pow(t.ClosePassRunFactorPerHullTier, hullsAbove);
         int escorts = Scaling.EnemyScale.FightCount(t.ClosePassEscorts, sim);
         WaveSpawns.Spawn(sim, at, sim.Rand.Direction(), escorts, tier, t.ClosePassEscortTags, Convoy, EscortTag, 200f, 500f);
         ExitRingId = EscortGuard.WarningRing(sim, null, Exit);
-        Log.Info($"close pass: convoy of {freighters} freighters and {escorts} escorts at {at}, exit {Exit}, after {Elapsed:0} s");
+        Log.Info($"close pass: convoy of {freighters} freighters and {escorts} escorts at {at}, exit {Exit}, after {Elapsed:0} s; run {RunTotalSeconds:0} s (hulls {hullsAbove} tiers above {tier})");
         Ux.UxKit.ChatLine(game, Strings.GetText("HotCargoWorlds/ClosePassInbound"));
         Ux.ShipAlerts.Banner(game, Strings.GetText("HotCargoWorlds/ClosePassInbound"), Cosmoteer.Gui.WidgetRules.Instance.BadTextColor);
         OnDisplayLinesChanged();

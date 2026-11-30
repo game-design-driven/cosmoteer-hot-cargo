@@ -39,6 +39,17 @@ public sealed class WorldsTunables
     /// pass radius (800): then a player ship in the ring keeps the whole run live.
     /// </summary>
     [Serialize(Optional = true)] public float ClosePassRunLength = 1700f;
+    /// <summary>
+    /// Spec 2446: game seconds from the convoy's entry until its freighters can reach the exit, when their hulls are not above the convoy
+    /// tier. They fly no faster. 165 = 1.5 × (29 s for the players to reach the convoy + 2 freighters × 40 s, the measured median time for
+    /// one combat ship of the sector tier to kill one freighter).
+    /// </summary>
+    [Serialize(Optional = true)] public float ClosePassRunSeconds = 165f;
+    /// <summary>
+    /// Spec 2446: ClosePassRunSeconds is multiplied by this for each tier that the largest freighter hull is above the convoy tier. Vanilla
+    /// has no trade ships below tier 3, so low tiers get bigger hulls; one took 2.6 times as long to kill per tier above.
+    /// </summary>
+    [Serialize(Optional = true)] public float ClosePassRunFactorPerHullTier = 2.6f;
     /// <summary>Spec 2442: freighters and escorts (scaled for co-op), their tier offset, and the ship tags of each.</summary>
     [Serialize(Optional = true)] public int ClosePassFreighters = 2;
     [Serialize(Optional = true)] public int ClosePassEscorts = 2;

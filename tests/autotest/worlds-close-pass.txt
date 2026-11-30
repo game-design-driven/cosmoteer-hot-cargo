@@ -29,6 +29,17 @@ hc_mark
 worlds collect
 wait 5
 expect hc_money_gain > 0
+# Spec 2446: a run without a fight. The players shadow the lead freighter out of gun range; the convoy reaches the exit no sooner than
+# its run time (playtest 2026-11-30: it got through in about 40 s, before a fleet could kill it).
+worlds generate closepass
+worlds accept closepass
+worlds goto closepass
+waitfor worlds_closepass_running == 1 10
+expect worlds_closepass_run_total >= 165
+worlds closepass_shadow 1200
+waitfor worlds_closepass_failed == 1 1300
+worlds closepass_shadow 0
+expect worlds_closepass_run_seconds >= worlds_closepass_run_total
 # A second run: a freighter at the exit fails it.
 worlds generate closepass
 worlds accept closepass

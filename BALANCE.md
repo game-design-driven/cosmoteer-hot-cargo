@@ -174,12 +174,18 @@ The run map has 6 steps by default (was 8 sectors on the open galaxy), and the t
 - **Pursuit events.** The natural outage rolls in sectors 2 to 5: 4 rolls at 0.5 with a cap of 2 give about 1.6 a run (was about 1.9 with 6 rolls). The hacker rolls in the same 4 sectors. No change; check with telemetry.
 - **The lockdown line** (spec 2557 to 2566) adds heat only through closed systems: a jump into one keeps all heat, and hunters wait there. A run that moves forward meets neither, so the heat budget of finding 4 holds.
 
-### 13. Escort distances from the game (spec 64, 2026-11-30)
+### 13. Escort distances from the game (spec 64)
 
-- **Playtest:** a chain escort flew far ahead of the player, through raiders that did not shoot it, waited far away and went on before the player came close.
+- **Playtest 2026-11-30:** a chain escort flew far ahead of the player, through raiders that did not shoot it, waited far away and went on before the player came close.
 - **Measured** (`ship_stats`, all 800 vanilla combat ships of tiers 1 to 18): direct-fire weapons reach 260 (median, tiers 1 to 6) to 450 (tiers 13 to 18), the control room sees about 410, radar reaches 1,800 to 2,450, the median top speed is 77. The guard radius was 1,500: six weapon ranges.
 - **Cause of the silent raiders:** the ambush spawned 1,800 ahead of an escort that could be 1,500 ahead of the player, so past the game's live range (2,500) of every player ship: frozen in stasis.
 - **Changes:** the escort keeps the pace of the nearest player ship, at most `EscortPaceGap` 260 ahead (one weapon range); it waits alone past `EscortGuardRadius` 400 (the control room's sight) and goes on within 260; `EscortAmbushLead` 1,800 → 1,500, so every raider spawns live (requirements 1887 to 1889).
+
+### 14. Close the Pass: time to kill the convoy (requirement 2446)
+
+- **Playtest 2026-11-30:** "too hard; it should take them a bit more time to reach their destination, otherwise I can't feasibly kill them in time." The tier 3 convoy ran its 2,600 to the exit ring in about 40 s.
+- **Measured** (`kill_time`, one combat ship of the sector tier against one freighter): 29 to 61 s when the hull fits the tier (median 40 s), 110 to 142 s at tier 3 and 206 to 596 s at tier 1, where the freighters are tier 3 hulls (vanilla has no smaller trade ships). Trade hulls fly 54 to 84.
+- **Change:** the convoy's run time = 1.5 × (29 s to reach it + 2 freighters × 40 s) = `ClosePassRunSeconds` 165 s, × `ClosePassRunFactorPerHullTier` 2.6 per tier the hulls are above the convoy tier (429 s at tier 3). A speed cap, not more health or weaker raiders.
 
 ## Changes
 
@@ -228,6 +234,7 @@ The run map has 6 steps by default (was 8 sectors on the open galaxy), and the t
 | `Missions.EscortGuardRadius` | 1,500 | 400 | 1881, 1888 |
 | `Missions.EscortPaceGap` (new) | escort at full speed | 260 ahead of the nearest player ship | 1887, 1888 |
 | `Missions.EscortAmbushLead` | 1,800 | 1,500 | 1889 |
+| `Worlds.ClosePassRunSeconds`, `ClosePassRunFactorPerHullTier` (new) | convoy at its own speed (about 40 s) | 165 s, × 2.6 per hull tier above the convoy tier | 2446 |
 
 ## Dependencies on other areas
 
