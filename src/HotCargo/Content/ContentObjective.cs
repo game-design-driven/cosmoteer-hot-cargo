@@ -295,12 +295,13 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
     internal void Age(double seconds) => OfferedAt -= seconds;
 
     /// <summary>Tests (ms_step): finishes the running step the way a player would. Single player.</summary>
-    internal void TestStep(SimRoot sim, Ship player)
+    internal void TestStep(SimRoot sim)
     {
         switch (CurrentStep)
         {
             case ReachStep r:
                 var place = Spawn(r.Place) ?? throw new InvalidOperationException($"{Content}: the place {r.Place.Name} has no spawn state");
+                var player = SimQueries.NearestHumanShip(sim, place.Location) ?? throw new InvalidOperationException("no human ship");
                 Dev.Autotest.Teleport(player, Dev.Autotest.ClearSpotNear(sim, place.Location, 200f, player.WorldBoundingRadius));
                 break;
             case DefeatStep d:
@@ -374,13 +375,17 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         var counter = Rolls.FirstOrDefault(r => r.Roll == spawn.Name);
         if (counter is null) Rolls.Add(counter = new RollCount { Roll = spawn.Name });
         var rand = new FastRand(Seed ^ ContentRuntimeModel.StableHash(spawn.Name), (ulong)counter.Count++);
-        var before = new HashSet<ObjectID>(Enumerable.Range(0, sim.Ships.Count).Select(i => sim.Ships[i].UniqueID));
+        var before = ShipIds(sim).ToHashSet();
         ContentRuntime.Generator(spawn).Generate(sim, rand, loadInstantly: true, rootLoc: near);
-        var spawned = Enumerable.Range(0, sim.Ships.Count).Select(i => sim.Ships[i].UniqueID).Where(id => !before.Contains(id)).Order().ToList();
+        var spawned = ShipIds(sim).Where(id => !before.Contains(id)).Order().ToList();
         if (spawned.Count == 0) throw new InvalidOperationException($"{Content}: the spawn {spawn.Name} made no ships");
         state.Ships.AddRange(spawned.Select(id => new ObjectiveTargetShip(sim.RequireGame(), sim.NodeId(), id)));
         Log.Info($"content mission {Content}: spawned {spawn.Name}, {spawned.Count} ships");
     }
+
+    /// <summary>Every ship of the system: live ships and ships in stasis (a spawn far from the players starts in stasis).</summary>
+    static IEnumerable<ObjectID> ShipIds(SimRoot sim) =>
+        Enumerable.Range(0, sim.Ships.Count).Select(i => sim.Ships[i].UniqueID).Concat(sim.Stasis.Select(s => s.ReservedObjectID));
 
     static void RemoveMarker(SimRoot sim, SpawnState place)
     {

@@ -60,9 +60,8 @@ internal static class ContentLoader
 
         foreach (var story in stories)
         {
-            // determinism: load code, not sim code. The thread only enforces the time budget of Define (spec 2653); the result is
-            // used after the thread ends, in story order.
-            var run = Task.Run(story.Define);
+            // The thread only enforces the time budget of Define (spec 2653); the result is used after the thread ends, in story order.
+            var run = Task.Run(story.Define); // determinism: load code, not sim code; it waits for the thread.
             try
             {
                 if (!run.Wait(DefineBudget)) problems.Add($"{mod}: {story.GetType().Name}.Define ran longer than {DefineBudget.TotalSeconds:0} s");

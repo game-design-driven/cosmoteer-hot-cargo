@@ -1,6 +1,6 @@
 ## 43. Relay lockdowns and the timed stash
 
-Two rare risks with a price tag, like the FTL beacons and the stores of a sector. Code: `src/HotCargo/Relays`, `src/HotCargo/Stash`. Rules and strings: `mod/relays`, `mod/stash`. Numbers: the `Relays` and `Stash` tunables sections. Pure math: `Relays/RelaysModel.cs`, `Stash/StashModel.cs`.
+Two rare risks with a price tag, like the FTL beacons and the stores of a sector. Code: `src/HotCargo/Relays`; the stash is mission content (`mod/content/RumouredStash.cs`, spec 77). Rules and strings: `mod/relays`. Numbers: the `Relays` and `Stash` tunables sections. Pure math: `Relays/RelaysModel.cs`, `Content/ContentRuntimeModel.cs`.
 
 ### Relay lockdowns
 
@@ -19,12 +19,12 @@ Two rare risks with a price tag, like the FTL beacons and the stores of a sector
 
 ### Timed stash
 
-970. **Offer.** A system offers a "Rumoured Stash" with chance `Stash.OfferChance` (0.5). The stash spawns right after the system generates (`mod/stash/stash.rules`), with a random source seeded by the system, so it never moves the other content of the system. It sits in the bounty list of the nearest trade station, with no faction, like a shady offer (requirement 38). The stash is a place in open space (an undiscovered target area). Contract terms: fee 0.2 standard mission pay, flat heat 2, no informant.
+970. **Offer.** A system offers a "Rumoured Stash" with chance `Stash.OfferChance` (0.5). The stash is content (`mod/content/RumouredStash.cs`, spec 77). Its offer spawns right after the system generates, as a board offer in its own random stream (requirement 2626), so it never moves the other content of the system. It sits in the bounty list of the nearest trade station, with no faction, like a shady offer (requirement 38). The stash is a place in open space (an undiscovered target area). Contract terms: fee 0.2 standard mission pay, flat heat 2, no informant.
 971. **Found first.** The chance that the corporation found the stash first = `FoundFirstBase` (0.1) + `FoundFirstPerMinute` (0.04) × game minutes since the offer spawned, at most `FoundFirstMax` (0.9). So 34 % after 6 minutes.
-972. **Arrival.** A human ship within 1,200 of the stash rolls with the chance at that moment. The roll removes the site marker; until then the stash objective owns it (requirement 996). Not found first: loot. Found first: empty with share `EmptyShare` (0.5), else an ambush: the shady trap ambush (requirement 40, hunter AI, sector tier + 1, a scaled rules group). The ambush mission ends without loot when the ambushers are gone, or when the players leave the system.
-973. **Loot.** `LootMoneyFactor` (3) × a standard mission's money at the stash's tier, and twice a standard mission's fame. With chance `LootTechChance` (0.5), also `LootTechUnits` (1) tech in the vaults, then in normal storage (requirement 1543); what finds no room floats as a crate, and a toast says so.
+972. **Arrival.** A human ship within 1,200 of the stash rolls with the chance at that moment. The roll removes the site marker; until then the mission owns it (requirement 996). Not found first: loot. Found first: empty or an ambush, by the weights `EmptyWeight` (1) and `AmbushWeight` (1): the shady trap ambush (requirement 40, hunter AI, sector tier + 1, a scaled rules group). The ambush mission ends without loot when the ambushers are gone, or when the players leave the system.
+973. **Loot.** `LootMoneyFactor` (3) × a standard mission's money at the stash's tier, and twice a standard mission's fame. With chance `LootTechChance` (0.5), also `LootTechUnits` (1) tech in the vaults, then in normal storage (requirement 1543); what finds no room floats as a crate.
 974. **Shown risk.** The objective line in the offer and in the mission log reads "Find the stash. Found first: 35%. Tech: 50%." The line follows the chance while the window shows it: a new percent rebuilds the objective lines.
-975. **Save and determinism.** The objective saves the site, the offer time, the roll seed, the outcome and the ambushers. A save with an accepted stash does not load without the mod. The roll uses a seed from the offer and the run's game time, from the sim tick.
-976. **Tests.** Headless: `stash-rolls` (the offer chance, the found-first line and its growth, forced loot without and with tech, empty, ambush, a real roll). Unit tests: `StashModelTests`.
+975. **Save and determinism.** The content objective saves the site, the offer time, the roll seed and counts, and the ambushers (requirement 2672). A save with an accepted stash does not load without the mod. Each roll draws from a stream of the offer's seed, the roll and its count (requirement 2635), in the sim tick.
+976. **Tests.** Headless: `content-stash` (the offer, the found-first line and its growth, forced loot without and with tech, empty, ambush with a save and load, a real roll, a real offer in a new system), through the generic content commands (requirement 2668). Unit tests: `ContentModelTests` (the growing chance and the pick).
 
 Screenshots (`tests/screens/relays.txt`): `docs/screenshots/relays-map.jpg`, `relays-bribe.jpg`, `stash-log.jpg`.

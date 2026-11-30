@@ -51,6 +51,10 @@ internal static class ContentRuntime
     static readonly Dictionary<Spawn, SimulationGenerator> Generators = [];
     static readonly Dictionary<PayDef, RewardSpawner> RewardSpawners = [];
 
+    /// <summary>Spec 2674: one row for each mod with content, for the telemetry event content.loaded.</summary>
+    internal sealed record ModLoad(string Mod, int Files, long CompileMs, bool Cached, int Missions, int Warnings, int Errors);
+    internal static readonly List<ModLoad> Loads = [];
+
     /// <summary>Every content problem of the last load, for the log, the overlay and the tests.</summary>
     internal static readonly List<string> Problems = [];
     /// <summary>Spec 2657: the content hash that the rules hash mixes in.</summary>
@@ -75,6 +79,7 @@ internal static class ContentRuntime
         Generators.Clear();
         RewardSpawners.Clear();
         Problems.Clear();
+        Loads.Clear();
         var hash = new StringBuilder();
         hash.Append(ContentApi.Major).Append('.').Append(ContentApi.Minor);
         string gameIds = GameIdsSource();
@@ -98,18 +103,21 @@ internal static class ContentRuntime
             hash.Append('|').Append(mod.ID).Append('=').Append(result.Hash);
             if (result.Image is null)
             {
-                Report(mod.ID, own, result.Problems.Select(p => $"{p.File}:{p.Line}: {p.Message}"));
+                Report(mod.ID, own, result.Problems.Select(p => $"error {p.File}:{p.Line}: {p.Message}"));
+                Loads.Add(new ModLoad(mod.ID, files.Count, sw.ElapsedMilliseconds, cached, 0, 0, result.Problems.Count));
                 continue;
             }
             var assembly = new AssemblyLoadContext($"content {mod.ID}", isCollectible: true).LoadFromStream(new MemoryStream(result.Image));
             var loaded = ContentLoader.Load(mod.ID, assembly);
-            var problems = loaded.Problems.Concat(ContentChecks.Check(loaded.Handles).Select(p => $"{p.Line}")).ToList();
-            if (problems.Any(p => !p.StartsWith("warning", StringComparison.Ordinal)))
+            var problems = loaded.Problems.Select(p => $"error {p}").Concat(ContentChecks.Check(loaded.Handles).Select(p => p.Line)).ToList();
+            int warnings = problems.Count(p => p.StartsWith("warning", StringComparison.Ordinal));
+            Report(mod.ID, own, problems);
+            if (warnings < problems.Count)
             {
-                Report(mod.ID, own, problems);
+                Loads.Add(new ModLoad(mod.ID, files.Count, sw.ElapsedMilliseconds, cached, 0, warnings, problems.Count - warnings));
                 continue;
             }
-            Report(mod.ID, own, problems);
+            Loads.Add(new ModLoad(mod.ID, files.Count, sw.ElapsedMilliseconds, cached, loaded.Handles.OfType<Mission>().Count(), warnings, 0));
             foreach (var m in loaded.Handles.OfType<Mission>())
                 Plans[m.FullId!] = new MissionPlan(m, mod.ID, ContentRuntimeModel.MetatypeId(mod.ID, m.Id!, own), result.Hash);
             Log.Info($"content {mod.ID}: {files.Count} files, {loaded.Stories.Count} stories, {loaded.Handles.Count} handles, {sw.ElapsedMilliseconds} ms{(cached ? " (cached)" : "")}");

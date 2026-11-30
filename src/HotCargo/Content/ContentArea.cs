@@ -20,8 +20,8 @@ public static class ContentArea
 {
     public static void Register()
     {
-        Autotest.Fields["content_errors"] = () => ContentRuntime.Problems.Count(p => !p.Contains(": warning", StringComparison.Ordinal));
-        Autotest.Fields["content_warnings"] = () => ContentRuntime.Problems.Count(p => p.Contains(": warning", StringComparison.Ordinal));
+        Autotest.Fields["content_errors"] = () => ContentRuntime.Problems.Count(p => !p.Contains(": warning ", StringComparison.Ordinal));
+        Autotest.Fields["content_warnings"] = () => ContentRuntime.Problems.Count(p => p.Contains(": warning ", StringComparison.Ordinal));
         Autotest.Fields["content_missions"] = () => ContentRuntime.All.Count;
         // content_ids <path>: writes the game IDs of the loaded rules to a file (tools/content-check reads a copy, spec 2654).
         Autotest.Commands["content_ids"] = arg => File.Copy(Path.Combine(Mod.ModRoot, "content-sdk", ContentCompiler.GameIdsPath), arg, overwrite: true);
@@ -70,7 +70,7 @@ public static class ContentArea
             ContentObjective.Forced = (hit, parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) : 0);
         };
         // ms_step: single player. Finishes the running step the way a player would: flies the ship to the place, or removes the ships to defeat.
-        Autotest.Commands["ms_step"] = _ => Objective().TestStep(Sim(), Tech.TechAutotest.PlayerShip());
+        Autotest.Commands["ms_step"] = _ => Objective().TestStep(Sim());
         // ms_line: logs the objective line of the newest content mission.
         Autotest.Commands["ms_line"] = _ =>
         {

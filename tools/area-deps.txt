@@ -164,9 +164,6 @@ ShipAi Autonomy
 ShipAi Hunters
 ShipAi Tech
 ShipAi Ux
-Stash Missions
-Stash Tech
-Stash Ux
 Storyteller Pursuit
 Storyteller Scaling
 Storyteller Telemetry
@@ -232,3 +229,6 @@ Worlds Missions
 Worlds Scaling
 Worlds Tech
 Worlds Ux
+Content Missions  # spec 2697 batch 1: the offer, accept and marker helpers of MissionArea; they move to Content as the missions move (batch 11)
+Content Ux  # chat lines and the center text of outcomes (UxKit), like every area that talks to the players
+Telemetry Content  # spec 2674: the event content.loaded reads the content load summary

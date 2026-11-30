@@ -28,13 +28,14 @@ if (folder is null || !Directory.Exists(folder))
 string gameBin = Meta("CosmoteerBin"), hotCargoBin = Meta("HotCargoBin");
 AssemblyLoadContext.Default.Resolving += (ctx, name) =>
 {
-    foreach (string dir in new[] { hotCargoBin, gameBin })
-    {
-        string path = Path.Combine(dir, name.Name + ".dll");
-        if (File.Exists(path)) return ctx.LoadFromAssemblyPath(path);
-    }
-    return null;
+    string path = Path.Combine(hotCargoBin, name.Name + ".dll");
+    return File.Exists(path) ? ctx.LoadFromAssemblyPath(path) : null;
 };
+// The game ships win-x64 ReadyToRun images; outside Windows they load as IL-only copies (tools/headless-sim/GameAssemblies.cs).
+if (OperatingSystem.IsWindows())
+    AssemblyLoadContext.Default.Resolving += (ctx, name) =>
+        File.Exists(Path.Combine(gameBin, name.Name + ".dll")) ? ctx.LoadFromAssemblyPath(Path.Combine(gameBin, name.Name + ".dll")) : null;
+else GameAssemblies.Install();
 return Check.Run(folder, mod, ids, expect, hotCargoBin, gameBin);
 
 static class Check
@@ -65,4 +66,10 @@ static class Check
         Console.WriteLine($"content-check: {errors} errors, {lines.Count - errors} warnings");
         return errors > 0 ? 1 : 0;
     }
+}
+
+/// <summary>The log sink that the linked GameAssemblies.cs writes to (the headless sim has its own).</summary>
+static class Out
+{
+    public static void Line(string text) => Console.Error.WriteLine(text);
 }

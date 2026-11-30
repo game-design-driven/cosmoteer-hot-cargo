@@ -71,6 +71,12 @@ ms_step
 wait 3
 expect ms_spawned >= 2
 expect ms_state == 0
+# Spec 2672: a save keeps the content ID and the step state; the loaded mission still knows its ambushers.
+save content_stash
+load content_stash
+wait 3
+expect ms_state == 0
+expect ms_spawned >= 2
 ms_step
 wait 2
 expect ms_state == 1
