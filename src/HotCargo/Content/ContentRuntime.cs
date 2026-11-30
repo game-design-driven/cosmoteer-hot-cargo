@@ -210,6 +210,7 @@ internal static class ContentRuntime
             [GameIds.Kind.Effects] = Events.EventRunner.Effects.Keys,
             [GameIds.Kind.ShipTags] = rules.BuiltinShips.SelectMany(b => b.Tags ?? []).Select(t => t.ToString()),
             [GameIds.Kind.ShipAis] = rules.ShipAIs.Keys.Select(k => k.ToString()),
+            [GameIds.Kind.Hulks] = Events.Hulks.Kinds.Select(k => k.ID),
         });
     }
 

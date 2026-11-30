@@ -9,11 +9,8 @@ namespace HotCargo.Core;
 /// </summary>
 internal static class ContentEffects
 {
-    /// <summary>
-    /// Adds tech units to the human ships (vaults first, then normal storage, spec 1543) and drops what finds no room next to <c>near</c>.
-    /// Returns the units that went aboard. The Tech area sets it.
-    /// </summary>
-    internal static Func<SimRoot, Vector2, int, int>? GiveTech;
+    /// <summary>Drops a crate of tech units at a place (the content effect TechCrate). The Tech area sets it.</summary>
+    internal static Action<SimRoot, Vector2, int>? DropTech;
 
     /// <summary>
     /// Spec 2615: tags that C# code sets or reads and no rules spawner declares (the event carrier tag). An area adds its tags in Register;

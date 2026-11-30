@@ -168,7 +168,6 @@ public static class Game
         public static readonly Tag HcGroupLair = GameId.Tag("hc_group_lair");
         public static readonly Tag HcGroupLead = GameId.Tag("hc_group_lead");
         public static readonly Tag HcGroupPass = GameId.Tag("hc_group_pass");
-        public static readonly Tag HcGroupShady = GameId.Tag("hc_group_shady");
         public static readonly Tag HcGroupSignal = GameId.Tag("hc_group_signal");
         public static readonly Tag HcGroupSundive = GameId.Tag("hc_group_sundive");
         public static readonly Tag HcGuardMiner = GameId.Tag("hc_guard_miner");
@@ -199,10 +198,6 @@ public static class Game
         public static readonly Tag HcRelayGuard = GameId.Tag("hc_relay_guard");
         public static readonly Tag HcRelicShip = GameId.Tag("hc_relic_ship");
         public static readonly Tag HcRescueTug = GameId.Tag("hc_rescue_tug");
-        public static readonly Tag HcShady = GameId.Tag("hc_shady");
-        public static readonly Tag HcShadyAmbush = GameId.Tag("hc_shady_ambush");
-        public static readonly Tag HcShadyArea = GameId.Tag("hc_shady_area");
-        public static readonly Tag HcShadyShip = GameId.Tag("hc_shady_ship");
         public static readonly Tag HcSiegeOutpost = GameId.Tag("hc_siege_outpost");
         public static readonly Tag HcSunOre = GameId.Tag("hc_sun_ore");
         public static readonly Tag HcSunOreArea = GameId.Tag("hc_sun_ore_area");
@@ -1910,5 +1905,13 @@ public static class Game
         public static readonly ShipAiId StationGuard = GameId.ShipAi("StationGuard");
         public static readonly ShipAiId TradeShip = GameId.ShipAi("TradeShip");
         public static readonly ShipAiId Wanderer = GameId.ShipAi("Wanderer");
+    }
+    public static class Hulks
+    {
+        public static readonly HulkId AbandonedShip = GameId.Hulk("abandoned_ship");
+        public static readonly HulkId ColdHulk = GameId.Hulk("cold_hulk");
+        public static readonly HulkId HunterWreck = GameId.Hulk("hunter_wreck");
+        public static readonly HulkId StashCache = GameId.Hulk("stash_cache");
+        public static readonly HulkId SurveyWreck = GameId.Hulk("survey_wreck");
     }
 }

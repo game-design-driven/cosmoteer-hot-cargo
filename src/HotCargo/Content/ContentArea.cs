@@ -110,6 +110,23 @@ public static class ContentArea
         return _last;
     }
 
+    /// <summary>
+    /// Spec 2678: ms_loot_&lt;hulk kind&gt; (the loot hulls of that kind in this system) and ms_loot_cargo_&lt;hulk kind&gt; (the units of
+    /// their value cargo). Added after the rules load, because the hulk kinds are rules.
+    /// </summary>
+    static void AddLootFields()
+    {
+        foreach (var kind in Events.Hulks.Kinds)
+        {
+            string id = kind.ID;
+            var cargo = kind.Loot.Where(l => !string.IsNullOrEmpty(l.ValueCargo)).Select(l => new ID<Cosmoteer.Resources.ResourceRules>(l.ValueCargo)).Distinct().ToList();
+            List<Cosmoteer.Ships.Ship> Hulls() =>
+                [.. Autotest.RequireRun().State.Events.Hulks.Where(h => h.Value.Kind == id).Select(h => Sim().Ships[h.Key]).OfType<Cosmoteer.Ships.Ship>()];
+            Autotest.Fields[$"ms_loot_{id}"] = () => Hulls().Count;
+            Autotest.Fields[$"ms_loot_cargo_{id}"] = () => Hulls().Sum(s => cargo.Sum(r => Events.FleetHold.Stored(s, r)));
+        }
+    }
+
     /// <summary>A mission by its full ID or its short ID.</summary>
     static ContentRuntime.MissionPlan Find(string id) =>
         ContentRuntime.TryPlan(id) ?? ContentRuntime.All.SingleOrDefault(p => p.Handle.Id == id) ?? throw new InvalidOperationException($"no content mission '{id}'");
@@ -122,7 +139,11 @@ public static class ContentArea
         static void Postfix()
         {
             if (!Activation.IsModEnabled()) return;
-            try { ContentRuntime.LoadAll(); }
+            try
+            {
+                ContentRuntime.LoadAll();
+                AddLootFields();
+            }
             catch (Exception ex)
             {
                 ContentRuntime.Problems.Add($"error: loading the mission content failed: {ex.Message}");

@@ -10,7 +10,7 @@ namespace HotCargo.Content;
 internal static class GameIds
 {
     /// <summary>The kinds, with their nested class name in Game and their factory in GameId.</summary>
-    internal enum Kind { Doodads, Tags, Resources, Parts, Ships, Factions, Nebulas, Effects, ShipTags, ShipAis }
+    internal enum Kind { Doodads, Tags, Resources, Parts, Ships, Factions, Nebulas, Effects, ShipTags, ShipAis, Hulks }
 
     static string Factory(Kind kind) => kind switch
     {
@@ -24,6 +24,7 @@ internal static class GameIds
         Kind.Effects => "Effect",
         Kind.ShipTags => "ShipTag",
         Kind.ShipAis => "ShipAi",
+        Kind.Hulks => "Hulk",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
@@ -39,6 +40,7 @@ internal static class GameIds
         Kind.Effects => "PageEffect",
         Kind.ShipTags => "ShipTag",
         Kind.ShipAis => "ShipAiId",
+        Kind.Hulks => "HulkId",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 

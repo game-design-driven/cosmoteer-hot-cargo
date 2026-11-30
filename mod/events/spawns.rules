@@ -737,6 +737,33 @@ SurveyWreck
 	]
 }
 
+// Spec 973: the Rumoured Stash cache (hulk kind stash_cache). A dark civilian hull of the sector tier: its storage holds the loot.
+StashCache
+{
+	Spawners
+	[
+		{
+			Type = Ships
+			Count = 1
+			Distance = [0, 0]
+			SuppressLocationAssertions = true
+			Allegiance = Junk
+			InitToMax = false
+			SpawnCrew = false
+			RandomHealthRange = [50%, 80%]
+			Labels = ["abandoned"]
+			NameGenerator = { Type = NameList; Names = ["Smuggler's Cache"]; }
+			ShipCriteria
+			{
+				UseLocalFactionWeights = true
+				UseTierField = true
+				AllowTierRangeExpansion = true
+				Tags = [civilian]
+			}
+		}
+	]
+}
+
 // Spec 2354: a dead corporate hunter. It is the hulk: its own storage holds the recorder, and a hull without storage gets a bay
 // (Hulks.EnsureHold).
 HunterWreck
