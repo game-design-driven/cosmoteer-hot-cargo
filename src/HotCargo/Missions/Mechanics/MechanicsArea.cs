@@ -9,6 +9,7 @@ using Cosmoteer.Resources;
 using Cosmoteer.Ships.Crew.Jobs;
 using Cosmoteer.Ships;
 using Cosmoteer.Ships.Parts;
+using Cosmoteer.Ships.Statuses;
 using Cosmoteer.Simulation;
 using Halfling.Geometry;
 using HarmonyLib;
@@ -348,13 +349,32 @@ public static class MechanicsArea
             var fire = Cosmoteer.GameApp.Rules.Statuses[new ID<Cosmoteer.Ships.Statuses.StatusType>("cosmoteer.fire")];
             var parts = barge.Parts.OrderBy(p => p.Location.Y).ThenBy(p => p.Location.X).ToList();
             for (int i = 0; i < n; i++)
-            {
-                var part = parts[i * parts.Count / n];
-                barge.Statuses.ApplyStatus(fire, part.Location, -1f, 75f, null, null, null);
-            }
+                foreach (var cell in parts[i * parts.Count / n].PhysicalRect)
+                    barge.Statuses.ApplyStatus(fire, cell, -1f, 75f, null, null, null);
+            _maxFoam = 0;
             Log.Info($"AUTOTEST barge fire on {n} parts: {barge.Statuses.GetStatusCount(fire)} burning cells, crew {barge.Crew.Assigned.Count}");
         };
-        Autotest.Fields["mech_claim_fires"] = () => ClaimBarge().Statuses.GetStatusCount(Cosmoteer.GameApp.Rules.Statuses[new ID<Cosmoteer.Ships.Statuses.StatusType>("cosmoteer.fire")]);
+        Autotest.Fields["mech_claim_fires"] = () =>
+        {
+            var barge = ClaimBarge();
+            // Vanilla crew deliver foam to a burning cell (statuses/fire/fire.rules DeliveryHitEffects: cosmoteer.fire_foam). Its peak since
+            // mech_claim_fire shows that the crew fought the fire, not that it died alone.
+            _maxFoam = Math.Max(_maxFoam, barge.Statuses.GetStatusCount(Cosmoteer.GameApp.Rules.Statuses[new ID<Cosmoteer.Ships.Statuses.StatusType>("cosmoteer.fire_foam")]));
+            return barge.Statuses.GetStatusCount(Cosmoteer.GameApp.Rules.Statuses[new ID<Cosmoteer.Ships.Statuses.StatusType>("cosmoteer.fire")]);
+        };
+        Autotest.Fields["mech_claim_foam"] = () => _maxFoam;
+        // mech_claim_diag <label>: one log line with the barge's fire, foam, extinguisher stock, crew jobs and AI.
+        Autotest.Commands["mech_claim_diag"] = label =>
+        {
+            var barge = ClaimBarge();
+            StatusType S(string id) => Cosmoteer.GameApp.Rules.Statuses[new ID<StatusType>(id)];
+            var ext = new ID<ResourceRules>("fire_extinguisher");
+            string jobs = string.Join(",", barge.Crew.Assigned.GroupBy(c => c.Job?.GetType().Name ?? "none").OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
+            Log.Info($"AUTOTEST CLAIMDIAG {label}: fire {barge.Statuses.GetStatusCount(S("cosmoteer.fire"))} foam {barge.Statuses.GetStatusCount(S("cosmoteer.fire_foam"))} " +
+                     $"extinguisher {barge.Resources.GetResourceTotal(ext, includeStored: true, includeCarried: true)} crew [{jobs}] ai={barge.AI?.Rules.ID} " +
+                     $"player={barge.Metadata.PlayerIndex} health={100f * Hunters.HunterOrders.HealthFraction(barge):0}");
+        };
+        Autotest.Fields["mech_claim_crew"] = () => ClaimBarge().Crew.Assigned.Count;
         Autotest.Fields["mech_claim_health"] = () => 100f * Hunters.HunterOrders.HealthFraction(ClaimBarge());
         Autotest.Fields["mech_claim_ore"] = () => Claim().Mined;
         Autotest.Fields["mech_claim_goal"] = () => Claim().Goal;
@@ -579,6 +599,7 @@ public static class MechanicsArea
     }
 
     static int _markedOre;
+    static int _maxFoam;
     static CaptureObjective Capture() => Require<CaptureObjective>();
     static SurveyObjective Survey() => Require<SurveyObjective>();
     /// <summary>Spec 2384: the sun mining delivery, a goods hand-over.</summary>

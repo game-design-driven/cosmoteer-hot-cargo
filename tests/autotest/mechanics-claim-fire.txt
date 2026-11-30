@@ -1,6 +1,7 @@
 # Playtest 2026-11-30: a few stray shots set the old barge (a vanilla trade freighter) on fire, its crew never put it out, and it burned
 # down. Vanilla crew fight a fire with foam from a fire extinguisher part (statuses/fire/fire.rules, ResourceSink). The census logs how
-# many vanilla trade ships have none. The Ore Tender has one: its crew put out fires on four parts, and the barge stays sound.
+# many vanilla trade ships have none. The Ore Tender has one: its crew put out the fire on every cell of four parts with foam, and the
+# barge and its crew stay sound.
 # missions: random
 newgame
 wait 8
@@ -15,7 +16,14 @@ wait 2
 mech_claim_fire 4
 wait 1
 expect mech_claim_fires > 0
+mech_claim_diag start
+wait 5
+mech_claim_diag 5s
+wait 15
+mech_claim_diag 20s
 waitfor mech_claim_fires == 0 90
+expect mech_claim_foam > 0
 expect mech_claim_health > 80
+expect mech_claim_crew >= 10
 expect mech_state_guard == 0
 quit

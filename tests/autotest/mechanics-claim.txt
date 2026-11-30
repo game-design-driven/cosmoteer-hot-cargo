@@ -6,6 +6,7 @@
 newgame
 wait 8
 ev_set Enabled false
+contract_set RivalsEnabled off
 godmode on
 mech_claim_set OreGoal 12
 mech_generate guard

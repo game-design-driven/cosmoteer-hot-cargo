@@ -168,6 +168,7 @@ internal sealed class HoldOutObjective : Objective, ILeaveEarly
     /// <summary>Spec 141: the share of the pay that leaving now keeps.</summary>
     public float EarnedFraction(GameRoot game)
     {
+        if (Completion != CompletionState.InProgress || Phase != HoldOutPhase.Holding) return 0f;
         var t = Settings(game);
         return MechanicsModel.EarnedFraction(GuardedSeconds, t.Seconds, t.WaveSeconds);
     }
