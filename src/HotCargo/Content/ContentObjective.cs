@@ -172,8 +172,28 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
 
     public override MapNode? GetFirstMapNode(GameRoot game) => game.Map.Nodes[NodeId];
 
-    public override Circle? GetAreaLocation(GameRoot game) =>
-        CurrentStep is ReachStep r && game.CurrentMapNode.UniqueID.Equals(NodeId) && Spawn(r.Place) is { Marker: not null } s ? new Circle(s.Location, r.Radius) : null;
+    /// <summary>
+    /// Spec 1972, 2293: the area of the running step for the mission's shared map ring. A reach: its place (a ship place moves with its
+    /// ship), with the reach radius; the place's own marker covers it, so no second ring shows. A content defeat: the middle of the live
+    /// ships, so the map shows the fight.
+    /// </summary>
+    public override Circle? GetAreaLocation(GameRoot game)
+    {
+        if (Completion != CompletionState.InProgress || game.Sim?.MapNode?.UniqueID != NodeId) return null;
+        switch (CurrentStep)
+        {
+            case ReachStep r when Spawn(r.Place) is { } place:
+                return new Circle(place.Ships.Select(a => a.DetLocation()).OfType<Vector2>().FirstOrDefault(place.Location), r.Radius);
+            case DefeatStep d when Spawn(d.Target) is { } target:
+                var live = target.Ships.Where(a => a.IsAlive).Select(a => a.DetLocation()).OfType<Vector2>().ToList();
+                if (live.Count == 0) return null;
+                var center = new Vector2(live.Average(v => v.X), live.Average(v => v.Y));
+                // Limit: a fixed margin around the spread of the ships. Revisit if a defeat spawn spreads wider than a ring reads well.
+                return new Circle(center, live.Max(v => v.DistanceTo(center)) + 1500f);
+            default:
+                return null;
+        }
+    }
 
     public override bool IsShipAssociated(MetaShip ship) =>
         Completion == CompletionState.InProgress && CurrentStep is DefeatStep d && Spawn(d.Target)?.Ships.Any(a => a.TargetMetaShip == ship) == true;
