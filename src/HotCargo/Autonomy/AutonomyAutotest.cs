@@ -405,7 +405,8 @@ internal static class AutonomyAutotest
                           ?? throw new InvalidOperationException("no live asteroid with ore"),
             _ => home.DetWorldCenter + Offset(tokens[1]),
         };
-        ship.WorldCenter = Autotest.ClearSpotNear(sim, near, 400f, ship.WorldBoundingRadius);
+        // The player's own ships are obstacles too: a new ship built inside one is dragged along with it (mechanics-guard-hold, 2026-11-30).
+        ship.WorldCenter = Autotest.ClearSpotNear(sim, near, 400f, ship.WorldBoundingRadius, avoidHumanShips: true);
         sim.Ships.Add(ship);
         ship.InitializeToMax();
         _shipName = tokens[0];

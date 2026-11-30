@@ -105,6 +105,8 @@ internal sealed class HoldOutObjective : Objective, ILeaveEarly
 
     /// <summary>UI only: true when the last sim tick found a human ship on station.</summary>
     public bool Guarded { get; private set; }
+    /// <summary>Guarded in the last sim tick, for the log line when it changes. Sim tick only.</summary>
+    bool _guardedBefore;
     int _displayedSeconds = -1;
     bool _displayedGuarded, _displayedInRange;
 
@@ -302,8 +304,13 @@ internal sealed class HoldOutObjective : Objective, ILeaveEarly
         if (ScanSpot is { } spot) MoveOrder.To(target, spot, 1f);
         var t = Settings(sim.RequireGame());
         Circle area = target.DetWorldBoundingCircle;
-        Guarded = sim.Ships.HumanPlayerSignificantShips.Any(s =>
+        bool was = _guardedBefore;
+        Guarded = _guardedBefore = sim.Ships.HumanPlayerSignificantShips.Any(s =>
             MechanicsModel.Gap(s.DetWorldCenter.DistanceTo(area.Center), 0f, area.Radius) <= t.GuardRadius);
+        if (Guarded != was)
+            Log.Info($"hold-out {Profile}: {(Guarded ? "on station" : "no ship on station")} at {GuardedSeconds:0} s; " +
+                     string.Join(", ", sim.Ships.HumanPlayerSignificantShips.Select(s => $"{s.Metadata.PlainShipName} {MechanicsModel.Gap(s.DetWorldCenter.DistanceTo(area.Center), 0f, area.Radius):0} at {s.DetWorldCenter}")) +
+                     $"; target at {area.Center} r{area.Radius:0}");
         if (!Guarded) return;
         double before = GuardedSeconds;
         GuardedSeconds += sim.FixedUpdater.Interval.Seconds;

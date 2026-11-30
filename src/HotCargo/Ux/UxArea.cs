@@ -122,15 +122,26 @@ public static class UxArea
             foreach (var part in ship.Parts.ToList())
                 if (i++ % 2 == 0) part.Health = Math.Max(1, (int)(part.Rules.MaxHealth * f));
         };
-        // win: test only. Ends the run as won with a sample score (the real path is a Buyer delivery).
+        // win: test only. Ends the run as won with 4 delivered units; the win sets the real score (the real path is a Buyer delivery).
         Autotest.Commands["win"] = _ =>
         {
             var run = Autotest.RequireRun();
             run.State.DeliveredUnits = 4;
-            run.State.Score = 184_500;
             run.Win(Cosmoteer.Localization.Strings.GetText("HotCargoJourney/WinReason"));
         };
         Autotest.Commands["lose"] = arg => Autotest.RequireRun().Lose(arg.Length > 0 ? arg : "The last Tech Vault was destroyed.");
+        // ux_enemy_fired: test only, single player. Every enemy of the first own ship counts as having fired now (the vanilla
+        // WeaponManager.LastWeaponFireTime), so damage counts as a hit (DamagePings) without a slow real fight.
+        Autotest.Commands["ux_enemy_fired"] = _ =>
+        {
+            var run = Autotest.RequireRun();
+            if (run.IsMultiplayer) throw new InvalidOperationException("ux_enemy_fired is single player only");
+            var sim = run.Game.Sim;
+            var own = sim.Ships.LocalPlayerShips.FirstOrDefault() ?? throw new InvalidOperationException("no own ship");
+            var enemies = sim.Ships.Where(s => !s.IsJunk && s.IsEnemiesWith(own)).ToList();
+            if (enemies.Count == 0) throw new InvalidOperationException("no enemy ship");
+            foreach (var e in enemies) e.Weapons.LastWeaponFireTime = sim.LogicalTime;
+        };
         // select: selects the first own ship, so the ships card shows its info row.
         Autotest.Commands["select"] = _ =>
         {

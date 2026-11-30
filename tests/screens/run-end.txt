@@ -1,0 +1,27 @@
+# The run end screens (spec 10): a win with a debt step, the vanilla game over after the crew is gone, and the Hot Cargo loss
+# that replaces it. Windowed test slot or the Mac runner.
+render on
+newgame run
+wait 10
+ev_set Enabled false
+closepanel
+godmode on
+debt_owe other 8000
+heat 40
+wait 3
+win
+wait 3
+screenshot run-end-01-win
+closepanel
+newgame run
+wait 10
+ev_set Enabled false
+closepanel
+godmode off
+tech_set LossGraceSeconds 12
+kill
+wait 5
+screenshot run-end-02-vanilla-game-over
+wait 12
+screenshot run-end-03-loss
+quit

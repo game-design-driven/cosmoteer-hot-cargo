@@ -211,6 +211,7 @@ Ui Contracts
 Ui MultiChoice
 Ui Pursuit
 Ui RunModes
+Ui RunRecord
 Ui SharedChoice
 Ui Tech
 Ui Ux

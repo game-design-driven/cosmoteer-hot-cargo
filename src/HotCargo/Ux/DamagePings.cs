@@ -9,8 +9,10 @@ namespace HotCargo.Ux;
 /// <summary>
 /// V8. Vanilla gives no sign when a ship that you cannot see takes damage.
 /// This pings the off-screen blip of your ship and marks it "under fire" (ShipIntegrity.BlipText) when it takes damage:
-/// a built part loses health, or a part is destroyed. Building, moving and removing parts do not count (the integrity ratio
-/// also drops while a new part fills up, which read as a hit while building).
+/// a built part loses health, or a part is destroyed, while an enemy of the ship fired in the last DamagePingSeconds (EnemyFired).
+/// Building, moving and removing parts do not count (the integrity ratio also drops while a new part fills up, which read as a hit
+/// while building). Health that drops with no enemy fire (a fire after the fight, a collision, a part that crew take apart, event
+/// hull damage) does not count either: the mark stayed on with no enemy in sight (playtest 2026-11-30).
 /// It polls integrity on the GUI frame instead of hooking the damage callbacks, which can run on sim worker threads.
 /// Limit: damage that shields absorb does not count, because it does not lower part health.
 /// </summary>
@@ -43,7 +45,7 @@ static class DamagePings
             Seen.Add(ship);
             bool first = !Ships.TryGetValue(ship, out var st);
             if (first) Ships[ship] = st = new State();
-            if (TookDamage(ship, st!) && !first)
+            if (TookDamage(ship, st!) && !first && EnemyFired(ship, s.DamagePingSeconds))
             {
                 st.HitUntil = now + s.DamagePingSeconds;
                 if (now >= st.NextPing)
@@ -74,6 +76,22 @@ static class DamagePings
         }
         st.Health = next;
         return hit;
+    }
+
+    /// <summary>
+    /// An enemy of the ship fired in the last <paramref name="seconds"/> of sim time (vanilla WeaponManager.LastWeaponFireTime). Not the
+    /// vanilla combat rule: its radius is 0 on one career difficulty and 800 on the others, so long-range fire would not count.
+    /// Limit: any enemy in the system counts, also one that shoots at another target. Revisit if the mark shows in fights the players
+    /// are not part of.
+    /// </summary>
+    static bool EnemyFired(Ship ship, float seconds) =>
+        ship.Sim is { } sim && sim.Ships.Any(e => !e.IsJunk && e.IsEnemiesWith(ship) && e.Weapons.LastWeaponFireTime + seconds >= sim.LogicalTime);
+
+    /// <summary>Autotests: polls now. The 4 Hz poll uses the real clock, and the headless sim runs faster than real time.</summary>
+    internal static void PollNow(GameRoot game)
+    {
+        _nextPoll = double.MinValue;
+        OnFrame(game);
     }
 
     public static bool UnderFire(Ship ship) =>
