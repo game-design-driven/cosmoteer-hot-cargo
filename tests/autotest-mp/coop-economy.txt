@@ -498,5 +498,13 @@ expect tech == 0
 @2p expect moneygain >= 60000
 @3p expect moneygain >= 45000
 on 1 waitfor lost == 1 30
+# Spec 10: the loss has a score (the sales are in the money), and each machine shows one game-over screen with it, while the crew lives.
+# The state check compares the score and its parts.
+expect score > 0
+wait 2
+expect end_screens == 1
+on 1 expect end_screens == 1
+expect end_screen_ok == 1
+on 1 expect end_screen_ok == 1
 
 end

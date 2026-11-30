@@ -44,11 +44,9 @@ HotCargoUx
 	WinTitle = "TECH DELIVERED"
 	WinButton = "Continue"
 	WinEndRun = "End run"
-	WinScoreFmt = "<gray>SCORE</gray>\n<s48><money>{0}</money></s48>\n<fame_color>{1}</fame_color> tech delivered"
 	ScoreFmt = "Score {0}, {1} tech delivered"
 	WinContinue = "Heat is off. You can keep playing."
 	LossTitle = "THE CORPORATION RECOVERED THE TECH"
-	RunStatsFmt = "Sector <fame_color>{0}</fame_color>/{1}   ·   Time <fame_color>{2}</fame_color>   ·   Tech <fame_color>{3}</fame_color>   ·   <money>{4}</money> each"
 	CareerStatsFmt = "Fame <fame>{0}</fame>   ·   Missions <fame_color>{1}</fame_color>   ·   Systems <fame_color>{2}</fame_color>"
 	WaitingForHost = "Waiting for the host to load or quit."
 
