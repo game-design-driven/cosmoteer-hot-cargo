@@ -53,10 +53,12 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
             var objective = new ContentObjective(Content, plan.Hash, sim.NodeId(), now, rand.UInt64(), Track);
             foreach (var spawn in plan.OfferSpawns)
             {
-                // This offer group spawned the objects with the spawn's tag. A spawn with a chance can be missing.
+                // A group places its children and leaves no object of its own.
+                if (spawn.Required is GroupSpawn) continue;
+                // This offer group spawned the objects with the spawn's tag. A spawn with a chance, or below one, can be missing.
                 if (!objects.TryGetValue(new ID<SimObjectSpawner>(ContentRuntime.SpawnTag(spawn)), out var list) || list.Count == 0)
                 {
-                    if (spawn.Required.Chance is not null) continue;
+                    if (plan.OptionalSpawns.Contains(spawn)) continue;
                     invalid = true;
                     return null;
                 }
@@ -146,12 +148,22 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
     public override void GetIntegrityHash(IntegrityHash iHash)
     {
         base.GetIntegrityHash(iHash);
+        // Identities, not only counts: two machines with another started step or roll name must differ (spec 2672).
         StepIndex.GetIntegrityHash(iHash);
         Track.GetIntegrityHash(iHash);
-        Started.Count.GetIntegrityHash(iHash);
-        PayFired.Count.GetIntegrityHash(iHash);
-        foreach (var r in Rolls) r.Count.GetIntegrityHash(iHash);
-        foreach (var s in Spawns) s.Ships.Count.GetIntegrityHash(iHash);
+        Seed.GetIntegrityHash(iHash);
+        foreach (string s in Started) ContentRuntimeModel.StableHash(s).GetIntegrityHash(iHash);
+        foreach (int p in PayFired) p.GetIntegrityHash(iHash);
+        foreach (var r in Rolls)
+        {
+            ContentRuntimeModel.StableHash(r.Roll).GetIntegrityHash(iHash);
+            r.Count.GetIntegrityHash(iHash);
+        }
+        foreach (var s in Spawns)
+        {
+            ContentRuntimeModel.StableHash(s.Spawn).GetIntegrityHash(iHash);
+            foreach (var ship in s.Ships) ship.GetIntegrityHash(iHash);
+        }
     }
 
     public override int GetTypeIntegrityHash() => 0x4843_434E; // "HCCN"
@@ -287,10 +299,12 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
                 StepIndex++;
                 continue;
             }
-            if (!Advance(sim, def)) return;
+            if (Done(sim, def) is not { } at) return;
             Log.Info($"content mission {Content}: step {step.Name} done");
+            // The step is done before its effects run, so an effect that throws never runs twice.
             StepIndex++;
             OnDisplayLinesChanged();
+            Apply(sim, def.OnEndEffects, at);
         }
         if (Completion == CompletionState.InProgress) CompleteWithPay();
     }
@@ -304,8 +318,8 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         OnDisplayLinesChanged();
     }
 
-    /// <summary>True when the step is done. A step may end the mission through an outcome.</summary>
-    bool Advance(SimRoot sim, StepDef def)
+    /// <summary>The place where the step ended, or null while it runs.</summary>
+    Vector2? Done(SimRoot sim, StepDef def)
     {
         switch (def)
         {
@@ -318,16 +332,14 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
                 Follow(place);
                 // Limit: the distance is center to center, like the objectives it replaces. Hull distance comes with Measure (spec 2631).
                 var ship = SimQueries.NearestHumanShip(sim, place.Location);
-                if (!gone && (ship is null || ship.DetWorldCenter.DistanceTo(place.Location) > reach.Radius)) return false;
+                if (!gone && (ship is null || ship.DetWorldCenter.DistanceTo(place.Location) > reach.Radius)) return null;
                 RemoveMarker(sim, place);
-                Apply(sim, def.OnEndEffects, ship?.DetWorldCenter ?? place.Location);
-                return true;
+                return gone ? place.Location : ship!.DetWorldCenter;
             }
             case DefeatStep defeat:
             {
-                if (Spawn(defeat.Target) is not { } s || s.Ships.Any(a => a.IsAlive)) return false;
-                Apply(sim, def.OnEndEffects, s.Location);
-                return true;
+                if (Spawn(defeat.Target) is not { } s || s.Ships.Any(a => a.IsAlive)) return null;
+                return s.Location;
             }
             default:
                 throw new InvalidOperationException($"{Content}: the step kind {def.GetType().Name} has no runtime");
@@ -446,7 +458,21 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         OnDisplayLinesChanged();
     }
 
+    /// <summary>
+    /// Spawns an outcome spawn. A spawn that throws or makes no ships fails the mission once, with an error report: a retry in the next
+    /// tick would run the roll and its effects again. Ships that it made before the error stay in its state.
+    /// </summary>
     void SpawnNow(SimRoot sim, Spawn spawn, Vector2 near)
+    {
+        try { TrySpawn(sim, spawn, near); }
+        catch (Exception ex)
+        {
+            Errors.Report("content spawn", $"{Content}: the spawn {spawn.Name} failed, so the mission fails: {ex.Message}", ex);
+            Fail();
+        }
+    }
+
+    void TrySpawn(SimRoot sim, Spawn spawn, Vector2 near)
     {
         var state = Spawn(spawn) ?? new SpawnState { Spawn = spawn.Name, Location = near };
         if (!Spawns.Contains(state)) Spawns.Add(state);
@@ -457,11 +483,14 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         var root = spawn.Required.Anchor == Anchor.Fleet
             ? (SimQueries.NearestHumanShip(sim, near) ?? throw new InvalidOperationException($"{Content}: no human ship for the spawn {spawn.Name}")).DetWorldCenter
             : near;
-        ContentRuntime.Generator(spawn).Generate(sim, rand, loadInstantly: true, rootLoc: root);
-        var spawned = ShipIds(sim).Where(id => !before.Contains(id)).Order().ToList();
-        if (spawned.Count == 0) throw new InvalidOperationException($"{Content}: the spawn {spawn.Name} made no ships");
-        state.Ships.AddRange(spawned.Select(id => new ObjectiveTargetShip(sim.RequireGame(), sim.NodeId(), id)));
-        Log.Info($"content mission {Content}: spawned {spawn.Name}, {spawned.Count} ships");
+        try { ContentRuntime.Generator(spawn).Generate(sim, rand, loadInstantly: true, rootLoc: root); }
+        finally
+        {
+            var spawned = ShipIds(sim).Where(id => !before.Contains(id)).Order().ToList();
+            state.Ships.AddRange(spawned.Select(id => new ObjectiveTargetShip(sim.RequireGame(), sim.NodeId(), id)));
+            Log.Info($"content mission {Content}: spawned {spawn.Name}, {spawned.Count} ships");
+        }
+        if (state.Ships.Count == 0) throw new InvalidOperationException($"the spawn {spawn.Name} made no ships");
     }
 
     /// <summary>Every ship of the system: live ships and ships in stasis (a spawn far from the players starts in stasis).</summary>

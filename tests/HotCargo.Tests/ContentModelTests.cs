@@ -39,7 +39,7 @@ public class ContentModelTests
     [Fact]
     public void A_hidden_step_needs_an_outcome_that_starts_it_and_a_started_step_must_be_hidden()
     {
-        Assert.Contains(Errors(Mission([Step("go", reads: ["site"]), Step("never", hidden: true)])), p => p.Message.Contains("no outcome of its branch starts it"));
+        Assert.Contains(Errors(Mission([Step("go", reads: ["site"]), Step("never", hidden: true)])), p => p.Message.Contains("no earlier step of its branch starts it"));
         Assert.Contains(Errors(Mission([Step("go", reads: ["site"], starts: ["next"]), Step("next")])), p => p.Message.Contains("not hidden"));
     }
 
@@ -56,9 +56,16 @@ public class ContentModelTests
     }
 
     [Fact]
+    public void A_hidden_step_starts_only_from_an_earlier_step()
+    {
+        var late = Step("late", reads: ["site"], starts: ["early"]);
+        Assert.Contains(Errors(Mission([Step("early", hidden: true), late])), p => p.Message.Contains("no earlier step"));
+    }
+
+    [Fact]
     public void A_vanilla_defeat_has_no_content_line_and_the_risk_roll_is_a_roll_of_the_mission()
     {
-        Assert.Contains(Errors(Mission([Step("kill", reads: ["site"]) with { Track = -1, GameLine = true }])), p => p.Message.Contains("game writes its line"));
+        Assert.Contains(Errors(Mission([Step("kill", reads: ["site"]) with { Track = -1, VanillaOptions = ["Line"] }])), p => p.Message.Contains("cannot run Line"));
         Assert.Contains(Errors(Mission([Step("go", reads: ["site"])]) with { Risk = ("other.trap", false) }), p => p.Message.Contains("not a roll of this mission"));
     }
 

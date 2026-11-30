@@ -47,6 +47,9 @@ internal static class ContentRuntime
         /// <summary>The spawns of the offer and all their children.</summary>
         public IReadOnlyList<Spawn> OfferSpawns { get; } = [.. StepTree.WithChildren(handle.Required.Spawns)];
         public StepTree Tree { get; } = new(handle.Required.Steps, StepTree.WithChildren(handle.Required.Spawns));
+        /// <summary>Offer spawns that can be missing: a spawn with a chance and everything below it.</summary>
+        public IReadOnlySet<Spawn> OptionalSpawns { get; } =
+            StepTree.WithChildren(handle.Required.Spawns).Where(s => s.Required.Chance is not null).SelectMany(s => StepTree.WithChildren([s])).ToHashSet();
         public IReadOnlyList<TrackPlan> Tracks { get; set; } = [];
         /// <summary>Spec 2627: true when the pay waits at a station (the last step is CollectPay); false when it pays at the site.</summary>
         public bool PaysAtStation { get; } = handle.Required.Steps.Count > 0 && handle.Required.Steps[^1].Definition is CollectPayStep;

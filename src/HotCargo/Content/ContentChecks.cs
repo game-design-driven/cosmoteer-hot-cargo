@@ -18,6 +18,7 @@ internal static class ContentChecks
         }
 
         var missions = new List<MissionFact>();
+        var direct = new List<CheckProblem>();
         foreach (var mission in handles.OfType<Mission>())
         {
             if (mission.Definition is not { } def) continue;
@@ -52,7 +53,13 @@ internal static class ContentChecks
                 while (effects.TryPop(out var e))
                     switch (e)
                     {
-                        case SpawnEffect sp: Use(sp.Spawn, where); spawns.Add(sp.Spawn.Name); break;
+                        case SpawnEffect sp:
+                            Use(sp.Spawn, where);
+                            spawns.Add(sp.Spawn.Name);
+                            // The runtime keeps the ships of an outcome spawn; markers and children of one have no state yet.
+                            if (sp.Spawn.Definition is not (ShipsSpawn { Children.Count: 0 } or LegacySpawn or null))
+                                direct.Add(new CheckProblem(CheckSeverity.Error, where, $"an outcome spawns {sp.Spawn.Name}: an outcome spawns ships with no children, or a Legacy.Spawn"));
+                            break;
                         case StartEffect st: Use(st.Step, where); starts.Add(st.Step.Name); break;
                         case PayEffect: pays = true; break;
                         case EndEffect: ends = true; break;
@@ -68,15 +75,35 @@ internal static class ContentChecks
                             }
                             break;
                     }
+                var vanilla = new List<string>();
+                if (track < 0 && sd is DefeatStep)
+                {
+                    if (sd.LineText is not null) vanilla.Add("Line");
+                    if (sd.IsHidden) vanilla.Add("Hidden");
+                    if (sd.LeavePolicy != Leave.Pause) vanilla.Add("OnLeave");
+                    if (sd.OnEndEffects.Count > 0) vanilla.Add("OnEnd");
+                }
                 steps.Add(new StepFact(step.Name, sd?.IsHidden == true, sd is CollectPayStep, reads, spawns, starts, sd?.LineText?.MaxLength ?? 0)
-                    { Track = track, Ends = ends, GameLine = track < 0 && sd is DefeatStep && sd.LineText is not null });
+                    { Track = track, Ends = ends, VanillaOptions = vanilla });
             }
             if (def.Pay.Count > 0) pays = true;
+            // Spec 2624: a group leaves no object to read, and a spawn with a chance (or below one) can be missing.
+            var offer = StepTree.WithChildren(def.Spawns).ToList();
+            var optional = offer.Where(s => s.Definition?.Chance is not null).SelectMany(s => StepTree.WithChildren([s])).Select(s => s.Name).ToHashSet();
+            foreach (var f in steps)
+                foreach (string read in f.Reads)
+                {
+                    if (offer.FirstOrDefault(s => s.Name == read) is { Definition: GroupSpawn })
+                        direct.Add(new CheckProblem(CheckSeverity.Error, $"{where} step {f.Id}", $"the step reads the group {read}, which leaves no object; read a spawn in it"));
+                    if (optional.Contains(read))
+                        direct.Add(new CheckProblem(CheckSeverity.Error, $"{where} step {f.Id}", $"the step reads {read}, which has a chance and can be missing"));
+                }
             missions.Add(new MissionFact(where, def.Title, def.Text.MaxLength, [.. StepTree.WithChildren(def.Spawns).Select(s => s.Name)], steps, pays, chances, weights)
                 { Risk = def.Risk is { } riskRoll ? (riskRoll.Name, rollsOfMission.Contains(riskRoll.Name)) : null });
         }
         var facts = handles.Select(h => new HandleFact(h.Name, h.Kind, h.Definitions, h.BuiltIn || !h.NeedsDefinition)).ToList();
         var problems = ContentCheckModel.Check(facts, missions, unbound);
+        problems.AddRange(direct);
         // Spec 2632: a defeat targets ships, and its area is a marker.
         foreach (var step in handles.OfType<Step>())
             if (step.Definition is DefeatStep d)

@@ -18,8 +18,8 @@ public sealed record StepFact(string Id, bool Hidden, bool CollectPay, IReadOnly
     public int Track { get; init; }
     /// <summary>An effect of the step ends the mission.</summary>
     public bool Ends { get; init; }
-    /// <summary>A vanilla objective with a content line: the game writes its own line.</summary>
-    public bool GameLine { get; init; }
+    /// <summary>Content options on a vanilla objective (Line, Hidden, OnLeave, OnEnd): the vanilla objective cannot run them.</summary>
+    public IReadOnlyList<string> VanillaOptions { get; init; } = [];
 }
 
 /// <summary>A mission: its texts, the spawns of its offer, its steps in order, whether an effect adds pay, and the chances and weights at the default tunables.
@@ -64,16 +64,20 @@ public static class ContentCheckModel
             foreach (var track in m.Steps.GroupBy(s => s.Track))
             {
                 var started = track.SelectMany(s => s.Starts).ToHashSet(StringComparer.Ordinal);
+                // A track passes an unstarted hidden step at once, so only an earlier step can start it.
+                var startedBefore = new HashSet<string>(StringComparer.Ordinal);
                 var available = m.OfferSpawns.ToHashSet(StringComparer.Ordinal);
                 foreach (var s in track)
                 {
                     string where = $"{m.Id} step {s.Id}";
-                    if (s.Hidden && !started.Contains(s.Id)) Error(where, "the step is hidden and no outcome of its branch starts it (spec 2630)");
+                    if (s.Hidden && !startedBefore.Contains(s.Id)) Error(where, "the step is hidden and no earlier step of its branch starts it (spec 2630)");
+                    startedBefore.UnionWith(s.Starts);
                     if (!s.Hidden && started.Contains(s.Id)) Error(where, "an outcome starts the step, but the step is not hidden: it runs in order anyway");
                     foreach (string read in s.Reads.Where(r => !available.Contains(r) && !s.Spawns.Contains(r)))
                         Error(where, $"the step reads the spawn {read}, which this mission does not spawn before the step in its branch (spec 2661)");
                     if (s.LineLength > MaxLine) Warn(where, $"the line can reach {s.LineLength} characters; at most {MaxLine}");
-                    if (s.GameLine) Error(where, "a defeat of an offer spawn is the vanilla objective, and the game writes its line: remove Line");
+                    if (s.VanillaOptions.Count > 0)
+                        Error(where, $"a defeat of an offer spawn is the vanilla objective, and it cannot run {string.Join(", ", s.VanillaOptions)}: remove them, or defeat a spawn of an outcome");
                     available.UnionWith(s.Spawns);
                 }
             }
