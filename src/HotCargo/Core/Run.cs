@@ -67,6 +67,11 @@ public sealed class Run
         /// step before it. Set by the Debt area.
         /// </summary>
         public static Action<Run, Breakdown> ScoreTerms = (_, _) => { };
+        /// <summary>
+        /// Spec 7, 10: sets State.Score and State.ScoreParts from the run now. Win and Lose call it before RunEnded, so every run end has
+        /// a score. Set by the Journey area. Sim logic.
+        /// </summary>
+        public static Action<Run> SetScore = _ => { };
 
         /// <summary>Runs in each UI frame of the run. UI only: change the sim only through MP inputs or the single-player tunables path.</summary>
         public static event Action<Run>? Frame;
@@ -371,7 +376,8 @@ public sealed class Run
         if (Dev.Autotest.GodMode) { Log.Info($"run loss blocked by autotest godmode: {reason}"); return; }
         State.Result = RunResult.Lost;
         State.EndReason = reason;
-        Log.Info($"run lost: {reason}");
+        Hooks.SetScore(this);
+        Log.Info($"run lost: {reason}, score {State.Score}");
         Hooks.RaiseRunEnded(this);
     }
 
@@ -382,7 +388,8 @@ public sealed class Run
         State.Result = RunResult.Won;
         State.HeatEnabled = false;
         State.EndReason = reason;
-        Log.Info($"run won: {reason}");
+        Hooks.SetScore(this);
+        Log.Info($"run won: {reason}, score {State.Score}");
         Hooks.RaiseRunEnded(this);
     }
 

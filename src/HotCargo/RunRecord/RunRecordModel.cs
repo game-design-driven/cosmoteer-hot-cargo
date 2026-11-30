@@ -3,8 +3,8 @@ using System.Text.Json;
 namespace HotCargo.RunRecord;
 
 /// <summary>
-/// Spec 1221, 2590: one past run. Id is the galaxy seed of the career. Score is 0 for a loss. Parts: the parts of the score of a won
-/// run (they add up to Score), or null for a loss and for an entry that a build without parts wrote.
+/// Spec 1221, 2590: one past run. Id is the galaxy seed of the career. Score: the score of requirement 7, for a win and a loss.
+/// Parts: the parts of the score (they add up to Score), or null for an entry that a build without parts wrote.
 /// </summary>
 public sealed record RunEntry(
     string Id, DateTimeOffset Ended, bool Won, long Score, int Delivered, double Seconds,

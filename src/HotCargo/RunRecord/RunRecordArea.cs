@@ -41,6 +41,20 @@ public static class RunRecordArea
         // Spec 2590: |the sum of this run's saved score parts − its score|, and the count of parts (money, held units, debt).
         Autotest.Fields["rr_parts_gap"] = () => ThisRun() is { Parts: { } parts } e ? Math.Abs(parts.Sum(p => p.Value) - e.Score) : -1;
         Autotest.Fields["rr_parts"] = () => ThisRun()?.Parts?.Count ?? 0;
+        // Spec 10: the game-over screens on the HUD (one at most), and 1 when the end screen that shows has the result, the stored
+        // score as the total of its parts, and the first part (money).
+        Autotest.Fields["end_screens"] = () => Ui.RunEndUi.GameOverScreens(Autotest.RequireRun().Game);
+        Autotest.Fields["end_screen_ok"] = () =>
+        {
+            var run = Autotest.RequireRun();
+            var e = Recorder.Entry(run);
+            string? shown = Ui.RunEndUi.ShownText(run);
+            bool ok = shown is not null && shown.Contains(RecordRows.Cell(e, RunColumn.Result), StringComparison.Ordinal)
+                && shown.Contains(Ux.BreakdownText.TotalLine(Core.BreakdownUnit.Credits, e.Score), StringComparison.Ordinal)
+                && shown.Contains(Ux.BreakdownText.Text("ScoreMoney"), StringComparison.Ordinal);
+            Log.Info($"run end: screen ok={ok}:\n{shown ?? "(no end screen)"}");
+            return ok ? 1 : 0;
+        };
         AddPastRunsAutotest();
     }
 
@@ -49,18 +63,20 @@ public static class RunRecordArea
     /// <summary>Spec 1227 to 1233: the Past Runs window. These commands work on the main menu, before a career starts.</summary>
     static void AddPastRunsAutotest()
     {
-        // pr_sample: writes three sample runs to this test slot's record file (scores 120,000 won, 340,000 won, 0 lost; newest last).
-        // The won runs have score parts (spec 2590), with the keys of the score code: 340,000 = 160,000 money + 2 units x 120,000 - a
-        // 30,000 debt x 2. Each score is the total of its parts.
+        // pr_sample: writes three sample runs to this test slot's record file (scores 120,000 won, 340,000 won, 25,000 lost; newest last).
+        // Each run has score parts (spec 2590), with the keys of the score code: 340,000 = 160,000 money + 2 units x 120,000 - a
+        // 30,000 debt x 2; the loss holds no tech (spec 10): 25,000 = 45,000 money - a 10,000 debt x 2. Each score is the total of its parts.
         Autotest.Commands["pr_sample"] = _ =>
         {
             var day = new DateTimeOffset(2026, 11, 10, 20, 0, 0, TimeSpan.Zero);
             var best = new Core.Breakdown(Core.BreakdownUnit.Credits).Base("ScoreMoney", 160_000).Plus("ScoreHeld", 240_000, "2 x 120,000")
                 .Plus("ScoreDebt", -60_000, "30,000");
             var other = new Core.Breakdown(Core.BreakdownUnit.Credits).Base("ScoreMoney", 120_000).Plus("ScoreHeld", 0, "0 x 90,000");
+            var lost = new Core.Breakdown(Core.BreakdownUnit.Credits).Base("ScoreMoney", 45_000).Plus("ScoreHeld", 0, "0 x 90,000")
+                .Plus("ScoreDebt", -20_000, "10,000");
             List<RunEntry> runs =
             [
-                new("3", day.AddDays(2), false, 0, 0, 1500, 4, 6, 100f, 3, 2),
+                new("3", day.AddDays(2), false, (long)lost.Total, 0, 1500, 4, 6, 100f, 3, 2, lost.SumParts()),
                 new("2", day.AddDays(1), true, (long)best.Total, 6, 5400, 10, 10, 95f, 1, 1, best.SumParts()),
                 new("1", day, true, (long)other.Total, 4, 4200, 8, 8, 80f, 0, 1, other.SumParts()),
             ];
