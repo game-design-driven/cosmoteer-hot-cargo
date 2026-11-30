@@ -38,6 +38,8 @@ public static class ContentArea
         Autotest.Fields["ms_state"] = () => Objective().Completion switch { CompletionState.Completed => 1, CompletionState.Failed => 2, _ => 0 };
         Autotest.Fields["ms_spawned"] = () => Objective().Spawns.Sum(s => s.Ships.Count(a => a.IsAlive));
         Autotest.Fields["ms_paid"] = () => Objective().PayFired.Count;
+        // Money that the mission itself still holds (vanilla mission rewards, the contract bonus among them, spec 102).
+        Autotest.Fields["ms_mission_money"] = () => Objective() is not null && _lastMission is { } m ? m.Rewards.Sum(r => r.GetRewardSortValue(Cosmoteer.Modes.Career.Missions.Rewards.Reward.SortValueType.Money, m.Game)) : 0;
         // The first live chance on the objective line, as a whole percent (spec 974).
         Autotest.Fields["ms_chance"] = () => Objective().FirstChancePercent(Autotest.RequireRun().Game);
         // 1 when the objective line, formatted the way the vanilla mission log formats it, holds a percent (a live chance token).
@@ -85,7 +87,19 @@ public static class ContentArea
 
     static SimRoot Sim() => Autotest.RequireRun().Game.Sim;
 
-    static ContentObjective Objective() => Missions.MissionArea.FindObjective<ContentObjective>() ?? throw new InvalidOperationException("no accepted content mission");
+    /// <summary>The newest content objective that a test command saw. A mission that pays at the site leaves the log when it ends.</summary>
+    static ContentObjective? _last;
+
+    static Cosmoteer.Modes.Career.Missions.Mission? _lastMission;
+
+    static ContentObjective Objective()
+    {
+        _last = Missions.MissionArea.FindObjective<ContentObjective>() is { Completion: CompletionState.InProgress } running ? running
+            : _last is { Completion: CompletionState.InProgress } ? _last
+            : Missions.MissionArea.FindObjective<ContentObjective>() ?? _last ?? throw new InvalidOperationException("no accepted content mission");
+        _lastMission = _last.Mission ?? _lastMission;
+        return _last;
+    }
 
     /// <summary>A mission by its full ID or its short ID.</summary>
     static ContentRuntime.MissionPlan Find(string id) =>

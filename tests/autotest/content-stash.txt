@@ -31,6 +31,9 @@ expect ms_state == 1
 expect ms_paid == 1
 expect hc_money_gain > 0
 expect tech == 8
+# Spec 2627, 102: the loot pays at the site. The mission ends there, and the paid rumour holds no contract bonus.
+expect ms_active == 0
+expect ms_mission_money == 0
 
 # Loot with tech: one more unit in the vaults (one slot freed first).
 tech remove 1
@@ -63,6 +66,9 @@ wait 3
 expect ms_state == 1
 expect ms_paid == 0
 expect hc_money_gain == 0
+# An empty stash ends at the site too: no station step pays a bonus back.
+expect ms_active == 0
+expect ms_mission_money == 0
 
 # Ambush: the corporate trap spawns; the mission ends when the ambushers are gone, without loot.
 ms_force rumoured_stash

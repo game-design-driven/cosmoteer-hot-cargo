@@ -52,7 +52,9 @@ sealed class RumouredStash : Story
             // Spec 100: the rumour costs a little, and a stash grab is quiet.
             Terms = new() { AcceptFee = 0.2f, FlatHeat = 2, InformantChance = 0 },
             Spawns = [site],
-            Steps = [find, survive, Steps.CollectPay],
+            // No CollectPay: the loot pays at the site, and the mission ends there whatever the players find. So a paid rumour has no
+            // contract bonus to pay back (spec 102; user request, playtest 2026-11-30).
+            Steps = [find, survive],
         });
     }
 }

@@ -44,9 +44,9 @@ public class ContentModelTests
     }
 
     [Fact]
-    public void Pay_needs_collect_pay_as_the_last_step()
+    public void Pay_waits_at_a_station_only_with_collect_pay_last_and_else_pays_at_the_site()
     {
-        Assert.Contains(Errors(Mission([Step("go", reads: ["site"])], pays: true)), p => p.Message.Contains("CollectPay"));
+        Assert.Empty(Errors(Mission([Step("go", reads: ["site"])], pays: true)));
         Assert.Contains(Errors(Mission([Step("collect", pay: true), Step("go", reads: ["site"])])), p => p.Message.Contains("must be the last step"));
     }
 

@@ -402,13 +402,23 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         }
     }
 
-    /// <summary>Completes with the pay that fired (spec 2627). Rewards of pay effects that never fired go away first.</summary>
+    /// <summary>
+    /// Completes with the pay that fired (spec 2627). Rewards of pay effects that never fired go away first. Without a CollectPay step the
+    /// pay is given here, at the site: this objective's completion then ends the mission, and vanilla Complete() skips the rewards of an
+    /// objective whose mission has ended, so the pay goes first.
+    /// </summary>
     void CompleteWithPay()
     {
         var rewards = Rewards?.ToList() ?? [];
         for (int i = 0; i < rewards.Count; i++)
             if (!PayFired.Contains(RewardEffects.ElementAtOrDefault(i))) RemoveReward(rewards[i]);
-        Complete();
+        if (Plan is { PaysAtStation: true } || Mission is null)
+        {
+            Complete();
+            return;
+        }
+        foreach (var reward in Rewards ?? []) reward.GiveReward(Mission.Game);
+        FinishWithoutPay();
     }
 
     /// <summary>Completes without giving any reward. Objective.Complete() always gives them.</summary>

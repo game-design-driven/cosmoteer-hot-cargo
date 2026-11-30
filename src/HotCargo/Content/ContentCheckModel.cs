@@ -14,7 +14,8 @@ public sealed record HandleFact(string FullId, string Kind, int Definitions, boo
 /// <summary>A step of a mission: whether it is hidden, the spawns that it reads, the spawns and steps that its effects spawn and start.</summary>
 public sealed record StepFact(string Id, bool Hidden, bool CollectPay, IReadOnlyList<string> Reads, IReadOnlyList<string> Spawns, IReadOnlyList<string> Starts, int LineLength);
 
-/// <summary>A mission: its texts, the spawns of its offer, its steps in order, whether an effect adds pay, and the chances and weights at the default tunables.</summary>
+/// <summary>A mission: its texts, the spawns of its offer, its steps in order, whether an effect adds pay, and the chances and weights at the default tunables.
+/// Pay waits at a station when the last step is CollectPay, else it pays at the site (spec 2627).</summary>
 public sealed record MissionFact(string Id, string Title, int TextLength, IReadOnlyList<string> OfferSpawns, IReadOnlyList<StepFact> Steps, bool Pays,
     IReadOnlyList<(string Roll, float Chance)> Chances, IReadOnlyList<(string Roll, float Weight)> Weights);
 
@@ -43,7 +44,6 @@ public static class ContentCheckModel
             if (m.Title.Length > MaxTitle) Warn(m.Id, $"the title has {m.Title.Length} characters; at most {MaxTitle} read at a glance");
             if (m.TextLength > MaxText) Warn(m.Id, $"the text can reach {m.TextLength} characters; at most {MaxText}");
             if (m.Steps.Count == 0) Error(m.Id, "the mission has no steps");
-            if (m.Pays && (m.Steps.Count == 0 || !m.Steps[^1].CollectPay)) Error(m.Id, "an effect adds pay, so the last step must be Steps.CollectPay (spec 2627)");
             for (int i = 0; i < m.Steps.Count - 1; i++)
                 if (m.Steps[i].CollectPay) Error(m.Id, "Steps.CollectPay must be the last step");
 

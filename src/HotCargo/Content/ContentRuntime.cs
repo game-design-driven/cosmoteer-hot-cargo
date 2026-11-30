@@ -40,6 +40,8 @@ internal static class ContentRuntime
         public string Hash { get; } = hash;
         public IReadOnlyList<Step> Steps { get; } = [.. handle.Required.Steps.Where(s => s.Definition is not CollectPayStep)];
         public IReadOnlyList<Spawn> OfferSpawns { get; } = handle.Required.Spawns;
+        /// <summary>Spec 2627: true when the pay waits at a station (the last step is CollectPay); false when it pays at the site.</summary>
+        public bool PaysAtStation { get; } = handle.Required.Steps.Count > 0 && handle.Required.Steps[^1].Definition is CollectPayStep;
         public List<PayEffect> PayEffects { get; } = [];
         public SimulationGenerator? Generator { get; set; }
 
@@ -260,7 +262,7 @@ internal static class ContentRuntime
           .Append("\t\t\t\t\tFaction = None\n")
           .Append("\t\t\t\t\tObjectives\n\t\t\t\t\t[\n\t\t\t\t\t\t{\n\t\t\t\t\t\t\tType = Sequential\n\t\t\t\t\t\t\tSubObjectives\n\t\t\t\t\t\t\t[\n")
           .Append("\t\t\t\t\t\t\t\t{ Type = HotCargoContent; Content = \"").Append(plan.Handle.FullId).Append("\" }\n");
-        if (def.Steps.Count > 0 && def.Steps[^1].Definition is CollectPayStep) sb.Append("\t\t\t\t\t\t\t\t{ Type = ReceiveRewards }\n");
+        if (plan.PaysAtStation) sb.Append("\t\t\t\t\t\t\t\t{ Type = ReceiveRewards }\n");
         sb.Append("\t\t\t\t\t\t\t]\n\t\t\t\t\t\t}\n\t\t\t\t\t]\n");
         if (def.Terms is { } terms)
         {

@@ -24,7 +24,7 @@ Example: `mod/content/RumouredStash.cs`, the Rumoured Stash (spec 970 to 976).
 ## What the checks refuse
 
 - Code outside the content API: no `System.Random`, clock, files, threads, reflection, game types, plain string formatting (requirement 2653).
-- A handle with no definition or two, a step that reads a spawn that its mission does not spawn before it, a hidden step that no outcome starts, pay without `Steps.CollectPay` last, a chance outside 0 to 1 (requirement 2661).
+- A handle with no definition or two, a step that reads a spawn that its mission does not spawn before it, a hidden step that no outcome starts, `Steps.CollectPay` anywhere but last, a chance outside 0 to 1 (requirement 2661).
 - Long titles, lines and texts are warnings (requirement 2662).
 
 ## Check and test
