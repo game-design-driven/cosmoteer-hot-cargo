@@ -63,6 +63,21 @@ public class MechanicsModelTests
     }
 
     [Fact]
+    public void Ore_share_is_the_part_of_the_goal_in_the_hold_from_0_to_1()
+    {
+        Assert.Equal(0.25f, MechanicsModel.OreShare(15, 60));
+        Assert.Equal(0f, MechanicsModel.OreShare(-3, 60));
+        Assert.Equal(1f, MechanicsModel.OreShare(75, 60));
+        Assert.Throws<ArgumentOutOfRangeException>(() => MechanicsModel.OreShare(5, 0));
+    }
+
+    [Fact]
+    public void A_wave_share_of_0_comes_at_the_start()
+    {
+        Assert.Equal(1, MechanicsModel.WavesReached(0, 60, [0f, 0.4f, 0.75f]));
+    }
+
+    [Fact]
     public void Mining_waves_reached_count_each_share_at_or_below_the_ore()
     {
         float[] shares = [0.25f, 0.65f];
