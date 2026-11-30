@@ -15,7 +15,7 @@ scripts/assemble-mod.sh "$OUT/hot_cargo"
 # Portable in-place edit: BSD sed (Mac) and GNU sed (CI) take different -i arguments.
 sed "s/^Version = .*/Version = $VERSION/" "$OUT/hot_cargo/mod.rules" > "$STAGE/mod.rules" && mv "$STAGE/mod.rules" "$OUT/hot_cargo/mod.rules"
 mkdir -p "$OUT/hot_cargo/csharp" "$OUT/HotCargoLoader"
-cp "$BUILD/HotCargo.dll" "$BUILD/HotCargo.pdb" "$BUILD/HotCargo.xml" "$BUILD/0Harmony.dll" "$OUT/hot_cargo/csharp/"
+cp "$BUILD/HotCargo.dll" "$BUILD/HotCargo.pdb" "$BUILD/HotCargo.xml" "$BUILD/0Harmony.dll" "$BUILD/Microsoft.CodeAnalysis.dll" "$BUILD/Microsoft.CodeAnalysis.CSharp.dll" "$OUT/hot_cargo/csharp/"
 cp src/HotCargo.Loader/bin/Release/net10.0/HotCargo.Loader.dll src/HotCargo.Loader/VERSION "$OUT/HotCargoLoader/"
 cp release/install.ps1 release/install-paths.ps1 release/uninstall.ps1 release/install.bat release/uninstall.bat release/install-mac.sh release/install-paths-mac.sh release/play-mac.sh release/uninstall-mac.sh release/INSTALL.md "$OUT/"
 mkdir -p "$DEST"

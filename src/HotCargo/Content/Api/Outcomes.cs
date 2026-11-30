@@ -1,0 +1,57 @@
+namespace HotCargo.Content;
+
+/// <summary>Spec 2623: one effect of an outcome.</summary>
+public abstract record Effect;
+
+/// <summary>Spec 2623: effect factories.</summary>
+public static class Outcomes
+{
+    /// <summary>Ends the mission. With pay false, the mission drops its pay (spec 2627).</summary>
+    public static Effect End(Result result, bool pay) => new EndEffect(result, pay);
+
+    /// <summary>Spawns a spawn now.</summary>
+    public static Effect Spawn(Spawn spawn) => new SpawnEffect(spawn);
+
+    /// <summary>Starts a hidden step (spec 2630).</summary>
+    public static Effect Start(Step step) => new StartEffect(step);
+
+    /// <summary>Adds pay to the mission. It waits at a station (spec 2627).</summary>
+    public static Effect Pay(params PayDef[] pay) => new PayEffect(pay);
+
+    /// <summary>Runs another roll.</summary>
+    public static Effect Roll(Roll roll) => new RollEffect(roll);
+
+    /// <summary>
+    /// Spec 2678: a reward as a real hull: a hulk of the kind, with its hold cargo and its messages, at the place, clear of the nearest
+    /// human ship. The later effects of the outcome happen beside it.
+    /// </summary>
+    // Limit: the hulk kind's rules hold the cargo. Revisit when hulks are content (spec 2697, batch 3b): then content sizes the cargo.
+    public static Effect SpawnLoot(HulkId hulk) => new LootEffect(hulk);
+
+    /// <summary>A crate of tech units floats at the place. Loose, so it never counts as the players' tech in a junk hull (spec 1547).</summary>
+    public static Effect TechCrate(Tuned<int> units) => new TechCrateEffect(units);
+}
+
+internal sealed record EndEffect(Result Result, bool Pay) : Effect;
+internal sealed record SpawnEffect(Spawn Spawn) : Effect;
+internal sealed record StartEffect(Step Step) : Effect;
+internal sealed record PayEffect(IReadOnlyList<PayDef> Pay) : Effect;
+internal sealed record RollEffect(Roll Roll) : Effect;
+internal sealed record LootEffect(HulkId Hulk) : Effect;
+internal sealed record TechCrateEffect(Tuned<int> Units) : Effect;
+
+/// <summary>Spec 2627: pay from the vanilla tier tables with the mod's reward factors.</summary>
+public abstract record PayDef;
+
+/// <summary>Spec 2627: pay factories.</summary>
+public static class Pay
+{
+    /// <summary>A standard mission's money at the mission's tier, times the factor, rounded to 500.</summary>
+    public static PayDef StandardMoney(Tuned<float> factor) => new MoneyPay(factor);
+
+    /// <summary>A standard mission's fame at the mission's tier, times the factor.</summary>
+    public static PayDef StandardFame(float factor) => new FamePay(factor);
+}
+
+internal sealed record MoneyPay(Tuned<float> Factor) : PayDef;
+internal sealed record FamePay(float Factor) : PayDef;

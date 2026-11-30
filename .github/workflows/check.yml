@@ -105,6 +105,10 @@ jobs:
         env:
           CosmoteerBin: ${{ github.workspace }}/.game-refs/Bin
       - run: dotnet run --project tests/HotCargo.Tests
+      # Spec 2654: Hot Cargo's mission content compiles and passes the content checks; each bad fixture in tests/content fails.
+      - run: scripts/test-content-check.sh
+        env:
+          CosmoteerBin: ${{ github.workspace }}/.game-refs/Bin
       # The Windows player installer keeps the player's files (spec 2260). The runner has pwsh; install-mac.sh needs a Mac.
       - run: scripts/test-install-keep.sh
       # The co-op verdict on fake logs: a host that stops in a step, and a session that passes.

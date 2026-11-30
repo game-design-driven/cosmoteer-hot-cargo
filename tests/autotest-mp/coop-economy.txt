@@ -172,6 +172,20 @@ mp ev_tug_kill
 waitfor ev_rescues == 0 20
 on 1 waitfor ev_rescues == 0 30
 
+step content.stash
+# Spec 2626, 2672, 2673: a content mission on both machines. The offer and the accept run in the sim on both; the step objective
+# runs in the sim tick, so both machines see the same step, the same outcome and the same state (MPHASH). The empty outcome adds no
+# tech, so the later steps keep their tech counts.
+mp ms_force rumoured_stash
+waitfor ms_active == 1 20
+on 1 waitfor ms_active == 1 30
+mp ms_when hit 0
+mp ms_step
+waitfor ms_state == 1 30
+on 1 waitfor ms_state == 1 30
+expect ms_paid == 0
+on 1 expect ms_paid == 0
+
 step events.signal-wreck
 # Spec 2353 to 2355: a signal spawns a Hunter Wreck in the sim tick, with the same hulk on both machines. The client reads a Hunter
 # Recorder from its machine (the item action MP input), and the heat cut shows on both.
@@ -286,6 +300,10 @@ on 1 expect fa_buyratio == 1.2
 on 1 fa_buy 5
 on 1 waitfor fa_spent > 0 120
 on 1 expect fa_buygap == 0
+# Heat 80 starts the Warning and Hunt stages. Their hunters must not reach the later steps, which turn godmode off.
+mp heat 0
+mp stasishunters
+wait 2
 
 step debt.loan
 # Spec 1401, 1403, 1405, 1413: the client takes a loan from its machine and pays part of it. It is the client's debt; the host's

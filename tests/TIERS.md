@@ -152,7 +152,7 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | shipai-formation | KEEP | Start-world fix elsewhere. | 81 |
 | shipai-hotcargo | KEEP | Tactics facts read tech, heat, hunters and timers in the game. | 68 |
 | shipai-save | KEEP | Critical save and load of tactics and designs. | 78 |
-| stash-rolls | KEEP | Outcomes in the world; fixes 15a99bb, 2ac5725, 35c15be. | 85 |
+| content-stash | KEEP | Outcomes in the world; fixes 15a99bb, 2ac5725, 35c15be. | 85 |
 | tactics-combat-repair | KEEP | Complex AI: repairs cancel under fire; runs in a quiet world ([#133](https://github.com/game-design-driven/cosmoteer-hot-cargo/pull/133)). | - |
 | tactics-fallback-cover | KEEP | New complex fall-back behavior; runs in a quiet world ([#133](https://github.com/game-design-driven/cosmoteer-hot-cargo/pull/133)). | - |
 | tactics-fallback-pool | 60 s | a damaged combat ship repairs from a faction mate's stock | pooled crew construction | PoolModel.Pools | keep |

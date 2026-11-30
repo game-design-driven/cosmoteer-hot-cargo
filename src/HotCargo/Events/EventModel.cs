@@ -72,6 +72,10 @@ public static class EventModel
     /// <summary>A scaled hand-over job pay is a multiple of this many credits (spec 1118).</summary>
     public const int HandOverPayRoundTo = 100;
 
+    /// <summary>Spec 1127: whole units of a resource at this price that are worth the money, at least 1.</summary>
+    public static int UnitsWorth(float money, int price) =>
+        price <= 0 ? throw new ArgumentOutOfRangeException(nameof(price)) : Math.Max(1, (int)MathF.Round(money / price));
+
     /// <summary>
     /// Spec 2270: what a choice with one outcome surely gives, for its button. A hand-over adds the job's pay: each money reward
     /// × <paramref name="handOverPay"/> when it is above 0 (rounded like the delivery), and the fame rewards.
