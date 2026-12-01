@@ -3,7 +3,8 @@
 newgame
 wait 8
 ev_set Enabled false
-godmode on
+# Invulnerable player ships: the enemy shoots during the waits, and the vanilla rule weighs the player ship's damage.
+godmode full
 playerweapons off
 scav_set SpawnChance 0
 fr_set PayForwardChance 0
@@ -13,9 +14,10 @@ fr_kill_enemies
 # 3,000 away (center to center; the tier 1-2 hulls are under 300 in radius). Vanilla counted only ships within 1,500 of the enemy, ignored
 # part damage and compared one player ship's cost, so it demanded. The five ships are placed from the enemy, not from the player ship:
 # random hulls next to the player ship can reach into the 1,500 circle, and then vanilla does not demand (CI full suites, #184).
-# Every input of the vanilla rule is fixed, because the test world changes with the content (#184, #444): the hulls (the rule weighs
-# firepower and cost; a random tier-6 pick demanded or not by chance), the ships near the enemy (aialone: the rule counts its team's
-# ships within 1,500 and asks its biggest one), and the ship's rolls (dip_ai_accepts).
+# The test sets every input of the vanilla rule (CareerSimModeManager.GetSurrenderForPrice), because the test world changes with the
+# content (#184, #444): the hulls (the rule weighs firepower and cost; a random tier-6 pick demanded or not by chance), the damage
+# (godmode full), the ships near the enemy (aialone, twice: the rule counts its team's ships within 1,500), and the ship's rolls
+# (dip_ai_accepts).
 aispawn monolith 1 6 hull=Howitzer
 aialone
 ainew_watch 0 300
@@ -25,11 +27,15 @@ aiplayership 1800 hull=Falconet
 aiplayership 1800 hull=Ayn
 aiplayership 1800 hull=Argonaut
 aiplayership 1800 hull=Harrier
-wait 3
+# The war with Monolith makes the players wanted, and its police jump in 1 to 3 seconds later, 2,000 to 3,000 from a player ship at a
+# random spot, where they can count as allies (vanilla WantedManager). Vanilla sends police once per war, so aialone after they came
+# keeps them away for the rest of the test.
+wait 5
+aialone
 expect ai_humanships >= 6
 # The fault: the vanilla rule alone demands (it ignores part damage, the player ships beyond 1,500 and all but one player ship's cost).
-# The ship's vanilla rolls (to consider the players' surrender, and the value ratio up to which it demands) are set, so the check
-# does not depend on the ship ID.
+# The players are wanted, so vanilla demands when the value ratio of the two sides is below the ship's roll (10% to 40%, from the ship
+# ID). dip_ai_accepts sets that roll to 40%, so the check does not depend on the ship ID.
 dip_ai_accepts
 dip_set RiskEnabled false
 expect dip_demands == 1
@@ -38,7 +44,7 @@ dip_set RiskEnabled true
 expect dip_stance < 3
 expect dip_demands == 0
 # Friends far away do not count (spec 1521): two more Monolith ships 3,500 away add no ally; one moved to 500 counts.
-# Other ships of the system can be near, so the check is the change.
+# The check is the change since dip_mark_allies.
 dip_mark_allies
 aispawn monolith 2 3
 ainear 1 0 3500
