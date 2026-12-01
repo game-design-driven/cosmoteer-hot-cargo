@@ -52,8 +52,9 @@ internal static class ContentCompiler
     {
         string hash = Hash(files, gameIds, apiVersion);
         var parse = new CSharpParseOptions(LanguageVersion.Latest);
-        var trees = files.Select(f => CSharpSyntaxTree.ParseText(f.Text, parse, f.Path, Encoding.UTF8))
-            .Append(CSharpSyntaxTree.ParseText(gameIds, parse, GameIdsPath, Encoding.UTF8)).ToList();
+        // The generated tree is the one that the content rules skip: by instance, so a content file with the same name is still checked.
+        var idsTree = CSharpSyntaxTree.ParseText(gameIds, parse, GameIdsPath, Encoding.UTF8);
+        var trees = files.Select(f => CSharpSyntaxTree.ParseText(f.Text, parse, f.Path, Encoding.UTF8)).Append(idsTree).ToList();
         var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
             nullableContextOptions: NullableContextOptions.Enable,
             allowUnsafe: false,
@@ -69,7 +70,7 @@ internal static class ContentCompiler
 
         foreach (var tree in trees)
         {
-            if (tree.FilePath == GameIdsPath) continue;
+            if (ReferenceEquals(tree, idsTree)) continue;
             var model = compilation.GetSemanticModel(tree);
             problems.AddRange(ContentSymbols.Check(tree, model).Select(p => At(p.Location, p.Message)));
         }
@@ -144,6 +145,8 @@ internal static class ContentSymbols
         "ToString", "Format", "Parse", "TryParse",
     };
 
+    static bool IsGameId(ITypeSymbol type) => type.AllInterfaces.Any(i => i.Name == nameof(IGameId));
+
     internal static List<Refusal> Check(SyntaxTree tree, SemanticModel model)
     {
         var refusals = new List<Refusal>();
@@ -168,9 +171,13 @@ internal static class ContentSymbols
                          && new[] { add.Left, add.Right }.Any(side => model.GetTypeInfo(side).Type is { SpecialType: not SpecialType.System_String and not SpecialType.System_Char }):
                     Refuse(node, "adding a value to a string formats it in the machine's culture: use Text (spec 2616)");
                     continue;
-                case BaseObjectCreationExpressionSyntax or WithExpressionSyntax or DefaultExpressionSyntax
-                    when model.GetTypeInfo(node).Type is { } idType && idType.AllInterfaces.Any(i => i.Name == nameof(IGameId)):
+                // new, with, default(T) and the default literal; an array of IDs that new T[n] fills with defaults.
+                case BaseObjectCreationExpressionSyntax or WithExpressionSyntax or DefaultExpressionSyntax or LiteralExpressionSyntax { RawKind: (int)SyntaxKind.DefaultLiteralExpression }
+                    when model.GetTypeInfo(node).ConvertedType is { } idType && IsGameId(idType):
                     Refuse(node, $"a {idType.Name} comes from the class Game, so the loaded rules check it (spec 2615); content does not make one");
+                    continue;
+                case ArrayCreationExpressionSyntax { Initializer: null } when model.GetTypeInfo(node).Type is IArrayTypeSymbol { ElementType: var element } && IsGameId(element):
+                    Refuse(node, $"new {element.Name}[n] fills the array with empty IDs; use a list of Game IDs (spec 2615)");
                     continue;
                 case AssignmentExpressionSyntax assign when model.GetSymbolInfo(assign.Left).Symbol is IFieldSymbol f && IsTunables(f.ContainingType):
                     Refuse(node, $"content only reads tunables: {f.ContainingType.Name}.{f.Name} is written here");

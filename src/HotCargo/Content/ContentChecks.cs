@@ -30,8 +30,7 @@ internal static class ContentChecks
             // Spec 2630: a step that an outcome starts is placed by the binding; it is not in the list too, and it runs once.
             foreach (var listed in AllSteps(def.Steps).Where(tree.ThenSteps.Contains))
                 direct.Add(new CheckProblem(CheckSeverity.Error, listed.Name, "the step is in the step list and an outcome starts it (Outcomes.Then): remove it from the list"));
-            foreach (var twice in tree.Flatten().GroupBy(f => f.Step).Where(g => g.Count() > 1 && tree.ThenSteps.Contains(g.Key)))
-                direct.Add(new CheckProblem(CheckSeverity.Error, twice.Key.Name, "two outcomes start the step: a step runs once, so give each outcome its own step"));
+            foreach (var (step, message) in tree.Problems) direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, message));
             var chances = new List<(string, float)>();
             var weights = new List<(string, float)>();
             bool pays = false;

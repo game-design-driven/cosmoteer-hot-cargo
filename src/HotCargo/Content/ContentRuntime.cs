@@ -189,7 +189,12 @@ internal static class ContentRuntime
             finally { foreach (var s in spawns) SpawnTags.Remove(s); }
             return problems;
         }
-        finally { context.Unload(); }
+        finally
+        {
+            context.Unload();
+            string written = Path.Combine(ModFolder, "check");
+            if (Directory.Exists(written)) Directory.Delete(written, recursive: true);
+        }
     }
 
     static void Report(string mod, bool own, IEnumerable<string> problems)

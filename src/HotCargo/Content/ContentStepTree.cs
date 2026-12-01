@@ -29,6 +29,9 @@ internal sealed class StepTree
     /// <summary>The steps that an outcome starts (Outcomes.Then), each placed right after the step whose outcome starts it.</summary>
     public IReadOnlySet<Step> ThenSteps => _then;
     readonly HashSet<Step> _then = [];
+    /// <summary>Steps that the tree cannot place (spec 2630); the checks report them, and content with one does not load.</summary>
+    public IReadOnlyList<(Step Step, string Message)> Problems => _problems;
+    readonly List<(Step, string)> _problems = [];
     readonly HashSet<Spawn> _offerSpawns;
 
     /// <param name="offerSpawns">The spawns of the offer and all their children.</param>
@@ -88,12 +91,25 @@ internal sealed class StepTree
         return items.Count == 1 ? items[0] : new SequenceNode(items);
     }
 
-    /// <summary>Places the steps that the outcomes of a step start right after it, and theirs after them.</summary>
+    /// <summary>
+    /// Places the steps that the outcomes of a step start right after it, and theirs after them. A step runs once, so a second start
+    /// (also a cycle) is a problem and is not placed again. Only a content step can follow an outcome: the vanilla kinds have a place
+    /// of their own in the tree.
+    /// </summary>
     void AddThen(Step step, List<Step> run)
     {
         foreach (var then in ThenOf(step))
         {
-            _then.Add(then);
+            if (!_then.Add(then))
+            {
+                _problems.Add((then, "two outcomes start the step (or it starts itself): a step runs once, so give each outcome its own step"));
+                continue;
+            }
+            if (then.Definition is CollectPayStep or AllStep || then.Definition is DefeatStep d && _offerSpawns.Contains(d.Target))
+            {
+                _problems.Add((then, "an outcome starts only a content step: not CollectPay, All, or a defeat of an offer spawn"));
+                continue;
+            }
             run.Add(then);
             AddThen(then, run);
         }

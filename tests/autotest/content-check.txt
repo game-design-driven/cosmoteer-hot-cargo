@@ -12,4 +12,6 @@ content_check test-content/thentwice | the step is in the step list and an outco
 content_check test-content/gamble | needs Gamble = true
 content_check test-content/binding | the binding failed
 content_check test-content/madeid | comes from the class Game
+content_check test-content/defaultid | comes from the class Game
+content_check test-content/thencycle | a step runs once
 quit
