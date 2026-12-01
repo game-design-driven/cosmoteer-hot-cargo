@@ -1,64 +1,64 @@
-# Escort (spec 36, 1850 to 1853): accept, the freighter comes to the players and hails, the answer in its comms starts the route,
+# Convoy Duty as content (spec 36, spec 77, 1850 to 1853): accept, the freighter comes to the players and hails, the answer in its comms starts the route,
 # it steers to the jump point, and arrival completes the objective.
 # missions: random
 newgame
 wait 8
-hc_generate escort
-hc_accept escort
-expect hc_active_escort == 1
+ms_force convoy
+expect ms_active_convoy == 1
 # Route (spec 36): MissionTunables.EscortRouteShare (0.65) of the nearest gate distance, so it scales with the system.
-expect hc_escort_route_share >= 0.6
-expect hc_escort_route_share <= 0.7
+expect ms_m_route_share >= 0.6
+expect ms_m_route_share <= 0.7
 # At least 0.65 of the inner gate ring (9,375 at SystemScale 0.5).
-expect hc_escort_route >= 6000
-expect hc_escort_marker == 1
+expect ms_m_route >= 6000
+expect ms_markers == 1
 # Convoy cover: the offer carries MissionTunables.EscortHeatChange, and the reward lowers heat. Heat stays below the first stage, so no hunter disturbs the escort.
-expect hc_escort_cover == -8
+expect ms_heat_pay == -8
 heat 20
-hc_cover_give
+ms_heat_pay_give
 expect heat <= 13
 # Spec 1851: the players wait 1,800 away. The freighter comes to them and stops close.
-hc_escort_goto 1800
+ms_goto 1800
 # The game can pause by itself here (enemy spotted or a codex page, with default settings in test slots).
 pause off
 # Spec 1852: it hails when a player hull is within EscortHailGap (800). The comms button flashes.
-waitfor hc_escort_hailed == 1 60
-expect hc_escort_hailing == 1
-expect hc_escort_gap <= 800
-expect hc_escort_waiting == 1
-expect hc_escort_steering == 0
+waitfor ms_m_hailed == 1 60
+expect ms_m_hailing == 1
+expect ms_m_gap <= 800
+expect ms_m_waiting == 1
+expect ms_m_steering == 0
 # Spec 1337: a ripe wreck next to the freighter. A ship that a mission uses does not scavenge. Playtest 2026-11-24: the convoy
 # freighter collected a wreck, so neither the meeting nor the route moved it.
-hc_escort_wreck
+ms_ship_wreck
 waitfor scav_wreck_seen == 1 20
 scav_age 120
 wait 3
-# -1: the freighter AI has no scavenge module (mod/missions/ai_mission_ship.rules).
-expect hc_escort_scav_step <= 0
+# No strategy module: the freighter AI has no scavenge module (mod/missions/ai_mission_ship.rules).
+expect ms_m_strategies == 0
 # "Not yet" only closes the window. "Ready" is the shared choice that starts the route.
-hc_escort_call
+ms_call
 comms_click Not yet
 wait 3
-expect hc_escort_waiting == 1
-hc_escort_call
+expect ms_m_waiting == 1
+ms_call
 comms_click Ready
-waitfor hc_escort_waiting == 0 10
+waitfor ms_m_waiting == 0 10
 # Spec 1887: it keeps the pace of the nearest player ship, so the players walk along behind it.
 hc_guard_walk 40
 wait 3
-expect hc_escort_steering == 1
+expect ms_m_steering == 1
 hc_mark
-hc_escort_diag before_flight
+ms_mark
+ms_diag before_flight
 # The freighter type is random, and a slow one can take a while to turn and speed up. Wait for progress instead of a fixed time.
-waitfor hc_escort_progress > 50 45
-hc_escort_diag after_flight
+waitfor ms_progress > 50 45
+ms_diag after_flight
 hc_guard_walk 0
-expect hc_escort_scav_step <= 0
-expect hc_escort_done == 0
-hc_escort_arrive
+expect ms_m_strategies == 0
+expect ms_state == 0
+ms_step
 wait 3
-expect hc_escort_done == 1
+expect ms_state == 1
 # Completion removes the destination marker.
-expect hc_escort_marker == 0
+expect ms_markers == 0
 quit
 # tier: smoke

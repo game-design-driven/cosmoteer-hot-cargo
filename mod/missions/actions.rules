@@ -22,23 +22,11 @@
 	OverrideIn = "<modes/career/mission_metatypes.rules>"
 	Overrides
 	{
-		HotCargoEscort
-		{
-			NameKey = "HotCargoMissions/Escort"
-			DescriptionKey = "HotCargoMissions/EscortDesc"
-			CategoryID = stations
-		}
 		// Spec 2430: a live distress fight. It never sits on a board: it enters the log by itself.
 		HotCargoMayday
 		{
 			NameKey = "HotCargoMissions/Mayday"
 			DescriptionKey = "HotCargoMissions/MaydayDesc"
-			CategoryID = stations
-		}
-		HotCargoLead
-		{
-			NameKey = "HotCargoMissions/Lead"
-			DescriptionKey = "HotCargoMissions/LeadDesc"
 			CategoryID = stations
 		}
 		HotCargoFleetAssault

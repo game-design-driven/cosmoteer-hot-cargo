@@ -11,12 +11,12 @@ chain_force fence_ledger
 chain_tostation
 chain_accept
 wait 2
-hc_escort_goto
+ms_goto
 pause off
 wait 3
-hc_escort_ready
-hc_escort_goto
-hc_escort_arrive
+ms_ready
+ms_goto
+ms_step
 waitfor ux_payment_hints == 1 30
 wait 0.5
 screenshot payment-hint-chain

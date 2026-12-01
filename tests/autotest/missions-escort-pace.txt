@@ -6,28 +6,29 @@ newgame
 wait 8
 ev_set Enabled false
 godmode on
-hc_generate escort
-hc_accept escort
-hc_escort_goto
+ms_force convoy
+ms_goto
 pause off
 wait 3
-hc_escort_ready
+ms_ready
 wait 2
 # A slow guard: 20 a second, a quarter of the median top speed of vanilla combat ships (77). 40 s: the guard covers 800.
 hc_mark
+ms_mark
 hc_guard_walk 20
 wait 40
-hc_escort_diag slow_guard
+ms_diag slow_guard
 expect hc_walk_alone == 0
 expect hc_walk_max_gap <= 310
-expect hc_escort_progress >= 650
-expect hc_escort_progress <= 1100
+expect ms_progress >= 650
+expect ms_progress <= 1100
 # The guard stops: the escort brakes and holds.
 hc_guard_walk 0
 wait 6
 hc_mark
+ms_mark
 wait 10
-expect hc_escort_progress < 60
+expect ms_progress < 60
 expect hc_guard_alone == 0
 # Spec 1888: alone, it waits. Back between EscortPaceGap and EscortGuardRadius, it still waits; within EscortPaceGap it goes on.
 hc_guard_gap 1200

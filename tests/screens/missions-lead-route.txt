@@ -10,15 +10,14 @@ closepanel
 wait 1
 ev_set Enabled false
 godmode
-hc_generate lead
-hc_accept lead
-expect hc_lead_danger >= 0
-hc_lead_route_dots
-hc_lead_route_encounters
+ms_force blind_courier
+expect ms_m_danger >= 0
+ms_route_dots
+ms_route_encounters
 pause on
-hc_lead_route_camera
+ms_route_camera
 wait 1
-hc_lead_route_camera
+ms_route_camera
 wait 2
 screenshot lead-route
 quit

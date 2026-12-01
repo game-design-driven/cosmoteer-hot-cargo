@@ -13,8 +13,8 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
 
 ## Steps
 
-- [ ] 4b Presence: Survey, Find the Lair, Hold the Pass, Sundive (+ the framework above)
-- [ ] 5 Delivery and roles: Convoy Duty, chain escort, Blind Courier, both tows, Salvage Rights
+- [x] 4b Presence: Survey, Find the Lair, Hold the Pass (+ the framework above). Sundive moves with the hand-over block (batch 7).
+- [x] 5 Delivery and roles: Convoy Duty, Blind Courier, Salvage Rights (Deliver with Escort, Lead, Towed). The chain escort moves with the chain stages (batch 9); the event tow with batch 8.
 - [ ] 6 Holds, waves, orders: Drone Siege, Claim Jumpers, Listening Post, Close the Pass, Mining Escort
 - [ ] 7 Items and capture: hand-overs, Prototype Retrieval, Repossession
 - [ ] 8 Board and event missions: Joint Strike, Rivals, Siege, Event Bounty, Rescue Tow, Off the Books, Courier Job

@@ -1,4 +1,4 @@
-# Tow (spec 134) and capture (spec 135, 2380: the bank takes the freighter at the station).
+# Salvage Rights (spec 134, content) and capture (spec 135, 2380: the bank takes the freighter at the station).
 # missions: random
 newgame
 wait 8
@@ -7,29 +7,26 @@ ev_set Enabled false
 # claim jumpers share ore_claims). With rivals on, an open contract dismisses every new offer of its group.
 contract_set RivalsEnabled off
 godmode on
-mech_generate tow
-mech_accept tow
-mech_tow_goto
+ms_force salvage_rights
+ms_goto
 pause off
 wait 4
-expect mech_tow_junk == 1
-expect mech_goal_tow == 0
-mech_tow_deliver
+expect ms_m_junk == 1
+expect ms_state == 0
+ms_step
 wait 3
-expect mech_goal_tow == 1
+expect ms_state == 1
 # Tow failure: the hulk is destroyed.
-mech_generate tow
-mech_accept tow
-mech_tow_goto
+ms_force salvage_rights
+ms_goto
 wait 4
-mech_tow_remove
+ms_defeat hulk
 wait 2
-expect mech_state_tow == 2
+expect ms_state == 2
 # Tow failure: the time limit runs out.
-mech_generate tow
-mech_accept tow
-mech_expire tow
-expect mech_state_tow == 2
+ms_force salvage_rights
+ms_expire
+expect ms_state == 2
 # Capture by surrender.
 mech_generate capture
 mech_accept capture

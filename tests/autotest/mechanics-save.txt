@@ -16,8 +16,7 @@ mech_proto_goto
 pause off
 wait 4
 expect mech_proto_core == 1
-mech_generate tow
-mech_accept tow
+ms_force salvage_rights
 mech_generate capture
 mech_accept capture
 ms_force survey nonebula
@@ -46,13 +45,14 @@ load mech
 wait 3
 pause off
 expect mech_active_prototype == 1
-expect mech_active_tow == 1
+expect ms_active_salvage_rights == 1
 expect mech_active_capture == 1
 expect ms_active_survey == 1
 expect mech_active_sunmining == 1
 expect mech_active_listening == 1
 expect mech_active_siege == 1
 expect mech_hold_seconds >= 100
+ms_use survey
 expect ms_m_places == 3
 expect mech_active_miningescort == 1
 expect mech_mine_phase == 2

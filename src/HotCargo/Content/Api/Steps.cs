@@ -17,6 +17,8 @@ public abstract record StepDef
     internal IReadOnlyList<Effect> OnEndEffects { get; init; } = [];
     /// <summary>Spec 2635: rows that fire each time the step's clock passes a multiple of the seconds.</summary>
     internal IReadOnlyList<EveryRow> EveryRows { get; init; } = [];
+    /// <summary>Spec 2630: the vanilla TimeLimit around the step, in seconds; null: none.</summary>
+    internal float? TimeLimitSeconds { get; init; }
 
     /// <summary>The objective line.</summary>
     public StepDef Line(Text text) => this with { LineText = text };
@@ -32,6 +34,9 @@ public abstract record StepDef
     /// clock of a <see cref="Steps.Stay"/> is the held time.
     /// </summary>
     public StepDef Every(Tuned<float> seconds, params Effect[] effects) => this with { EveryRows = [.. EveryRows, new EveryRow(seconds, effects)] };
+
+    /// <summary>Spec 2630: the step fails when it runs longer than the seconds (vanilla TimeLimit; only it gives the result Timeout).</summary>
+    public StepDef TimeLimit(float seconds) => this with { TimeLimitSeconds = seconds };
 
     /// <summary>The spawns that the step reads (spec 2661): they must exist before the step runs.</summary>
     internal abstract IEnumerable<Spawn> Reads { get; }
@@ -106,6 +111,63 @@ public sealed record EscapeStep(ResourceId Item) : StepDef
     internal override StepRun NewRun() => new EscapeRun();
 }
 
+/// <summary>
+/// Spec 2632: the ship of the spawn comes to the nearest player ship, hails, and waits for the shared choice "Ready" (requirements 1850 to
+/// 1855). The step line shows before the hail, the answer line after it.
+/// </summary>
+public sealed record MeetStep(Spawn Ship) : StepDef
+{
+    /// <summary>The line after the ship hailed the players.</summary>
+    public Text? Answer { get; init; }
+
+    internal override IEnumerable<Spawn> Reads => [Ship];
+    internal override StepRun NewRun() => new MeetRun();
+}
+
+/// <summary>
+/// Spec 2632: the ship of the spawn arrives at the destination (requirement 1877): the hull gap to a ship, or to a point of a marker, is
+/// at most Mechanics.DeliveryRadius. Fails when the ship is gone or the destination ship dies. The role moves the ship (spec 2639).
+/// </summary>
+public sealed record DeliverStep(Spawn Ship, Spawn To, Role Role) : StepDef
+{
+    internal override IEnumerable<Spawn> Reads => [Ship, To];
+    internal override StepRun NewRun() => new DeliverRun();
+}
+
+/// <summary>Spec 2639: what moves the ship of a <see cref="DeliverStep"/>.</summary>
+public abstract record Role;
+
+/// <summary>
+/// Spec 2639: the escort flies the route at the pace of the nearest player ship and holds alone; the guard rule (requirements 1881 to 1885)
+/// runs; at a share of the route the ambush spawns ahead of it. With a stop on the way when the straight route passes a sun too close.
+/// </summary>
+public sealed record EscortRole(Tuned<float> LostSeconds) : Role
+{
+    /// <summary>Spawns ahead of the escort, Missions.EscortAmbushLead away on its route, at Missions.EscortAmbushAt of the route.</summary>
+    public Spawn? Ambush { get; init; }
+}
+
+/// <summary>Spec 2639: the ship follows the nearest player ship; the guard rule runs; at Missions.LeadAmbushAt of the route a raid comes.</summary>
+public sealed record LeadRole(Tuned<float> LostSeconds) : Role;
+
+/// <summary>Spec 2639: no AI: the ship moves only by tow or push, or with the players' crew aboard.</summary>
+public sealed record TowedRole : Role;
+
+/// <summary>Spec 2639: role factories.</summary>
+public static class Roles
+{
+    public static Role Escort(Tuned<float> lostSeconds, Spawn? ambush = null) => new EscortRole(lostSeconds) { Ambush = ambush };
+    public static Role Lead(Tuned<float> lostSeconds) => new LeadRole(lostSeconds);
+    public static Role Towed { get; } = new TowedRole();
+}
+
+/// <summary>Spec 2632: the vanilla ProtectShips objective: the mission fails when a ship of the spawn dies. Put it beside the real work.</summary>
+public sealed record ProtectStep(Spawn Target) : StepDef
+{
+    internal override IEnumerable<Spawn> Reads => [Target];
+    internal override StepRun? NewRun() => null;
+}
+
 /// <summary>Spec 2633: branches that run at the same time (vanilla AnyOrder). Each branch runs its steps in order.</summary>
 public sealed record AllStep(IReadOnlyList<IReadOnlyList<Step>> Branches) : StepDef
 {
@@ -149,6 +211,15 @@ public static class Steps
 
     /// <summary>A human ship stays within the radius of each object of the place for the seconds, added up over visits.</summary>
     public static StayStep Stay(Fleet who, Spawn place, Tuned<float> radius, Tuned<float> seconds) => new(who, place, radius, seconds);
+
+    /// <summary>The ship comes to the players and waits for "Ready".</summary>
+    public static MeetStep Meet(Spawn ship) => new(ship);
+
+    /// <summary>The ship arrives at the destination; the role moves it.</summary>
+    public static StepDef Deliver(Spawn ship, Spawn to, Role role) => new DeliverStep(ship, to, role);
+
+    /// <summary>The mission fails when a ship of the spawn dies (vanilla ProtectShips).</summary>
+    public static StepDef Protect(Spawn target) => new ProtectStep(target);
 
     /// <summary>A ship of the fleet takes the item out of every heat zone.</summary>
     public static EscapeStep Escape(ResourceId item) => new(item);

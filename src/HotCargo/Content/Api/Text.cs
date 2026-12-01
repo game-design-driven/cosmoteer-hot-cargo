@@ -106,6 +106,10 @@ public sealed class Token
     public static Token EmptyLeft(Step stay) => new("empty_left", 5, stay);
     /// <summary>How many objects a spawn of the mission has: its ships, or the objects of a marker spawn.</summary>
     public static Token Count(Spawn spawn) => new("count", 3, spawn);
+    /// <summary>The time limit of a step in whole minutes.</summary>
+    public static Token TimeLimitMinutes(Step step) => new("time_limit_minutes", 3, step);
+    /// <summary>Spec 1890: the mood line of a watched route by its main danger (a marker with Route.Watched).</summary>
+    public static Token RouteHint(Spawn marker) => new("route_hint", 80, marker);
     /// <summary>The heat zone depth at a spawn, as a whole percent (spec 223).</summary>
     public static Token HeatDepth(Spawn place) => new("heat_depth", 3, place);
 

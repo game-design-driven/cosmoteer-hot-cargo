@@ -32,7 +32,7 @@ namespace HotCargo.Content;
 /// </summary>
 [ReflectiveSerialization(Explicit = true)]
 [SerialDerivedType(TypeName = "HotCargoContentSteps")]
-internal sealed class ContentSteps : Objective, Missions.IGuardJob
+internal sealed class ContentSteps : Objective, Missions.IGuardJob, Missions.IMeetingEscort
 {
     [ReflectiveSerialization(Explicit = true)]
     [SerialDerivedType(TypeName = "HotCargoContentSteps")]
@@ -103,6 +103,38 @@ internal sealed class ContentSteps : Objective, Missions.IGuardJob
     {
         if (FocusOf(game) is { } f) Missions.MissionFocus.Focus(game, f);
     }
+
+    /// <summary>Spec 1850 to 1855: the ship of a running Meet, or of a Deliver whose role escorts it (the guard rule and the raider focus).</summary>
+    public ObjectiveTargetShip? Escort
+    {
+        get
+        {
+            if (Completion != CompletionState.InProgress || Mission is not { } m || Run is null) return null;
+            var c = RequireOwner.Context(this, m.Game);
+            return Run switch
+            {
+                MeetRun meet => meet.Ship(c),
+                DeliverRun when c.Def is DeliverStep { Role: EscortRole or LeadRole } d => MeetRun.ShipOf(c, d.Ship),
+                _ => null,
+            };
+        }
+    }
+
+    public Vector2? Way => Run is DeliverRun deliver && Mission is { } m ? deliver.Way(RequireOwner.Context(this, m.Game)) : null;
+
+    public bool Waiting => Completion == CompletionState.InProgress && Run is MeetRun { Ready: false };
+
+    public void Depart(SimRoot sim, int playerIndex) =>
+        (Run as MeetRun ?? throw new InvalidOperationException($"content track {Track}: no ship waits"))
+            .Depart(RequireOwner.Context(this, sim.RequireGame()), playerIndex);
+
+    /// <summary>The guard state of a running Deliver; while the ship still meets the players, the time alone that its Deliver will have.</summary>
+    public Missions.EscortGuardState Guard => Run switch
+    {
+        DeliverRun deliver => deliver.Guard,
+        MeetRun meet when Mission is { } m => new() { LostSeconds = meet.NextLostSeconds(RequireOwner.Context(this, m.Game)) },
+        _ => new(),
+    };
 
     /// <summary>Spec 2677: the running step keeps a ship or a place alive.</summary>
     public bool Guards => Completion == CompletionState.InProgress && Mission is { } m && Run is { } run && run.Guards(RequireOwner.Context(this, m.Game));

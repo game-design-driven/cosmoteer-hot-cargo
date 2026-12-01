@@ -35,7 +35,7 @@ expect worlds_current_tris >= 4
 worlds hazard
 worlds clearance
 # Archetypes inherit the basic sector, so the spawners that other areas add to it run here too.
-hc_generate escort
-expect hc_offers_escort >= 1
+ms_offer convoy
+expect ms_offers_convoy >= 1
 quit
 # tier: smoke

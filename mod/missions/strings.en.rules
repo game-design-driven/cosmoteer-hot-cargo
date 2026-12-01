@@ -1,7 +1,5 @@
 HotCargoMissions
 {
-	Escort = "Convoy Duty"
-	EscortDesc = "Escort the freighter {escort_ship} to the jump point.\nRaiders know the route. Stay close: it waits for you, and alone it draws raiders. After 4 minutes alone, raiders take it."
 	EscortCoverFmt = "Heat {0} (convoy cover)"
 	EscortCoverTip = "Flying in a registered convoy hides your trail. Heat changes when you collect the reward."
 	FleetAssault = "Joint Strike"
@@ -12,14 +10,11 @@ HotCargoMissions
 	MaydayStartFmt = "Mayday! {0} is under attack"
 	MaydayThanksFmt = "{0}: they are gone. Thank you! Our station has your pay."
 	// Spec 1890 to 1897.
-	Lead = "Blind Courier"
-	LeadDesc = "Raiders burned out the navigation core of the courier {escort_ship}. It can only follow a transponder now.\nLead it to the jump point. It cannot take a hit, so lead it around trouble. {route_hint}"
 	// Spec 1890: the mood line by the main danger of the direct route (Missions/LeadRoute.cs, RouteDanger). No counts, no names.
 	LeadRouteQuiet = "The direct route looks quiet, but raiders watch the lanes."
 	LeadRouteRaiders = "Traffic control flags raider activity along the direct route."
 	LeadRouteBase = "Traffic control warns of a hostile base near the direct route."
 	LeadRouteRoughSpace = "The direct route crosses rough space."
-	CourierName = "Courier"
 }
 
 HotCargoObjectives
@@ -39,8 +34,6 @@ HotCargoObjectives
 	EscortLostFmt = "Contact lost with {0}. Raiders took it while it waited alone."
 	MaydayFmt = "Mayday: save {0}"
 	MaydayFightFmt = "Mayday: save {0}. {1} attackers left, hull {2} %"
-	LeadFmt = "Lead {0} to the jump point. It follows your nearest ship"
-	LeadDepartsFmt = "{0} locks onto your transponder. Lead the way. {1}"
 	LeadAmbushFmt = "{0}: contacts ahead! Raiders on the lane."
 }
 

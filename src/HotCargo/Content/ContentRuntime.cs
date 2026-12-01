@@ -298,8 +298,10 @@ internal static class ContentRuntime
           .Append("\t\t\t\t\tSpawnAt = Tag\n\t\t\t\t\tSpawnAtTag = { Mode=Nearest; Tag=").Append(station).Append("; }\n")
           .Append(def.Faction switch
           {
-              Faction.None => "\t\t\t\t\tFaction = None\n",
-              Faction.OfferStation => "\t\t\t\t\tFaction = OwnerOfTag\n\t\t\t\t\tFactionTag = &SpawnAtTag\n\t\t\t\t\tOkayIfFactionTagNotFound = true\n",
+              NoFaction => "\t\t\t\t\tFaction = None\n",
+              // A required owner drops the offer in ContentObjective.Spawner: vanilla keeps a mission whose station has no faction.
+              StationFaction => "\t\t\t\t\tFaction = OwnerOfTag\n\t\t\t\t\tFactionTag = &SpawnAtTag\n\t\t\t\t\tOkayIfFactionTagNotFound = true\n",
+              SpawnFaction f => $"\t\t\t\t\tFaction = OwnerOfTag\n\t\t\t\t\tFactionTag = {{ Mode=Latest; Tag={SpawnTag(f.Spawn)}; }}\n\t\t\t\t\tOkayIfFactionTagNotFound = true\n",
               _ => throw new InvalidOperationException($"{plan.Handle.Name}: no binding for the faction {def.Faction}"),
           })
           // Spec 2633: one content objective, a vanilla Sequential whose children are the items of the step tree's root sequence.
@@ -330,6 +332,8 @@ internal static class ContentRuntime
         CollectPayNode => "{ Type = ReceiveRewards }",
         TrackNode t => $"{{ Type = HotCargoContentSteps; Track = {t.Index} }}",
         VanillaDefeatNode v => DefeatShips(v.Defeat),
+        VanillaProtectNode p => $"{{ Type = ProtectShips; TargetsTag = {{ Tag = {SpawnTag(p.Protect.Target)}; Max = {Math.Max(p.Protect.Target.Required.Count, p.Protect.Target.Required.CountMax)} }} }}",
+        TimeLimitNode l => string.Create(CultureInfo.InvariantCulture, $"{{ Type = TimeLimit; TimeLimit = {(int)l.Seconds / 60}:{(int)l.Seconds % 60:00}; SubObjectives = [{Objective(plan, l.Inner)}] }}"),
         _ => throw new InvalidOperationException($"{plan.Handle.Name}: unknown step node {node.GetType().Name}"),
     };
 
@@ -384,6 +388,7 @@ internal static class ContentRuntime
             string body = pay switch
             {
                 MoneyPay mp => $"{{ Type = Money; MoneyPerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardMoneyPerTier; MoneyPerTierMultiplier = {ContentSpawnText.Num(factor)}; RoundToMultiple = {mp.Round.ToString(CultureInfo.InvariantCulture)} }}",
+                EscortCoverPay => "{ Type = HotCargoEscortCover }",
                 ReputationPay r => $"{{ Type = Reputation; ReputationPerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardReputationPerTier; ReputationPerTierMultiplier = {ContentSpawnText.Num(r.Factor)} }}",
                 FamePay => $"{{ Type = Fame; FamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardFamePerTier; MaxFamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardMaxFamePerTier; FamePerTierMultiplier = {ContentSpawnText.Num(factor)} }}",
                 _ => throw new InvalidOperationException($"unknown pay {pay.GetType().Name}"),

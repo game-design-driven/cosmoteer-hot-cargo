@@ -8,11 +8,10 @@ closepanel
 wait 1
 ev_set Enabled false
 godmode
-hc_generate lead
-hc_accept lead
+ms_force blind_courier
 hc_guard_goto 1800
 pause off
-waitfor hc_lead_hailed == 1 60
+waitfor ms_m_hailed == 1 60
 wait 2
 pause on
 hc_guard_camera 60
@@ -21,10 +20,10 @@ hc_guard_camera 60
 wait 1
 screenshot lead-courier-ship
 pause off
-hc_lead_ready
-hc_lead_lead 700
+ms_ready
+ms_lead 700
 pause off
-waitfor hc_lead_gap < 450 45
+waitfor ms_m_gap < 450 45
 wait 4
 pause on
 hc_guard_camera 1600

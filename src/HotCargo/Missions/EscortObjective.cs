@@ -346,5 +346,7 @@ internal sealed class EscortObjective : Objective, IMissionMarkers, IMeetingEsco
 
     static System.Numerics.Vector2 N(Vector2 v) => new(v.X, v.Y);
 
+    public Vector2? Way => Via ?? Destination;
+
     public override int GetTypeIntegrityHash() => 0x4843_4553; // "HCES"
 }

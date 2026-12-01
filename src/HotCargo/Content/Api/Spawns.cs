@@ -67,9 +67,27 @@ public sealed record GroupSpawn : SpawnDef;
 /// <summary>A doodad marker, for example a target area.</summary>
 public sealed record MarkerSpawn(DoodadId Doodad, int Size, bool Hidden) : SpawnDef
 {
+    /// <summary>The marker moves onto a route from a ship of the offer when the offer spawns (spec 2633); without one the offer drops.</summary>
+    public Route? OnRoute { get; init; }
     /// <summary>The marker goes away when every ship of this spawn is gone (vanilla AutoRemoveWhenTagDestroyed).</summary>
     public Spawn? RemoveWith { get; init; }
 }
+
+/// <summary>Spec 2633: a destination on a route from a ship of the offer, computed when the offer spawns.</summary>
+public abstract record Route
+{
+    /// <summary>
+    /// Spec 36: the convoy route. The destination lies at Missions.EscortRouteShare of the nearest gate's distance from the center, with the
+    /// straight route the route sun clearance from every sun; the first direction tried is toward the marker's rules place.
+    /// </summary>
+    public static Route Convoy(Spawn from) => new ConvoyRoute(from);
+
+    /// <summary>Spec 1890: among the convoy route destinations, the one whose straight route passes the most encounters.</summary>
+    public static Route Watched(Spawn from) => new WatchedRoute(from);
+}
+
+internal sealed record ConvoyRoute(Spawn From) : Route;
+internal sealed record WatchedRoute(Spawn From) : Route;
 
 /// <summary>Ships (vanilla Type = Ships).</summary>
 public sealed record ShipsSpawn : SpawnDef
@@ -85,6 +103,8 @@ public sealed record ShipsSpawn : SpawnDef
     public IReadOnlyList<string> Names { get; init; } = [];
     /// <summary>The ships give a standard mission's kill fame (the vanilla tier tables).</summary>
     public bool StandardFame { get; init; }
+    /// <summary>A derelict: no crew, not at full build, its health in this range (vanilla SpawnCrew, InitToMax, RandomHealthRange).</summary>
+    public (float Min, float Max)? Derelict { get; init; }
 }
 
 /// <summary>How a ship spawn picks its built-in ships (vanilla ShipCriteria).</summary>
@@ -106,8 +126,9 @@ public sealed record ShipAi(ShipAiId Type)
 {
     public float SurrenderChance { get; init; }
     public int PatrolRadius { get; init; }
-    public int AcquireRange { get; init; }
-    public int UnacquireRange { get; init; }
+    /// <summary>Null: the vanilla default (no range from the origin).</summary>
+    public int? AcquireRange { get; init; }
+    public int? UnacquireRange { get; init; }
 }
 
 /// <summary>Vanilla ship allegiances. The load check matches each name with vanilla ShipSpawner.ShipAllegiance.</summary>
@@ -130,6 +151,9 @@ public enum Anchor
 /// </summary>
 public readonly record struct Dist(DistKind Kind, float Value)
 {
+    /// <summary>With DistKind.Tuned: the tunable that gives the value.</summary>
+    internal Tuned<float>? Selector { get; init; }
+
     public static Dist Zero => new(DistKind.Fixed, 0f);
     /// <summary>A hull clearance or a short hop: the value as it is.</summary>
     public static Dist Of(float value) => new(DistKind.Fixed, value);
@@ -140,11 +164,17 @@ public readonly record struct Dist(DistKind Kind, float Value)
     /// <summary>A gap from a sun: the larger of the scaled gap and the sun clearance, so nothing lands in the heat.</summary>
     public static Dist SunGap(float value) => new(DistKind.SunGap, value);
 
+    /// <summary>
+    /// A hull clearance or a short hop from a tunable. Limit: the spawn rules are written once at game start with the default tunables,
+    /// so a change in the settings window applies at the next game start. Revisit when a player tunes such a distance in a run.
+    /// </summary>
+    public static Dist Tuned(Tuned<float> value) => new(DistKind.Tuned, 0f) { Selector = value };
+
     /// <summary>A plain number is a fixed distance.</summary>
     public static implicit operator Dist(int value) => Of(value);
 }
 
-public enum DistKind { Fixed, Scaled, SunGap }
+public enum DistKind { Fixed, Scaled, SunGap, Tuned }
 
 /// <summary>Spec 2624: spawn factories.</summary>
 public static class Spawns

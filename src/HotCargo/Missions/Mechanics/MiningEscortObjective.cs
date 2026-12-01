@@ -399,5 +399,9 @@ internal sealed class MiningEscortObjective : Objective, IMeetingEscort, IMissio
         Log.Info($"mining escort: wave {WavesSent} of {count} tier-{shipTier} ships at ore {Mined}/{Goal} ({live} still live)");
     }
 
+    public Vector2? Way => Phase == MiningEscortPhase.Return
+        ? Station.DetLocation() ?? throw new InvalidOperationException("station is not in this system")
+        : Field;
+
     public override int GetTypeIntegrityHash() => 0x4843_4D45; // "HCME"
 }

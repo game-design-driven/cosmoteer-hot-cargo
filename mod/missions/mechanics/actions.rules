@@ -81,12 +81,6 @@
 			DescriptionKey = "HotCargoMechanics/SunMiningDesc"
 			CategoryID = deliveries
 		}
-		HotCargoSalvageRights
-		{
-			NameKey = "HotCargoMechanics/Tow"
-			DescriptionKey = "HotCargoMechanics/TowDesc"
-			CategoryID = stations
-		}
 		HotCargoCapture
 		{
 			NameKey = "HotCargoMechanics/Capture"

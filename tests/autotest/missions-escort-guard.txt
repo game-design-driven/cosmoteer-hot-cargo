@@ -6,18 +6,17 @@ newgame
 wait 8
 ev_set Enabled false
 godmode on
-hc_generate escort
-hc_accept escort
-hc_escort_goto
+ms_force convoy
+ms_goto
 pause off
 wait 3
-hc_escort_ready
+ms_ready
 wait 2
 expect hc_guard_alone == 0
 # Spec 1886: Convoy Duty's rules give it 4 minutes alone.
 expect hc_guard_lost_after == 240
 # Spec 1881: the players 1,800 away (more than EscortGuardRadius, less than the 2,500 live range), so the freighter is live, but it holds.
-hc_escort_goto 1800
+ms_goto 1800
 pause off
 waitfor hc_guard_alone == 1 10
 expect hc_guard_live == 1
@@ -26,19 +25,20 @@ expect hc_guard_ring == 1
 expect hc_guard_left <= 240
 expect hc_guard_left >= 225
 hc_mark
+ms_mark
 wait 10
-expect hc_escort_progress < 300
+expect ms_progress < 300
 # Back next to it (spec 1888: within EscortPaceGap): it flies on at the players' pace, and the time alone starts again from 0.
 hc_guard_gap 150
 hc_guard_walk 60
 pause off
-waitfor hc_escort_progress > 400 45
+waitfor ms_progress > 400 45
 hc_guard_walk 0
 expect hc_guard_alone == 0
 expect hc_guard_exposed == 0
 expect hc_guard_ring == 0
 # Spec 1882: alone for EscortRaidSeconds (60 s, here set to 59 s), live raiders jump in around it and attack it.
-hc_escort_goto 1800
+ms_goto 1800
 pause off
 waitfor hc_guard_alone == 1 10
 hc_guard_expose 59
@@ -49,7 +49,7 @@ expect hc_guard_failed == 0
 # the failed mission leaves the log.
 hc_guard_clear_raiders
 hc_guard_mark
-hc_escort_goto 9000
+ms_goto 9000
 pause off
 waitfor hc_guard_live == 0 20
 expect hc_guard_failed == 0
@@ -59,6 +59,6 @@ wait 2
 expect hc_guard_left <= 60
 hc_guard_expose 239
 wait 2
-expect hc_active_escort == 0
+expect ms_active_convoy == 0
 expect hc_guard_marked_taken == 1
 quit

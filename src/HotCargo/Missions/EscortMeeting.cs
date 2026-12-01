@@ -13,7 +13,8 @@ namespace HotCargo.Missions;
 /// </summary>
 internal interface IMeetingEscort
 {
-    ObjectiveTargetShip Escort { get; }
+    /// <summary>The ship, or null while the objective has none (a content track whose running step escorts nothing).</summary>
+    ObjectiveTargetShip? Escort { get; }
 
     /// <summary>The ship waits for the players' answer.</summary>
     bool Waiting { get; }
@@ -23,6 +24,9 @@ internal interface IMeetingEscort
 
     /// <summary>Spec 1881 to 1884: the guard rule that runs after "Ready".</summary>
     EscortGuardState Guard { get; }
+
+    /// <summary>Where the ship goes now (its stop, its destination, the miner's field or station), or null while it waits. For tests.</summary>
+    Vector2? Way { get; }
 }
 
 /// <summary>The meet step that every <see cref="IMeetingEscort"/> runs in its sim tick while it waits (spec 1851 to 1853).</summary>

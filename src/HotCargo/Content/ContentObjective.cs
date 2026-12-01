@@ -48,6 +48,15 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         public override Objective? CreateObjectiveImpl(SimRoot sim, VanillaMission mission, Rand rand, SpawnedObjectCollection objects, Vector2 loc, out bool invalid)
         {
             var plan = ContentRuntime.Plan(Content);
+            // The mission gets its faction after its objectives, so the station's faction comes from the spawned objects: the nearest
+            // station of the board's kind, the one that the mission spawner names (SpawnAtTag).
+            if (plan.Definition is { Faction: StationFaction { Required: true }, Offer: BoardOffer board }
+                && (objects.TryGetValue(new ID<SimObjectSpawner>(ContentLoader.Snake(board.At.ToString()) + "_station"), out var stations) ? stations.MinBy(s => s.Location.Center.DistanceTo(loc)) : null)?.Faction is null)
+            {
+                Log.Info($"content offer {Content} dropped: the station has no faction");
+                invalid = true;
+                return null;
+            }
             var game = sim.RequireGame();
             double now = Run.Current is { } run && run.Game == game ? run.State.GameSeconds : 0;
             ulong seed = rand.UInt64();
@@ -73,13 +82,17 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                         return null;
                     }
                     state.Location = found.Location.Center;
-                    if (SimQueries.TaggedShips(sim, tag).Any(t => t.Id == id)) state.Ships.Add(new ObjectiveTargetShip(game, sim.NodeId(), id));
-                    else state.World.Add(id);
+                    // A doodad (live or in stasis) is a place of the world; anything else is a ship (a station in stasis has its own spawner type).
+                    if (sim.Doodads[id] is not null || sim.Stasis.Any(x => x is Cosmoteer.Simulation.Stasis.StasisDoodadSpawner && x.ReservedObjectID == id)) state.World.Add(id);
+                    else state.Ships.Add(new ObjectiveTargetShip(game, sim.NodeId(), id));
                     objective.Spawns.Add(state);
                     continue;
                 }
-                // This offer group spawned the objects with the spawn's tag. A spawn with a chance, or below one, can be missing.
-                if (!objects.TryGetValue(new ID<SimObjectSpawner>(ContentRuntime.SpawnTag(spawn)), out var list) || list.Count < spawn.Required.AtLeast)
+                // This offer group spawned the objects with the spawn's tag (spec 2617). Objects of older offers with the same tag are in
+                // the collection too, as existing objects without a batch, so only this batch counts. A spawn with a chance, or below
+                // one, can be missing.
+                var list = objects.TryGetValue(new ID<SimObjectSpawner>(ContentRuntime.SpawnTag(spawn)), out var tagged) ? tagged.Where(o => o.BatchNum is not null).ToList() : [];
+                if (list.Count < spawn.Required.AtLeast)
                 {
                     if (plan.OptionalSpawns.Contains(spawn)) continue;
                     invalid = true;
@@ -96,6 +109,28 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     }
                 objective.Spawns.Add(state);
             }
+            // Spec 2633: markers that move onto a route from a ship of the offer. No route drops the offer.
+            foreach (var spawn in plan.OfferSpawns)
+            {
+                if (spawn.Required is not MarkerSpawn { OnRoute: { } route } || objective.Spawns.FirstOrDefault(s => s.Spawn == spawn.Name) is not { } marker) continue;
+                var from = route switch { ConvoyRoute c => c.From, WatchedRoute w => w.From, _ => throw new InvalidOperationException($"unknown route {route.GetType().Name}") };
+                var start = (objective.Spawns.FirstOrDefault(s => s.Spawn == from.Name) ?? throw new InvalidOperationException($"{spawn.Name}: the route starts at {from.Name}, which has no state")).Location;
+                Vector2? destination = route switch
+                {
+                    WatchedRoute when Missions.LeadRoute.Pick(sim, objects, start, marker.Location, ContentSpawnText.RouteSunClearance) is { } picked => Watched(marker, picked),
+                    WatchedRoute => null,
+                    _ => Missions.ConvoyRoutes.Route(sim, objects, start, marker.Location, ContentSpawnText.RouteSunClearance),
+                };
+                if (destination is not { } to)
+                {
+                    invalid = true;
+                    return null;
+                }
+                // POI doodads never go into stasis (POIDoodadRules.CanSpawnIntoStasis), so the spawned marker is live.
+                foreach (var id in marker.Markers) (sim.Doodads[id] ?? throw new InvalidOperationException($"{spawn.Name}: the marker {id} is not live")).Location = to;
+                marker.Location = to;
+                marker.Points = [to];
+            }
             // The tier of the mission: the highest tier of its places (spec 139), at least 1.
             var tiers = ((CareerSimModeManager)sim.Mode).TierFields;
             objective.Tier = Math.Max(1, objective.Spawns.SelectMany(s => s.Places).Select(tiers.GetTier).DefaultIfEmpty(tiers.GetTier(loc)).Max());
@@ -109,6 +144,13 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     }
             return objective;
         }
+    }
+
+    /// <summary>Spec 1890: a watched route also keeps its main danger, for the route hint token.</summary>
+    static Vector2 Watched(SpawnState marker, (Vector2 Destination, Missions.RouteDanger Danger) picked)
+    {
+        marker.Note = picked.Danger.ToString();
+        return picked.Destination;
     }
 
     /// <summary>A spawn of this mission instance: where it is, its marker, and its ships (spec 2617).</summary>
@@ -125,6 +167,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         /// <summary>Doodads of the world that an existing spawn found. The mission never removes them.</summary>
         [Serialize(Optional = true)] public List<ObjectID> World = [];
         [Serialize(Optional = true)] public List<ObjectiveTargetShip> Ships = [];
+        /// <summary>A word about the spawn that a token shows: the main danger of a watched route (spec 1890).</summary>
+        [Serialize(Optional = true)] public string Note = "";
 
         /// <summary>Each object of the spawn as a place: the points of a marker spawn, else its one place.</summary>
         internal IReadOnlyList<Vector2> Places => Points.Count > 0 ? Points : [Location];
@@ -149,7 +193,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     [Serialize] public ObjectID NodeId { get; private set; }
     [Serialize] ulong Seed { get; init; }
     /// <summary>The tier of the mission: the highest tier of its offer places.</summary>
-    [Serialize(Optional = true)] int Tier { get; set; } = 1;
+    [Serialize(Optional = true)] internal int Tier { get; private set; } = 1;
     /// <summary>Run game seconds at the offer: the start of a growing chance (spec 2635).</summary>
     [Serialize] double OfferedAt { get; set; }
     /// <summary>Full IDs of the steps that an outcome started (Outcomes.Then).</summary>
@@ -210,7 +254,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     /// <summary>True when the mission ended, or an End effect ended every track: no later effect runs.</summary>
     bool Ended => Completion != CompletionState.InProgress || _tracks.All(t => t.Completion != CompletionState.InProgress);
 
-    IEnumerable<ContentSteps> Running => _tracks.Where(t => t.Mission is not null && t.Completion == CompletionState.InProgress);
+    internal IEnumerable<ContentSteps> Running => _tracks.Where(t => t.Mission is not null && t.Completion == CompletionState.InProgress);
 
     /// <summary>Tests: the first running track, else the last track that ran.</summary>
     internal ContentSteps CurrentTrack => Running.FirstOrDefault() ?? _tracks.LastOrDefault(t => t.StepIndex > 0) ?? _tracks.FirstOrDefault()
@@ -236,8 +280,15 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     public override Range<int>? GetTierRange(SimRoot curSim) =>
         base.GetTierRange(curSim) is { } r ? new Range<int>(Math.Min(r.Min, Tier), Math.Max(r.Max, Tier)) : new Range<int>(Tier, Tier);
 
+    /// <summary>The ships that the running step names: the targets of a defeat, the ship of a meet or a delivery (telemetry, the map).</summary>
     internal bool IsShipAssociated(ContentSteps track, MetaShip ship) =>
-        track.Completion == CompletionState.InProgress && CurrentStep(track) is DefeatStep d && Spawn(d.Target)?.Ships.Any(a => a.TargetMetaShip == ship) == true;
+        track.Completion == CompletionState.InProgress && CurrentStep(track) switch
+        {
+            DefeatStep d => Spawn(d.Target),
+            MeetStep m => Spawn(m.Ship),
+            DeliverStep d => Spawn(d.Ship),
+            _ => null,
+        } is { } named && named.Ships.Any(a => a.TargetMetaShip == ship);
 
     public override bool IsPOIAssociated(POIDoodad poi) =>
         base.IsPOIAssociated(poi) || Completion == CompletionState.InProgress && Spawns.Any(s => s.Markers.Contains(poi.UniqueID) || s.World.Contains(poi.UniqueID));
@@ -306,6 +357,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             string.Create(CultureInfo.InvariantCulture, $"{s.Ships.Count(a => !a.IsAlive)}/{s.Ships.Count}"),
         "defeated" => "0/0",
         "ship" when token.Subject is Spawn spawn && this.Spawn(spawn) is { Ships: [var first, ..] } => first.GetXmlTargetName(game.Sim),
+        "route_hint" when token.Subject is Spawn spawn => this.Spawn(spawn) is { Note.Length: > 0 } routed ? Missions.LeadRoute.Hint(Enum.Parse<Missions.RouteDanger>(routed.Note)) : "",
+        "time_limit_minutes" when token.Subject is Step limited => (((int?)limited.Required.TimeLimitSeconds ?? throw new InvalidOperationException($"{Content}: the step {limited.Name} has no time limit")) / 60).ToString(CultureInfo.InvariantCulture),
         "count" when token.Subject is Spawn spawn => this.Spawn(spawn) is { } counted
             ? (counted.Ships.Count > 0 ? counted.Ships.Count : counted.Places.Count).ToString(CultureInfo.InvariantCulture) : "0",
         "heat_depth" when token.Subject is Spawn spawn => game.Sim?.MapNode?.UniqueID == NodeId && this.Spawn(spawn) is { } s
@@ -383,6 +436,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             {
                 case SequenceNode q: LinkVanillaLines(q.Items, ((SequentialObjective)objective).SubObjectives); break;
                 case AnyOrderNode a: LinkVanillaLines(a.Branches, ((AnyOrderObjective)objective).SubObjectives); break;
+                case TimeLimitNode l: LinkVanillaLines([l.Inner], ((TimeLimitObjective)objective).SubObjectives); break;
                 case VanillaDefeatNode { Defeat.LineText: { } text }:
                     ContentVanillaLines.Set(objective, game => text.Render(t => Fill(t, game)));
                     break;
@@ -424,6 +478,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                 track.Run = def.NewRun() ?? throw new InvalidOperationException($"{Content}: the step {step.Name} is a vanilla objective, not a content step");
                 track.Run.Start(c);
                 track.Changed();
+                Log.Info($"content mission {Content}: step {step.Name} starts");
             }
             if (track.Run.Tick(c) is not { } at) return;
             Log.Info($"content mission {Content}: step {step.Name} done");
@@ -486,7 +541,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         int removed = 0;
         foreach (var a in state.Ships)
         {
-            if (a.TargetShip is { } ship) { sim.Ships.Remove(ship, dispose: true, handleLostShip: false); removed++; }
+            // By ID: a junk hull (a towed derelict) is no vanilla target ship.
+            if (sim.Ships[a.ShipID] is { } ship) { sim.Ships.Remove(ship, dispose: true, handleLostShip: false); removed++; }
             else if (sim.Stasis.FirstOrDefault(s => s.ReservedObjectID == a.ShipID) is { } stasis) { sim.Stasis.RemoveStasisSpawner(stasis); removed++; }
         }
         if (removed == 0) throw new InvalidOperationException($"{Content}: the spawn {state.Spawn} has no ship left in this system");
@@ -581,6 +637,10 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                 case SpawnAroundEffect around:
                     var direction = Stream(around.Spawn.Name + "/around").Direction();
                     SpawnNow(sim, around.Spawn, at + Vector2.FromAngle(direction) * around.Distance(t));
+                    break;
+                case SayEffect { ChatOnly: true } chat:
+                    string line = chat.Text.Render(tok => Fill(tok, game));
+                    Run.OnNextFrame(() => UxKit.Guard("content chat line", () => UxKit.ChatLine(game, line)));
                     break;
                 case SayEffect say: Say(game, say.Text.Render(tok => Fill(tok, game))); break;
                 // UI and audio only, like a hunter wave alert.

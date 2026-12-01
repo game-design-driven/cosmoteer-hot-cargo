@@ -65,13 +65,21 @@ public enum Station
 }
 
 /// <summary>Spec 2625: the client of a mission.</summary>
-public enum Faction
+public abstract record Faction
 {
     /// <summary>No client faction: no reputation, no faction seal.</summary>
-    None,
+    public static Faction None { get; } = new NoFaction();
     /// <summary>The faction that owns the offering station; none when it has no owner.</summary>
-    OfferStation,
+    public static Faction OfferStation { get; } = new StationFaction(Required: false);
+    /// <summary>The faction that owns the offering station; a station with no owner drops the offer.</summary>
+    public static Faction OfferStationOnly { get; } = new StationFaction(Required: true);
+    /// <summary>The faction of the latest ship of a spawn of the offer (the convoy freighter's faction); none when it has none.</summary>
+    public static Faction OwnerOf(Spawn spawn) => new SpawnFaction(spawn);
 }
+
+internal sealed record NoFaction : Faction;
+internal sealed record StationFaction(bool Required) : Faction;
+internal sealed record SpawnFaction(Spawn Spawn) : Faction;
 
 /// <summary>Spec 26: contract terms. Missing fields use the economy default roll.</summary>
 public sealed record Terms

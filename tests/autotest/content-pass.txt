@@ -7,6 +7,8 @@ wait 8
 godmode
 ev_set Enabled false
 ms_always on
+# The lair is a world group with a chance: every archetype group spawns.
+worlds always
 worlds jumpto hc_mining_belt
 pause off
 expect ms_offers_hold_pass >= 1

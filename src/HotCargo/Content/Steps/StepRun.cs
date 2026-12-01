@@ -29,6 +29,12 @@ internal abstract class StepRun
     /// <summary>The area of the mission's map ring (spec 1972, 2293), or null.</summary>
     internal virtual Circle? Area(StepContext c) => null;
 
+    /// <summary>The ship that the step moves or waits for (a Meet, a Deliver), or null.</summary>
+    internal virtual ObjectiveTargetShip? StepShip(StepContext c) => null;
+
+    /// <summary>Screenshots: the straight route of the step's ship (from, to), or null.</summary>
+    internal virtual (Vector2 From, Vector2 To)? Route(StepContext c) => null;
+
     /// <summary>Tests (ms_goto): where the players go for this step. Default: the middle of its map area.</summary>
     internal virtual Vector2? Where(StepContext c) => Area(c)?.Center;
 

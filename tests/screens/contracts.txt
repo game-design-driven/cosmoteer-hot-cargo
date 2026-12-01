@@ -73,7 +73,7 @@ missionlog close
 hc_generate all
 mech_generate siege
 wait 3
-hc_accept escort
+ms_force convoy
 mech_accept siege
 missionlog open
 wait 1

@@ -43,6 +43,9 @@ public static class Outcomes
     /// <summary>A line that the players see in the center of the screen and in the chat.</summary>
     public static Effect Say(Text text) => new SayEffect(text);
 
+    /// <summary>A line in the chat only.</summary>
+    public static Effect Chat(Text text) => new SayEffect(text) { ChatOnly = true };
+
     /// <summary>The wanted alert sound: the players read what follows as a setup, not as chance (spec 40). Sound only, on each machine.</summary>
     public static Effect Alarm() => new AlarmEffect();
 }
@@ -56,7 +59,10 @@ internal sealed record LootEffect(HulkId Hulk) : Effect;
 internal sealed record TechCrateEffect(Tuned<int> Units) : Effect;
 internal sealed record AlarmEffect : Effect;
 internal sealed record SpawnAroundEffect(Spawn Spawn, Tuned<float> Distance) : Effect;
-internal sealed record SayEffect(Text Text) : Effect;
+internal sealed record SayEffect(Text Text) : Effect
+{
+    internal bool ChatOnly { get; init; }
+}
 
 /// <summary>Spec 2627: pay from the vanilla tier tables with the mod's reward factors.</summary>
 public abstract record PayDef;
@@ -73,10 +79,14 @@ public static class Pay
     /// <summary>A standard mission's fame times a tunable factor.</summary>
     public static PayDef StandardFame(Tuned<float> factor) => new FamePay(factor);
 
+    /// <summary>Spec 36: convoy cover, a heat change of Missions.EscortHeatChange when the players collect the pay.</summary>
+    public static PayDef EscortCover() => new EscortCoverPay();
+
     /// <summary>A standard mission's reputation with the client faction at the mission's tier, times the factor (spec 2627).</summary>
     public static PayDef StandardReputation(float factor) => new ReputationPay(factor);
 }
 
 internal sealed record MoneyPay(Tuned<float> Factor, int Round) : PayDef;
 internal sealed record ReputationPay(float Factor) : PayDef;
+internal sealed record EscortCoverPay : PayDef;
 internal sealed record FamePay(Tuned<float> Factor) : PayDef;

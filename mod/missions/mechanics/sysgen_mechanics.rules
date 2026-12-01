@@ -9,7 +9,6 @@ SubSpawners
 	&~/DroneSiege
 	&~/Prototype
 	&~/SunMining
-	&~/Tow
 	&~/Capture
 	&~/ClaimJumpers
 	&~/MiningEscort
@@ -341,108 +340,6 @@ SunMining
 					TrailWeight = 1
 					RivalGroup = "ore_claims"
 					InformantChance = 5%
-				}
-			]
-		}
-	]
-}
-
-// Spec 134. A derelict freighter drifts away from a station. Bring it in: tractor beams, a push, or a claimed and crewed hulk.
-Tow
-{
-	Type = None
-	Tags = [hc_mech_tow]
-	SpawnChance = 50%
-	RootLocation = Tag
-	RootLocationTag = trade_station
-
-	SubSpawners
-	[
-		{
-			Type = Ships
-			Tags = [hc_tow_hulk]
-			Distance = [3000, 4500]
-			MinDistanceFromTags = [[sun, "max((&<../../contracts/system_scale.rules>/Scale) * 5000, (&<../../contracts/system_scale.rules>/SunClearance))"], [station, "(&<../../contracts/system_scale.rules>/Scale) * 2500"], [bounty, "(&<../../contracts/system_scale.rules>/Scale) * 2000"]]
-			// Inside the gate ring (spec 105, contracts/system_scale.rules).
-			MaxDistanceFromTags = [[sun, &<../../contracts/system_scale.rules>/GateDistance/0]]
-			MinDistanceFromNebulas = [[ion_storm, 1000]]
-			SuppressLocationAssertions = true
-			Allegiance = Junk
-			SpawnCrew = false
-			InitToMax = false
-			RandomHealthRange = [60%, 90%]
-			RememberPhysicalState = true
-			ShipCriteria
-			{
-				UseLocalFactionWeights = true
-				UseTierField = true
-				AllowTierRangeExpansion = true
-				Tags = [trade]
-			}
-
-			SubSpawners
-			[
-				{
-					Type = Mission
-					Metatype = HotCargoSalvageRights
-					SpawnAt = Tag
-					SpawnAtTag = { Mode=Nearest; Tag=trade_station; }
-					Faction = OwnerOfTag
-					FactionTag = { Mode=Nearest; Tag=trade_station; }
-					OkayIfFactionTagNotFound = true
-					Objectives
-					[
-						{
-							Type = Sequential
-							SubObjectives
-							[
-								{
-									Type = TimeLimit
-									TimeLimit = 25:00
-									SubObjectives
-									[
-										{
-											Type = HotCargoSalvageTow
-											HulkTag = { Mode=Latest; Tag=hc_tow_hulk; }
-											StationTag = { Mode=Nearest; Tag=trade_station; }
-										}
-									]
-								}
-								{
-									Type = ReceiveRewards
-								}
-							]
-						}
-					]
-					// No fight, but slow work: 1.25x money, normal fame.
-					Rewards
-					[
-						{
-							Type = Money
-							MoneyPerHighTier = &/TIER_TABLES/StandardMoneyPerTier
-							MoneyPerTierMultiplier = 1.25
-							RoundToMultiple = 500
-						}
-						{
-							Type = Fame
-							FamePerHighTier = &/TIER_TABLES/StandardFamePerTier
-							MaxFamePerHighTier = &/TIER_TABLES/StandardMaxFamePerTier
-						}
-						{
-							Type = Reputation
-							ReputationPerHighTier = &/TIER_TABLES/StandardReputationPerTier
-							ReputationPerTierMultiplier = 2
-						}
-						// Rival of Repossession: two salvage firms, one license.
-						{
-							Type = HotCargoContract
-							AcceptFee = 0
-							FlatHeat = 0
-							TrailWeight = 1
-							RivalGroup = "salvage_rights"
-							InformantChance = 0
-						}
-					]
 				}
 			]
 		}

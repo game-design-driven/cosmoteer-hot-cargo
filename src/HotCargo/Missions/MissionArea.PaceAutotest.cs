@@ -21,15 +21,7 @@ public static partial class MissionArea
         [.. sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.AI is null && !HotCargo.Autonomy.Autonomous.IsAutonomous(s) ? 0 : 1).ThenBy(s => s.UniqueID)];
 
     /// <summary>Where the newest escort goes now: the convoy's stop or destination, the courier's jump point, the miner's field or station.</summary>
-    static Vector2 WayOf(IMeetingEscort o) => o switch
-    {
-        EscortObjective e => e.Via ?? e.Destination,
-        LeadObjective l => l.Destination,
-        Mechanics.MiningEscortObjective m => m.Phase == Mechanics.MiningEscortPhase.Return
-            ? m.Station.DetLocation() ?? throw new InvalidOperationException("station is not in this system")
-            : m.Field,
-        _ => throw new InvalidOperationException($"no way known for {o.GetType().Name}"),
-    };
+    static Vector2 WayOf(IMeetingEscort o) => o.Way ?? throw new InvalidOperationException($"the escort {o.GetType().Name} has no way now");
 
     /// <summary>Puts the player ships in a line behind the newest live escort on its way, the first hull <paramref name="gap"/> from its hull. Returns the way's direction.</summary>
     static Vector2 LineUpBehind(float gap)
@@ -94,15 +86,6 @@ public static partial class MissionArea
                 Autotest.Teleport(s, escort.DetWorldCenter + Vector2.FromAngle(angle) * (escort.WorldBoundingRadius + gap + s.WorldBoundingRadius));
             }
             Autotest.Wait(2);
-        };
-        // hc_lead_ships: one log line for the courier and one for each player ship (hull gap to the courier, speed, order, AI).
-        Autotest.Commands["hc_lead_ships"] = _ =>
-        {
-            var o = RequireLead();
-            Ship c = o.Escort.TargetShip ?? throw new InvalidOperationException("courier is not live");
-            Log.Info($"AUTOTEST LEAD courier at {c.DetWorldCenter} speed {c.Physics.Body?.LinearVelocity.Length():0} cmd {(c.Commands.CurConfirmedCommand as Cosmoteer.Ships.Commands.MoveCommand)?.Location} guarded {o.Guard.Guarded}");
-            foreach (Ship s in GuardLine(RequireSim()))
-                Log.Info($"AUTOTEST LEAD ship {s.Metadata.PlainShipName} p{s.Metadata.PlayerIndex} gap {s.DetWorldCenter.DistanceTo(c.DetWorldCenter) - s.DetWorldBoundingCircle.Radius - c.DetWorldBoundingCircle.Radius:0} speed {s.Physics.Body?.LinearVelocity.Length():0} cmd {s.Commands.CurConfirmedCommand?.GetType().Name} ai {s.AI is not null}");
         };
         Autotest.Fields["hc_walk_max_gap"] = () => _walkMaxGap;
         Autotest.Fields["hc_walk_alone"] = () => _walkAloneSeconds;

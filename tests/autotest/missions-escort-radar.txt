@@ -6,24 +6,24 @@ newgame
 wait 8
 ev_set Enabled false
 godmode on
-hc_generate escort
-hc_accept escort
-hc_escort_goto
+ms_force convoy
+ms_goto
 pause off
 wait 3
-hc_escort_ready
-hc_escort_advance 0.1
+ms_ready
+ms_advance 0.1
 hc_track hc_escort_ship
 hc_watcher 1000
 pause off
 # The AI picks targets every 0.25 to 0.75 s.
 wait 3
-hc_escort_diag watcher
+ms_diag watcher
 expect hc_track_turned == 0
 hc_mark
+ms_mark
 # Spec 1887: the players walk behind it, so it keeps flying at their pace.
 hc_guard_walk 60
-waitfor hc_escort_progress > 200 20
+waitfor ms_progress > 200 20
 expect hc_track_turned == 0
-hc_escort_diag after
+ms_diag after
 quit

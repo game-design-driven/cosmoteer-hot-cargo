@@ -16,11 +16,15 @@ internal static class ContentSpawnText
     /// Spec 105: the system scale and the sun clearance, read once from mod/contracts/system_scale.rules. The rules text gets numbers, so
     /// it parses in memory with no file of its own (the file says that a change needs a game restart).
     /// </summary>
-    static readonly Lazy<(float Scale, float SunClearance)> SystemScale = new(() =>
+    static readonly Lazy<(float Scale, float SunClearance, float RouteSunClearance)> SystemScale = new(() =>
     {
         var file = new Halfling.ObjectText.OTFile(Path.Combine(Mod.ModRoot, "contracts", "system_scale.rules"));
-        return (App.ObjectTextSerializer.ReadFromPath<float>(file, "Scale"), App.ObjectTextSerializer.ReadFromPath<float>(file, "SunClearance"));
+        float Read(string name) => App.ObjectTextSerializer.ReadFromPath<float>(file, name);
+        return (Read("Scale"), Read("SunClearance"), Read("RouteSunClearance"));
     });
+
+    /// <summary>Spec 36, 105: a moving ship's route passes a sun at least this far from its center.</summary>
+    internal static float RouteSunClearance => SystemScale.Value.RouteSunClearance;
     const string TierTables = "&<./Data/modes/career/tier_tables.rules>";
 
     /// <param name="tag">The spawn's own tag (spec 2617).</param>
@@ -69,8 +73,16 @@ internal static class ContentSpawnText
                 }
                 if (s.Design is null == s.Criteria is null) throw new InvalidOperationException($"{spawn.Name}: a ship spawn needs exactly one of Design and Criteria");
                 if (s.Ai is { } ai)
-                    Line($"AI {{ Type = {ai.Type.Value}; ChanceToConsiderSurrenderingToPlayer = {Num(ai.SurrenderChance)}; PatrolRadius = {Num(ai.PatrolRadius)}; "
-                         + $"TargetAcquireRangeFromOrigin = {Num(ai.AcquireRange)}; TargetUnacquireRangeFromOrigin = {Num(ai.UnacquireRange)} }}");
+                    Line($"AI {{ Type = {ai.Type.Value}; ChanceToConsiderSurrenderingToPlayer = {Num(ai.SurrenderChance)}; PatrolRadius = {Num(ai.PatrolRadius)}"
+                         + (ai.AcquireRange is { } acquire ? $"; TargetAcquireRangeFromOrigin = {Num(acquire)}" : "")
+                         + (ai.UnacquireRange is { } unacquire ? $"; TargetUnacquireRangeFromOrigin = {Num(unacquire)}" : "") + " }");
+                if (s.Derelict is { } derelict)
+                {
+                    Line("SpawnCrew = false");
+                    Line("InitToMax = false");
+                    Line($"RandomHealthRange = [{Num(derelict.Min)}, {Num(derelict.Max)}]");
+                    Line("RememberPhysicalState = true");
+                }
                 if (s.Names.Count > 0) Line($"NameGenerator = {{ Type = NameList; Names = [{string.Join(", ", s.Names.Select(Quote))}]; }}");
                 if (s.StandardFame)
                 {
@@ -89,7 +101,7 @@ internal static class ContentSpawnText
         }
         // Anchor.Fleet: the code that runs the spawn gives the root location (ContentObjective.SpawnNow).
         else if (d.Anchor == Anchor.Fleet && child) throw new InvalidOperationException($"{spawn.Name}: a child spawn places from its parent or a tag, not from the fleet");
-        Line($"Distance = [{Dist(d.Distance)}, {Dist(d.DistanceMax.Value > 0 ? d.DistanceMax : d.Distance)}]");
+        Line($"Distance = [{Dist(d.Distance)}, {Dist(d.DistanceMax.Value > 0 || d.DistanceMax.Kind == DistKind.Tuned ? d.DistanceMax : d.Distance)}]");
         Line(d.CountMax > d.Count ? $"Count = [{d.Count}, {d.CountMax}]" : $"Count = {d.Count}");
         if (d.Chance is { } chance) Line($"SpawnChance = {Num(chance)}");
         string Of(TagOrSpawn p) => p.Tag?.Value ?? tag(p.Spawn ?? throw new InvalidOperationException($"{spawn.Name}: a place with no tag and no spawn"));
@@ -117,6 +129,7 @@ internal static class ContentSpawnText
         DistKind.Fixed => Num(d.Value),
         DistKind.Scaled => Num(SystemScale.Value.Scale * d.Value),
         DistKind.SunGap => Num(Math.Max(SystemScale.Value.Scale * d.Value, SystemScale.Value.SunClearance)),
+        DistKind.Tuned => Num((d.Selector ?? throw new InvalidOperationException("a tuned distance without its tunable"))(new Tunables())),
         _ => throw new ArgumentOutOfRangeException(nameof(d), d.Kind, null),
     };
 

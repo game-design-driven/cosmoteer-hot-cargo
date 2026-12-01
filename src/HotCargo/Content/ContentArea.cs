@@ -20,8 +20,8 @@ public static class ContentArea
 {
     public static void Register()
     {
-        Autotest.Fields["content_errors"] = () => ContentRuntime.Problems.Count(p => !p.Contains(": warning ", StringComparison.Ordinal));
-        Autotest.Fields["content_warnings"] = () => ContentRuntime.Problems.Count(p => p.Contains(": warning ", StringComparison.Ordinal));
+        Autotest.Fields["content_errors"] = () => ContentRuntime.Problems.Count(p => p.StartsWith("error", StringComparison.Ordinal));
+        Autotest.Fields["content_warnings"] = () => ContentRuntime.Problems.Count(p => p.StartsWith("warning", StringComparison.Ordinal));
         Autotest.Fields["content_missions"] = () => ContentRuntime.All.Count;
         // content_problems: logs every content problem of the load.
         Autotest.Commands["content_problems"] = _ =>
@@ -116,15 +116,20 @@ public static class ContentArea
             _last = null;
             Objective();
         };
-        // ms_goto: single player. The first human ship flies to the running step's place (it does not finish the step).
-        Autotest.Commands["ms_goto"] = _ =>
+        // ms_goto [distance]: every player ship goes to the running step's place, or this much farther on +X (spec 1851:
+        // an escort comes to the players). It does not finish the step.
+        Autotest.Commands["ms_goto"] = arg =>
         {
             var o = Objective();
             var run = o.CurrentRun(Sim()) ?? throw new InvalidOperationException($"{o.Content}: no running content step");
             var at = run.Where(o.Context(o.CurrentTrack, Sim().RequireGame())) ?? throw new InvalidOperationException($"{o.Content}: the running step has no place");
-            var player = Sim().Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).First();
-            Autotest.Teleport(player, Autotest.ClearSpotNear(Sim(), at, 100f, player.WorldBoundingRadius));
+            if (arg.Trim().Length > 0) at += new Halfling.Geometry.Vector2(float.Parse(arg, CultureInfo.InvariantCulture), 0f);
+            // Every player ship in a row from 400 beside the place, like the escort tests always placed them (co-op: "mp ms_goto").
+            Missions.MissionArea.TeleportPlayers(at);
         };
+        // ms_mark: remembers the distance of the running step's ship to where it goes; ms_progress: how much closer it is since then.
+        Autotest.Commands["ms_mark"] = _ => _markedDist = Measure("dist");
+        Autotest.Fields["ms_progress"] = () => _markedDist - Measure("dist");
         // ms_m_<measure>: a measure of the running step of the newest content mission (StepRun.Measure: held, done, fired, ...).
         Autotest.FieldPrefixes["ms_m_"] = name =>
         {
@@ -137,6 +142,96 @@ public static class ContentArea
         Autotest.FieldPrefixes["ms_offers_"] = id => Missions.MissionArea.Offers(Sim()).Count(m => m.MetatypeID.ToString() == Find(id).Metatype);
         // ms_active_<id>: accepted missions of one content ID that run.
         Autotest.FieldPrefixes["ms_active_"] = id => Autotest.RequireRun().Mode.Missions.Count(m => m.MetatypeID.ToString() == Find(id).Metatype && m.Completion == CompletionState.InProgress);
+        // ms_ready: a player answers "Ready" to the ship of the running Meet step (the shared choice input; in co-op "as 1 ms_ready").
+        Autotest.Commands["ms_ready"] = _ =>
+        {
+            var o = Objective();
+            if (o.CurrentRun(Sim()) is not MeetRun meet) throw new InvalidOperationException($"{o.Content}: no ship waits for the players");
+            meet.PickReady(o.Context(o.CurrentTrack, Sim().RequireGame()));
+            Autotest.Wait(2);
+        };
+        // ms_lead <gap>: every player ship this far ahead of the ship of the running Deliver step, toward its destination.
+        Autotest.Commands["ms_lead"] = arg => Deliver(out var c).LeadPlayers(c, float.Parse(arg, CultureInfo.InvariantCulture));
+        // ms_advance <share>: the ship of the running Deliver step at this share of its route, the players next to it.
+        Autotest.Commands["ms_advance"] = arg =>
+        {
+            Deliver(out var c).Advance(c, float.Parse(arg, CultureInfo.InvariantCulture));
+            _markedDist = Measure("dist");
+        };
+        // ms_expire: the time limit of the newest content mission runs out now (vanilla TimeLimit, spec 2630).
+        Autotest.Commands["ms_expire"] = _ =>
+        {
+            var limits = new List<TimeLimitObjective>();
+            foreach (var o in (Objective().Mission ?? throw new InvalidOperationException("the content mission is not in the log")).Objectives) o.GetObjectives(limits);
+            var limit = limits.FirstOrDefault(l => l.Completion == CompletionState.InProgress) ?? throw new InvalidOperationException("the content mission has no running time limit");
+            limit.StartTime = Sim().LogicalTime - limit.Duration - 1.0;
+            Autotest.Wait(2);
+        };
+        // ms_call: opens the real comms window from the acting player's ship nearest the running step's ship (then comms_click).
+        Autotest.Commands["ms_call"] = _ =>
+        {
+            var game = Autotest.RequireRun().Game;
+            var ship = StepShip(live: true);
+            var own = OwnShipNear(ship);
+            game.Gui.FloatingWindows.AddChild(new Cosmoteer.Modes.Career.Comms.CommWindow(game, own, ship));
+            Autotest.Wait(1);
+        };
+        // ms_bring: the acting player's ship nearest the running step's ship goes next to it (sim; "as 1" in co-op), so that player can call it.
+        Autotest.Commands["ms_bring"] = _ =>
+        {
+            var ship = StepShip(live: true);
+            var own = OwnShipNear(ship);
+            Autotest.Teleport(own, Autotest.ClearSpotNear(Sim(), ship.DetWorldCenter, ship.DetWorldBoundingCircle.Radius + own.DetWorldBoundingCircle.Radius + 150f, own.DetWorldBoundingCircle.Radius));
+        };
+        // ms_ship_wreck: a junk copy of the running step's ship ("Test wreck") at a clear spot next to it, for the scavenge check (spec 1337).
+        Autotest.Commands["ms_ship_wreck"] = _ =>
+        {
+            var ship = StepShip(live: true);
+            using var stream = new MemoryStream();
+            ship.SaveDesign(stream);
+            var wreck = Cosmoteer.Ships.Ship.Load(stream.ToArray(), "Test wreck", -3, spawnWithCrew: false, randSeed: 4242UL);
+            wreck.WorldCenter = Autotest.ClearSpotNear(Sim(), ship.DetWorldCenter, ship.DetWorldBoundingCircle.Radius + wreck.WorldBoundingRadius + 200f, wreck.WorldBoundingRadius);
+            Sim().Ships.Add(wreck);
+            Log.Info($"AUTOTEST ms_ship_wreck id={wreck.UniqueID} junk={wreck.IsJunk} at {wreck.WorldCenter}");
+        };
+        // ms_diag <label>: one log line with the running step's ship, its order and speed, and the players' places.
+        Autotest.Commands["ms_diag"] = arg =>
+        {
+            var o = Objective();
+            var target = o.CurrentRun(Sim())?.StepShip(o.Context(o.CurrentTrack, Sim().RequireGame()));
+            var ship = target is null ? null : Sim().Ships[target.ShipID];
+            string players = string.Join(" ", Sim().Ships.HumanPlayerSignificantShips.Select(h => $"{h.DetWorldCenter}"));
+            Log.Info($"AUTOTEST MS {arg} step={o.CurrentTrack.StepIndex} ship={ship?.Metadata.PlainShipName} at={target?.DetLocation()} cmd={(ship?.Commands.CurConfirmedCommand as Cosmoteer.Ships.Commands.MoveCommand)?.Location} speed={ship?.Physics.Body?.LinearVelocity.Length():0} players={players}");
+        };
+        // ms_heat_pay: the heat change of the newest content mission's heat pay (convoy cover, spec 36); ms_heat_pay_give gives it now.
+        Autotest.Fields["ms_heat_pay"] = () => HeatPay().Sum(r => r.Heat);
+        Autotest.Commands["ms_heat_pay_give"] = _ => { foreach (var r in HeatPay()) r.GiveReward(Autotest.RequireRun().Game); };
+        // Screenshots only. ms_route_dots: small target area rings every 400 along the straight route of the running step's ship.
+        // ms_route_encounters: a small red ring on each encounter near that route (spec 1890). ms_route_camera: the camera on the route.
+        Autotest.Commands["ms_route_dots"] = _ =>
+        {
+            var (from, to) = RouteNow();
+            var rules = (Cosmoteer.Simulation.Doodads.POIDoodadRules)GameApp.Rules.GetDoodadRules(Missions.MissionMarkers.TargetArea);
+            for (float d = 400f; d < from.DistanceTo(to); d += 400f)
+                rules.SpawnAt(Sim(), from + (to - from).Normalize() * d, Halfling.Geometry.Direction.Zero, Sim().Rand, null, null, null, loadInstantly: true, scaleFactor: 60f);
+        };
+        Autotest.Commands["ms_route_encounters"] = _ =>
+        {
+            var (from, to) = RouteNow();
+            var rules = (Cosmoteer.Simulation.Doodads.POIDoodadRules)GameApp.Rules.GetDoodadRules(new ID<Cosmoteer.Simulation.Doodads.DoodadRules>("yarden_zamir.poi_escort_alone"));
+            var near = Missions.LeadRoute.Near(Sim(), from, to);
+            foreach (var e in near)
+                rules.SpawnAt(Sim(), new Halfling.Geometry.Vector2(e.At.X, e.At.Y), Halfling.Geometry.Direction.Zero, Sim().Rand, null, null, null, loadInstantly: true, scaleFactor: 180f);
+            Log.Info($"AUTOTEST route encounters marked: {near.Count}");
+        };
+        Autotest.Commands["ms_route_camera"] = _ =>
+        {
+            var (from, to) = RouteNow();
+            var mid = (from + to) * 0.5f;
+            Autotest.Commands["camera"](string.Create(CultureInfo.InvariantCulture, $"{mid.X} {mid.Y} {from.DistanceTo(to) * 1.35f}"));
+        };
+        // ms_markers: live markers of the newest content mission (spec 2671).
+        Autotest.Fields["ms_markers"] = () => Objective().Spawns.Sum(s => s.Markers.Count(id => Sim().Doodads[id] is not null));
         // ms_line: logs the objective line of the newest content mission.
         Autotest.Commands["ms_line"] = _ =>
         {
@@ -149,11 +244,55 @@ public static class ContentArea
 
     static SimRoot Sim() => Autotest.RequireRun().Game.Sim;
 
+    static (Halfling.Geometry.Vector2 From, Halfling.Geometry.Vector2 To) RouteNow()
+    {
+        var o = Objective();
+        return o.CurrentRun(Sim())?.Route(o.Context(o.CurrentTrack, Sim().RequireGame())) ?? throw new InvalidOperationException($"{o.Content}: the running step has no route");
+    }
+
+    /// <summary>The live ship of the newest content mission's running step.</summary>
+    static Cosmoteer.Ships.Ship StepShip(bool live)
+    {
+        var o = Objective();
+        var target = o.CurrentRun(Sim())?.StepShip(o.Context(o.CurrentTrack, Sim().RequireGame())) ?? throw new InvalidOperationException($"{o.Content}: the running step has no ship");
+        return Sim().Ships[target.ShipID] ?? throw new InvalidOperationException($"{o.Content}: the step's ship is not live; bring a player near it first");
+    }
+
+    /// <summary>The acting player's ship nearest a ship that takes crew orders: its comms must reach the ship.</summary>
+    static Cosmoteer.Ships.Ship OwnShipNear(Cosmoteer.Ships.Ship ship)
+    {
+        int player = Autotest.ActingPlayerIndex;
+        return Sim().Ships.HumanPlayerSignificantShips.Where(s => s.Commands.CanExecuteCrewCommandsFrom(player))
+            .OrderBy(s => s.DetWorldCenter.DistanceSquaredTo(ship.DetWorldCenter)).ThenBy(s => s.UniqueID).FirstOrDefault()
+            // A ship takes crew orders only while it has crew (vanilla CanExecuteCrewCommandsFrom), so the message names the crew.
+            ?? throw new InvalidOperationException("no own ship that takes crew orders");
+    }
+
+    static IEnumerable<Missions.HeatReward> HeatPay() =>
+        (Objective().Mission ?? throw new InvalidOperationException("the content mission is not in the log")).Rewards.OfType<Missions.HeatReward>();
+
+    /// <summary>The running Deliver step of the newest content mission.</summary>
+    static DeliverRun Deliver(out StepContext context)
+    {
+        var o = Objective();
+        context = o.Context(o.CurrentTrack, Sim().RequireGame());
+        return o.CurrentRun(Sim()) as DeliverRun ?? throw new InvalidOperationException($"{o.Content}: the running step is no Deliver");
+    }
+
 
     /// <summary>The newest content objective that a test command saw. A mission that pays at the site leaves the log when it ends.</summary>
     static ContentObjective? _last;
 
     static Cosmoteer.Modes.Career.Missions.Mission? _lastMission;
+
+    static double _markedDist;
+
+    static double Measure(string name)
+    {
+        var o = Objective();
+        var run = o.CurrentRun(Sim()) ?? throw new InvalidOperationException($"{o.Content}: no running content step");
+        return run.Measure(o.Context(o.CurrentTrack, Sim().RequireGame()), name) ?? throw new InvalidOperationException($"{o.Content}: the running step has no measure '{name}'");
+    }
 
     /// <summary>The content ID that ms_use picked, or null for any.</summary>
     static string? _use;

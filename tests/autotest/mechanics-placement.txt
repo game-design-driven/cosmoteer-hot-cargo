@@ -35,7 +35,7 @@ mech_census
 expect mech_offers_siege >= 1
 expect mech_offers_prototype >= 1
 expect mech_offers_sunmining >= 1
-expect mech_offers_tow >= 1
+expect ms_offers_salvage_rights >= 1
 expect mech_offers_capture >= 1
 expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0
@@ -44,7 +44,7 @@ mech_census
 expect mech_offers_siege >= 1
 expect mech_offers_prototype >= 1
 expect mech_offers_sunmining >= 1
-expect mech_offers_tow >= 1
+expect ms_offers_salvage_rights >= 1
 expect mech_offers_capture >= 1
 expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0
@@ -53,7 +53,7 @@ mech_census
 expect mech_offers_siege >= 1
 expect mech_offers_prototype >= 1
 expect mech_offers_sunmining >= 1
-expect mech_offers_tow >= 1
+expect ms_offers_salvage_rights >= 1
 expect mech_offers_capture >= 1
 expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0

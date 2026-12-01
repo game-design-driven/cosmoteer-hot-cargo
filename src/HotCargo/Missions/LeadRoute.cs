@@ -28,7 +28,7 @@ internal static class LeadRoute
     /// <summary>The picked destination and the main kind of danger on its direct route, or null when none fits.</summary>
     internal static (Vector2 Destination, RouteDanger Danger)? Pick(SimRoot sim, SpawnedObjectCollection objects, Vector2 start, Vector2 rulesDestination, float sunClearance)
     {
-        var candidates = EscortObjective.RouteCandidates(sim, objects, start, rulesDestination, sunClearance);
+        var candidates = ConvoyRoutes.Candidates(sim, objects, start, rulesDestination, sunClearance);
         if (candidates.Count == 0) return null;
         var t = MissionArea.TunablesFor(sim.RequireGame());
         float reach = candidates.Max(c => c.Length) + t.LeadEncounterRange;

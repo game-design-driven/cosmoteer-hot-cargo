@@ -23,7 +23,7 @@ wait 1
 screenshot desc-01-chain
 comms close
 # The other offers spawn at their own stations, often not this one, so they show in the mission log after the accept.
-hc_accept escort
+ms_force convoy
 mech_accept siege
 ms_force shady_bounty
 wait 2

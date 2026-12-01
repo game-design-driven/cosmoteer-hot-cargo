@@ -35,7 +35,6 @@ public static class MechanicsArea
         new("siege", "HotCargoDroneSiege", t => t.DroneSiegeChance),
         new("prototype", "HotCargoPrototype", t => t.PrototypeChance),
         new("sunmining", "HotCargoSunMining", t => t.SunMiningChance),
-        new("tow", "HotCargoSalvageRights", t => t.TowChance),
         new("capture", "HotCargoCapture", t => t.CaptureChance),
         new("guard", "HotCargoClaimJumpers", t => t.MiningGuardChance),
         new("listening", "HotCargoListeningPost", t => t.ListeningPostChance),
@@ -494,10 +493,6 @@ public static class MechanicsArea
         Autotest.Commands["part_check"] = _ => Dev.Invariants.MissionPartsNotBuildable(force: true);
 
         // Tow (spec 134).
-        Autotest.Commands["mech_tow_goto"] = _ => MissionArea.TeleportPlayers(Tow().Hulk.Location(RequireSim()) ?? throw new InvalidOperationException("hulk is not in this system"));
-        Autotest.Commands["mech_tow_deliver"] = _ => TestTowDeliver();
-        Autotest.Commands["mech_tow_remove"] = _ => RemoveShip(Tow().Hulk.Live(RequireSim()) ?? throw new InvalidOperationException("hulk is not live"));
-        Autotest.Fields["mech_tow_junk"] = () => Tow().Hulk.Live(RequireSim()) is { IsJunk: true } ? 1 : 0;
 
         // Capture (spec 135).
         Autotest.Commands["mech_capture_goto"] = _ => MissionArea.TeleportPlayers(Capture().Target.Location(RequireSim()) ?? throw new InvalidOperationException("capture target is not in this system"));
@@ -622,7 +617,7 @@ public static class MechanicsArea
     {
         var all = new List<Objective>();
         foreach (var o in m.Objectives) o.GetObjectives(all);
-        return all.FirstOrDefault(o => o is HoldOutObjective or PrototypeObjective or TowObjective or CaptureObjective or Events.HandOverObjective { Goods: true } or MiningEscortObjective or ClaimJumpersObjective)
+        return all.FirstOrDefault(o => o is HoldOutObjective or PrototypeObjective or CaptureObjective or Events.HandOverObjective { Goods: true } or MiningEscortObjective or ClaimJumpersObjective)
             ?? throw new InvalidOperationException($"{m.MetatypeID} has no mechanics objective");
     }
 
@@ -644,7 +639,6 @@ public static class MechanicsArea
 
     static HoldOutObjective Hold() => Require<HoldOutObjective>();
     static PrototypeObjective Proto() => Require<PrototypeObjective>();
-    static TowObjective Tow() => Require<TowObjective>();
     static MiningEscortObjective Miner() => Require<MiningEscortObjective>();
     static ClaimJumpersObjective Claim() => Require<ClaimJumpersObjective>();
     static Ship ClaimBarge() => Claim().Barge.TargetShip ?? throw new InvalidOperationException("barge is not live");
@@ -737,20 +731,6 @@ public static class MechanicsArea
     {
         holder = Proto().Holder.Live(RequireSim()) ?? throw new InvalidOperationException("carrier is not live; run mech_proto_goto and wait");
         return TryCore() ?? throw new InvalidOperationException("the core is not on the carrier");
-    }
-
-    /// <summary>
-    /// Puts the live hulk next to the station, then the players there. The station may be in stasis, so the spot uses only its center:
-    /// 700 past the hulk's own radius is inside DeliveryRadius for any station radius.
-    /// </summary>
-    static void TestTowDeliver()
-    {
-        var o = Tow();
-        Ship hulk = o.Hulk.Live(RequireSim()) ?? throw new InvalidOperationException("hulk is not live; run mech_tow_goto and wait");
-        Vector2 station = o.Station.DetLocation() ?? throw new InvalidOperationException("station is not in this system");
-        Vector2 at = station + new Vector2(hulk.DetWorldBoundingCircle.Radius + 700f, 0f);
-        Autotest.Teleport(hulk, at);
-        MissionArea.TeleportPlayers(at + new Vector2(0f, 800f));
     }
 
     /// <summary>
