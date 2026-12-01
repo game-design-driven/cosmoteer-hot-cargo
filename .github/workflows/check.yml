@@ -134,20 +134,8 @@ jobs:
           repository: Yarden-zamir/cosmoteer-hot-cargo-game-refs
           ssh-key: ${{ secrets.GAME_REFS_DEPLOY_KEY }}
           path: .game
-      # Windows and macOS ignore letter case in file names, and the vanilla rules rely on that (for example
-      # <tractor_Beam.rules> for tractor_beam.rules). So the game files go on an ext4 folder with case folding.
       - name: Game files on a case-insensitive folder
-        run: |
-          truncate -s 2G "$RUNNER_TEMP/game.img"
-          mkfs.ext4 -q -O casefold "$RUNNER_TEMP/game.img"
-          sudo mkdir /mnt/game
-          sudo mount -o loop "$RUNNER_TEMP/game.img" /mnt/game
-          sudo chown "$(id -u):$(id -g)" /mnt/game
-          mkdir /mnt/game/files
-          chattr +F /mnt/game/files
-          cp -a .game/Bin .game/Data .game/StandardMods /mnt/game/files/
-          rm -rf .game
-          ln -s /mnt/game/files .game
+        run: repo/scripts/ci-game-files.sh
       - uses: actions/setup-dotnet@v6.1.0
         with:
           global-json-file: repo/global.json
@@ -176,6 +164,42 @@ jobs:
           if-no-files-found: ignore
   # One stable check name for branch protection: passes only when every shard passed, or when build passed and found
   # that the change needs no game tests.
+  # Spec 2654: a content error fails the pull request. Pull requests run no game test (the merge queue does), so this job runs the game
+  # test content-check (the compile, the content rules, the load checks and the binding, in the headless game) when the pull request
+  # changes content, the content code or the bad fixtures.
+  content-check:
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          path: repo
+          fetch-depth: 0
+      - id: changed
+        working-directory: repo
+        run: |
+          if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- mod/content src/HotCargo/Content tests/content; then echo "run=false" >> "$GITHUB_OUTPUT"
+          else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: Yarden-zamir/cosmoteer-hot-cargo-game-refs
+          ssh-key: ${{ secrets.GAME_REFS_DEPLOY_KEY }}
+          path: .game
+      - if: steps.changed.outputs.run == 'true'
+        name: Game files on a case-insensitive folder
+        run: repo/scripts/ci-game-files.sh
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          global-json-file: repo/global.json
+      - if: steps.changed.outputs.run == 'true'
+        working-directory: repo
+        env:
+          HOT_CARGO_SIM_JOBS: "1"
+        run: scripts/autotest-sim.sh 600 content-check
   game-tests:
     runs-on: ubuntu-latest
     needs: [build, game-tests-shard]
