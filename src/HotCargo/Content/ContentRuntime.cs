@@ -26,13 +26,10 @@ namespace HotCargo.Content;
 /// </summary>
 internal static class ContentRuntime
 {
-    /// <summary>A pay effect of a track: the step whose end leads to it, and the first roll on the way (null: the step pays directly).</summary>
+    /// <summary>A pay effect of a mission: the step whose end leads to it, and the first roll on the way (null: the step pays directly).</summary>
     internal sealed record PayPlan(PayEffect Effect, Step Step, Roll? FirstRoll);
 
-    /// <summary>A track: the steps that one content objective runs (spec 2633), and its pay effects in a fixed order.</summary>
-    internal sealed record TrackPlan(IReadOnlyList<Step> Steps, IReadOnlyList<PayPlan> Pays);
-
-    /// <summary>A bound content mission: its definition, its objective tree, and its tracks.</summary>
+    /// <summary>A bound content mission: its definition, its objective tree, and its pay effects.</summary>
     internal sealed class MissionPlan(Mission handle, string mod, string metatype, string hash)
     {
         public Mission Handle { get; } = handle;
@@ -50,9 +47,8 @@ internal static class ContentRuntime
         /// <summary>Offer spawns that can be missing: a spawn with a chance and everything below it.</summary>
         public IReadOnlySet<Spawn> OptionalSpawns { get; } =
             StepTree.WithChildren(handle.Required.Spawns).Where(s => s.Required.Chance is not null).SelectMany(s => StepTree.WithChildren([s])).ToHashSet();
-        public IReadOnlyList<TrackPlan> Tracks { get; set; } = [];
-        /// <summary>Spec 2627: true when the pay waits at a station (the last step is CollectPay); false when it pays at the site.</summary>
-        public bool PaysAtStation { get; } = handle.Required.Steps.Count > 0 && handle.Required.Steps[^1].Definition is CollectPayStep;
+        /// <summary>The pay effects of the mission in a fixed order: track by track, step by step (spec 2627).</summary>
+        public IReadOnlyList<PayPlan> Pays { get; set; } = [];
         public SimulationGenerator? Generator { get; set; }
 
         /// <summary>The spawner tag of an offer spawn (spec 2617). Searched once, in the batch that spawns it; then the state holds the object.</summary>
@@ -245,10 +241,10 @@ internal static class ContentRuntime
         plan.Generator = ReadGenerator(Safe(plan.Handle.FullId!), BoardGroup(plan));
     }
 
-    /// <summary>Builds the tracks of a plan and returns the vanilla mission category of its offer.</summary>
+    /// <summary>Builds the pay effects of a plan and returns the vanilla mission category of its offer.</summary>
     static string Prepare(MissionPlan plan)
     {
-        plan.Tracks = [.. plan.Tree.Tracks.Select(steps => new TrackPlan(steps, Pays(steps)))];
+        plan.Pays = Pays(plan.Tree.Tracks.SelectMany(steps => steps).ToList());
         return plan.Definition.Offer switch
         {
             BoardOffer { List: Board.Bounty } => "bounties",
@@ -261,7 +257,7 @@ internal static class ContentRuntime
         App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(new StringReader($"{node}\n{{\n\tSpawners\n\t[\n{spawners}\t]\n}}\n")), node)
             ?? throw new InvalidDataException($"generated rules text: no {node}");
 
-    /// <summary>The pay effects of a track in a fixed order: step by step, in the order in which the effects and rolls name them.</summary>
+    /// <summary>The pay effects of these steps in a fixed order: step by step, in the order in which the effects and rolls name them.</summary>
     static List<PayPlan> Pays(IReadOnlyList<Step> steps)
     {
         var pays = new List<PayPlan>();
@@ -302,8 +298,9 @@ internal static class ContentRuntime
           .Append("\t\t\t\t\tMetatype = ").Append(plan.Metatype).Append('\n')
           .Append("\t\t\t\t\tSpawnAt = Tag\n\t\t\t\t\tSpawnAtTag = { Mode=Nearest; Tag=").Append(station).Append("; }\n")
           .Append("\t\t\t\t\tFaction = None\n")
-          // A sequence keeps the vanilla mission shape: one root objective.
-          .Append("\t\t\t\t\tObjectives = [").Append(Objective(plan, plan.Tree.Root is SequenceNode ? plan.Tree.Root : new SequenceNode([plan.Tree.Root]))).Append("]\n");
+          // Spec 2633: one content objective, a vanilla Sequential whose children are the items of the step tree's root sequence.
+          .Append("\t\t\t\t\tObjectives = [{ Type = HotCargoContent; Content = \"").Append(plan.Handle.FullId).Append("\"; SubObjectives = [")
+          .Append(string.Join(", ", (plan.Tree.Root is SequenceNode root ? root.Items : [plan.Tree.Root]).Select(i => Objective(plan, i)))).Append("] }]\n");
         sb.Append("\t\t\t\t\tRewards\n\t\t\t\t\t[\n");
         for (int i = 0; i < def.Pay.Count; i++)
             sb.Append("\t\t\t\t\t\t{ Type = HotCargoContentPay; Content = \"").Append(plan.Handle.FullId).Append("\"; Index = ").Append(i).Append(" }\n");
@@ -327,7 +324,7 @@ internal static class ContentRuntime
         SequenceNode q => $"{{ Type = Sequential; SubObjectives = [{string.Join(", ", q.Items.Select(i => Objective(plan, i)))}] }}",
         AnyOrderNode a => $"{{ Type = AnyOrder; SubObjectives = [{string.Join(", ", a.Branches.Select(b => Objective(plan, b)))}] }}",
         CollectPayNode => "{ Type = ReceiveRewards }",
-        TrackNode t => $"{{ Type = HotCargoContent; Content = \"{plan.Handle.FullId}\"; Track = {t.Index} }}",
+        TrackNode t => $"{{ Type = HotCargoContentSteps; Track = {t.Index} }}",
         VanillaDefeatNode v => DefeatShips(v.Defeat),
         _ => throw new InvalidOperationException($"{plan.Handle.Name}: unknown step node {node.GetType().Name}"),
     };

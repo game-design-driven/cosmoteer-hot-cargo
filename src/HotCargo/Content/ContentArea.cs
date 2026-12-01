@@ -41,8 +41,8 @@ public static class ContentArea
         Autotest.Fields["ms_offers"] = () => Missions.MissionArea.Offers(Sim()).Count(m => ContentRuntime.All.Any(p => p.Metatype == m.MetatypeID.ToString()));
         // Accepted content missions that run. 0 before the accept: a co-op script waits on it without an error.
         Autotest.Fields["ms_active"] = () => Missions.MissionArea.FindObjective<ContentObjective>() is { Completion: CompletionState.InProgress } ? 1 : 0;
-        Autotest.Fields["ms_step"] = () => Objective().StepIndex;
-        Autotest.Fields["ms_state"] = () => Objective().Completion switch { CompletionState.Completed => 1, CompletionState.Failed => 2, _ => 0 };
+        Autotest.Fields["ms_step"] = () => Objective().CurrentTrack.StepIndex;
+        Autotest.Fields["ms_state"] = () => Objective().StepsState switch { CompletionState.Completed => 1, CompletionState.Failed => 2, _ => 0 };
         Autotest.Fields["ms_spawned"] = () => Objective().Spawns.Sum(s => s.Ships.Count(a => a.IsAlive));
         // Ships of the newest content mission that are loaded in the sim. A new spawn can wait in stasis for some ticks (alive, not loaded),
         // so a co-op script waits on this before a command that acts on the ships.
@@ -57,7 +57,7 @@ public static class ContentArea
         {
             var game = Autotest.RequireRun().Game;
             var lines = new List<Objective.DisplayLine>();
-            Objective().GetDisplayLinesImpl(lines, game, CompletionState.InProgress);
+            Objective().CurrentTrack.GetDisplayLinesImpl(lines, game, CompletionState.InProgress);
             return lines.Count > 0 && Strings.KeyStringFmt("Objectives/InProgressFmt", lines[0].Text).Text.Contains('%') ? 1 : 0;
         };
         // Spec 38: the risk chance of the newest content mission (its risk roll, as the mission list shows it), as a whole percent; -1: no risk roll.
@@ -96,7 +96,7 @@ public static class ContentArea
         {
             var game = Autotest.RequireRun().Game;
             var lines = new List<Objective.DisplayLine>();
-            Objective().GetDisplayLinesImpl(lines, game, CompletionState.InProgress);
+            Objective().CurrentTrack.GetDisplayLinesImpl(lines, game, CompletionState.InProgress);
             Log.Info($"AUTOTEST content line: '{(lines.Count > 0 ? lines[0].Text.Text : "")}'");
         };
     }
