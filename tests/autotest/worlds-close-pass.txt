@@ -3,7 +3,9 @@
 # Then a freighter that reaches the exit fails it, and a clock that runs out with nobody near fails it too.
 newgame run
 wait 8
-godmode
+# The convoy escorts hunt the players, and their hulls are random: no part of a player ship may break. A ship without control
+# rooms is lost, and a lost ship freezes the convoy (stasis).
+godmode full
 worlds jumpto hc_mining_belt
 pause off
 worlds generate closepass
@@ -37,8 +39,6 @@ worlds accept closepass
 worlds goto closepass
 waitfor worlds_closepass_running == 1 10
 expect worlds_closepass_run_total >= 165
-# The convoy escorts hunt the players meanwhile: no part of theirs may break, or a lost ship freezes the convoy (stasis).
-godmode full
 worlds closepass_shadow 1800
 wait 120
 closepass_diag
