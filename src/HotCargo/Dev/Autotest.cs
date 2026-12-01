@@ -465,7 +465,9 @@ public static class Autotest
         {
             switch (stasis)
             {
-                case Cosmoteer.Simulation.Stasis.StasisShipSpawner:
+                // A ship that the generator placed and has not loaded yet, or a ship that was live and went into stasis (vanilla
+                // SerializedStasisShip, for example a Claim Jumpers barge far from the players): both load back where they are.
+                case Cosmoteer.Simulation.Stasis.StasisShipSpawner or Cosmoteer.Simulation.Stasis.SimStasisManager.SerializedStasisShip:
                     solids.Add((new(stasis.Location, StasisShipRadius), $"stasis ship [{string.Join(" ", SimQueries.StasisTags(stasis) ?? [])}]"));
                     break;
                 case Cosmoteer.Simulation.Stasis.StasisDoodadSpawner { DoodadRules: Cosmoteer.Simulation.Doodads.ShipDoodadRules or Cosmoteer.Simulation.Doodads.GeneratedShipDoodadRules or Cosmoteer.Simulation.Doodads.FtlGateDoodadRules } d:

@@ -301,7 +301,9 @@ on 1 fa_buy 5
 on 1 waitfor fa_spent > 0 120
 on 1 expect fa_buygap == 0
 # Heat 80 starts the Warning and Hunt stages. Their hunters must not reach the later steps, which turn godmode off.
+# Hunt hunters can spawn after stasishunters (CI run 46515601542), so no new hunter spawns until the next mprestart.
 mp heat 0
+mp maxhunters 0
 mp stasishunters
 wait 2
 

@@ -52,7 +52,7 @@ Checked and true to the text: Convoy Duty, Joint Strike, Drone Siege, Sunside Or
 - Hand it to the station's broker in comms. The navigator keeps a copy, so the Playback page sells or uses the copy.
 
 ### 4. Prototype Retrieval (P2)
-- The lift puts a Prototype Core item (`yarden_zamir.prototype_core_cargo`) into the nearest player ship with room. No room: the lift waits.
+- The core is a real part: cut off, it floats as debris. Salvaged (salvage beam or crew), it always drops one Prototype Core item (`yarden_zamir.prototype_core_cargo`) loose; a player ship picks it up like any cargo. A surrendered carrier jettisons the same loose item. The players cannot build the core (spec 1973). Playtest 2026-11-30: the old lift put the item into the hold as soon as the core was cut off.
 - Hand it to the broker in the station's comms; asking for more is a clear deal: more money, more heat (spec 1121). A lost core fails the mission.
 
 ### 5. Repossession (P2)

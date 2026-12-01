@@ -253,13 +253,16 @@ public static class EventsArea
         Autotest.Commands["ev_signal"] = _ => SpawnSignal();
         // ev_signal_next <event id>: the next trigger of that event's kind opens it, eligible or not (all machines in co-op: mp).
         Autotest.Commands["ev_signal_next"] = arg => EventRunner.ForcedPick = EventLibrary.Get(arg.Trim()).ID;
-        // ev_signal_goto: moves the player ships next to the signal POI that the last ev_signal spawned (older signals can remain).
+        // ev_signal_goto: moves each player ship to its own clear spot near the signal POI that the last ev_signal spawned (older signals
+        // can remain). 600 out keeps the ships inside Events.SignalTriggerDistance (900) and clear of a signal wreck, which spawns on the
+        // signal (Hulks.SpawnSignalWreck). At 300, with all ships on one point, wrecks and ships overlapped (mp:coop-economy, PC runs 2026-12-01).
         Autotest.Commands["ev_signal_goto"] = _ =>
         {
             var sim = RequireSim();
             var signal = (_signal is { } id ? sim.Doodads[id] : null)
                 ?? throw new InvalidOperationException("the signal of the last ev_signal is gone (ev_signal first)");
-            foreach (var s in sim.Ships.HumanPlayerSignificantShips.ToList()) Autotest.Teleport(s, signal.Location + new Halfling.Geometry.Vector2(300, 0));
+            foreach (var s in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
+                Autotest.Teleport(s, Autotest.ClearSpotNear(sim, signal.Location, 600f, s.WorldBoundingRadius, avoidHumanShips: true));
             Autotest.Wait(3);
         };
         // ev_tostation: moves the player ships to clear spots next to the nearest ship tagged trade_station (not any ship that trades).
@@ -929,7 +932,17 @@ public static class EventsArea
         {
             var sim = RequireSim();
             var fresh = sim.Ships.Where(s => s.HasLabel(Abandoned.Label) && !s.HasTag(Abandoned.RelicTag) && !_abandonedAtSignal.Contains(s.UniqueID)).ToList();
-            if (fresh.Count != 1) throw new InvalidOperationException($"{fresh.Count} live abandoned ships came after the last ev_signal, not 1");
+            if (fresh.Count != 1)
+            {
+                // Signal wrecks that Hulks.Check has not seen live yet: where they are now, so a failure names the cause.
+                var players = sim.Ships.HumanPlayerSignificantShips.ToList();
+                var pending = RequireRun().State.Events.SignalWrecks.Keys.Select(wreck => sim.Ships[wreck] is { } w
+                    ? $"{wreck} live, abandoned label {w.HasLabel(Abandoned.Label)}, {w.Parts.Count} parts, heat depth {Worlds.HeatZone.Depth(sim, w.DetWorldCenter):0.00}, " +
+                      $"nearest player {(players.Count > 0 ? players.Min(p => p.DetWorldCenter.DistanceTo(w.DetWorldCenter)) : -1):0}"
+                    : $"{wreck} not live (stasis or gone)");
+                throw new InvalidOperationException($"{fresh.Count} live abandoned ships came after the last ev_signal, not 1; signal wrecks not seen live: [{string.Join("; ", pending)}]; " +
+                    $"live range {sim.Rules.StasisLiveRange:0}");
+            }
             _hulk = fresh[0].UniqueID;
             AddHulkFields();
         };
@@ -1346,6 +1359,9 @@ public static class EventsArea
         return SimQueries.TaggedShips(sim, tag).Count;
     }
 
+    /// <summary>Free radius around a test signal: ev_signal_goto puts the ships 600 out, and a signal wreck spawns on the signal. 1,200 found no spot in a crowded system.</summary>
+    const float SignalRoom = 800f;
+
     static void SpawnSignal()
     {
         var sim = RequireSim();
@@ -1356,12 +1372,15 @@ public static class EventsArea
         var at = SimQueries.FleetCenter(sim) ?? throw new InvalidOperationException("no player ships");
         var oldSignals = Signals(sim).Select(d => d.UniqueID).ToHashSet();
         _abandonedAtSignal = sim.Ships.Where(s => s.HasLabel(Abandoned.Label)).Select(s => s.UniqueID).ToHashSet();
-        // Test values for chance, count and distance, restored after, like the Missions test helper does.
+        // Test values for chance, count and distance, restored after, like the Missions test helper does. The signal goes on a clear
+        // spot 3,000 from the fleet with room for a wreck and the ships around it: a spot next to a sun heat zone left no room for
+        // ev_signal_goto, and a wreck there burned (mp:coop-economy on TestGalaxy, 2026-12-01).
+        var spot = Autotest.ClearSpotNear(sim, at, 3000f, SignalRoom);
         var saved = (group.SpawnChance, group.Count, group.Distance, group.MinDistanceFromTags);
         try
         {
-            (group.SpawnChance, group.Count, group.Distance, group.MinDistanceFromTags) = (1f, 1f, new Halfling.Range<float>(3000f, 3000f), null);
-            new SimulationGenerator { Spawners = [group] }.Generate(sim, new FastRand(1234UL), loadInstantly: true, rootLoc: at);
+            (group.SpawnChance, group.Count, group.Distance, group.MinDistanceFromTags) = (1f, 1f, new Halfling.Range<float>(0f, 0f), null);
+            new SimulationGenerator { Spawners = [group] }.Generate(sim, new FastRand(1234UL), loadInstantly: true, rootLoc: spot);
         }
         finally
         {

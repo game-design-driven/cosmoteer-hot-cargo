@@ -6,6 +6,9 @@ Part : <./Data/ships/terran/airlock/airlock.rules>/Part
 	NameKey = "HotCargoBreach/Name"
 	DescriptionKey = "HotCargoBreach/Desc"
 	EditorGroups = []
+	// Spec 1973: crew cut a breach (spec 61); the players never build one (vanilla IsBuildable).
+	TypeCategories : ^/0/TypeCategories [hc_mission_only]
+	IsBuildable = false
 	Resources
 	[
 		[steel, 4]

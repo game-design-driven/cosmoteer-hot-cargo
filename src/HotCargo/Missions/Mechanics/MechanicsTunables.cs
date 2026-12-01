@@ -76,6 +76,7 @@ public sealed class MechanicsTunables
         Require(c.WaveShares.Length > 0 && c.WaveShares.All(s => s is >= 0f and < 1f), "ClaimJumpers.WaveShares must hold shares from 0 to below 1");
         Require(c.ShipsBase >= 0f && c.ShipsPerTier >= 0f && c.MaxLiveShips >= 0 && c.ShipTierMax >= 1 && c.ShipTags.Length > 0 && c.TargetFocus >= 0f,
             "ClaimJumpers: ship counts and TargetFocus must not be negative, ShipTierMax must be 1 or more, ShipTags must not be empty");
+        Require(c.SpawnDistanceMin > 0f && c.SpawnDistanceMax >= c.SpawnDistanceMin, "ClaimJumpers: SpawnDistanceMax must be at least SpawnDistanceMin, both above 0");
         var m = t.MiningEscort;
         Require(m.SpawnDistanceMin >= 0f && m.SpawnDistanceMax >= m.SpawnDistanceMin, "MiningEscort: SpawnDistanceMax must be at least SpawnDistanceMin");
         Require(m.OreGoal > 0 && m.CollectRadius > 0f && m.StepSeconds > 0f && m.DockGap >= 0f && t.DeliveryRadius > m.DockGap,
@@ -176,6 +177,12 @@ public sealed class ClaimJumpersTunables
     [Serialize(Optional = true)] public int ShipTierMax = 99;
     /// <summary>Built-in ship tags of the wave pool.</summary>
     [Serialize(Optional = true)] public string[] ShipTags = ["combat"];
+    /// <summary>
+    /// Wave ships jump in this far from the barge, inside the radar of a small raider (about 1,800), so the barge is the first ship
+    /// that they see. Farther out a raider locked on to any other ship in its radar first and kept it (PC runs, 2026-12-01).
+    /// </summary>
+    [Serialize(Optional = true)] public float SpawnDistanceMin = 1200f;
+    [Serialize(Optional = true)] public float SpawnDistanceMax = 1600f;
     /// <summary>
     /// Wave ships value the barge like a ship with this many times their own firepower, the convoy raider rule (spec 36). So they go for
     /// the barge, not for the guards. 0: vanilla targeting.

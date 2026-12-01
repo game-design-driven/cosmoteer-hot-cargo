@@ -380,6 +380,36 @@ public static class MechanicsArea
         Autotest.Fields["mech_claim_earned"] = () => Claim().EarnedFraction(RequireRun().Game);
         Autotest.Fields["mech_claim_raiders"] = () => Claim() is var o && o.WaveAllegiance != 0
             ? SimQueries.TaggedShips(RequireSim(), ClaimJumpersObjective.WaveTag).Count(s => s.PlayerIndex == o.WaveAllegiance) : 0;
+        // mech_claim_raiders_diag <label>: one log line per live raider with each gate of the vanilla target pick against the barge
+        // (AIAggroEnemiesModule.FindBestTarget): enemies, AllowAIToAttack, in the raider's sight or radar circle, seen by its player,
+        // the module's target and the raider's order. Reads only (test diagnostics).
+        Autotest.Commands["mech_claim_raiders_diag"] = label =>
+        {
+            var o = Claim();
+            var sim = RequireSim();
+            Ship? barge = o.Barge.TargetShip;
+            foreach (var r in SimQueries.TaggedShips(sim, ClaimJumpersObjective.WaveTag).Where(r => r.PlayerIndex == o.WaveAllegiance))
+            {
+                if (r.Live is not { } ship || barge is null)
+                {
+                    Log.Info($"AUTOTEST RAIDER {label}: {r.Id} live={r.Live is not null} barge={barge is not null}");
+                    continue;
+                }
+                var aggro = ship.AI?.StrategyModules.OfType<Cosmoteer.Ships.AI.StrategyModules.AIAggroEnemiesModule>().FirstOrDefault();
+                var cmd = ship.Commands.CurConfirmedCommand;
+                string target = cmd is Cosmoteer.Ships.Commands.IAttackCommand a ? a.Target?.Metadata.PlainShipName ?? "none" : "-";
+                float sight = ship.Sensors.DetWorldSightCircle.Radius, radar = ship.Sensors.DetWorldRadarCircle.Radius;
+                float gap = ship.DetWorldBoundingCircle.DistanceTo(barge.DetWorldBoundingCircle);
+                Log.Info($"AUTOTEST RAIDER {label}: {ship.Metadata.PlainShipName} cmd={cmd?.GetType().Name ?? "none"} target={target} " +
+                         $"aggroTarget={aggro?._target?.Metadata.PlainShipName ?? "none"} modules=[{string.Join(",", ship.AI?.StrategyModules.Select(m => m.GetType().Name) ?? [])}] " +
+                         $"enemies={ship.IsEnemiesWith(barge)} allow={sim.Mode.AllowAIToAttack(ship, barge)} gap={gap:0} sight={sight:0} radar={radar:0} " +
+                         $"seen={barge.IsWithinSightOfPlayer(ship.Metadata.PlayerIndex)} onRadar={barge.IsWithinRadarOfPlayer(ship.Metadata.PlayerIndex)} " +
+                         $"origin={ship.DetWorldCenter.DistanceTo(ship.AI?.PreferredOrigin ?? ship.DetWorldCenter):0} speed={(ship.Physics.Body?.LinearVelocity.Length() ?? 0f):0} " +
+                         $"ftl={ship.Renderer.IsDoingFtlAnimation} crew={ship.Crew.Assigned.Count} junk={ship.IsJunk} " +
+                         $"active=[{string.Join(",", ship.AI?.StrategyModules.Where(m => m.GetType().GetProperty("Active")?.GetValue(m) is true).Select(m => m.GetType().Name) ?? [])}] " +
+                         $"fp={HotCargo.Ai.Firepower.Of(ship):0} bargeFp={HotCargo.Ai.Firepower.Of(barge):0}");
+            }
+        };
         // Raiders whose attack command targets the barge.
         Autotest.Fields["mech_claim_on_barge"] = () =>
         {
@@ -422,6 +452,47 @@ public static class MechanicsArea
         Autotest.Commands["mech_proto_surrender"] = arg => { Core(out var holder); ((CareerSimModeManager)RequireSim().Mode).SurrenderedAIs.Add(holder.UniqueID); Autotest.Wait(1); };
         Autotest.Commands["mech_proto_near"] = _ => MissionArea.TeleportPlayers(Proto().LastCoreLocation ?? throw new InvalidOperationException("core is not installed"));
         Autotest.Fields["mech_proto_core"] = () => Proto() is { CoreCell: not null } && TryCore() is not null ? 1 : 0;
+        // Spec 1108. mech_proto_cut: breaks every part next to the core, so the core floats off as its own piece, like a cut. Field
+        // mech_proto_piece is 1 while the core sits on a junk piece of at most 4 parts. mech_proto_salvage: salvage damage on the core until
+        // it goes, like a salvage beam (vanilla DamageType.Salvage). mech_proto_loose: 1 while the core is loose cargo (a test
+        // picks it up with ev_collect, as for every loose mission item).
+        Autotest.Commands["mech_proto_cut"] = _ =>
+        {
+            var core = Core(out var holder);
+            var cells = core.PhysicalRect.ToHashSet();
+            bool Next(IntVector2 c) => cells.Contains(c + new IntVector2(1, 0)) || cells.Contains(c - new IntVector2(1, 0)) || cells.Contains(c + new IntVector2(0, 1)) || cells.Contains(c - new IntVector2(0, 1));
+            var around = holder.Parts.Where(p => p != core && p.PhysicalRect.Any(Next)).ToList();
+            foreach (var p in around) p.Health = 0;
+            Log.Info($"AUTOTEST prototype core cut off: {around.Count} parts around it broke");
+        };
+        Autotest.Fields["mech_proto_piece"] = () => TryCore() is not null && Proto().Holder.Live(RequireSim()) is { IsJunk: true } piece && piece.Parts.Count <= 4 ? 1 : 0;
+        Autotest.Commands["mech_proto_salvage"] = _ =>
+        {
+            var core = Core(out Ship _);
+            for (int i = 0; i < 20 && core.Health > 0; i++) core.OnHit(core.Health, Cosmoteer.DamageType.Salvage);
+        };
+        Autotest.Fields["mech_proto_loose"] = () => Proto().Loose ? 1 : 0;
+        // mech_proto_camera <size>: the camera on the core, or on the loose core item (screenshots, UI only).
+        Autotest.Commands["mech_proto_camera"] = arg =>
+        {
+            var o = Proto();
+            var at = o.Loose ? o.GetAreaLocation(RequireRun().Game)?.Center : o.LastCoreLocation;
+            var c = at ?? throw new InvalidOperationException("the core has no place here");
+            Autotest.Commands["camera"](string.Create(CultureInfo.InvariantCulture, $"{c.X} {c.Y} {arg.Trim()}"));
+        };
+        // Spec 1973. mission_parts: parts with the tag hc_mission_only; mission_parts_buildable: those of them that the build menu offers
+        // (vanilla IsBuildable). part_buildable_set <part ID> on|off and part_check: break the rule on purpose, then run the check again
+        // (test only; it changes shared rules objects).
+        static IEnumerable<PartRules> MissionParts() => Cosmoteer.GameApp.Rules.Ships.SelectMany(s => s.Parts).DistinctBy(p => p.ID)
+            .Where(p => p.TypeCategories?.Contains(new ID<Cosmoteer.Ships.Parts.PartCategory>("hc_mission_only")) == true);
+        Autotest.Fields["mission_parts"] = () => MissionParts().Count();
+        Autotest.Fields["mission_parts_buildable"] = () => MissionParts().Count(p => p.IsBuildable);
+        Autotest.Commands["part_buildable_set"] = arg =>
+        {
+            var p = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            foreach (var part in Cosmoteer.GameApp.Rules.Ships.SelectMany(s => s.Parts).Where(r => r.ID.ToString() == p[0])) part.IsBuildable = p[1] == "on";
+        };
+        Autotest.Commands["part_check"] = _ => Dev.Invariants.MissionPartsNotBuildable(force: true);
 
         // Tow (spec 134).
         Autotest.Commands["mech_tow_goto"] = _ => MissionArea.TeleportPlayers(Tow().Hulk.Location(RequireSim()) ?? throw new InvalidOperationException("hulk is not in this system"));
