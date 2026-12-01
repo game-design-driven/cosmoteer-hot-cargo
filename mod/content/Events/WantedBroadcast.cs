@@ -29,7 +29,7 @@ sealed class WantedBroadcast : Story
 				new("Jam the nearest buoy and broadcast static.")
 				{
 					Gamble = true,
-					Need = new() { Parts = [Game.Parts.CosmoteerSensorArray] },
+					Need = new() { Parts = [Game.Part("cosmoteer.sensor_array")] },
 					Outcomes =
 					[
 						new() { Weight = 70f, Text = "The buoy chokes on your static. Nobody can see the notice, and nobody can trace the jam.", Heat = -5f },

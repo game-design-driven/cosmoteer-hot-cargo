@@ -15,14 +15,14 @@ sealed class PrototypeBroker : Story
 			HailTarget = HailTarget.Contact,
 			HailLine = "Hand over the prototype core.",
 			MaxPerRun = 0,
-			Need = new() { Resources = [new(Game.Resources.YardenZamir.PrototypeCoreCargo, 1)] },
+			Need = new() { Resources = [new(Game.Resource("yarden_zamir.prototype_core_cargo"), 1)] },
 			Title = "Prototype Retrieval: The Broker",
 			Text = "The broker runs a scanner over the core twice. \"Intact. Good. My client will be pleased.\"",
 			Choices =
 			[
 				new("Hand it over.")
 				{
-					Cost = new() { Resources = [new(Game.Resources.YardenZamir.PrototypeCoreCargo, 1)] },
+					Cost = new() { Resources = [new(Game.Resource("yarden_zamir.prototype_core_cargo"), 1)] },
 					Outcomes =
 					[
 						new() { Text = "The core goes into a shielded crate. Your pay waits at the station.", HandOver = true },
@@ -30,7 +30,7 @@ sealed class PrototypeBroker : Story
 				},
 				new("Ask for more. The broker will make it back off you.")
 				{
-					Cost = new() { Resources = [new(Game.Resources.YardenZamir.PrototypeCoreCargo, 1)] },
+					Cost = new() { Resources = [new(Game.Resource("yarden_zamir.prototype_core_cargo"), 1)] },
 					Outcomes =
 					[
 						new() { Text = "The broker adds to the price, then sells your hull number to the corporation for the difference.", Money = 0.5f, Heat = 10f, HandOver = true },

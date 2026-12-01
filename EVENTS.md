@@ -384,7 +384,7 @@ From sector 2, the first trade station that you come near in a new system can be
 
 ## 4. Content rules for authors
 
-- Pages are C# content (spec 77): a story file in `mod/content/Events`, a `Page` field with `[Id("<event id>")]`, and `Is(new() { ... })` in `Define()`. `docs/content-guide.md` shows how. `scripts/test-content-check.sh` checks them without the game.
+- Pages are C# content (spec 77): a story file in `mod/content/Events`, a `Page` field with `[Id("<event id>")]`, and `Is(new() { ... })` in `Define()`. `docs/content-guide.md` shows how. The game test `content-check` checks them.
 - Do not write counts that live elsewhere (the starting tech, spawn counts in spawns.rules): they drift. Use `{Token.Crates}` for the live fleet tech count. Counts that the same choice's Cost sets are fine.
 - Do not number the choices: the UX area draws the key numbers next to the buttons.
 - A page that a ship should say (a hail, a demand, a deal) gets a `Carrier` or is a `Hail` line, so it shows in that ship's comms.

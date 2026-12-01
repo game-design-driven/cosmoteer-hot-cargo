@@ -23,21 +23,21 @@ sealed class BuyersAgent : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "The credits arrive before the courier finishes its turn. The contract terms update.", MoneyTech = 1.5f, BuyerPrice = 0.8f, Effect = Game.Effects.Leave },
+						new() { Text = "The credits arrive before the courier finishes its turn. The contract terms update.", MoneyTech = 1.5f, BuyerPrice = 0.8f, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Take a large advance: the Buyer pays 60% at delivery.")
 				{
 					Outcomes =
 					[
-						new() { Text = "\"A pleasure.\" The courier is gone, and so is a good part of your final payday.", MoneyTech = 3f, BuyerPrice = 0.6f, Effect = Game.Effects.Leave },
+						new() { Text = "\"A pleasure.\" The courier is gone, and so is a good part of your final payday.", MoneyTech = 3f, BuyerPrice = 0.6f, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Decline. You will be paid in full or not at all.")
 				{
 					Outcomes =
 					[
-						new() { Text = "\"As you wish. My client will be waiting.\"", Effect = Game.Effects.Leave },
+						new() { Text = "\"As you wish. My client will be waiting.\"", Effect = Game.Effect("leave") },
 					],
 				},
 			],

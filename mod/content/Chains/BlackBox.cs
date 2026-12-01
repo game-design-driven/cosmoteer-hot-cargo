@@ -119,7 +119,7 @@ sealed class BlackBox : Story
 			AfterSectors = 0,
 			Rows =
 			[
-				new() { On = StageResult.Success, Story = "You took a corporate courier's prototype cargo.", Effects = new() { Text = "The courier's crew pushes a crate out of the airlock. It carries the same tags as yours.", Tech = 1, DropNear = Game.Tags.HcChCargo } },
+				new() { On = StageResult.Success, Story = "You took a corporate courier's prototype cargo.", Effects = new() { Text = "The courier's crew pushes a crate out of the airlock. It carries the same tags as yours.", Tech = 1, DropNear = Game.Tag("hc_ch_cargo") } },
 				new() { On = StageResult.Lost, Story = "The courier broke apart, cargo and all.", Effects = new() { Text = "The courier's reactor takes the cargo with it.", Heat = 5f } },
 				new() { On = StageResult.Fail, Story = "The courier got away." },
 			],

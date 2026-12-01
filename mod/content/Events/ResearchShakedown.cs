@@ -27,7 +27,7 @@ sealed class ResearchShakedown : Story
 					Cost = new() { OfferUnits = true },
 					Outcomes =
 					[
-						new() { Text = "The samples go over. The research comes back, and the lab keeps its mouth shut.", UnlockOffer = true, Effect = Game.Effects.Leave },
+						new() { Text = "The samples go over. The research comes back, and the lab keeps its mouth shut.", UnlockOffer = true, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Pay them to forget you.")
@@ -35,14 +35,14 @@ sealed class ResearchShakedown : Story
 					Cost = new() { Money = 0.6f },
 					Outcomes =
 					[
-						new() { Text = "\"Credits work too.\" The channel closes.", Effect = Game.Effects.Leave },
+						new() { Text = "\"Credits work too.\" The channel closes.", Effect = Game.Effect("leave") },
 					],
 				},
 				new("Refuse.")
 				{
 					Outcomes =
 					[
-						new() { Text = "They keep their word. Your position goes out on a corporate band.", Heat = 20f, Effect = Game.Effects.Leave },
+						new() { Text = "They keep their word. Your position goes out on a corporate band.", Heat = 20f, Effect = Game.Effect("leave") },
 					],
 				},
 			],

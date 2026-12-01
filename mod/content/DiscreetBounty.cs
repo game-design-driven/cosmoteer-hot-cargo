@@ -20,37 +20,37 @@ sealed class DiscreetBounty : Story
 		{
 			// Spec 105: like a vanilla bounty, inside the scaled bounty ring and away from suns, stations and other bounties.
 			DistanceMax = Dist.System(19000),
-			AwayFrom = [(Game.Tags.Sun, Dist.SunGap(6000)), (Game.Tags.Station, Dist.Gap(4000)), (Game.Tags.Bounty, Dist.Gap(6000))],
-			AwayFromNebulas = [(Game.Nebulas.IonStorm, 1000)],
+			AwayFrom = [(Game.Tag("sun"), Dist.SunGap(6000)), (Game.Tag("station"), Dist.Gap(4000)), (Game.Tag("bounty"), Dist.Gap(6000))],
+			AwayFromNebulas = [(Game.Nebula("ion_storm"), 1000)],
 			StandardFame = true,
-			Criteria = new() { Tags = [Game.ShipTags.Combat], EvenTypes = true },
-			Ai = new(Game.ShipAis.Normal) { PatrolRadius = PatrolRadius, AcquireRange = 3000, UnacquireRange = 4000 },
+			Criteria = new() { Tags = [Game.ShipTag("combat")], EvenTypes = true },
+			Ai = new(Game.ShipAi("Normal")) { PatrolRadius = PatrolRadius, AcquireRange = 3000, UnacquireRange = 4000 },
 			Children = [area],
 		});
 		// The target area: the target patrols inside it, so the area center stays within its radius less the patrol radius.
-		area.Is(Spawns.Marker(Game.Doodads.PoiTargetArea, size: AreaSize, hidden: true) with
+		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: AreaSize, hidden: true) with
 		{
 			DistanceMax = AreaSize - PatrolRadius,
 			RemoveWith = Target,
-			Tags = [Game.Tags.PoiUnknown],
+			Tags = [Game.Tag("poi_unknown")],
 		});
 
 		// Spec 39: the trap chance grows with the heat at the moment the players reach the target.
 		trap.Is(new()
 		{
 			Chance = Chance.ByHeat(t => t.Missions.ShadyTrapChanceBase, t => t.Missions.ShadyTrapChancePerHeat),
-			Hit = [new() { Text = "It was a setup. Corporate hunters drop out of the dark!", Do = [Outcomes.Alarm(), Outcomes.Spawn(Ambush.Corporate), Outcomes.Start(survive)] }],
+			Hit = [new() { Text = "It was a setup. Corporate hunters drop out of the dark!", Do = [Outcomes.Alarm(), Outcomes.Spawn(Ambush.Corporate), Outcomes.Then(survive)] }],
 		});
 
 		kill.Is(Steps.Defeat(Target, area));
 		// Spec 39: no line, so the offer looks like a normal bounty until the trap springs.
 		watch.Is(Steps.Reach(Fleet.Any, Target, radius: 2500).OnEnd(Outcomes.Roll(trap)));
 		// Spec 40: the survival pay waits until the trap springs. Players who leave lose it; the bounty goes on.
-		survive.Is(Steps.Defeat(Ambush.Corporate).Hidden()
+		survive.Is(Steps.Defeat(Ambush.Corporate)
 			.Line($"Survive the ambush ({Token.Defeated(Ambush.Corporate)})")
 			.OnLeave(Leave.Skip)
 			.OnEnd(Outcomes.Pay(Pay.StandardMoney(t => t.Missions.ShadyTrapSurvivalReward), Pay.StandardFame(t => t.Missions.ShadyTrapSurvivalReward))));
-		hunt.Is(Steps.All([kill], [watch, survive]));
+		hunt.Is(Steps.All([kill], [watch]));
 
 		bounty.Is(new()
 		{

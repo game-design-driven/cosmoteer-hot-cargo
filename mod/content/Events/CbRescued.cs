@@ -22,21 +22,21 @@ sealed class CbRescued : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "Steel and coils, with a note: thank you.", Resources = [new(Game.Resources.Steel, 30, 6f), new(Game.Resources.Coil, 10, 2f)], Effect = Game.Effects.Leave },
+						new() { Text = "Steel and coils, with a note: thank you.", Resources = [new(Game.Resource("steel"), 30, 6f), new(Game.Resource("coil"), 10, 2f)], Effect = Game.Effect("leave") },
 					],
 				},
 				new("Put in a quiet word for us.")
 				{
 					Outcomes =
 					[
-						new() { Text = "\"We never saw you.\" Their reports send the patrols elsewhere.", Heat = -10f, Effect = Game.Effects.Leave },
+						new() { Text = "\"We never saw you.\" Their reports send the patrols elsewhere.", Heat = -10f, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Tell your friends about us.")
 				{
 					Outcomes =
 					[
-						new() { Text = "Your name gets a good story in every bar on their route.", Fame = 0.3f, Effect = Game.Effects.Leave },
+						new() { Text = "Your name gets a good story in every bar on their route.", Fame = 0.3f, Effect = Game.Effect("leave") },
 					],
 				},
 			],

@@ -31,7 +31,7 @@ sealed class TollGate : Story
 				new("Steel")
 				{
 					Pay = PayKind.Resource,
-					Resource = Game.Resources.Steel,
+					Resource = Game.Resource("steel"),
 					Unit = 30f,
 					UnitPerTier = 6f,
 					MinUnits = 0.5f,
@@ -54,7 +54,7 @@ sealed class TollGate : Story
 					NeedPoints = 1f,
 					Outcomes =
 					[
-						new() { Text = "They wave you through. \"You pay better than the corporation. For now.\"", Effect = Game.Effects.Leave },
+						new() { Text = "They wave you through. \"You pay better than the corporation. For now.\"", Effect = Game.Effect("leave") },
 					],
 				},
 				new("Pay double, and they report you heading the wrong way.")
@@ -62,14 +62,14 @@ sealed class TollGate : Story
 					NeedPoints = 2f,
 					Outcomes =
 					[
-						new() { Text = "The pirates sell the corporation a sighting three systems off. Everyone gets paid, except the corporation.", Heat = -20f, Effect = Game.Effects.Leave },
+						new() { Text = "The pirates sell the corporation a sighting three systems off. Everyone gets paid, except the corporation.", Heat = -20f, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Run the gate.")
 				{
 					Outcomes =
 					[
-						new() { Text = "You punch through the minefield. The gunships open fire, and their sighting goes out anyway.", Heat = 15f, Spawn = EventSpawns.TollGuards, Effect = Game.Effects.Leave },
+						new() { Text = "You punch through the minefield. The gunships open fire, and their sighting goes out anyway.", Heat = 15f, Spawn = EventSpawns.TollGuards, Effect = Game.Effect("leave") },
 					],
 				},
 			],

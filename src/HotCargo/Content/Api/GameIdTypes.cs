@@ -1,24 +1,33 @@
 namespace HotCargo.Content;
 
-// Spec 2615: typed IDs of game data. Content gets them only from the generated class Game (GameIds.g.cs), so a wrong ID does not
-// compile. The content rules refuse a call to GameId outside the generated file (spec 2653).
+// Spec 2615: typed IDs of game data. Content names them through the class Game; the content check at each game start finds every ID
+// in the loaded content and checks it against the rules that the game loaded, so a wrong ID is an error before any run.
 
-public readonly record struct DoodadId(string Value);
-public readonly record struct Tag(string Value);
-public readonly record struct ResourceId(string Value);
-public readonly record struct PartId(string Value);
-public readonly record struct ShipId(string Value);
-public readonly record struct FactionId(string Value);
-public readonly record struct NebulaId(string Value);
+/// <summary>A typed ID of game data, from the class Game.</summary>
+public interface IGameId
+{
+    string Value { get; }
+}
+
+public readonly record struct DoodadId(string Value) : IGameId;
+public readonly record struct Tag(string Value) : IGameId;
+public readonly record struct ResourceId(string Value) : IGameId;
+public readonly record struct PartId(string Value) : IGameId;
+public readonly record struct ShipId(string Value) : IGameId;
+public readonly record struct FactionId(string Value) : IGameId;
+public readonly record struct NebulaId(string Value) : IGameId;
 /// <summary>A tag of built-in ships, for a ship pick (vanilla BuiltinShipTag): combat, trade, and the mod designs' tags.</summary>
-public readonly record struct ShipTag(string Value);
+public readonly record struct ShipTag(string Value) : IGameId;
 /// <summary>A ship AI (vanilla ShipAIRules): Normal, HotCargoHunter, HotCargoMissionShip.</summary>
-public readonly record struct ShipAiId(string Value);
+public readonly record struct ShipAiId(string Value) : IGameId;
 /// <summary>A hulk kind of mod/events/hulks.rules: a dark hull with its hold cargo and its messages (spec 1124 to 1127).</summary>
-public readonly record struct HulkId(string Value);
+public readonly record struct HulkId(string Value) : IGameId;
 
-/// <summary>Only the generated game IDs call these. The content rules refuse them in content files.</summary>
-public static class GameId
+/// <summary>
+/// Spec 2615: game data by ID, one factory for each kind. The type says what the ID names, so a resource cannot stand where a part
+/// belongs; the content check finds each ID in the loaded content and checks it against the loaded rules (vanilla and every mod).
+/// </summary>
+public static class Game
 {
     public static DoodadId Doodad(string id) => new(id);
     public static Tag Tag(string id) => new(id);

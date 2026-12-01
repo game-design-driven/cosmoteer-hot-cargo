@@ -1,16 +1,26 @@
 using System.Globalization;
 using System.Text;
+using Cosmoteer;
+using Halfling;
+using HotCargo.Core;
 
 namespace HotCargo.Content;
 
 /// <summary>
-/// Spec 2610, 2624: writes a content spawn tree as vanilla rules text. The vanilla reader then reads it, so every default, range and
-/// reference comes from vanilla. The text lives in the mod's csharp/content folder, three folders below the mod root.
+/// Spec 2610, 2624: writes a content spawn tree as vanilla rules text. The vanilla reader then reads it in memory, so every default and
+/// range comes from vanilla.
 /// </summary>
 internal static class ContentSpawnText
 {
-    /// <summary>The system scale file (spec 105), relative to a generated file.</summary>
-    const string Scale = "&<../../../contracts/system_scale.rules>";
+    /// <summary>
+    /// Spec 105: the system scale and the sun clearance, read once from mod/contracts/system_scale.rules. The rules text gets numbers, so
+    /// it parses in memory with no file of its own (the file says that a change needs a game restart).
+    /// </summary>
+    static readonly Lazy<(float Scale, float SunClearance)> SystemScale = new(() =>
+    {
+        var file = new Halfling.ObjectText.OTFile(Path.Combine(Mod.ModRoot, "contracts", "system_scale.rules"));
+        return (App.ObjectTextSerializer.ReadFromPath<float>(file, "Scale"), App.ObjectTextSerializer.ReadFromPath<float>(file, "SunClearance"));
+    });
     const string TierTables = "&<./Data/modes/career/tier_tables.rules>";
 
     /// <param name="tag">The spawn's own tag (spec 2617).</param>
@@ -54,7 +64,7 @@ internal static class ContentSpawnText
                     if (c.EvenTypes) parts.Add("UseEvenShipTypeDistribution = true");
                     Line("ShipCriteria { " + string.Join("; ", parts) + " }");
                 }
-                if (s.Design is null == s.Criteria is null) throw new InvalidOperationException($"{spawn.Name}: a ship spawn needs a Design or a Criteria, not both");
+                if (s.Design is null == s.Criteria is null) throw new InvalidOperationException($"{spawn.Name}: a ship spawn needs exactly one of Design and Criteria");
                 if (s.Ai is { } ai)
                     Line($"AI {{ Type = {ai.Type.Value}; ChanceToConsiderSurrenderingToPlayer = {Num(ai.SurrenderChance)}; PatrolRadius = {Num(ai.PatrolRadius)}; "
                          + $"TargetAcquireRangeFromOrigin = {Num(ai.AcquireRange)}; TargetUnacquireRangeFromOrigin = {Num(ai.UnacquireRange)} }}");
@@ -99,8 +109,8 @@ internal static class ContentSpawnText
     internal static string Dist(Dist d) => d.Kind switch
     {
         DistKind.Fixed => Num(d.Value),
-        DistKind.Scaled => Quote($"({Scale}/Scale) * {Num(d.Value)}"),
-        DistKind.SunGap => Quote($"max(({Scale}/Scale) * {Num(d.Value)}, ({Scale}/SunClearance))"),
+        DistKind.Scaled => Num(SystemScale.Value.Scale * d.Value),
+        DistKind.SunGap => Num(Math.Max(SystemScale.Value.Scale * d.Value, SystemScale.Value.SunClearance)),
         _ => throw new ArgumentOutOfRangeException(nameof(d), d.Kind, null),
     };
 

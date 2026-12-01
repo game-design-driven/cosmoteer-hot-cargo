@@ -13,15 +13,12 @@ public sealed class Step : Handle<StepDef>
 public abstract record StepDef
 {
     internal Text? LineText { get; init; }
-    internal bool IsHidden { get; init; }
     internal Leave LeavePolicy { get; init; } = Leave.Pause;
     internal IReadOnlyList<Effect> OnEndEffects { get; init; } = [];
 
     /// <summary>The objective line.</summary>
     public StepDef Line(Text text) => this with { LineText = text };
 
-    /// <summary>No line and no pay shown; the step waits until an outcome starts it (<see cref="Outcomes.Start"/>).</summary>
-    public StepDef Hidden() => this with { IsHidden = true };
 
     /// <summary>What happens while the players are out of the step's system.</summary>
     public StepDef OnLeave(Leave policy) => this with { LeavePolicy = policy };

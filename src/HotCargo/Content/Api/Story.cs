@@ -20,21 +20,6 @@ public sealed class IdAttribute(string id) : Attribute
     public string Id { get; } = id;
 }
 
-/// <summary>Spec 2656: the API version that a content assembly was written for. The loader refuses another major version.</summary>
-[AttributeUsage(AttributeTargets.Assembly)]
-public sealed class ContentApiAttribute(int major, int minor) : Attribute
-{
-    public int Major { get; } = major;
-    public int Minor { get; } = minor;
-}
-
-/// <summary>Spec 2656: the version of this API.</summary>
-public static class ContentApi
-{
-    public const int Major = 1;
-    public const int Minor = 0;
-}
-
 /// <summary>
 /// A named piece of content (spec 2612). The loader gives each handle field its ID: the story and the field in snake case, or the
 /// <see cref="IdAttribute"/>. Content refers to other content only through handles, so the compiler checks every reference.
@@ -55,6 +40,9 @@ public abstract class Handle
     /// <summary>The full ID, else a note that the handle is not bound yet. For log lines.</summary>
     internal string Name => FullId ?? Id ?? $"(unbound {Kind})";
 
+    /// <summary>The definition object, or null for a handle without one. For checks that walk all content (spec 2615).</summary>
+    internal virtual object? DefinitionObject => null;
+
     /// <summary>A handle that the API defines itself (for example <see cref="Steps.CollectPay"/>). It needs no Define.</summary>
     internal bool BuiltIn { get; init; }
 }
@@ -63,6 +51,7 @@ public abstract class Handle
 public abstract class Handle<TDefinition> : Handle where TDefinition : class
 {
     internal TDefinition? Definition { get; private set; }
+    internal override object? DefinitionObject => Definition;
 
     /// <summary>Gives the handle its content. Call it once, in <see cref="Story.Define"/>.</summary>
     public void Is(TDefinition definition)

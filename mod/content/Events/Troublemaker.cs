@@ -24,14 +24,14 @@ sealed class Troublemaker : Story
 					Need = new() { Bunks = 1 },
 					Outcomes =
 					[
-						new() { Text = "The troublemaker drifts over with one bag and a grin. The captain looks very relieved.", Effect = Game.Effects.Troublemaker },
+						new() { Text = "The troublemaker drifts over with one bag and a grin. The captain looks very relieved.", Effect = Game.Effect("troublemaker") },
 					],
 				},
 				new("Not our problem.")
 				{
 					Outcomes =
 					[
-						new() { Text = "\"Can't blame you.\" The captain cuts the channel.", Effect = Game.Effects.Leave },
+						new() { Text = "\"Can't blame you.\" The captain cuts the channel.", Effect = Game.Effect("leave") },
 					],
 				},
 			],

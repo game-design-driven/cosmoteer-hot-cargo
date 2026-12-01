@@ -55,7 +55,7 @@ sealed class MagpieRivalry : Story
 					Cost = new() { Money = 0.5f },
 					Outcomes =
 					[
-						new() { Text = "\"Pleasure doing business.\" A crate of processors drifts toward your hull.", Resources = [new(Game.Resources.Processor, 3)], Result = buyResult },
+						new() { Text = "\"Pleasure doing business.\" A crate of processors drifts toward your hull.", Resources = [new(Game.Resource("processor"), 3)], Result = buyResult },
 					],
 				},
 				new("Come and take them.")
@@ -140,7 +140,7 @@ sealed class MagpieRivalry : Story
 			AfterSectors = 0,
 			Rows =
 			[
-				new() { On = StageResult.Success, Story = "Rook's Magpies are scrap.", Effects = new() { Text = "Rook's last ship spins away, venting air. Your processors drift out of her hold.", Resources = [new(Game.Resources.Processor, 3)], Fame = 0.3f, DropNear = Game.Tags.HcChEnemy } },
+				new() { On = StageResult.Success, Story = "Rook's Magpies are scrap.", Effects = new() { Text = "Rook's last ship spins away, venting air. Your processors drift out of her hold.", Resources = [new(Game.Resource("processor"), 3)], Fame = 0.3f, DropNear = Game.Tag("hc_ch_enemy") } },
 				new() { On = StageResult.Fail, Story = "Rook kept the processors and her ships." },
 			],
 		});

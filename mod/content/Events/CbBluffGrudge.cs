@@ -24,14 +24,14 @@ sealed class CbBluffGrudge : Story
 					Cost = new() { Tech = 1 },
 					Outcomes =
 					[
-						new() { Text = "\"Now that's honest.\" They log you as clean.", Effect = Game.Effects.Leave },
+						new() { Text = "\"Now that's honest.\" They log you as clean.", Effect = Game.Effect("leave") },
 					],
 				},
 				new("Come and take it.")
 				{
 					Outcomes =
 					[
-						new() { Text = $"{Token.MemShip} pulls back and calls it in. A corporate patrol drops in.", Spawn = EventSpawns.CorporatePatrol, Effect = Game.Effects.Leave },
+						new() { Text = $"{Token.MemShip} pulls back and calls it in. A corporate patrol drops in.", Spawn = EventSpawns.CorporatePatrol, Effect = Game.Effect("leave") },
 					],
 				},
 			],

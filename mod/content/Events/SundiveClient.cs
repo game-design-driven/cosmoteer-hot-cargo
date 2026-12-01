@@ -14,14 +14,14 @@ sealed class SundiveClient : Story
 			HailTarget = HailTarget.Contact,
 			HailLine = "Hand over the recorder.",
 			MaxPerRun = 0,
-			Need = new() { Resources = [new(Game.Resources.YardenZamir.FlightRecorder, 1)] },
+			Need = new() { Resources = [new(Game.Resource("yarden_zamir.flight_recorder"), 1)] },
 			Title = "Sundive: The Client",
 			Text = "The client's tech checks the recorder for heat damage. \"It held. That's what we paid for.\"",
 			Choices =
 			[
 				new("Hand it over.")
 				{
-					Cost = new() { Resources = [new(Game.Resources.YardenZamir.FlightRecorder, 1)] },
+					Cost = new() { Resources = [new(Game.Resource("yarden_zamir.flight_recorder"), 1)] },
 					Outcomes =
 					[
 						new() { Text = "The recorder goes into a cold case. Your pay waits at the station.", HandOver = true },

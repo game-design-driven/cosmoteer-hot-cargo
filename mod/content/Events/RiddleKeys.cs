@@ -31,7 +31,7 @@ sealed class RiddleKeys : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "\"Ha! Right.\" They open a channel to their contacts and talk about you for a long time.", Effect = Game.Effects.HalveHeat, SetFlags = [RunFlags.RiddleMet] },
+						new() { Text = "\"Ha! Right.\" They open a channel to their contacts and talk about you for a long time.", Effect = Game.Effect("halve_heat"), SetFlags = [RunFlags.RiddleMet] },
 					],
 				},
 				new("A prison.")

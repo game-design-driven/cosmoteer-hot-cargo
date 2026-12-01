@@ -1,0 +1,13 @@
+# Spec 2654, 2667: Hot Cargo's content loads clean against the rules that the game loaded: the load checks, every game ID (spec 2615),
+# and the binding of every mission and spawn (the vanilla reader reads its rules text). Each bad story of tests/content fails with its
+# error. The content compiles with the mod.
+# tier: smoke
+expect content_errors == 0
+expect content_missions >= 2
+content_fixture Undefined | has no definition
+content_fixture ThenTwice | the step is in the step list and an outcome starts it
+content_fixture ThenCycle | a step runs once
+content_fixture Gamble | needs Gamble = true
+content_fixture Binding | the binding failed
+content_fixture Typo | is not in the loaded rules
+quit

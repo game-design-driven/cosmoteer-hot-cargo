@@ -32,7 +32,7 @@ sealed class DistressBeacon : Story
 				new("Scan the tender before you go in.")
 				{
 					Gamble = true,
-					Need = new() { Parts = [Game.Parts.CosmoteerSensorArray] },
+					Need = new() { Parts = [Game.Part("cosmoteer.sensor_array")] },
 					Outcomes =
 					[
 						new() { Weight = 55f, Text = "Six heat signatures and a real reactor leak. You pull them out with minutes to spare. The captain pays from the ore money.", Money = 0.5f, Fame = 0.3f },
@@ -63,7 +63,7 @@ sealed class DistressBeacon : Story
 				new("Steel plating")
 				{
 					Pay = PayKind.Resource,
-					Resource = Game.Resources.Steel,
+					Resource = Game.Resource("steel"),
 					Unit = 25f,
 					UnitPerTier = 5f,
 					MinUnits = 0.5f,
@@ -74,7 +74,7 @@ sealed class DistressBeacon : Story
 				new("Coils")
 				{
 					Pay = PayKind.Resource,
-					Resource = Game.Resources.Coil,
+					Resource = Game.Resource("coil"),
 					Unit = 5f,
 					UnitPerTier = 1f,
 					MinUnits = 0.5f,
@@ -96,7 +96,7 @@ sealed class DistressBeacon : Story
 				},
 				new("Tow them to the nearest station.")
 				{
-					Need = new() { Parts = [Game.Parts.TractorBeamEmitter] },
+					Need = new() { Parts = [Game.Part("cosmoteer.tractor_beam_emitter")] },
 					Outcomes =
 					[
 						new() { Text = "You lock a tractor beam onto their hull. Pull them to the station and keep them in one piece; the crew pays on arrival.", Spawn = EventSpawns.TowMission },
@@ -106,7 +106,7 @@ sealed class DistressBeacon : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "Their hold is full of spare plating. Their distress call now has your ship's name in it.", Resources = [new(Game.Resources.Steel, 30, 6f)], Heat = 10f, Reputation = -1f },
+						new() { Text = "Their hold is full of spare plating. Their distress call now has your ship's name in it.", Resources = [new(Game.Resource("steel"), 30, 6f)], Heat = 10f, Reputation = -1f },
 					],
 				},
 				new("Leave them for someone else.")

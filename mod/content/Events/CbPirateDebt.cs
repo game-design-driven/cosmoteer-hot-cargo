@@ -22,14 +22,14 @@ sealed class CbPirateDebt : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "They push the crates out: processors and steel, no questions asked.", DropNear = Game.Tags.HcEvCarrier, Resources = [new(Game.Resources.Processor, 2, 1f), new(Game.Resources.Steel, 20, 4f)], Effect = Game.Effects.Leave },
+						new() { Text = "They push the crates out: processors and steel, no questions asked.", DropNear = Game.Tag("hc_ev_carrier"), Resources = [new(Game.Resource("processor"), 2, 1f), new(Game.Resource("steel"), 20, 4f)], Effect = Game.Effect("leave") },
 					],
 				},
 				new("Keep your crates.")
 				{
 					Outcomes =
 					[
-						new() { Text = "\"Suit yourself.\" They close the bay and go.", Effect = Game.Effects.Leave },
+						new() { Text = "\"Suit yourself.\" They close the bay and go.", Effect = Game.Effect("leave") },
 					],
 				},
 			],

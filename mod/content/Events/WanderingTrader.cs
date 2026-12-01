@@ -20,32 +20,32 @@ sealed class WanderingTrader : Story
 				new("40 steel for 1 processor")
 				{
 					Pay = PayKind.Resource,
-					Resource = Game.Resources.Steel,
+					Resource = Game.Resource("steel"),
 					Unit = 40f,
 					MinUnits = 1f,
 					MaxUnits = 3f,
 					Points = 1f,
-					Effect = new() { Resources = [new(Game.Resources.Processor, 1)] },
+					Effect = new() { Resources = [new(Game.Resource("processor"), 1)] },
 				},
 				new("10 coils for 10 tristeel")
 				{
 					Pay = PayKind.Resource,
-					Resource = Game.Resources.Coil,
+					Resource = Game.Resource("coil"),
 					Unit = 10f,
 					MinUnits = 1f,
 					MaxUnits = 3f,
 					Points = 1f,
-					Effect = new() { Resources = [new(Game.Resources.Tristeel, 10)] },
+					Effect = new() { Resources = [new(Game.Resource("tristeel"), 10)] },
 				},
 				new("40 hyperium for 1 diamond")
 				{
 					Pay = PayKind.Resource,
-					Resource = Game.Resources.Hyperium,
+					Resource = Game.Resource("hyperium"),
 					Unit = 40f,
 					MinUnits = 1f,
 					MaxUnits = 3f,
 					Points = 1f,
-					Effect = new() { Resources = [new(Game.Resources.Diamond, 1)] },
+					Effect = new() { Resources = [new(Game.Resource("diamond"), 1)] },
 				},
 			],
 			Choices =
@@ -55,7 +55,7 @@ sealed class WanderingTrader : Story
 					NeedPoints = 1f,
 					Outcomes =
 					[
-						new() { Text = "The crates change hulls. \"Pleasure.\" The trader spins up its drive.", Effect = Game.Effects.Leave },
+						new() { Text = "The crates change hulls. \"Pleasure.\" The trader spins up its drive.", Effect = Game.Effect("leave") },
 					],
 				},
 				new("Not today.")

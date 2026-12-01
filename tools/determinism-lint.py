@@ -4,7 +4,7 @@ Usage: python3 tools/determinism-lint.py   (from the repo root; CI runs it in th
 Exit code 1 when a file has more findings of a rule than tools/determinism-allow.txt allows. A line passes with the comment
 "// determinism: <reason>" on it or on the line above.
 
-Rules for sim code (src/HotCargo/**/*.cs, except Dev/, Telemetry/, *Autotest.cs and Log.cs, which never change the sim):
+Rules for sim code (src/HotCargo/**/*.cs and the content mod/content/**/*.cs (spec 77), except Dev/, Telemetry/, *Autotest.cs and Log.cs, which never change the sim):
 - clock: DateTime.Now/UtcNow/Today, Stopwatch, Environment.TickCount, App.Clock (use sim time: sim.Tick, State.GameSeconds).
 - random: System.Random, new Random(, Random.Shared, Guid.NewGuid (use sim.Rand or a FastRand seeded from sim data).
 - local: LocalPlayerIndex/ID/Money/Ships, IsLocalPlayerShip (each machine has another local player).
@@ -44,7 +44,7 @@ ALLOW = Path("tools/determinism-allow.txt")
 def findings() -> tuple[Counter, dict]:
     """Counts per (file, rule), and the lines of each."""
     counts, lines = Counter(), {}
-    for path in sorted(Path("src/HotCargo").rglob("*.cs")):
+    for path in sorted(p for root in ("src/HotCargo", "mod/content") for p in Path(root).rglob("*.cs")):
         rel = path.as_posix()
         if EXEMPT.search(rel):
             continue

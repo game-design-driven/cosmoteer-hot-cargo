@@ -46,7 +46,7 @@ sealed class MagpiesReturn : Story
 					Need = new() { Tech = 1 },
 					Outcomes =
 					[
-						new() { Text = "Rook's crew carries the payment off, laughing. \"See you around.\" You will, unless you end it.", Effect = Game.Effects.Leave },
+						new() { Text = "Rook's crew carries the payment off, laughing. \"See you around.\" You will, unless you end it.", Effect = Game.Effect("leave") },
 					],
 				},
 				new("Hand over a crate that Varga rigged to blow.")
@@ -56,14 +56,14 @@ sealed class MagpiesReturn : Story
 					Cost = new() { Tech = 1 },
 					Outcomes =
 					[
-						new() { Text = "Rook docks the crate in his own hold. A minute later his ship lights up like a flare. The other Magpies scatter and do not come back.", Fame = 0.5f, Heat = 5f, ClearFlags = [RunFlags.MagpiesPaid], Effect = Game.Effects.Leave },
+						new() { Text = "Rook docks the crate in his own hold. A minute later his ship lights up like a flare. The other Magpies scatter and do not come back.", Fame = 0.5f, Heat = 5f, ClearFlags = [RunFlags.MagpiesPaid], Effect = Game.Effect("leave") },
 					],
 				},
 				new("Not this time. Come and take them.")
 				{
 					Outcomes =
 					[
-						new() { Text = "\"Wrong answer.\" The Magpies come in hot, more of them and better armed. Their bounty has grown too.", Spawn = EventSpawns.MagpiesReturn, ClearFlags = [RunFlags.MagpiesPaid], Effect = Game.Effects.Leave },
+						new() { Text = "\"Wrong answer.\" The Magpies come in hot, more of them and better armed. Their bounty has grown too.", Spawn = EventSpawns.MagpiesReturn, ClearFlags = [RunFlags.MagpiesPaid], Effect = Game.Effect("leave") },
 					],
 				},
 			],

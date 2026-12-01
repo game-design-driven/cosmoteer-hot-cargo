@@ -20,14 +20,14 @@ sealed class ScientistPartnerYield : Story
 					Need = new() { Bunks = 1 },
 					Outcomes =
 					[
-						new() { Text = "The partner sends their ship home and comes aboard.", Effect = Game.Effects.PartnerJoin },
+						new() { Text = "The partner sends their ship home and comes aboard.", Effect = Game.Effect("partner_join") },
 					],
 				},
 				new("Go home.")
 				{
 					Outcomes =
 					[
-						new() { Text = "\"As you wish.\" The ship turns away.", Effect = Game.Effects.PartnerHome },
+						new() { Text = "\"As you wish.\" The ship turns away.", Effect = Game.Effect("partner_home") },
 					],
 				},
 			],

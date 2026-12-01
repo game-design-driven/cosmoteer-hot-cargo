@@ -41,6 +41,10 @@ Category switches are in the `Telemetry` tunables section. The table names the s
 | Event | Switch | Fields |
 |---|---|---|
 | `session.start` | Run | `schema`, `run`, `session`, `session_no` (unique for the run on this machine, also after a load of an older save), `new_run`, `loaded`, `wall_utc`, `game_version`, `mod_version` (`1.0.0+<commit>`), `tunables_hash` (of the file), `tunables_full_hash` (of the values in effect), `seed`, `map`, `map_size_index`, `combat_difficulty`, `econ_difficulty`, `crew_scarcity`, `ironman`, `pressure` (run mode pressure: `heat_rate`, `hunter_ships`, `hunter_tiers`, `contract_fees`, `tech_value`), `money_reward_factor`, `fame_reward_factor`, `players`, `enemy_scale_setting`, `enemy_scale_factor`, `local_player`, `mp`, `host`, `autotest`, `label`, `cores`, `os`, `tunables` (every tunable value) |
+| `content.step` | Missions | `content` (the full content ID), `mission`, `track`, `step`, `how`: `done` or `skipped` (spec 2674) |
+| `content.roll` | Missions | `content`, `mission`, `track`, `roll`, `chance`, `draw`, `hit`, `outcome` (the outcome index of its side) |
+| `content.spawn` | Missions | `content`, `mission`, `track`, `spawn`, `ships` |
+| `content.end` | Missions | `content`, `mission`, `track`, `result`: `completed`, `no_pay` or `failed`, `why` (for a fail: `outcome`, `left`, `spawn failed`, `content changed`), `paid` (the pay effects that fired) |
 | `content.loaded` | Run | `hash` (the content hash in the rules hash, spec 2657), `mods`: one row for each mod with content: `mod`, `files`, `compile_ms`, `cached`, `missions`, `warnings`, `errors` (spec 2674) |
 | `session.end` | Run | `reason` (`game_closed`, `game_closed_after_loss`, `replaced`, `process_exit`, `crash`), `result`, `real_s`, `sim_s`, `real_use` and `design` (real time and design work of the session, see Real time use), `events`, `dropped`, `overhead_ms`, `overhead_pct_wall`, `writer_ms`, `frames`, `frame_ms`, `ticks`, `tick_ms`, `trace_missing` |
 | `run.new`, `run.loaded` | Run | `starting_tech`; `result`, `sessions` |

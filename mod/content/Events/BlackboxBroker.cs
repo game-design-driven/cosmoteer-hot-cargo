@@ -14,14 +14,14 @@ sealed class BlackboxBroker : Story
 			HailTarget = HailTarget.Contact,
 			HailLine = "Hand over the flight recorder.",
 			MaxPerRun = 0,
-			Need = new() { Resources = [new(Game.Resources.YardenZamir.FlightRecorder, 1)] },
+			Need = new() { Resources = [new(Game.Resource("yarden_zamir.flight_recorder"), 1)] },
 			Title = "The Black Box: The Broker",
 			Text = "The broker's man waits at the airlock with a padded case. Your navigator asks for one minute with the recorder first.",
 			Choices =
 			[
 				new("Hand it over.")
 				{
-					Cost = new() { Resources = [new(Game.Resources.YardenZamir.FlightRecorder, 1)] },
+					Cost = new() { Resources = [new(Game.Resource("yarden_zamir.flight_recorder"), 1)] },
 					Outcomes =
 					[
 						new() { Text = "The case snaps shut. Your navigator got the logs, and your pay waits at the station.", HandOver = true },

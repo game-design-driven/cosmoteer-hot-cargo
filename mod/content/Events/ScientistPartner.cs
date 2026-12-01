@@ -19,14 +19,14 @@ sealed class ScientistPartner : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "\"Good. One ship against one ship.\"", Effect = Game.Effects.PartnerAccept },
+						new() { Text = "\"Good. One ship against one ship.\"", Effect = Game.Effect("partner_accept") },
 					],
 				},
 				new("We decline.")
 				{
 					Outcomes =
 					[
-						new() { Text = "\"Then you are a coward as well.\"", Effect = Game.Effects.PartnerDecline },
+						new() { Text = "\"Then you are a coward as well.\"", Effect = Game.Effect("partner_decline") },
 					],
 				},
 			],

@@ -21,7 +21,7 @@ sealed class StrandedFreighter : Story
 				new("Hyperium")
 				{
 					Pay = PayKind.Resource,
-					Resource = Game.Resources.Hyperium,
+					Resource = Game.Resource("hyperium"),
 					Unit = 20f,
 					UnitPerTier = 5f,
 					MinUnits = 0.25f,
@@ -37,7 +37,7 @@ sealed class StrandedFreighter : Story
 					NeedPoints = 1f,
 					Outcomes =
 					[
-						new() { Text = "The captain thanks you, then lowers her voice. \"Corporate cutters asked about a ship like yours. I'll tell them you went the other way.\"", Fame = 0.4f, Heat = -10f, Effect = Game.Effects.Leave },
+						new() { Text = "The captain thanks you, then lowers her voice. \"Corporate cutters asked about a ship like yours. I'll tell them you went the other way.\"", Fame = 0.4f, Heat = -10f, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Sell it to them at three times the price.")
@@ -47,8 +47,8 @@ sealed class StrandedFreighter : Story
 					ScaleByPoints = true,
 					Outcomes =
 					[
-						new() { Weight = 70f, Text = "They pay. They do not thank you.", Money = 0.8f, Effect = Game.Effects.Leave },
-						new() { Weight = 30f, Text = "They pay, and then file a report about you on an open channel.", Money = 0.8f, Heat = 8f, Effect = Game.Effects.Leave },
+						new() { Weight = 70f, Text = "They pay. They do not thank you.", Money = 0.8f, Effect = Game.Effect("leave") },
+						new() { Weight = 30f, Text = "They pay, and then file a report about you on an open channel.", Money = 0.8f, Heat = 8f, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Take their cargo instead.")
@@ -56,7 +56,7 @@ sealed class StrandedFreighter : Story
 					Gamble = true,
 					Outcomes =
 					[
-						new() { Weight = 60f, Text = "Their hold is full of machine parts. Their distress call now has your ship's name in it.", Resources = [new(Game.Resources.Steel, 30, 6f), new(Game.Resources.Coil, 10, 2f)], Heat = 15f },
+						new() { Weight = 60f, Text = "Their hold is full of machine parts. Their distress call now has your ship's name in it.", Resources = [new(Game.Resource("steel"), 30, 6f), new(Game.Resource("coil"), 10, 2f)], Heat = 15f },
 						new() { Weight = 40f, Text = "Ships answer their call before you finish. They are not police.", Spawn = EventSpawns.Raiders, Heat = 10f },
 					],
 				},

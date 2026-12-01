@@ -362,25 +362,17 @@ sealed class Session
             w.WritePropertyName("tunables");
             w.WriteRawValue(tunables, skipInputValidation: true);
         });
-        // Spec 2674: the mission content that this session loaded, one row for each mod.
-        Tele.Emit(Cat.Run, "content.loaded", w =>
-        {
-            w.WriteString("hash", Content.ContentRuntime.Hash.ToString("x16", System.Globalization.CultureInfo.InvariantCulture));
-            w.WriteStartArray("mods");
-            foreach (var m in Content.ContentRuntime.Loads)
+        // Spec 2674: the mission content that this session loaded.
+        if (Content.ContentRuntime.Load is { } load)
+            Tele.Emit(Cat.Run, "content.loaded", load, static (w, l) =>
             {
-                w.WriteStartObject();
-                w.WriteString("mod", m.Mod);
-                w.WriteNumber("files", m.Files);
-                w.WriteNumber("compile_ms", m.CompileMs);
-                w.WriteBoolean("cached", m.Cached);
-                w.WriteNumber("missions", m.Missions);
-                w.WriteNumber("warnings", m.Warnings);
-                w.WriteNumber("errors", m.Errors);
-                w.WriteEndObject();
-            }
-            w.WriteEndArray();
-        });
+                w.WriteString("hash", Content.ContentRuntime.Hash.ToString("x16", System.Globalization.CultureInfo.InvariantCulture));
+                w.WriteNumber("stories", l.Stories);
+                w.WriteNumber("missions", l.Missions);
+                w.WriteNumber("load_ms", l.LoadMs);
+                w.WriteNumber("warnings", l.Warnings);
+                w.WriteNumber("errors", l.Errors);
+            });
     }
 
     static string GameVersion() =>
