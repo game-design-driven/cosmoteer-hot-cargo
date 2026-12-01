@@ -8,11 +8,10 @@ namespace HotCargo.Missions;
 
 /// <summary>
 /// An ambush spawner in a rules file in the mod's missions folder, under the root node "Ambush". It is not part of the game rules tree.
-/// The shady trap (spec 40) and the convoy raiders (spec 36) spawn from these files when they spring.
+/// The convoy raiders (spec 36) spawn from this file when they spring.
 /// </summary>
 internal sealed class AmbushFile(string fileName)
 {
-    public static readonly AmbushFile Shady = new("shady_ambush.rules");
     public static readonly AmbushFile Convoy = new("convoy_ambush.rules");
 
     SimulationGenerator? _generator;

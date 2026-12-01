@@ -5,6 +5,8 @@ namespace HotCargo.Missions;
 [ReflectiveSerialization(Explicit = true)]
 public sealed class MissionTunables
 {
+    /// <summary>Spec 38: the chance that a new system has a Discreet Bounty (BALANCE.md, finding 10: 50%, at most every other system).</summary>
+    [Serialize(Optional = true)] public float ShadyOfferChance = 0.5f;
     [Serialize(Optional = true)] public float ShadyRewardFactor = 2.0f;
     [Serialize(Optional = true)] public float ShadyTrapChanceBase = 0.2f;
     [Serialize(Optional = true)] public float ShadyTrapChancePerHeat = 0.006f;
@@ -121,6 +123,7 @@ public sealed class MissionTunables
     public static void Validate(MissionTunables t)
     {
         static void Require(bool ok, string what) { if (!ok) throw new InvalidDataException($"Missions.{what}"); }
+        Require(t.ShadyOfferChance is >= 0f and <= 1f, "ShadyOfferChance must be between 0 and 1");
         Require(t.EscortPaceGap > 0f && t.EscortGuardRadius > t.EscortPaceGap, "EscortGuardRadius must be above EscortPaceGap, and EscortPaceGap above 0");
         Require(t.LeadFollowGap >= 0f && t.LeadFollowSlack >= 0f && t.LeadFollowGap + t.LeadFollowSlack <= t.EscortPaceGap, "LeadFollowGap + LeadFollowSlack must not be above EscortPaceGap");
         Require(t.EscortRaidSeconds > 0f && t.EscortLostSeconds > t.EscortRaidSeconds, "EscortLostSeconds must be above EscortRaidSeconds, and both above 0");

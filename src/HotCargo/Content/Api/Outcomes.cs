@@ -30,6 +30,9 @@ public static class Outcomes
 
     /// <summary>A crate of tech units floats at the place. Loose, so it never counts as the players' tech in a junk hull (spec 1547).</summary>
     public static Effect TechCrate(Tuned<int> units) => new TechCrateEffect(units);
+
+    /// <summary>The wanted alert sound: the players read what follows as a setup, not as chance (spec 40). Sound only, on each machine.</summary>
+    public static Effect Alarm() => new AlarmEffect();
 }
 
 internal sealed record EndEffect(Result Result, bool Pay) : Effect;
@@ -39,6 +42,7 @@ internal sealed record PayEffect(IReadOnlyList<PayDef> Pay) : Effect;
 internal sealed record RollEffect(Roll Roll) : Effect;
 internal sealed record LootEffect(HulkId Hulk) : Effect;
 internal sealed record TechCrateEffect(Tuned<int> Units) : Effect;
+internal sealed record AlarmEffect : Effect;
 
 /// <summary>Spec 2627: pay from the vanilla tier tables with the mod's reward factors.</summary>
 public abstract record PayDef;
@@ -50,8 +54,11 @@ public static class Pay
     public static PayDef StandardMoney(Tuned<float> factor) => new MoneyPay(factor);
 
     /// <summary>A standard mission's fame at the mission's tier, times the factor.</summary>
-    public static PayDef StandardFame(float factor) => new FamePay(factor);
+    public static PayDef StandardFame(float factor) => new FamePay(_ => factor);
+
+    /// <summary>A standard mission's fame times a tunable factor.</summary>
+    public static PayDef StandardFame(Tuned<float> factor) => new FamePay(factor);
 }
 
 internal sealed record MoneyPay(Tuned<float> Factor) : PayDef;
-internal sealed record FamePay(float Factor) : PayDef;
+internal sealed record FamePay(Tuned<float> Factor) : PayDef;

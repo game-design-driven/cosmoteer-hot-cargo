@@ -10,6 +10,10 @@ public readonly record struct PartId(string Value);
 public readonly record struct ShipId(string Value);
 public readonly record struct FactionId(string Value);
 public readonly record struct NebulaId(string Value);
+/// <summary>A tag of built-in ships, for a ship pick (vanilla BuiltinShipTag): combat, trade, and the mod designs' tags.</summary>
+public readonly record struct ShipTag(string Value);
+/// <summary>A ship AI (vanilla ShipAIRules): Normal, HotCargoHunter, HotCargoMissionShip.</summary>
+public readonly record struct ShipAiId(string Value);
 /// <summary>A hulk kind of mod/events/hulks.rules: a dark hull with its hold cargo and its messages (spec 1124 to 1127).</summary>
 public readonly record struct HulkId(string Value);
 
@@ -24,5 +28,7 @@ public static class GameId
     public static FactionId Faction(string id) => new(id);
     public static NebulaId Nebula(string id) => new(id);
     public static PageEffect Effect(string id) => new(id);
+    public static ShipTag ShipTag(string id) => new(id);
+    public static ShipAiId ShipAi(string id) => new(id);
     public static HulkId Hulk(string id) => new(id);
 }

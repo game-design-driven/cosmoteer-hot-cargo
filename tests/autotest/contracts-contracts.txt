@@ -3,13 +3,14 @@
 newgame
 wait 8
 hc_generate all
+ms_offer shady_bounty
 wait 3
 contract_stats start
 expect contract_offers >= 4
 contract_money 500000
 godmode
-# Fee and flat heat: the discreet bounty has rules terms (fee 0.5 standard pay, flat heat 4).
-contract_pick paid HotCargoShadyBounty
+# Fee and flat heat: the discreet bounty has content terms (fee 0.5 standard pay, flat heat 4).
+contract_pick paid hc_c_shady_bounty
 expect contract_fee >= 500
 expect contract_has_bonus >= 1000
 expect contract_panel_lines >= 4

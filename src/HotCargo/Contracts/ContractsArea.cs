@@ -66,8 +66,11 @@ public static class ContractsArea
             string? metatype = args.Length > 1 ? args[1] : null;
             var run = R();
             var sim = Sim();
-            // Operating stations only: a station that does not operate keeps its offer list but does not answer calls.
-            foreach (MetaSpaceStation station in SpaceStation.GetStations(sim, onlyOperating: true).OrderBy(s => s.StationID))
+            // Operating stations first, then stations in stasis (not operating yet): one wakes when the players arrive, and the wait below
+            // waits for that. Operating first keeps the picks of the scripts that do not need a station in stasis.
+            var operating = SpaceStation.GetStations(sim, onlyOperating: true).Select(s => s.StationID).ToHashSet();
+            foreach (MetaSpaceStation station in SpaceStation.GetStations(sim, onlyOperating: false)
+                         .OrderBy(s => operating.Contains(s.StationID) ? 0 : 1).ThenBy(s => s.StationID))
             {
                 if (station.GetProvidedMissions() is not { } list) continue;
                 foreach (Mission m in list)
@@ -103,7 +106,12 @@ public static class ContractsArea
                     return;
                 }
             }
-            throw new InvalidOperationException($"no station offer matches '{arg}'");
+            // Why no offer matched: each offer of the metatype, the operating state of its station, and its terms.
+            var why = ContractBook.Offers(sim).Where(o => metatype is null || o.Mission.MetatypeID.ToString() == metatype).Take(5)
+                .Select(o => $"{o.Mission.MetatypeID} at {(o.Mission.SpawnedAt is { } at ? at.ShipID.ToString() : "no station")} "
+                             + $"operating={SpaceStation.GetStations(sim, onlyOperating: true).Any(st => st.StationID == o.Mission.SpawnedAt?.ShipID)} "
+                             + $"terms={(ContractBook.Find(run, o.Mission) is { } t ? $"fee {t.Fee}" : "none")}");
+            throw new InvalidOperationException($"no station offer matches '{arg}'; candidates: {string.Join("; ", why)}");
         };
         // Accepts the picked offer through the game's own accept input, as the comms window does.
         Autotest.Commands["contract_accept"] = _ =>

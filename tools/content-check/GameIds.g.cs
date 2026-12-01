@@ -119,11 +119,6 @@ public static class Game
         public static readonly Tag BountyArea = GameId.Tag("bounty_area");
         public static readonly Tag BountyShip = GameId.Tag("bounty_ship");
         public static readonly Tag CapturedStation = GameId.Tag("captured_station");
-        public static readonly Tag Civilian = GameId.Tag("civilian");
-        public static readonly Tag Combat = GameId.Tag("combat");
-        public static readonly Tag CrewTransport = GameId.Tag("crew_transport");
-        public static readonly Tag Defense = GameId.Tag("defense");
-        public static readonly Tag EmptyStorage = GameId.Tag("empty_storage");
         public static readonly Tag FactionWanderer = GameId.Tag("faction_wanderer");
         public static readonly Tag FtlBeacon = GameId.Tag("ftl_beacon");
         public static readonly Tag FtlGate = GameId.Tag("ftl_gate");
@@ -145,13 +140,11 @@ public static class Game
         public static readonly Tag HcChPod = GameId.Tag("hc_ch_pod");
         public static readonly Tag HcChPoi = GameId.Tag("hc_ch_poi");
         public static readonly Tag HcChWreck = GameId.Tag("hc_ch_wreck");
-        public static readonly Tag HcCourier = GameId.Tag("hc_courier");
         public static readonly Tag HcCourierArea = GameId.Tag("hc_courier_area");
         public static readonly Tag HcCourierContact = GameId.Tag("hc_courier_contact");
         public static readonly Tag HcCurrent = GameId.Tag("hc_current");
         public static readonly Tag HcDebtor = GameId.Tag("hc_debtor");
         public static readonly Tag HcDebtorArea = GameId.Tag("hc_debtor_area");
-        public static readonly Tag HcEscapePod = GameId.Tag("hc_escape_pod");
         public static readonly Tag HcEscortDest = GameId.Tag("hc_escort_dest");
         public static readonly Tag HcEscortRaider = GameId.Tag("hc_escort_raider");
         public static readonly Tag HcEscortShip = GameId.Tag("hc_escort_ship");
@@ -175,7 +168,6 @@ public static class Game
         public static readonly Tag HcGroupLair = GameId.Tag("hc_group_lair");
         public static readonly Tag HcGroupLead = GameId.Tag("hc_group_lead");
         public static readonly Tag HcGroupPass = GameId.Tag("hc_group_pass");
-        public static readonly Tag HcGroupShady = GameId.Tag("hc_group_shady");
         public static readonly Tag HcGroupSignal = GameId.Tag("hc_group_signal");
         public static readonly Tag HcGroupSundive = GameId.Tag("hc_group_sundive");
         public static readonly Tag HcGuardMiner = GameId.Tag("hc_guard_miner");
@@ -197,8 +189,6 @@ public static class Game
         public static readonly Tag HcMechSurvey = GameId.Tag("hc_mech_survey");
         public static readonly Tag HcMechTow = GameId.Tag("hc_mech_tow");
         public static readonly Tag HcObFence = GameId.Tag("hc_ob_fence");
-        public static readonly Tag HcOddMerchant = GameId.Tag("hc_odd_merchant");
-        public static readonly Tag HcOreTender = GameId.Tag("hc_ore_tender");
         public static readonly Tag HcOwnStream = GameId.Tag("hc_own_stream");
         public static readonly Tag HcPass = GameId.Tag("hc_pass");
         public static readonly Tag HcPassRaider = GameId.Tag("hc_pass_raider");
@@ -208,18 +198,12 @@ public static class Game
         public static readonly Tag HcRelayGuard = GameId.Tag("hc_relay_guard");
         public static readonly Tag HcRelicShip = GameId.Tag("hc_relic_ship");
         public static readonly Tag HcRescueTug = GameId.Tag("hc_rescue_tug");
-        public static readonly Tag HcScavenger = GameId.Tag("hc_scavenger");
-        public static readonly Tag HcShady = GameId.Tag("hc_shady");
-        public static readonly Tag HcShadyAmbush = GameId.Tag("hc_shady_ambush");
-        public static readonly Tag HcShadyArea = GameId.Tag("hc_shady_area");
-        public static readonly Tag HcShadyShip = GameId.Tag("hc_shady_ship");
         public static readonly Tag HcSiegeOutpost = GameId.Tag("hc_siege_outpost");
         public static readonly Tag HcSunOre = GameId.Tag("hc_sun_ore");
         public static readonly Tag HcSunOreArea = GameId.Tag("hc_sun_ore_area");
         public static readonly Tag HcSunSeam = GameId.Tag("hc_sun_seam");
         public static readonly Tag HcSundiveSite = GameId.Tag("hc_sundive_site");
         public static readonly Tag HcSurveyMarker = GameId.Tag("hc_survey_marker");
-        public static readonly Tag HcThief = GameId.Tag("hc_thief");
         public static readonly Tag HcTowHulk = GameId.Tag("hc_tow_hulk");
         public static readonly Tag HcWayfarer = GameId.Tag("hc_wayfarer");
         public static readonly Tag MilitaryStation = GameId.Tag("military_station");
@@ -229,7 +213,6 @@ public static class Game
         public static readonly Tag PoiUnknown = GameId.Tag("poi_unknown");
         public static readonly Tag RareAsteroid = GameId.Tag("rare_asteroid");
         public static readonly Tag SpawnLoc = GameId.Tag("spawn_loc");
-        public static readonly Tag Starter = GameId.Tag("starter");
         public static readonly Tag Station = GameId.Tag("station");
         public static readonly Tag StationCaptor = GameId.Tag("station_captor");
         public static readonly Tag StationDefense = GameId.Tag("station_defense");
@@ -237,9 +220,7 @@ public static class Game
         public static readonly Tag StoragePod = GameId.Tag("storage_pod");
         public static readonly Tag StoragePodGuard = GameId.Tag("storage_pod_guard");
         public static readonly Tag Sun = GameId.Tag("sun");
-        public static readonly Tag Trade = GameId.Tag("trade");
         public static readonly Tag TradeStation = GameId.Tag("trade_station");
-        public static readonly Tag Wreckage = GameId.Tag("wreckage");
     }
     public static class Resources
     {
@@ -1886,6 +1867,44 @@ public static class Game
         public static readonly PageEffect Scientist = GameId.Effect("scientist");
         public static readonly PageEffect Troublemaker = GameId.Effect("troublemaker");
         public static readonly PageEffect WayfarersLeave = GameId.Effect("wayfarers_leave");
+    }
+    public static class ShipTags
+    {
+        public static readonly ShipTag Civilian = GameId.ShipTag("civilian");
+        public static readonly ShipTag Combat = GameId.ShipTag("combat");
+        public static readonly ShipTag CrewTransport = GameId.ShipTag("crew_transport");
+        public static readonly ShipTag Defense = GameId.ShipTag("defense");
+        public static readonly ShipTag EmptyStorage = GameId.ShipTag("empty_storage");
+        public static readonly ShipTag HcCourier = GameId.ShipTag("hc_courier");
+        public static readonly ShipTag HcEscapePod = GameId.ShipTag("hc_escape_pod");
+        public static readonly ShipTag HcOddMerchant = GameId.ShipTag("hc_odd_merchant");
+        public static readonly ShipTag HcOreTender = GameId.ShipTag("hc_ore_tender");
+        public static readonly ShipTag HcScavenger = GameId.ShipTag("hc_scavenger");
+        public static readonly ShipTag HcThief = GameId.ShipTag("hc_thief");
+        public static readonly ShipTag MilitaryStation = GameId.ShipTag("military_station");
+        public static readonly ShipTag Starter = GameId.ShipTag("starter");
+        public static readonly ShipTag Station = GameId.ShipTag("station");
+        public static readonly ShipTag StoragePod = GameId.ShipTag("storage_pod");
+        public static readonly ShipTag Trade = GameId.ShipTag("trade");
+        public static readonly ShipTag TradeStation = GameId.ShipTag("trade_station");
+        public static readonly ShipTag Wreckage = GameId.ShipTag("wreckage");
+    }
+    public static class ShipAis
+    {
+        public static readonly ShipAiId BuildBattle = GameId.ShipAi("BuildBattle");
+        public static readonly ShipAiId DefensePlatform = GameId.ShipAi("DefensePlatform");
+        public static readonly ShipAiId Easy = GameId.ShipAi("Easy");
+        public static readonly ShipAiId HotCargoHunter = GameId.ShipAi("HotCargoHunter");
+        public static readonly ShipAiId HotCargoMiner = GameId.ShipAi("HotCargoMiner");
+        public static readonly ShipAiId HotCargoMissionShip = GameId.ShipAi("HotCargoMissionShip");
+        public static readonly ShipAiId HotCargoScavenger = GameId.ShipAi("HotCargoScavenger");
+        public static readonly ShipAiId MilitaryStation = GameId.ShipAi("MilitaryStation");
+        public static readonly ShipAiId Normal = GameId.ShipAi("Normal");
+        public static readonly ShipAiId Police = GameId.ShipAi("Police");
+        public static readonly ShipAiId SpaceStation = GameId.ShipAi("SpaceStation");
+        public static readonly ShipAiId StationGuard = GameId.ShipAi("StationGuard");
+        public static readonly ShipAiId TradeShip = GameId.ShipAi("TradeShip");
+        public static readonly ShipAiId Wanderer = GameId.ShipAi("Wanderer");
     }
     public static class Hulks
     {

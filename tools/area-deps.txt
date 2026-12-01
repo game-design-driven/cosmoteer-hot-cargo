@@ -220,6 +220,7 @@ Ui SharedChoice
 Ui Tech
 Ui Ux
 Ux Chains
+Ux Content  # spec 38: the mission list shows the risk of a content offer and sorts content missions with Hot Cargo
 Ux Contracts
 Ux Diplomacy
 Ux Events

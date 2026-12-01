@@ -11,7 +11,7 @@ declare -A expect=(
   [interpolation]="an interpolated string builds a plain string"
   [undefined]="has no definition"
   [typo]="does not contain a definition for 'PoiTargetAreaa'"
-  [hidden]="the step is hidden and no outcome starts it"
+  [hidden]="the step is hidden and no earlier step of its branch starts it"
   [gamble]="needs Gamble = true"
 )
 for case in "${!expect[@]}"; do

@@ -16,7 +16,7 @@ namespace HotCargo.Missions;
 
 /// <summary>
 /// Entry point of the Missions area (spec section 11). Mission content is rules (mod/missions); the C# part is
-/// the custom objective and reward types (EscortObjective, ShadyTrapObjective, ScaledRewardSpawner) and autotest commands.
+/// the custom objective and reward types (EscortObjective) and autotest commands.
 /// </summary>
 public static partial class MissionArea
 {
@@ -26,7 +26,6 @@ public static partial class MissionArea
         ["escort"] = "HotCargoEscort",
         ["lead"] = "HotCargoLead",
         ["assault"] = "HotCargoFleetAssault",
-        ["shady"] = "HotCargoShadyBounty",
     };
 
     static List<Cosmoteer.Game.ObjectID> _markedMarkers = [];
@@ -188,9 +187,6 @@ public static partial class MissionArea
         // Test slots start with empty settings, so tutorial codex pages are unseen. The combat tutorial pauses the game
         // the first time an enemy is in sight without a station in sight, which freezes the escort. Tests turn that off.
         Autotest.Commands["hc_assault_goto"] = _ => TeleportPlayers(TaggedShips(RequireSim(), "hc_assault_ally").First().Location);
-        Autotest.Commands["hc_shady_spring"] = _ => TestShadySpring();
-        Autotest.Commands["hc_kill_ambush"] = _ => TestKillAmbush();
-        Autotest.Commands["hc_shady_goto"] = _ => TeleportPlayers(RequireTrap().Site.DetLocation() ?? throw new InvalidOperationException("shady site is not in this system"));
         // Remembers money and the escort distance, for hc_money_gain and hc_escort_progress.
         Autotest.Commands["hc_mark"] = _ =>
         {
@@ -199,8 +195,7 @@ public static partial class MissionArea
         };
         Autotest.Commands["hc_ambush_file"] = _ =>
         {
-            foreach (var file in new[] { AmbushFile.Shady, AmbushFile.Convoy })
-                Autotest.Check(file.Generator.Spawners.Length > 0, $"ambush file loads ({file.FilePath})");
+            Autotest.Check(AmbushFile.Convoy.Generator.Spawners.Length > 0, $"ambush file loads ({AmbushFile.Convoy.FilePath})");
         };
 
         // Convoy cover (spec 36): the heat change on the accepted escort, and a command that gives that reward now.
@@ -466,14 +461,6 @@ public static partial class MissionArea
         {
             foreach (Ship r in GuardRaiders()) RequireSim().Ships.Remove(r, dispose: true, handleLostShip: false);
         };
-        Autotest.Fields["hc_trap_done"] = () => RequireTrap().Completion == CompletionState.Completed ? 1 : 0;
-        Autotest.Fields["hc_ambushers"] = () => RequireTrap().Ambushers.Count(a => a.IsAlive);
-        Autotest.Fields["hc_trap_state"] = () => (int)RequireTrap().State;
-        Autotest.Fields["hc_trap_chance_now"] = () =>
-        {
-            var r = RequireRun();
-            return MissionModel.TrapChance(r.T.Missions.ShadyTrapChanceBase, r.T.Missions.ShadyTrapChancePerHeat, r.State.Heat);
-        };
         // Relations (spec 36, 37): counts of tagged ships that are enemies of a human player, or of the given target tag.
         Autotest.Fields["hc_allies"] = () => TaggedShips(RequireSim(), "hc_assault_ally").Count;
         Autotest.Fields["hc_allies_vs_player"] = () => EnemiesOfPlayer("hc_assault_ally");
@@ -481,7 +468,6 @@ public static partial class MissionArea
         Autotest.Fields["hc_escort_vs_player"] = () => EnemiesOfPlayer("hc_escort_ship");
         Autotest.Fields["hc_raiders_vs_escort"] = () => EnemiesOf("hc_escort_raider", "hc_escort_ship");
         Autotest.Fields["hc_raiders_vs_player"] = () => EnemiesOfPlayer("hc_escort_raider");
-        Autotest.Fields["hc_ambush_vs_player"] = () => EnemiesOfPlayer(ShadyTrapObjective.AmbushTag);
     }
 
     /// <summary>
@@ -518,7 +504,7 @@ public static partial class MissionArea
         foreach (Mission m in ((CareerGameModeManager)sim.RequireGame().Mode).GameGlobalAvailableMissions) yield return m;
     }
 
-    /// <summary>Runs the Hot Cargo spawner groups now. Arg: escort, assault, shady or all.</summary>
+    /// <summary>Runs the Hot Cargo spawner groups now. Arg: escort, assault or all.</summary>
     static readonly HashSet<Cosmoteer.Game.ObjectID> _swept = [];
     static int _sweepErrors;
 
@@ -806,7 +792,6 @@ public static partial class MissionArea
         int raiders = RequireGuarded().Guard.RaidAllegiance;
         return raiders == 0 ? [] : [.. RequireSim().Ships.Where(s => s.Metadata.PlayerIndex == raiders)];
     }
-    static ShadyTrapObjective RequireTrap() => RequireObjective<ShadyTrapObjective>();
 
     /// <summary>Logs the escort state: stasis, position, speed, command, AI origin and target, distance to the destination.</summary>
     static void LogEscort(string label)
@@ -885,23 +870,6 @@ public static partial class MissionArea
             behind += s.WorldBoundingRadius + 100f;
         }
         Autotest.Wait(3);
-    }
-
-    static void TestShadySpring()
-    {
-        var o = RequireTrap();
-        if (o.State != ShadyTrapState.Waiting) throw new InvalidOperationException($"trap is {o.State}, not Waiting");
-        var sim = RequireSim();
-        o.Spring(sim, sim.Ships.HumanPlayerSignificantShips.First().DetWorldCenter);
-        Autotest.Wait(2);
-    }
-
-    static void TestKillAmbush()
-    {
-        var sim = RequireSim();
-        foreach (var a in RequireTrap().Ambushers)
-            if (a.TargetShip is { } ship) sim.Ships.Remove(ship, dispose: true, handleLostShip: false);
-        Autotest.Wait(2);
     }
 
     static List<SimQueries.TaggedShip> TaggedShips(SimRoot sim, string tagName) => SimQueries.TaggedShips(sim, new ID<SimObjectSpawner>(tagName));

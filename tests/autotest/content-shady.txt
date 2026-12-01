@@ -1,0 +1,49 @@
+# Discreet Bounty as content (spec 38 to 40, spec 77): a vanilla bounty with a trap that rolls with the heat when the players reach the
+# target. Honest: the bounty pays at the station. Trap: the corporate ambush spawns; surviving it adds pay; the bounty goes on.
+# missions: random
+newgame
+wait 8
+ev_set Enabled false
+godmode on
+expect content_errors == 0
+heat 50
+ms_offer shady_bounty
+expect ms_offers >= 1
+ms_accept shady_bounty
+# Spec 39 defaults: 0.2 + 0.006 x 50 = 50%. The mission list shows it as the offer's risk.
+expect ms_risk == 50
+# The watch step has no line, so the offer reads like a vanilla bounty.
+ms_line
+
+# Honest: no ambush. The target is a vanilla Defeat objective; the pay waits at the station.
+ms_when miss
+ms_step
+wait 3
+expect ms_spawned == 1
+ms_defeat target
+wait 3
+expect ms_state == 1
+hc_mark
+ms_collect
+wait 3
+expect hc_money_gain > 0
+
+# Trap: the ambush spawns next to the players; the survival pay fires when it is gone.
+ms_offer shady_bounty
+ms_accept shady_bounty
+ms_when hit
+ms_step
+wait 3
+expect ms_spawned == 3
+ms_line
+ms_step
+wait 3
+expect ms_paid == 1
+expect ms_state == 1
+ms_defeat target
+wait 3
+hc_mark
+ms_collect
+wait 3
+expect hc_money_gain > 0
+quit

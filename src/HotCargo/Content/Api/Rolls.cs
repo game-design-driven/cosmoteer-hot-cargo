@@ -33,7 +33,12 @@ public abstract record Chance
 
     /// <summary>A chance that grows by <paramref name="perMinute"/> for each game minute since the offer, up to <paramref name="max"/>.</summary>
     public static Chance Grows(Tuned<float> start, Tuned<float> perMinute, Tuned<float> max) => new GrowingChance(start, perMinute, max);
+
+    /// <summary>A chance that grows with the run's heat when the roll fires: <paramref name="start"/> plus <paramref name="perHeat"/> for each heat point.</summary>
+    public static Chance ByHeat(Tuned<float> start, Tuned<float> perHeat) => new HeatChance(start, perHeat);
 }
+
+internal sealed record HeatChance(Tuned<float> Start, Tuned<float> PerHeat) : Chance;
 
 internal sealed record FixedChance(Tuned<float> Value) : Chance;
 

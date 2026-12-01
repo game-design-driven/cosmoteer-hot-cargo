@@ -56,7 +56,7 @@ Three full runs on this Mac (Apple Silicon, 10 cores, 64 GB, .NET 10.0.14), 8 ru
 | hunters | hunters-spawn, hunters-tactics, hunters-waves | - |
 | journey | journey-jump, journey-run | - |
 | mechanics | mechanics-holdout, mechanics-listening, mechanics-offers, mechanics-placement, mechanics-prototype, mechanics-salvage, mechanics-save, mechanics-survey-mining | - |
-| missions | missions-escort, missions-offers, missions-save, missions-shady | mp:missions |
+| missions | missions-escort, missions-offers, missions-save | mp:missions |
 | onboarding | onboarding-log | onboarding-hints, mp:onboarding |
 | runmodes | runmodes-difficulty, runmodes-ironman, runmodes-music, runmodes-paneltip | mp:runmodes |
 | scaling | scaling-counts, scaling-ui | mp:scaling |

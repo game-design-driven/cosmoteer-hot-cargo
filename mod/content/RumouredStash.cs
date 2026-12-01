@@ -7,7 +7,7 @@ using HotCargo.Content;
 sealed class RumouredStash : Story
 {
     [Id("rumoured_stash")] readonly Mission stash = new();
-    readonly Spawn site = new(), ambush = new();
+    readonly Spawn site = new();
     readonly Roll found = new(), tech = new();
     readonly Step find = new(), survive = new();
 
@@ -15,12 +15,12 @@ sealed class RumouredStash : Story
     {
         site.Is(Spawns.Marker(Game.Doodads.PoiTargetArea, size: 1200, hidden: true) with
         {
-            Distance = 3000..12000,
-            AwayFrom = [(Game.Tags.Sun, 6000), (Game.Tags.Station, 4000), (Game.Tags.Bounty, 3000), (Game.Tags.HcShadyShip, 5000)],
+            // Spec 105: distances from the center and gaps scale with the system size.
+            Distance = Dist.System(3000),
+            DistanceMax = Dist.System(12000),
+            AwayFrom = [(Game.Tags.Sun, Dist.SunGap(6000)), (Game.Tags.Station, Dist.Gap(4000)), (Game.Tags.Bounty, Dist.Gap(3000)), (DiscreetBounty.Target, Dist.Gap(5000))],
             AwayFromNebulas = [(Game.Nebulas.IonStorm, 1000)],
         });
-        // The shady trap ambush (spec 40): hunter AI, sector tier + 1. It moves to content with the shady trap (spec 2697, batch 4).
-        ambush.Is(Legacy.Spawn("missions/shady_ambush.rules", "Ambush"));
 
         // Spec 971, 972: found first, then empty or an ambush by weight; else the loot.
         found.Is(new()
@@ -29,7 +29,7 @@ sealed class RumouredStash : Story
             Hit =
             [
                 new() { Weight = t => t.Stash.EmptyWeight, Text = "Empty. Someone got here first.", Do = [Outcomes.End(Result.Success, pay: false)] },
-                new() { Weight = t => t.Stash.AmbushWeight, Text = "The corporation got here first. It's a trap!", Do = [Outcomes.Spawn(ambush), Outcomes.Start(survive)] },
+                new() { Weight = t => t.Stash.AmbushWeight, Text = "The corporation got here first. It's a trap!", Do = [Outcomes.Alarm(), Outcomes.Spawn(Ambush.Corporate), Outcomes.Start(survive)] },
             ],
             // Spec 973: the stash is a real cache ship with cargo; the mission pays twice a standard mission's fame and no money.
             Miss =
@@ -51,9 +51,9 @@ sealed class RumouredStash : Story
         // Spec 974: the line shows both chances, live.
         find.Is(Steps.Reach(Fleet.Any, site, radius: 1200)
             .Line($"Find the stash. Found first: {Token.ChanceOf(found)}. Tech: {Token.ChanceOf(tech)}.")
-            .OnArrive(found));
-        survive.Is(Steps.Defeat(ambush).Hidden()
-            .Line($"Survive the ambush ({Token.Defeated(ambush)})")
+            .OnEnd(Outcomes.Roll(found)));
+        survive.Is(Steps.Defeat(Ambush.Corporate).Hidden()
+            .Line($"Survive the ambush ({Token.Defeated(Ambush.Corporate)})")
             .OnLeave(Leave.EndWithoutPay));
 
         stash.Is(new()

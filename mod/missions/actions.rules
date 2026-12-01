@@ -1,4 +1,4 @@
-// Hot Cargo missions (spec section 11): escort, fleet assault and shady offers.
+// Hot Cargo missions (spec section 11): escort and fleet assault. The Discreet Bounty is content (mod/content/DiscreetBounty.cs).
 // The offers spawn with each star system, next to the vanilla offers.
 {
 	Action = Add
@@ -46,13 +46,6 @@
 			NameKey = "HotCargoMissions/FleetAssault"
 			DescriptionKey = "HotCargoMissions/FleetAssaultDesc"
 			CategoryID = faction_wars
-		}
-		// Shady offers sit with the vanilla bounties on purpose (spec 38).
-		HotCargoShadyBounty
-		{
-			NameKey = "HotCargoMissions/ShadyBounty"
-			DescriptionKey = "HotCargoMissions/ShadyBountyDesc"
-			CategoryID = bounties
 		}
 	}
 }
