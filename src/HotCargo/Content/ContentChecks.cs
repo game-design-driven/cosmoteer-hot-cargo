@@ -27,6 +27,11 @@ internal static class ContentChecks
             if (def.Risk is { } risk) Use(risk, where);
             foreach (var step in AllSteps(def.Steps)) Use(step, where);
             var tree = new StepTree(def.Steps, StepTree.WithChildren(def.Spawns));
+            // Spec 2630: a step that an outcome starts is placed by the binding; it is not in the list too, and it runs once.
+            foreach (var listed in AllSteps(def.Steps).Where(tree.ThenSteps.Contains))
+                direct.Add(new CheckProblem(CheckSeverity.Error, listed.Name, "the step is in the step list and an outcome starts it (Outcomes.Then): remove it from the list"));
+            foreach (var twice in tree.Flatten().GroupBy(f => f.Step).Where(g => g.Count() > 1 && tree.ThenSteps.Contains(g.Key)))
+                direct.Add(new CheckProblem(CheckSeverity.Error, twice.Key.Name, "two outcomes start the step: a step runs once, so give each outcome its own step"));
             var chances = new List<(string, float)>();
             var weights = new List<(string, float)>();
             bool pays = false;
@@ -37,7 +42,6 @@ internal static class ContentChecks
                 var sd = step.Definition;
                 var reads = new List<string>();
                 var spawns = new List<string>();
-                var starts = new List<string>();
                 switch (sd)
                 {
                     case ReachStep r: Use(r.Place, where); reads.Add(r.Place.Name); break;
@@ -60,9 +64,9 @@ internal static class ContentChecks
                             if (sp.Spawn.Definition is not (ShipsSpawn { Children.Count: 0 } or LegacySpawn or null))
                                 direct.Add(new CheckProblem(CheckSeverity.Error, where, $"an outcome spawns {sp.Spawn.Name}: an outcome spawns ships with no children, or a Legacy.Spawn"));
                             break;
-                        case StartEffect st: Use(st.Step, where); starts.Add(st.Step.Name); break;
+                        case ThenEffect th: Use(th.Step, where); break;
                         case PayEffect: pays = true; break;
-                        case EndEffect: ends = true; break;
+                        case EndEffect { Result: Result.Success }: ends = true; break;
                         case RollEffect { Roll: var roll }:
                             Use(roll, where);
                             if (!seen.Add(roll) || roll.Definition is not { } rd) break;
@@ -79,11 +83,10 @@ internal static class ContentChecks
                 if (track < 0 && sd is DefeatStep)
                 {
                     if (sd.LineText is not null) vanilla.Add("Line");
-                    if (sd.IsHidden) vanilla.Add("Hidden");
                     if (sd.LeavePolicy != Leave.Pause) vanilla.Add("OnLeave");
                     if (sd.OnEndEffects.Count > 0) vanilla.Add("OnEnd");
                 }
-                steps.Add(new StepFact(step.Name, sd?.IsHidden == true, sd is CollectPayStep, reads, spawns, starts, sd?.LineText?.MaxLength ?? 0)
+                steps.Add(new StepFact(step.Name, sd is CollectPayStep, reads, spawns, sd?.LineText?.MaxLength ?? 0)
                     { Track = track, Ends = ends, VanillaOptions = vanilla });
             }
             if (def.Pay.Count > 0) pays = true;

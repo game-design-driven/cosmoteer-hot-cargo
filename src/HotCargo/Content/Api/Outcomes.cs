@@ -12,8 +12,11 @@ public static class Outcomes
     /// <summary>Spawns a spawn now.</summary>
     public static Effect Spawn(Spawn spawn) => new SpawnEffect(spawn);
 
-    /// <summary>Starts a hidden step (spec 2630).</summary>
-    public static Effect Start(Step step) => new StartEffect(step);
+    /// <summary>
+    /// Spec 2630: the step runs next, after the step whose outcome this is. It is not in the mission's step list: the binding places it
+    /// right after that step, and it shows no line and no pay until an outcome starts it. If no outcome starts it, the track passes it.
+    /// </summary>
+    public static Effect Then(Step step) => new ThenEffect(step);
 
     /// <summary>Adds pay to the mission. It waits at a station (spec 2627).</summary>
     public static Effect Pay(params PayDef[] pay) => new PayEffect(pay);
@@ -37,7 +40,7 @@ public static class Outcomes
 
 internal sealed record EndEffect(Result Result, bool Pay) : Effect;
 internal sealed record SpawnEffect(Spawn Spawn) : Effect;
-internal sealed record StartEffect(Step Step) : Effect;
+internal sealed record ThenEffect(Step Step) : Effect;
 internal sealed record PayEffect(IReadOnlyList<PayDef> Pay) : Effect;
 internal sealed record RollEffect(Roll Roll) : Effect;
 internal sealed record LootEffect(HulkId Hulk) : Effect;

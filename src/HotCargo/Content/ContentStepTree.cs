@@ -26,6 +26,9 @@ internal sealed class StepTree
     public StepNode Root { get; }
     public IReadOnlyList<IReadOnlyList<Step>> Tracks => _tracks;
     readonly List<IReadOnlyList<Step>> _tracks = [];
+    /// <summary>The steps that an outcome starts (Outcomes.Then), each placed right after the step whose outcome starts it.</summary>
+    public IReadOnlySet<Step> ThenSteps => _then;
+    readonly HashSet<Step> _then = [];
     readonly HashSet<Spawn> _offerSpawns;
 
     /// <param name="offerSpawns">The spawns of the offer and all their children.</param>
@@ -75,6 +78,7 @@ internal sealed class StepTree
             if (node is null)
             {
                 run.Add(step);
+                AddThen(step, run);
                 continue;
             }
             Flush();
@@ -82,5 +86,31 @@ internal sealed class StepTree
         }
         Flush();
         return items.Count == 1 ? items[0] : new SequenceNode(items);
+    }
+
+    /// <summary>Places the steps that the outcomes of a step start right after it, and theirs after them.</summary>
+    void AddThen(Step step, List<Step> run)
+    {
+        foreach (var then in ThenOf(step))
+        {
+            _then.Add(then);
+            run.Add(then);
+            AddThen(then, run);
+        }
+    }
+
+    /// <summary>The steps that the end effects of a step start, through its rolls too, in effect order.</summary>
+    internal static IEnumerable<Step> ThenOf(Step step)
+    {
+        var seen = new HashSet<Roll>();
+        var todo = new Queue<Effect>(step.Definition?.OnEndEffects ?? []);
+        while (todo.TryDequeue(out var e))
+            switch (e)
+            {
+                case ThenEffect t: yield return t.Step; break;
+                case RollEffect { Roll: var r } when seen.Add(r) && r.Definition is { } d:
+                    foreach (var x in d.Hit.Concat(d.Miss).SelectMany(o => o.Do)) todo.Enqueue(x);
+                    break;
+            }
     }
 }

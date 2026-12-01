@@ -8,7 +8,7 @@ content_check test-content/random | content may not use System.Random
 content_check test-content/interpolation | an interpolated string builds a plain string
 content_check test-content/undefined | has no definition
 content_check test-content/typo | does not contain a definition for 'PoiTargetAreaa'
-content_check test-content/hidden | the step is hidden and no earlier step of its branch starts it
+content_check test-content/thentwice | the step is in the step list and an outcome starts it
 content_check test-content/gamble | needs Gamble = true
 content_check test-content/binding | the binding failed
 content_check test-content/madeid | comes from the class Game

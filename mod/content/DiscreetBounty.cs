@@ -39,18 +39,18 @@ sealed class DiscreetBounty : Story
 		trap.Is(new()
 		{
 			Chance = Chance.ByHeat(t => t.Missions.ShadyTrapChanceBase, t => t.Missions.ShadyTrapChancePerHeat),
-			Hit = [new() { Text = "It was a setup. Corporate hunters drop out of the dark!", Do = [Outcomes.Alarm(), Outcomes.Spawn(Ambush.Corporate), Outcomes.Start(survive)] }],
+			Hit = [new() { Text = "It was a setup. Corporate hunters drop out of the dark!", Do = [Outcomes.Alarm(), Outcomes.Spawn(Ambush.Corporate), Outcomes.Then(survive)] }],
 		});
 
 		kill.Is(Steps.Defeat(Target, area));
 		// Spec 39: no line, so the offer looks like a normal bounty until the trap springs.
 		watch.Is(Steps.Reach(Fleet.Any, Target, radius: 2500).OnEnd(Outcomes.Roll(trap)));
 		// Spec 40: the survival pay waits until the trap springs. Players who leave lose it; the bounty goes on.
-		survive.Is(Steps.Defeat(Ambush.Corporate).Hidden()
+		survive.Is(Steps.Defeat(Ambush.Corporate)
 			.Line($"Survive the ambush ({Token.Defeated(Ambush.Corporate)})")
 			.OnLeave(Leave.Skip)
 			.OnEnd(Outcomes.Pay(Pay.StandardMoney(t => t.Missions.ShadyTrapSurvivalReward), Pay.StandardFame(t => t.Missions.ShadyTrapSurvivalReward))));
-		hunt.Is(Steps.All([kill], [watch, survive]));
+		hunt.Is(Steps.All([kill], [watch]));
 
 		bounty.Is(new()
 		{

@@ -5,8 +5,8 @@ namespace HotCargo.Tests;
 
 public class ContentModelTests
 {
-    static StepFact Step(string id, bool hidden = false, bool pay = false, string[]? reads = null, string[]? spawns = null, string[]? starts = null, int line = 10) =>
-        new(id, hidden, pay, reads ?? [], spawns ?? [], starts ?? [], line);
+    static StepFact Step(string id, bool pay = false, string[]? reads = null, string[]? spawns = null, int line = 10) =>
+        new(id, pay, reads ?? [], spawns ?? [], line);
 
     static MissionFact Mission(StepFact[] steps, string[]? offer = null, bool pays = false, string title = "Job") =>
         new("m", title, 100, offer ?? ["site"], steps, pays, [], []);
@@ -19,11 +19,11 @@ public class ContentModelTests
     [Fact]
     public void A_mission_like_the_stash_passes()
     {
-        // Reach the site; an outcome spawns the ambush and starts the hidden step that defeats it; the pay waits at a station.
+        // Reach the site; an outcome spawns the ambush and starts the step that defeats it; the pay waits at a station.
         var stash = Mission(
         [
-            Step("find", reads: ["site"], spawns: ["ambush"], starts: ["survive"]),
-            Step("survive", hidden: true, reads: ["ambush"]),
+            Step("find", reads: ["site"], spawns: ["ambush"]),
+            Step("survive", reads: ["ambush"]),
             Step("collect", pay: true),
         ], pays: true);
         Assert.Empty(ContentCheckModel.Check(Handles, [stash], []));
@@ -37,29 +37,13 @@ public class ContentModelTests
     }
 
     [Fact]
-    public void A_hidden_step_needs_an_outcome_that_starts_it_and_a_started_step_must_be_hidden()
+    public void End_success_ends_every_track_but_no_vanilla_objective()
     {
-        Assert.Contains(Errors(Mission([Step("go", reads: ["site"]), Step("never", hidden: true)])), p => p.Message.Contains("no earlier step of its branch starts it"));
-        Assert.Contains(Errors(Mission([Step("go", reads: ["site"], starts: ["next"]), Step("next")])), p => p.Message.Contains("not hidden"));
-    }
-
-    [Fact]
-    public void A_branch_starts_only_its_own_steps_and_End_needs_a_mission_of_one_branch()
-    {
-        var watch = Step("watch", reads: ["site"], starts: ["survive"]) with { Track = 0, Ends = true };
-        var survive = Step("survive", hidden: true) with { Track = 1 };
+        var watch = Step("watch", reads: ["site"]) with { Track = 0, Ends = true };
+        var other = Step("other", reads: ["site"]) with { Track = 1 };
         var kill = Step("kill", reads: ["site"]) with { Track = -1 };
-        var problems = Errors(Mission([kill, watch, survive]));
-        Assert.Contains(problems, p => p.Message.Contains("another branch starts it"));
-        Assert.Contains(problems, p => p.Message.Contains("End ends one objective"));
-        Assert.Empty(Errors(Mission([kill, watch with { Ends = false }, survive with { Track = 0 }])));
-    }
-
-    [Fact]
-    public void A_hidden_step_starts_only_from_an_earlier_step()
-    {
-        var late = Step("late", reads: ["site"], starts: ["early"]);
-        Assert.Contains(Errors(Mission([Step("early", hidden: true), late])), p => p.Message.Contains("no earlier step"));
+        Assert.Empty(Errors(Mission([watch, other, Step("collect", pay: true) with { Track = -1 }])));
+        Assert.Contains(Errors(Mission([kill, watch, other])), p => p.Message.Contains("cannot end the vanilla objectives"));
     }
 
     [Fact]

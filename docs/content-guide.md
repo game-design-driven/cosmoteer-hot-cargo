@@ -16,7 +16,7 @@ Examples: `mod/content/RumouredStash.cs`, the Rumoured Stash (spec 970 to 976), 
 
 - `Spawns.Ships(...)`, `Spawns.Marker(...)` and `Spawns.Group()` place ships, a marker or a group; `Children` place from their parent. `Legacy.Spawn(...)` names a rules spawner that is not content yet.
 - A distance says what it measures, so the system scale (spec 105) applies: `Dist.System(19000)` from the center, `Dist.Gap(4000)` between objects, `Dist.SunGap(6000)` from a sun, a plain number for a hull clearance. `AwayFrom` takes a game tag or another content spawn.
-- `Steps.Reach`, `Steps.Defeat` and `Steps.CollectPay` are the steps. `Steps.All([a], [b, c])` runs branches at the same time. `.Hidden()` steps wait until an outcome of their branch starts them. `.OnEnd(...)` runs effects when a step ends.
+- `Steps.Reach`, `Steps.Defeat` and `Steps.CollectPay` are the steps. `Steps.All([a], [b, c])` runs branches at the same time. `Outcomes.Then(step)` starts a step after the step whose outcome it is; that step is not in the step list. `.OnEnd(...)` runs effects when a step ends.
 - A `Defeat` of a ship spawn of the offer is the vanilla bounty objective: the game writes its line, danger and target area. Give it no `Line`.
 - A `Roll` has a `Chance` (`Fixed`, `Grows` with time, `ByHeat`), weighted `Hit` outcomes and `Miss` outcomes. Each outcome has a text and effects from `Outcomes`.
 - A mission's `Pay` shows on the offer and pays at `Steps.CollectPay`. `Risk` names the roll that the mission list shows as the offer's risk.
@@ -27,7 +27,7 @@ Examples: `mod/content/RumouredStash.cs`, the Rumoured Stash (spec 970 to 976), 
 ## What the checks refuse
 
 - Code outside the content API: no `System.Random`, clock, files, threads, reflection, game types, plain string formatting (requirement 2653).
-- A handle with no definition or two, a step that reads a spawn that its mission does not spawn before it, a hidden step that no outcome of its branch starts, an outcome that starts a step of another branch, `End` in a mission with branches, a `Defeat` of a marker, `Steps.CollectPay` anywhere but last, a chance outside 0 to 1 (requirement 2661).
+- A handle with no definition or two, a step that reads a spawn that its mission does not spawn before it, a step in the step list that an outcome also starts, `End(Success)` in a mission with a vanilla defeat, a game ID that content makes itself (`new DoodadId(...)`), a spawn that the binding refuses, a `Defeat` of a marker, `Steps.CollectPay` anywhere but last, a chance outside 0 to 1 (requirement 2661).
 - Long titles, lines and texts are warnings (requirement 2662).
 
 ## Check and test
