@@ -1,10 +1,17 @@
-# Prototype Retrieval (spec 133, 1108): the core goes on the carrier when it is live, a broken core fails, a wrecked carrier with the core
-# intact completes: the core goes into the hold and the broker takes it in comms.
+# Prototype Retrieval (spec 133, 1108, 1973). Playtest 2026-11-30: "prototype core drops into my inventory when I disconnect it from
+# enemy ship makes no sense, it should be a floating part in space like any other disconnected part", and "Stuff like prototype core
+# should not be buildable".
+# The core goes on the carrier when it is live. Cut off, it floats as its own piece. Salvaged, it drops one Prototype Core item, loose,
+# also on the hardest economy. A ship of the players picks it up, and the broker takes it in comms. A broken core fails; a carrier
+# that surrenders jettisons the core.
 # missions: random
 newgame
 wait 8
 ev_set Enabled false
 godmode on
+# Spec 1973: mission parts are never buildable.
+expect mission_parts >= 2
+expect mission_parts_buildable == 0
 mech_generate prototype
 mech_accept prototype
 expect mech_proto_core == 0
@@ -12,26 +19,29 @@ mech_proto_goto
 pause off
 wait 4
 expect mech_proto_core == 1
-# A hostile carrier does not count as secured, even with a player ship next to the core.
+# A player ship next to the core, on the hostile carrier: nothing happens. The old rule lifted it into the hold here.
 mech_proto_near
 wait 3
 expect mech_goal_prototype == 0
-# Wreck the carrier (crew gone, as when its bridge or reactors die): the core is intact, so the recovery completes.
-mech_proto_wreck
-wait 2
-expect mech_goal_prototype == 0
-# The wreck drifts. A player ship comes alongside the core, but a full hold has no room for it (spec 1108): the lift waits.
-ev_storage_fill steel
-mech_proto_near
-wait 3
-expect mech_goal_prototype == 0
-# With room, the crew lift it into the hold.
+expect mech_proto_loose == 0
+# Cut the core off: it floats as a piece of its own, and the objective follows it. Still nothing in the hold.
 ev_mark
-ev_storage_clear steel
-mech_proto_near
+mech_proto_cut
 wait 3
-expect mech_goal_prototype == 1
+expect mech_proto_piece == 1
+expect mech_proto_core == 1
+expect mech_goal_prototype == 0
+expect ev_res_yarden_zamir.prototype_core_cargo_gain == 0
+# Salvage it: one item drops loose, with no drop roll (econ difficulty scales vanilla salvage drops).
+rm_difficulty normal slow standard
+mech_proto_salvage
+wait 2
+expect mech_proto_loose == 1
 expect mech_proto_core == 0
+expect mech_goal_prototype == 0
+# Pick it up: the objective completes when a ship of the players holds it.
+ev_collect yarden_zamir.prototype_core_cargo
+waitfor mech_goal_prototype == 1 10
 expect ev_res_yarden_zamir.prototype_core_cargo_gain == 1
 # The broker takes it in the station's comms.
 ev_contact_goto
@@ -50,7 +60,7 @@ expect mech_proto_core == 1
 mech_proto_break
 wait 2
 expect mech_state_prototype == 2
-# Surrender: the carrier hands the core over at once, wherever the players are.
+# Surrender: the carrier jettisons the core; it floats loose until the players take it.
 mech_generate prototype
 mech_accept prototype
 mech_proto_goto
@@ -58,5 +68,13 @@ wait 4
 expect mech_proto_core == 1
 mech_proto_surrender
 wait 1
-expect mech_goal_prototype == 1
+expect mech_proto_loose == 1
+ev_collect yarden_zamir.prototype_core_cargo
+waitfor mech_goal_prototype == 1 10
+# Spec 1973: the check fails when a mission part is buildable.
+invariants_expect mission_part_buildable
+part_buildable_set yarden_zamir.prototype_core on
+part_check
+expect invariants_expected >= 1
+part_buildable_set yarden_zamir.prototype_core off
 quit

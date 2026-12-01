@@ -1,0 +1,33 @@
+# Prototype Retrieval (spec 133, 1108), playtest 2026-11-30: the cut-off core floats as a piece of debris, and its salvage drops the
+# Prototype Core item loose. RUNNER=mac: see hot-cargo-screenshots.
+render on
+newgame
+wait 8
+closepanel
+wait 1
+ev_set Enabled false
+godmode on
+mech_generate prototype
+mech_accept prototype
+mech_proto_goto
+pause off
+wait 4
+pause on
+mech_proto_camera 120
+wait 2
+screenshot proto-1-on-carrier
+pause off
+mech_proto_cut
+wait 3
+pause on
+mech_proto_camera 120
+wait 2
+screenshot proto-2-cut-off
+pause off
+mech_proto_salvage
+wait 2
+pause on
+mech_proto_camera 80
+wait 2
+screenshot proto-3-loose-item
+quit

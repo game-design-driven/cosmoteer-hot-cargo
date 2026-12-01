@@ -182,7 +182,7 @@ public static class BreachArea
             breachFirst ? other.Rules : rules, breachFirst ? other.Location : cell, breachFirst ? other.Rotation : rot, breachFirst && other.FlipX);
         if (!allowed && !force) return null;
         var info = ShipUpdateInfo.Alloc(ship);
-        if (info.TryAddBlueprintPart(rules, cell, rot, flipX: false, mirrorPhysical: true, allowOverwrite: true, addDoors: false, hireCrew: false, out _)
+        if (ShipBuilder.TryAddPlacedPart(info, rules, cell, rot, flipX: false, allowOverwrite: true, addDoors: false, out _)
             && info.TryAddBlueprintDoor(door, loc, mirrorPhysical: true, allowOverwrite: true, force: true))
             return info;
         ((IDisposable)info).Dispose();

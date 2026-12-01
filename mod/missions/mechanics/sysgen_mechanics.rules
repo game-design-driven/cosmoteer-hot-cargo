@@ -188,7 +188,6 @@ Prototype
 									Type = HotCargoPrototype
 									CarrierTag = { Mode=Latest; Tag=hc_proto_carrier; }
 									AreaTag = { Mode=Latest; Tag=hc_proto_area; }
-									RecoverRange = 400
 									CargoResource = yarden_zamir.prototype_core_cargo
 								}
 								// Hand the core to the broker in the station's comms (the content page prototype_broker).
