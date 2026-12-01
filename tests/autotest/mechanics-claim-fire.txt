@@ -7,6 +7,9 @@ newgame
 wait 8
 ev_set Enabled false
 mech_trade_census
+# Fire only: the waves bring no ships, so no raider adds damage.
+mech_claim_set ShipsBase 0
+mech_claim_set ShipsPerTier 0
 mech_generate guard
 mech_accept guard
 mech_claim_goto

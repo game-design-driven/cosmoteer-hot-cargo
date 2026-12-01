@@ -309,7 +309,7 @@ internal sealed class ClaimJumpersObjective : Objective, ILeaveEarly, IGuardJob
         int count = Math.Clamp(wanted, 0, Math.Max(0, Scaling.EnemyScale.FightCap(t.MaxLiveShips, sim) - live));
         int shipTier = MechanicsModel.WaveShipTier(t.ShipTierBase, t.ShipTierPerTier, Tier, t.ShipTierMax);
         WavesSent++;
-        WaveSpawns.Spawn(sim, barge.DetWorldCenter, sim.Rand.Direction(), count, shipTier, t.ShipTags, WaveAllegiance, WaveTag);
+        WaveSpawns.Spawn(sim, barge.DetWorldCenter, sim.Rand.Direction(), count, shipTier, t.ShipTags, WaveAllegiance, WaveTag, t.SpawnDistanceMin, t.SpawnDistanceMax);
         Log.Info($"claim jumpers: wave {WavesSent} of {count} tier-{shipTier} ships at ore {Mined}/{Goal} ({live} still live)");
         OnDisplayLinesChanged();
     }

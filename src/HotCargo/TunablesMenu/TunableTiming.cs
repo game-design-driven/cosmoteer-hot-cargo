@@ -112,6 +112,8 @@ public static class TunableTiming
         ["ClaimJumpersTunables.ShipTierPerTier"] = Applies.NextSpawn,
         ["ClaimJumpersTunables.ShipTierMax"] = Applies.NextSpawn,
         ["ClaimJumpersTunables.ShipTags"] = Applies.NextSpawn,
+        ["ClaimJumpersTunables.SpawnDistanceMin"] = Applies.NextSpawn,
+        ["ClaimJumpersTunables.SpawnDistanceMax"] = Applies.NextSpawn,
         ["ClaimJumpersTunables.EdgeGap"] = Applies.NextOffer,
         // The goal is set when the barge is first live.
         ["ClaimJumpersTunables.OreGoal"] = Applies.NextOffer,

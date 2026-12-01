@@ -380,6 +380,36 @@ public static class MechanicsArea
         Autotest.Fields["mech_claim_earned"] = () => Claim().EarnedFraction(RequireRun().Game);
         Autotest.Fields["mech_claim_raiders"] = () => Claim() is var o && o.WaveAllegiance != 0
             ? SimQueries.TaggedShips(RequireSim(), ClaimJumpersObjective.WaveTag).Count(s => s.PlayerIndex == o.WaveAllegiance) : 0;
+        // mech_claim_raiders_diag <label>: one log line per live raider with each gate of the vanilla target pick against the barge
+        // (AIAggroEnemiesModule.FindBestTarget): enemies, AllowAIToAttack, in the raider's sight or radar circle, seen by its player,
+        // the module's target and the raider's order. Reads only (test diagnostics).
+        Autotest.Commands["mech_claim_raiders_diag"] = label =>
+        {
+            var o = Claim();
+            var sim = RequireSim();
+            Ship? barge = o.Barge.TargetShip;
+            foreach (var r in SimQueries.TaggedShips(sim, ClaimJumpersObjective.WaveTag).Where(r => r.PlayerIndex == o.WaveAllegiance))
+            {
+                if (r.Live is not { } ship || barge is null)
+                {
+                    Log.Info($"AUTOTEST RAIDER {label}: {r.Id} live={r.Live is not null} barge={barge is not null}");
+                    continue;
+                }
+                var aggro = ship.AI?.StrategyModules.OfType<Cosmoteer.Ships.AI.StrategyModules.AIAggroEnemiesModule>().FirstOrDefault();
+                var cmd = ship.Commands.CurConfirmedCommand;
+                string target = cmd is Cosmoteer.Ships.Commands.IAttackCommand a ? a.Target?.Metadata.PlainShipName ?? "none" : "-";
+                float sight = ship.Sensors.DetWorldSightCircle.Radius, radar = ship.Sensors.DetWorldRadarCircle.Radius;
+                float gap = ship.DetWorldBoundingCircle.DistanceTo(barge.DetWorldBoundingCircle);
+                Log.Info($"AUTOTEST RAIDER {label}: {ship.Metadata.PlainShipName} cmd={cmd?.GetType().Name ?? "none"} target={target} " +
+                         $"aggroTarget={aggro?._target?.Metadata.PlainShipName ?? "none"} modules=[{string.Join(",", ship.AI?.StrategyModules.Select(m => m.GetType().Name) ?? [])}] " +
+                         $"enemies={ship.IsEnemiesWith(barge)} allow={sim.Mode.AllowAIToAttack(ship, barge)} gap={gap:0} sight={sight:0} radar={radar:0} " +
+                         $"seen={barge.IsWithinSightOfPlayer(ship.Metadata.PlayerIndex)} onRadar={barge.IsWithinRadarOfPlayer(ship.Metadata.PlayerIndex)} " +
+                         $"origin={ship.DetWorldCenter.DistanceTo(ship.AI?.PreferredOrigin ?? ship.DetWorldCenter):0} speed={(ship.Physics.Body?.LinearVelocity.Length() ?? 0f):0} " +
+                         $"ftl={ship.Renderer.IsDoingFtlAnimation} crew={ship.Crew.Assigned.Count} junk={ship.IsJunk} " +
+                         $"active=[{string.Join(",", ship.AI?.StrategyModules.Where(m => m.GetType().GetProperty("Active")?.GetValue(m) is true).Select(m => m.GetType().Name) ?? [])}] " +
+                         $"fp={HotCargo.Ai.Firepower.Of(ship):0} bargeFp={HotCargo.Ai.Firepower.Of(barge):0}");
+            }
+        };
         // Raiders whose attack command targets the barge.
         Autotest.Fields["mech_claim_on_barge"] = () =>
         {
