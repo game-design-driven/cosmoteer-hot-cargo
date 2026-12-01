@@ -377,7 +377,10 @@ static class TechAutotest
     /// A station comes first: a trade ship flees from hunters, so a trade with it can wait forever (co-op session factions.prices).
     /// The pick stays fixed, because a trade ship that docks next to the player can come closer than the station center.
     /// </summary>
-    internal static Ship NearestStation()
+    internal static Ship NearestStation() => LiveStation() ?? throw new InvalidOperationException("no trading station in this system");
+
+    /// <summary>The station that tostation picked, else the nearest live trading station or trade ship; null when none is live.</summary>
+    static Ship? LiveStation()
     {
         var ship = PlayerShip();
         if (_station is { IsDisposed: false } picked && picked.Sim == ship.Sim) return picked;
@@ -385,7 +388,7 @@ static class TechAutotest
             .Where(s => s != ship && s.AI?.WillTradeWith(ship) == true)
             .OrderBy(s => s.TryGetSpecialComponent<Cosmoteer.Ships.Special.SpaceStation>(out _) ? 0 : 1)
             .ThenBy(s => s.WorldCenter.DistanceSquaredTo(ship.WorldCenter))
-            .FirstOrDefault() ?? throw new InvalidOperationException("no trading station in this system");
+            .FirstOrDefault();
     }
 
     /// <summary>Moves the player ship next to the nearest trading station, so that crew can trade. Test only.</summary>
@@ -393,6 +396,19 @@ static class TechAutotest
     {
         var ship = PlayerShip();
         _station = null;
+        // Single player: when no trading station is live (the player is far from all, so they are in stasis), go to the nearest station
+        // first; it wakes when the player arrives. Co-op runs this in the sim on every machine, where a second move would desync.
+        if (LiveStation() is null && !Active().IsMultiplayer)
+        {
+            var sim = Active().Game.Sim;
+            var far = Cosmoteer.Ships.Special.SpaceStation.GetStations(sim, onlyOperating: false)
+                .OrderBy(s => s.DetWorldCenter.DistanceSquaredTo(ship.WorldCenter)).ThenBy(s => s.StationID)
+                .Select(s => (Cosmoteer.Ships.Special.MetaSpaceStation?)s).FirstOrDefault()
+                ?? throw new InvalidOperationException("no station in this system");
+            Autotest.Teleport(ship, Autotest.ClearSpotNear(sim, far.DetWorldCenter, 900f, ship.WorldBoundingRadius));
+            Autotest.WaitFor(() => LiveStation() is not null, 15, "a trading station is live", ToStation);
+            return;
+        }
         var station = _station = NearestStation();
         // In co-op each player's ship gets its own spot on the same side, so two ships never land on each other.
         float side = Autotest.ActingPlayerIndex * (2f * ship.WorldBoundingRadius + 50f);

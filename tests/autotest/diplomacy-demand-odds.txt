@@ -17,11 +17,12 @@ fr_kill_enemies
 aispawn monolith 1 6 hull=Howitzer
 ainew_watch 0 300
 aidamage new 0.25
-aiplayership 1800
-aiplayership 1800
-aiplayership 1800
-aiplayership 1800
-aiplayership 1800
+# Fixed hulls (tier 1-2, under 300 in radius): random picks follow the sim random state, which any spawn earlier in the run moves.
+aiplayership 1800 hull=Ayn
+aiplayership 1800 hull=Falconet
+aiplayership 1800 hull=Ayn
+aiplayership 1800 hull=Argonaut
+aiplayership 1800 hull=Harrier
 wait 3
 expect ai_humanships >= 6
 # The fault: the vanilla rule alone demands (it ignores part damage, the player ships beyond 1,500 and all but one player ship's cost).
