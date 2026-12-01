@@ -241,20 +241,21 @@ internal static class ContentRuntime
         // determinism: a load step; the files are sorted.
         foreach (string file in Directory.EnumerateFiles(Mod.ModRoot, "*.rules", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
             CollectTags(new OTFile(file), tags);
-        return GameIds.Source(new Dictionary<GameIds.Kind, IEnumerable<string>>
-        {
-            [GameIds.Kind.Doodads] = rules.Doodads.Select(d => d.ID.ToString()),
-            [GameIds.Kind.Tags] = tags,
-            [GameIds.Kind.Resources] = rules.Resources.Select(r => r.ID.ToString()),
-            [GameIds.Kind.Parts] = rules.Ships.SelectMany(s => s.PartsByID.Keys).Select(p => p.ToString()),
-            [GameIds.Kind.Ships] = rules.BuiltinShips.Select(b => b.ID.ToString()),
-            [GameIds.Kind.Factions] = rules.Factions.Select(f => f.ID.ToString()),
-            [GameIds.Kind.Nebulas] = rules.Nebulas.NebulaTypes.Select(n => n.ID.ToString()),
-            [GameIds.Kind.Effects] = Events.EventRunner.Effects.Keys,
-            [GameIds.Kind.ShipTags] = rules.BuiltinShips.SelectMany(b => b.Tags ?? []).Select(t => t.ToString()),
-            [GameIds.Kind.ShipAis] = rules.ShipAIs.Keys.Select(k => k.ToString()),
-            [GameIds.Kind.Hulks] = Events.Hulks.Kinds.Select(k => k.ID),
-        });
+        // Spec 2615: one line for each kind of game ID.
+        return GameIds.Source(
+        [
+            new("Doodads", typeof(DoodadId), rules.Doodads.Select(d => d.ID.ToString())),
+            new("Tags", typeof(Tag), tags),
+            new("Resources", typeof(ResourceId), rules.Resources.Select(r => r.ID.ToString())),
+            new("Parts", typeof(PartId), rules.Ships.SelectMany(s => s.PartsByID.Keys).Select(p => p.ToString())),
+            new("Ships", typeof(ShipId), rules.BuiltinShips.Select(b => b.ID.ToString())),
+            new("Factions", typeof(FactionId), rules.Factions.Select(f => f.ID.ToString())),
+            new("Nebulas", typeof(NebulaId), rules.Nebulas.NebulaTypes.Select(n => n.ID.ToString())),
+            new("Effects", typeof(PageEffect), Events.EventRunner.Effects.Keys),
+            new("ShipTags", typeof(ShipTag), rules.BuiltinShips.SelectMany(b => b.Tags ?? []).Select(t => t.ToString())),
+            new("ShipAis", typeof(ShipAiId), rules.ShipAIs.Keys.Select(k => k.ToString())),
+            new("Hulks", typeof(HulkId), Events.Hulks.Kinds.Select(k => k.ID)),
+        ]);
     }
 
     /// <summary>The values of every Tags list of a spawner (a group with a Type) in a rules file.</summary>

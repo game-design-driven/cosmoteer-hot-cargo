@@ -168,6 +168,10 @@ internal static class ContentSymbols
                          && new[] { add.Left, add.Right }.Any(side => model.GetTypeInfo(side).Type is { SpecialType: not SpecialType.System_String and not SpecialType.System_Char }):
                     Refuse(node, "adding a value to a string formats it in the machine's culture: use Text (spec 2616)");
                     continue;
+                case BaseObjectCreationExpressionSyntax or WithExpressionSyntax or DefaultExpressionSyntax
+                    when model.GetTypeInfo(node).Type is { } idType && idType.AllInterfaces.Any(i => i.Name == nameof(IGameId)):
+                    Refuse(node, $"a {idType.Name} comes from the class Game, so the loaded rules check it (spec 2615); content does not make one");
+                    continue;
                 case AssignmentExpressionSyntax assign when model.GetSymbolInfo(assign.Left).Symbol is IFieldSymbol f && IsTunables(f.ContainingType):
                     Refuse(node, $"content only reads tunables: {f.ContainingType.Name}.{f.Name} is written here");
                     continue;

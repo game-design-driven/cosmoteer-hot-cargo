@@ -11,4 +11,5 @@ content_check test-content/typo | does not contain a definition for 'PoiTargetAr
 content_check test-content/hidden | the step is hidden and no earlier step of its branch starts it
 content_check test-content/gamble | needs Gamble = true
 content_check test-content/binding | the binding failed
+content_check test-content/madeid | comes from the class Game
 quit

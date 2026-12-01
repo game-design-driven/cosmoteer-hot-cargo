@@ -166,4 +166,4 @@ public sealed record Outcome
 }
 
 /// <summary>A C# effect that an area registers (spec 1360). Content names one through the generated <c>Game.Effects</c>.</summary>
-public readonly record struct PageEffect(string Value);
+public readonly record struct PageEffect(string Value) : IGameId;
