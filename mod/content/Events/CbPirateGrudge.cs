@@ -23,14 +23,14 @@ sealed class CbPirateGrudge : Story
 					Cost = new() { Money = 0.6f },
 					Outcomes =
 					[
-						new() { Text = "They count it twice and peel away.", Effect = Game.Effects.Leave },
+						new() { Text = "They count it twice and peel away.", Effect = Game.Effect("leave") },
 					],
 				},
 				new("Come and take it.")
 				{
 					Outcomes =
 					[
-						new() { Text = $"{Token.MemShip} pulls back. Its friends open fire.", Spawn = EventSpawns.TollGuards, Effect = Game.Effects.Leave },
+						new() { Text = $"{Token.MemShip} pulls back. Its friends open fire.", Spawn = EventSpawns.TollGuards, Effect = Game.Effect("leave") },
 					],
 				},
 			],

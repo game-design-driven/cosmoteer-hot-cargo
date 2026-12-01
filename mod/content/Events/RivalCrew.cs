@@ -43,16 +43,16 @@ sealed class RivalCrew : Story
 					NeedPoints = 1f,
 					Outcomes =
 					[
-						new() { Text = "Rook's crew takes the payment and salutes. \"Pleasure doing business.\"", Effect = Game.Effects.Leave },
+						new() { Text = "Rook's crew takes the payment and salutes. \"Pleasure doing business.\"", Effect = Game.Effect("leave") },
 					],
 				},
 				new("Fake a vault breach on your own transponder.")
 				{
 					Gamble = true,
-					Need = new() { Parts = [Game.Parts.CosmoteerSensorArray] },
+					Need = new() { Parts = [Game.Part("cosmoteer.sensor_array")] },
 					Outcomes =
 					[
-						new() { Weight = 60f, Text = "Your sensors broadcast a breached, empty vault. Rook laughs. \"Somebody beat us to it.\" The Magpies peel away.", Effect = Game.Effects.Leave },
+						new() { Weight = 60f, Text = "Your sensors broadcast a breached, empty vault. Rook laughs. \"Somebody beat us to it.\" The Magpies peel away.", Effect = Game.Effect("leave") },
 						new() { Weight = 40f, Text = "Rook is quiet for a second too long.", Next = rivalCrewBluff },
 					],
 				},
@@ -60,7 +60,7 @@ sealed class RivalCrew : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "Rook sighs. \"Your funeral.\" The Magpies come in hot. Every station in the system has a bounty on them.", Spawn = EventSpawns.Magpies, Effect = Game.Effects.Leave },
+						new() { Text = "Rook sighs. \"Your funeral.\" The Magpies come in hot. Every station in the system has a bounty on them.", Spawn = EventSpawns.Magpies, Effect = Game.Effect("leave") },
 					],
 				},
 			],
@@ -77,14 +77,14 @@ sealed class RivalCrew : Story
 					Cost = new() { Tech = 1 },
 					Outcomes =
 					[
-						new() { Text = "Rook takes the crate. \"Next time, don't insult me.\"", SetFlags = [RunFlags.MagpiesPaid], Effect = Game.Effects.Leave },
+						new() { Text = "Rook takes the crate. \"Next time, don't insult me.\"", SetFlags = [RunFlags.MagpiesPaid], Effect = Game.Effect("leave") },
 					],
 				},
 				new("Fight.")
 				{
 					Outcomes =
 					[
-						new() { Text = "So be it. Every station in the system has a bounty on the Magpies.", Spawn = EventSpawns.Magpies, Effect = Game.Effects.Leave },
+						new() { Text = "So be it. Every station in the system has a bounty on the Magpies.", Spawn = EventSpawns.Magpies, Effect = Game.Effect("leave") },
 					],
 				},
 			],

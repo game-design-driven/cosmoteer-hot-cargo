@@ -23,15 +23,15 @@ sealed class Defector : Story
 					Gamble = true,
 					Outcomes =
 					[
-						new() { Weight = 75f, Text = "Varga goes straight to your vault with a toolkit. An hour later the tags whisper instead of shout.", Crew = 1, Heat = -20f, SetFlags = [RunFlags.Defector], Effect = Game.Effects.Leave },
-						new() { Weight = 25f, WeightPerHeat = 0.2f, Text = "Varga smiles as the hatch seals. \"Sorry. They have my family.\" Her pod beacon was never off.", Heat = 25f, Spawn = EventSpawns.CorporatePatrol, Effect = Game.Effects.Leave },
+						new() { Weight = 75f, Text = "Varga goes straight to your vault with a toolkit. An hour later the tags whisper instead of shout.", Crew = 1, Heat = -20f, SetFlags = [RunFlags.Defector], Effect = Game.Effect("leave") },
+						new() { Weight = 25f, WeightPerHeat = 0.2f, Text = "Varga smiles as the hatch seals. \"Sorry. They have my family.\" Her pod beacon was never off.", Heat = 25f, Spawn = EventSpawns.CorporatePatrol, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Turn her in for the reward.")
 				{
 					Outcomes =
 					[
-						new() { Text = "The corporation pays bounties, even to thieves. It also notes the hull that collected one.", Money = 1f, Heat = 15f, Effect = Game.Effects.Leave },
+						new() { Text = "The corporation pays bounties, even to thieves. It also notes the hull that collected one.", Money = 1f, Heat = 15f, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Leave the pod drifting.")

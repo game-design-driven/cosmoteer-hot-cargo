@@ -56,7 +56,7 @@ sealed class LightsOut : Story
 				},
 				new("Sell them coil for the backup generators.")
 				{
-					Cost = new() { Resources = [new(Game.Resources.Coil, 20, 5f)] },
+					Cost = new() { Resources = [new(Game.Resource("coil"), 20, 5f)] },
 					Outcomes =
 					[
 						new() { Text = "The backup generators cough to life. Brandt pays what she can.", Money = 0.6f, Result = coilResult },

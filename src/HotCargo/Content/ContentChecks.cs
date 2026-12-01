@@ -8,7 +8,7 @@ namespace HotCargo.Content;
 /// </summary>
 internal static class ContentChecks
 {
-    internal static List<CheckProblem> Check(IReadOnlyList<Handle> handles)
+    internal static List<CheckProblem> Check(IReadOnlyList<Handle> handles, IReadOnlyDictionary<Type, IReadOnlySet<string>> knownIds)
     {
         var defaults = new Tunables();
         var unbound = new List<string>();
@@ -106,6 +106,7 @@ internal static class ContentChecks
         var facts = handles.Select(h => new HandleFact(h.Name, h.Kind, h.Definitions, h.BuiltIn || !h.NeedsDefinition)).ToList();
         var problems = ContentCheckModel.Check(facts, missions, unbound);
         problems.AddRange(direct);
+        problems.AddRange(GameIdProblems(handles, knownIds));
         // Spec 2632: a defeat targets ships, and its area is a marker.
         foreach (var step in handles.OfType<Step>())
             if (step.Definition is DefeatStep d)
@@ -144,4 +145,41 @@ internal static class ContentChecks
         HeatChance h => h.PerHeat(t) < 0f ? -1f : h.Start(t),
         _ => throw new InvalidOperationException($"unknown chance {chance.GetType().Name}"),
     };
+
+    /// <summary>
+    /// Spec 2615: every game ID in the definitions of the handles that the loaded rules do not have. It walks each definition (records,
+    /// lists, tuples) by reflection and stops at other handles, which it checks on their own; a game ID type with no known IDs fails.
+    /// </summary>
+    internal static List<CheckProblem> GameIdProblems(IReadOnlyList<Handle> handles, IReadOnlyDictionary<Type, IReadOnlySet<string>> knownIds)
+    {
+        var problems = new List<CheckProblem>();
+        foreach (var h in handles)
+        {
+            var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
+            Walk(h.DefinitionObject, h.Name);
+            void Walk(object? value, string where)
+            {
+                switch (value)
+                {
+                    case null or string or Delegate or Handle: return;
+                    case IGameId id:
+                        if (!knownIds.TryGetValue(id.GetType(), out var known)) throw new InvalidOperationException($"no known IDs of the type {id.GetType().Name}");
+                        if (id.Value is null || !known.Contains(id.Value))
+                            problems.Add(new CheckProblem(CheckSeverity.Error, where, $"the {id.GetType().Name} '{id.Value}' is not in the loaded rules"));
+                        return;
+                }
+                var type = value.GetType();
+                if (type.IsPrimitive || type.IsEnum || value is decimal) return;
+                if (!type.IsValueType && !seen.Add(value)) return;
+                if (value is System.Collections.IEnumerable items)
+                {
+                    foreach (var item in items) Walk(item, where);
+                    return;
+                }
+                const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+                foreach (var f in type.GetFields(flags)) Walk(f.GetValue(value), where);
+            }
+        }
+        return problems;
+    }
 }

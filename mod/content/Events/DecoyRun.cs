@@ -29,7 +29,7 @@ sealed class DecoyRun : Story
 				new("Fly the decoy yourself: a sensor ghost on the far side.")
 				{
 					Gamble = true,
-					Need = new() { Parts = [Game.Parts.CosmoteerSensorArray] },
+					Need = new() { Parts = [Game.Part("cosmoteer.sensor_array")] },
 					Outcomes =
 					[
 						new() { Weight = 60f, Text = "Your sensors paint a second ship far away. The police chase the ghost.", ClearWanted = true },

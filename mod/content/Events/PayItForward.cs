@@ -19,7 +19,7 @@ sealed class PayItForward : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "They patch their hulls and spin up their drives.", Effect = Game.Effects.WayfarersLeave },
+						new() { Text = "They patch their hulls and spin up their drives.", Effect = Game.Effect("wayfarers_leave") },
 					],
 				},
 			],

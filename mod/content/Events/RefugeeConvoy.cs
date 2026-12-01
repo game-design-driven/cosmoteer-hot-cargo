@@ -31,7 +31,7 @@ sealed class RefugeeConvoy : Story
 				new("Fuel and food for the trip")
 				{
 					Pay = PayKind.Resource,
-					Resource = Game.Resources.Hyperium,
+					Resource = Game.Resource("hyperium"),
 					Unit = 15f,
 					UnitPerTier = 3f,
 					MinUnits = 0.5f,
@@ -47,21 +47,21 @@ sealed class RefugeeConvoy : Story
 					NeedPoints = 0.5f,
 					Outcomes =
 					[
-						new() { Text = "The captain salutes as they turn for the jump point. The locals will hear about this.", Effect = Game.Effects.Leave },
+						new() { Text = "The captain salutes as they turn for the jump point. The locals will hear about this.", Effect = Game.Effect("leave") },
 					],
 				},
 				new("Sell their position to the corporation.")
 				{
 					Outcomes =
 					[
-						new() { Text = "The corporation pays, and for a few hours its cutters chase someone else. Nobody in this system will forget who sold the convoy.", Money = 1f, Heat = -15f, Fame = -0.5f, Reputation = -2f, Effect = Game.Effects.Leave },
+						new() { Text = "The corporation pays, and for a few hours its cutters chase someone else. Nobody in this system will forget who sold the convoy.", Money = 1f, Heat = -15f, Fame = -0.5f, Reputation = -2f, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Wish them luck and fly on.")
 				{
 					Outcomes =
 					[
-						new() { Text = "You leave them to the lane.", Effect = Game.Effects.Leave },
+						new() { Text = "You leave them to the lane.", Effect = Game.Effect("leave") },
 					],
 				},
 			],

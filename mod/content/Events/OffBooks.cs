@@ -25,7 +25,7 @@ sealed class OffBooks : Story
 					Need = new() { Tech = 1 },
 					Outcomes =
 					[
-						new() { Text = "\"He'll wait for you. Bring the crates yourself.\"", Effect = Game.Effects.OffBooksMeet },
+						new() { Text = "\"He'll wait for you. Bring the crates yourself.\"", Effect = Game.Effect("off_books_meet") },
 					],
 				},
 				new("Changed my mind.")

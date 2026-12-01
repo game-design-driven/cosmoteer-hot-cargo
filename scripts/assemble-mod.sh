@@ -9,7 +9,8 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")/../mod" && pwd)"
 OUT="$1"
 mkdir -p "$OUT"
-rsync -a --exclude 'mod.header.rules' --exclude 'actions.rules' --exclude 'strings.en.rules' "$SRC/" "$OUT/"
+# The C# of mod/content compiles into HotCargo.dll (spec 2652), so the mod folder holds no source.
+rsync -a --exclude 'mod.header.rules' --exclude 'actions.rules' --exclude 'strings.en.rules' --exclude '/content/**.cs' "$SRC/" "$OUT/"
 {
   cat "$SRC/mod.header.rules"
   echo

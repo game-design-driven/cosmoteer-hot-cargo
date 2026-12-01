@@ -22,7 +22,7 @@ sealed class Debtor : Story
 					Cost = new() { Money = 1.5f },
 					Outcomes =
 					[
-						new() { Text = "They fall in behind you, guns ready.", Effect = Game.Effects.Debtor },
+						new() { Text = "They fall in behind you, guns ready.", Effect = Game.Effect("debtor") },
 					],
 				},
 				new("Not my problem.")

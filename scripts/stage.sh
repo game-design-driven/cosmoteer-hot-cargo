@@ -31,15 +31,13 @@ LOADER="$REPO_ROOT/src/HotCargo.Loader/bin/Release/net10.0/HotCargo.Loader.dll"
 rm -rf "$OUT"
 B="$OUT/build"
 "$REPO_ROOT/scripts/assemble-mod.sh" "$B/hot_cargo"
-# Test stages only (package.sh does not call this script): the bad content fixtures for the game test content-check (spec 2667).
-cp -R "$REPO_ROOT/tests/content" "$B/hot_cargo/test-content"
 # A dev build carries its git version (for example 0.4.0-3-g1a2b3c4), so the title screen shows which build runs.
 # package.sh sets the release version the same way.
 DEV_VERSION="$(git -C "$REPO_ROOT" describe --tags --always --dirty)"
 # -i.bak works with BSD sed (macOS) and GNU sed (Linux, CI).
 sed -i.bak "s/^Version = .*/Version = ${DEV_VERSION#v}/" "$B/hot_cargo/mod.rules" && rm -f "$B/hot_cargo/mod.rules.bak"
 mkdir -p "$B/hot_cargo/csharp" "$B/loader"
-cp "$BUILD/HotCargo.dll" "$BUILD/HotCargo.pdb" "$BUILD/HotCargo.xml" "$BUILD/0Harmony.dll" "$BUILD/Microsoft.CodeAnalysis.dll" "$BUILD/Microsoft.CodeAnalysis.CSharp.dll" "$B/hot_cargo/csharp/"
+cp "$BUILD/HotCargo.dll" "$BUILD/HotCargo.pdb" "$BUILD/HotCargo.xml" "$BUILD/0Harmony.dll" "$B/hot_cargo/csharp/"
 cp "$LOADER" "$REPO_ROOT/src/HotCargo.Loader/VERSION" "$B/loader/"
 cp "$REPO_ROOT/scripts/slot-install.ps1" "$B/"
 # The tunables file is staged under a temporary name. The PC side decides if it overwrites the live copy.

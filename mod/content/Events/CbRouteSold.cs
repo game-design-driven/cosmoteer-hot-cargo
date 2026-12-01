@@ -23,21 +23,21 @@ sealed class CbRouteSold : Story
 					Cost = new() { Money = 0.5f },
 					Outcomes =
 					[
-						new() { Text = "\"Pleasure doing business. Twice.\"", Effect = Game.Effects.Leave },
+						new() { Text = "\"Pleasure doing business. Twice.\"", Effect = Game.Effect("leave") },
 					],
 				},
 				new("Come and take it.")
 				{
 					Outcomes =
 					[
-						new() { Text = $"{Token.MemShip} jumps away. A corporate patrol drops in on its signal.", Spawn = EventSpawns.CorporatePatrol, Effect = Game.Effects.Leave },
+						new() { Text = $"{Token.MemShip} jumps away. A corporate patrol drops in on its signal.", Spawn = EventSpawns.CorporatePatrol, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Let them talk.")
 				{
 					Outcomes =
 					[
-						new() { Text = "Your route goes out on every corporate channel.", Heat = 15f, Effect = Game.Effects.Leave },
+						new() { Text = "Your route goes out on every corporate channel.", Heat = 15f, Effect = Game.Effect("leave") },
 					],
 				},
 			],

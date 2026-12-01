@@ -22,7 +22,7 @@ sealed class CourierHandover : Story
 				new("Hand over the sealed case.")
 				{
 					HideIfUnmet = true,
-					Cost = new() { Resources = [new(Game.Resources.YardenZamir.SealedCase, 1)] },
+					Cost = new() { Resources = [new(Game.Resource("yarden_zamir.sealed_case"), 1)] },
 					Outcomes =
 					[
 						new() { Text = "The hatch closes. Your pay waits at the station.", HandOver = true },
@@ -32,7 +32,7 @@ sealed class CourierHandover : Story
 				{
 					Gamble = true,
 					HideIfUnmet = true,
-					Cost = new() { Resources = [new(Game.Resources.YardenZamir.OpenedCase, 1)] },
+					Cost = new() { Resources = [new(Game.Resource("yarden_zamir.opened_case"), 1)] },
 					Outcomes =
 					[
 						new() { Weight = 40f, Text = "The contact does not check the seal. The hatch closes. Your pay waits at the station.", HandOver = true, Chat = true },

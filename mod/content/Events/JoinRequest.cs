@@ -22,7 +22,7 @@ sealed class JoinRequest : Story
 					Cost = new() { Money = 1f },
 					Outcomes =
 					[
-						new() { Text = "They paint your colors on the hull.", Effect = Game.Effects.Join },
+						new() { Text = "They paint your colors on the hull.", Effect = Game.Effect("join") },
 					],
 				},
 				new("Not now.")

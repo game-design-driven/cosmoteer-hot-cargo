@@ -17,7 +17,10 @@
     <CosmoteerBin Condition="'$(CosmoteerBin)' == ''">$(MSBuildThisFileDirectory)../../../.game/Bin</CosmoteerBin>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Spec 2654: the content check tool runs the game's own compiler and checks. -->
+    <!-- Spec 2652: Hot Cargo's mission content compiles with the mod; the game checks it against the loaded rules at start. -->
+    <Compile Include="../../mod/content/**/*.cs" Link="Content/Stories/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Spec 2667: the bad content of the game test content-check; the content load skips its namespace. -->
+    <Compile Include="../../tests/content/**/*.cs" Link="Content/Fixtures/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Cosmoteer"><HintPath>$(CosmoteerBin)/Cosmoteer.dll</HintPath><Private>false</Private></Reference>
@@ -26,8 +29,6 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Lib.Harmony" Version="2.4.3" />
-    <!-- Spec 2653: compiles the content of every enabled mod at game start. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <PackageReference Include="Krafs.Publicizer" Version="2.3.2" PrivateAssets="all" />
     <Publicize Include="Cosmoteer" IncludeCompilerGeneratedMembers="false" />
     <Publicize Include="HalflingCore" IncludeCompilerGeneratedMembers="false" />

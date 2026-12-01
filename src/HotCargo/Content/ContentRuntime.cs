@@ -60,14 +60,17 @@ internal static class ContentRuntime
 
     static readonly Dictionary<string, MissionPlan> Plans = new(StringComparer.Ordinal);
     static readonly Dictionary<Spawn, SimulationGenerator> Generators = [];
-    /// <summary>Spec 2617: the spawner tag of each content spawn. A mod's own spawn tags are short; another mod's carry its ID.</summary>
+    /// <summary>Spec 2617: the spawner tag of each content spawn.</summary>
     static readonly Dictionary<Spawn, string> SpawnTags = [];
     /// <summary>A reward spawner for each pay definition and fame factor: the factor is a tunable, so one pay can need more than one.</summary>
     static readonly Dictionary<(PayDef, float), RewardSpawner> RewardSpawners = [];
 
-    /// <summary>Spec 2674: one row for each mod with content, for the telemetry event content.loaded.</summary>
-    internal sealed record ModLoad(string Mod, int Files, long CompileMs, bool Cached, int Missions, int Warnings, int Errors);
-    internal static readonly List<ModLoad> Loads = [];
+    /// <summary>Spec 2674: the load of the content, for the telemetry event content.loaded.</summary>
+    internal sealed record ContentLoad(int Stories, int Missions, long LoadMs, int Warnings, int Errors);
+    internal static ContentLoad? Load { get; private set; }
+
+    /// <summary>The ID of Hot Cargo's own content: the prefix of every full content ID (spec 2655).</summary>
+    const string OwnMod = Mod.HarmonyId;
 
     /// <summary>Every content problem of the last load, for the log, the overlay and the tests.</summary>
     internal static readonly List<string> Problems = [];
@@ -84,11 +87,11 @@ internal static class ContentRuntime
 
     internal static Tunables TunablesFor(GameRoot game) => Run.Current is { } run && run.Game == game ? run.T : Defaults;
 
-    /// <summary>The writable folder of Hot Cargo in the player's save folder: the compile cache and the editor's game IDs. The mod folder
-    /// stays read only (a Steam Workshop install).</summary>
-    static string UserFolder => Path.Combine(Paths.RootSavePath, "HotCargo");
-
-    /// <summary>Spec 2652: compiles, checks and binds the content of every enabled mod, in mod list order.</summary>
+    /// <summary>
+    /// Spec 2652: binds, checks and registers Hot Cargo's mission content: the stories in mod/content, which compile with the mod. The
+    /// checks read the loaded rules (the game IDs, spec 2615) and run the binding of every mission and spawn, so an error stops the
+    /// content before any run, with the handle that has it.
+    /// </summary>
     internal static void LoadAll()
     {
         Plans.Clear();
@@ -96,143 +99,88 @@ internal static class ContentRuntime
         SpawnTags.Clear();
         RewardSpawners.Clear();
         Problems.Clear();
-        Loads.Clear();
-        var hash = new StringBuilder();
-        hash.Append(ContentApi.Major).Append('.').Append(ContentApi.Minor);
-        string gameIds = GameIdsSource();
-        // Spec 2654: the editor's copy of the game IDs, for the game and mods that run now.
-        Directory.CreateDirectory(Path.Combine(UserFolder, "content-sdk"));
-        string idsFile = Path.Combine(UserFolder, "content-sdk", ContentCompiler.GameIdsPath);
-        File.WriteAllText(idsFile, gameIds);
-        Log.Info($"content: the game IDs for editors are in {idsFile}");
-
+        var sw = System.Diagnostics.Stopwatch.StartNew(); // determinism: load timing for the log only.
+        var loaded = ContentLoader.Load(OwnMod, StoryTypes().Where(t => t.Namespace != FixtureNamespace));
+        var problems = loaded.Problems.Select(p => $"error {p}").Concat(ContentChecks.Check(loaded.Handles, KnownIds()).Select(p => p.Line)).ToList();
         var pages = new List<Events.EventRules>();
         var chains = new List<Chains.ChainRules>();
-        var refs = ContentCompiler.References([typeof(ContentRuntime).Assembly.Location, typeof(GameApp).Assembly.Location, typeof(App).Assembly.Location]);
-        var mods = ModInfo.LoadMods(loadActions: false, enabledOnly: true, autoDisable: false, out _);
-        foreach (var mod in mods)
+        if (!problems.Any(IsError))
         {
-            string folder = mod.Folder.ToString();
-            string contentDir = Path.Combine(folder, "content");
-            if (!Directory.Exists(contentDir)) continue;
-            bool own = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) == Path.GetFullPath(Mod.ModRoot).TrimEnd(Path.DirectorySeparatorChar);
-            // determinism: load code; the files are sorted.
-            var files = Directory.EnumerateFiles(contentDir, "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
-                .Select(p => new ContentCompiler.Source(Path.GetRelativePath(contentDir, p), File.ReadAllText(p))).ToList();
-            if (files.Count == 0) continue;
-            var sw = System.Diagnostics.Stopwatch.StartNew(); // determinism: load timing for the log only.
-            var result = Compile(mod.ID, files, gameIds, refs, out bool cached);
-            hash.Append('|').Append(mod.ID).Append('=').Append(result.Hash);
-            if (result.Image is null)
-            {
-                Report(mod.ID, own, result.Problems.Select(p => $"error {p.File}:{p.Line}: {p.Message}"));
-                Loads.Add(new ModLoad(mod.ID, files.Count, sw.ElapsedMilliseconds, cached, 0, 0, result.Problems.Count));
-                continue;
-            }
-            var assembly = new AssemblyLoadContext($"content {mod.ID}", isCollectible: true).LoadFromStream(new MemoryStream(result.Image));
-            var loaded = ContentLoader.Load(mod.ID, assembly);
-            var problems = loaded.Problems.Select(p => $"error {p}").Concat(ContentChecks.Check(loaded.Handles).Select(p => p.Line)).ToList();
-            int warnings = problems.Count(p => p.StartsWith("warning", StringComparison.Ordinal));
-            Report(mod.ID, own, problems);
-            if (warnings < problems.Count)
-            {
-                Loads.Add(new ModLoad(mod.ID, files.Count, sw.ElapsedMilliseconds, cached, 0, warnings, problems.Count - warnings));
-                continue;
-            }
-            Loads.Add(new ModLoad(mod.ID, files.Count, sw.ElapsedMilliseconds, cached, loaded.Handles.OfType<Mission>().Count(), warnings, 0));
-            pages.AddRange(loaded.Handles.OfType<Page>().Where(h => h.Definition is not null).Select(h => ContentPages.Page(h, own)));
-            chains.AddRange(loaded.Handles.OfType<Chain>().Where(h => h.Definition is not null).Select(h => ContentPages.Chain(h, own)));
-            foreach (var s in loaded.Handles.OfType<Spawn>()) SpawnTags[s] = ContentRuntimeModel.MetatypeId(mod.ID, s.Id!, own);
+            pages.AddRange(loaded.Handles.OfType<Page>().Where(h => h.Definition is not null).Select(h => ContentPages.Page(h, own: true)));
+            chains.AddRange(loaded.Handles.OfType<Chain>().Where(h => h.Definition is not null).Select(h => ContentPages.Chain(h, own: true)));
+            foreach (var s in loaded.Handles.OfType<Spawn>()) SpawnTags[s] = ContentRuntimeModel.MetatypeId(OwnMod, s.Id!, own: true);
+            // Limit: one hash for all of the content, so any content change fails every content mission in progress after an update.
+            // Revisit before the beta ends: a hash of each mission's own definition (spec 2672).
             foreach (var m in loaded.Handles.OfType<Mission>())
-                Plans[m.FullId!] = new MissionPlan(m, mod.ID, ContentRuntimeModel.MetatypeId(mod.ID, m.Id!, own), result.Hash);
-            Log.Info($"content {mod.ID}: {files.Count} files, {loaded.Stories.Count} stories, {loaded.Handles.Count} handles, {sw.ElapsedMilliseconds} ms{(cached ? " (cached)" : "")}");
+                Plans[m.FullId!] = new MissionPlan(m, OwnMod, ContentRuntimeModel.MetatypeId(OwnMod, m.Id!, own: true), Version);
+            foreach (var plan in Plans.Values)
+                try { Bind(plan); }
+                catch (Exception ex) { problems.Add($"error {plan.Handle.Name}: the binding failed: {ex.Message}"); }
+            foreach (var s in loaded.Handles.OfType<Spawn>().Where(s => s.Definition is not (null or LegacySpawn)))
+                try { Generator(s); }
+                catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {ex.Message}"); }
         }
-        Hash = ContentRuntimeModel.StableHash(hash.ToString());
+        if (problems.Any(IsError)) Plans.Clear();
+        Hash = ContentRuntimeModel.StableHash(Version);
         Events.EventLibrary.FromContent = pages;
         Chains.ChainLibrary.FromContent = chains;
-        foreach (var plan in Plans.Values) Bind(plan);
-        Log.Info($"content: {Plans.Count} missions bound, hash {Hash:x16}, {Problems.Count} problems");
-    }
-
-    /// <summary>
-    /// Spec 2654, 2667: compiles, loads, checks and binds a content folder against the loaded rules, and keeps nothing: no plan, no
-    /// metatype, no page. The binding writes the rules text of each mission and outcome spawn to the check folder and reads it with the
-    /// vanilla reader, so a bad rules value is an error here too. The game test content-check runs it on Hot Cargo's content and on the
-    /// bad fixtures (tests/content).
-    /// </summary>
-    internal static List<string> CheckFolder(string contentDir, string mod)
-    {
-        // determinism: load code; the files are sorted.
-        var files = Directory.EnumerateFiles(contentDir, "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
-            .Select(p => new ContentCompiler.Source(Path.GetRelativePath(contentDir, p), File.ReadAllText(p))).ToList();
-        if (files.Count == 0) return [$"error {contentDir}: no content files"];
-        var refs = ContentCompiler.References([typeof(ContentRuntime).Assembly.Location, typeof(GameApp).Assembly.Location, typeof(App).Assembly.Location]);
-        var result = ContentCompiler.Compile($"HotCargoCheck.{Safe(mod)}", files, GameIdsSource(), refs, typeof(ContentRuntime).Assembly.ManifestModule.ModuleVersionId);
-        if (result.Image is null) return [.. result.Problems.Select(p => $"error {p.File}:{p.Line}: {p.Message}")];
-        var context = new AssemblyLoadContext($"content check {mod}", isCollectible: true);
-        try
-        {
-            var loaded = ContentLoader.Load(mod, context.LoadFromStream(new MemoryStream(result.Image)));
-            var problems = loaded.Problems.Select(p => $"error {p}").Concat(ContentChecks.Check(loaded.Handles).Select(p => p.Line)).ToList();
-            if (problems.Any(p => p.StartsWith("error", StringComparison.Ordinal))) return problems;
-            var spawns = loaded.Handles.OfType<Spawn>().ToList();
-            foreach (var s in spawns) SpawnTags[s] = ContentRuntimeModel.MetatypeId(mod, s.Id!, own: false);
-            try
-            {
-                foreach (var m in loaded.Handles.OfType<Mission>())
-                    try
-                    {
-                        var plan = new MissionPlan(m, mod, ContentRuntimeModel.MetatypeId(mod, m.Id!, own: false), result.Hash);
-                        Prepare(plan);
-                        ReadGenerator(Safe(m.FullId!), BoardGroup(plan));
-                    }
-                    catch (Exception ex) { problems.Add($"error {m.Name}: the binding failed: {ex.Message}"); }
-                foreach (var s in spawns.Where(s => s.Definition is not (null or LegacySpawn)))
-                    try { ReadGenerator(Safe(s.FullId!), ContentSpawnText.Write(s, SpawnTag, "\t\t")); }
-                    catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {ex.Message}"); }
-            }
-            finally { foreach (var s in spawns) SpawnTags.Remove(s); }
-            return problems;
-        }
-        finally { context.Unload(); }
-    }
-
-    static void Report(string mod, bool own, IEnumerable<string> problems)
-    {
         foreach (string p in problems)
         {
-            Problems.Add($"{mod}: {p}");
-            if (p.StartsWith("warning", StringComparison.Ordinal)) Log.Info($"content {mod}: {p}");
-            // Spec 2658: an error turns off the mod's content. Hot Cargo's own content must load, so its errors stay in the overlay.
-            else Errors.Report(own ? "Hot Cargo content" : $"content of {mod}", p);
+            Problems.Add(p);
+            // Spec 2658: Hot Cargo's own content must load, so its errors stay in the overlay.
+            if (IsError(p)) Errors.Report("Hot Cargo content", p); else Log.Info($"content: {p}");
         }
+        int errors = problems.Count(IsError);
+        Load = new ContentLoad(loaded.Stories.Count, Plans.Count, sw.ElapsedMilliseconds, problems.Count - errors, errors);
+        Log.Info($"content: {loaded.Stories.Count} stories, {loaded.Handles.Count} handles, {Plans.Count} missions bound, {sw.ElapsedMilliseconds} ms, {Problems.Count} problems");
     }
 
-    /// <summary>Spec 2653, 2658: the compile, from the cache when the files, the game IDs and the API are the same.</summary>
-    static ContentCompiler.Result Compile(string mod, List<ContentCompiler.Source> files, string gameIds, List<Microsoft.CodeAnalysis.MetadataReference> refs, out bool cached)
+    static bool IsError(string problem) => problem.StartsWith("error", StringComparison.Ordinal);
+
+    /// <summary>The bad content of the game test content-check (tests/content): it compiles with the mod, and the content load skips it.</summary>
+    /// <summary>Spec 2657: the content version, the module version ID of HotCargo.dll. A deterministic build gives the same source the same ID.</summary>
+    static readonly string Version = typeof(ContentRuntime).Assembly.ManifestModule.ModuleVersionId.ToString("N");
+
+    const string FixtureNamespace = "HotCargo.Content.Fixtures";
+
+    static IEnumerable<Type> StoryTypes() => typeof(ContentRuntime).Assembly.GetTypes().Where(t => typeof(Story).IsAssignableFrom(t) && !t.IsAbstract);
+
+    /// <summary>
+    /// Spec 2667: checks one fixture story like the content load (the load checks, the game IDs and the binding) and keeps nothing: no
+    /// plan, no metatype, no page.
+    /// </summary>
+    internal static List<string> CheckFixture(string name)
     {
-        var mvid = typeof(ContentRuntime).Assembly.ManifestModule.ModuleVersionId;
-        string key = ContentCompiler.Hash(files, gameIds, mvid);
-        string cache = Path.Combine(UserFolder, "content-cache", $"{Safe(mod)}-{key}.dll");
-        if (File.Exists(cache))
+        const string mod = "test.fixture";
+        var type = StoryTypes().SingleOrDefault(t => t.Namespace == FixtureNamespace && t.Name == name)
+            ?? throw new InvalidOperationException($"no content fixture '{name}' in {FixtureNamespace}");
+        var loaded = ContentLoader.Load(mod, [type]);
+        var problems = loaded.Problems.Select(p => $"error {p}").Concat(ContentChecks.Check(loaded.Handles, KnownIds()).Select(p => p.Line)).ToList();
+        if (problems.Any(IsError)) return problems;
+        var spawns = loaded.Handles.OfType<Spawn>().ToList();
+        foreach (var s in spawns) SpawnTags[s] = ContentRuntimeModel.MetatypeId(mod, s.Id!, own: false);
+        try
         {
-            cached = true;
-            return new ContentCompiler.Result(File.ReadAllBytes(cache), [], key);
+            foreach (var m in loaded.Handles.OfType<Mission>())
+                try
+                {
+                    var plan = new MissionPlan(m, mod, ContentRuntimeModel.MetatypeId(mod, m.Id!, own: false), "fixture");
+                    Prepare(plan);
+                    ReadGenerator(Safe(m.FullId!), BoardGroup(plan));
+                }
+                catch (Exception ex) { problems.Add($"error {m.Name}: the binding failed: {ex.Message}"); }
+            foreach (var s in spawns.Where(s => s.Definition is not (null or LegacySpawn)))
+                try { ReadGenerator(Safe(s.FullId!), ContentSpawnText.Write(s, SpawnTag, "\t\t")); }
+                catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {ex.Message}"); }
         }
-        cached = false;
-        var result = ContentCompiler.Compile($"HotCargoContent.{Safe(mod)}", files, gameIds, refs, mvid);
-        if (result.Image is not null)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(cache)!);
-            File.WriteAllBytes(cache, result.Image);
-        }
-        return result;
+        finally { foreach (var s in spawns) SpawnTags.Remove(s); }
+        return problems;
     }
 
     static string Safe(string id) => string.Concat(id.Select(c => char.IsAsciiLetterOrDigit(c) ? c : '_'));
 
-    /// <summary>Spec 2615: the game IDs of the loaded rules.</summary>
-    static string GameIdsSource()
+    /// <summary>Spec 2615: the game IDs of the loaded rules (vanilla and every mod), by ID type, for the content check.</summary>
+    static Dictionary<Type, IReadOnlySet<string>> KnownIds()
     {
         var rules = GameApp.Rules;
         var tags = new HashSet<string>(StringComparer.Ordinal);
@@ -246,21 +194,22 @@ internal static class ContentRuntime
         // determinism: a load step; the files are sorted.
         foreach (string file in Directory.EnumerateFiles(Mod.ModRoot, "*.rules", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
             CollectTags(new OTFile(file), tags);
-        // Spec 2615: one line for each kind of game ID.
-        return GameIds.Source(
-        [
-            new("Doodads", typeof(DoodadId), rules.Doodads.Select(d => d.ID.ToString())),
-            new("Tags", typeof(Tag), tags),
-            new("Resources", typeof(ResourceId), rules.Resources.Select(r => r.ID.ToString())),
-            new("Parts", typeof(PartId), rules.Ships.SelectMany(s => s.PartsByID.Keys).Select(p => p.ToString())),
-            new("Ships", typeof(ShipId), rules.BuiltinShips.Select(b => b.ID.ToString())),
-            new("Factions", typeof(FactionId), rules.Factions.Select(f => f.ID.ToString())),
-            new("Nebulas", typeof(NebulaId), rules.Nebulas.NebulaTypes.Select(n => n.ID.ToString())),
-            new("Effects", typeof(PageEffect), Events.EventRunner.Effects.Keys),
-            new("ShipTags", typeof(ShipTag), rules.BuiltinShips.SelectMany(b => b.Tags ?? []).Select(t => t.ToString())),
-            new("ShipAis", typeof(ShipAiId), rules.ShipAIs.Keys.Select(k => k.ToString())),
-            new("Hulks", typeof(HulkId), Events.Hulks.Kinds.Select(k => k.ID)),
-        ]);
+        static IReadOnlySet<string> Set(IEnumerable<string> ids) => ids.ToHashSet(StringComparer.Ordinal);
+        // One line for each kind of game ID.
+        return new()
+        {
+            [typeof(DoodadId)] = Set(rules.Doodads.Select(d => d.ID.ToString())),
+            [typeof(Tag)] = tags,
+            [typeof(ResourceId)] = Set(rules.Resources.Select(r => r.ID.ToString())),
+            [typeof(PartId)] = Set(rules.Ships.SelectMany(s => s.PartsByID.Keys).Select(p => p.ToString())),
+            [typeof(ShipId)] = Set(rules.BuiltinShips.Select(b => b.ID.ToString())),
+            [typeof(FactionId)] = Set(rules.Factions.Select(f => f.ID.ToString())),
+            [typeof(NebulaId)] = Set(rules.Nebulas.NebulaTypes.Select(n => n.ID.ToString())),
+            [typeof(PageEffect)] = Set(Events.EventRunner.Effects.Keys),
+            [typeof(ShipTag)] = Set(rules.BuiltinShips.SelectMany(b => b.Tags ?? []).Select(t => t.ToString())),
+            [typeof(ShipAiId)] = Set(rules.ShipAIs.Keys.Select(k => k.ToString())),
+            [typeof(HulkId)] = Set(Events.Hulks.Kinds.Select(k => k.ID)),
+        };
     }
 
     /// <summary>The values of every Tags list of a spawner (a group with a Type) in a rules file.</summary>

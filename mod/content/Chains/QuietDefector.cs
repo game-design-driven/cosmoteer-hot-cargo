@@ -115,7 +115,7 @@ sealed class QuietDefector : Story
 			AfterSectors = 0,
 			Rows =
 			[
-				new() { On = StageResult.Success, Story = "You burned a corporate depot on Okafor's tip.", Effects = new() { Text = "A crate drifts out of the depot's wreckage. It has the same tags as the ones in your vault.", Tech = 1, DropNear = Game.Tags.HcChEnemy } },
+				new() { On = StageResult.Success, Story = "You burned a corporate depot on Okafor's tip.", Effects = new() { Text = "A crate drifts out of the depot's wreckage. It has the same tags as the ones in your vault.", Tech = 1, DropNear = Game.Tag("hc_ch_enemy") } },
 				new() { On = StageResult.Fail, Story = "The depot held." },
 			],
 		});

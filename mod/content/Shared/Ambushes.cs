@@ -16,9 +16,9 @@ sealed class Ambush : Story
 			Count = 2,
 			SameAllegiance = true,
 			StandardFame = true,
-			Criteria = new() { TierOffset = 1, Tags = [Game.ShipTags.Combat] },
+			Criteria = new() { TierOffset = 1, Tags = [Game.ShipTag("combat")] },
 			// The corporation's hunters use the hunter AI and its tactics.
-			Ai = new(Game.ShipAis.HotCargoHunter) { PatrolRadius = 800, AcquireRange = 4000, UnacquireRange = 6000 },
+			Ai = new(Game.ShipAi("HotCargoHunter")) { PatrolRadius = 800, AcquireRange = 4000, UnacquireRange = 6000 },
 		});
 	}
 }

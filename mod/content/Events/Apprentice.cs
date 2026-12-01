@@ -21,7 +21,7 @@ sealed class Apprentice : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "They fall in behind you.", Effect = Game.Effects.Apprentice },
+						new() { Text = "They fall in behind you.", Effect = Game.Effect("apprentice") },
 					],
 				},
 				new("Not now.")

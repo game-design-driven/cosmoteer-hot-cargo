@@ -21,7 +21,7 @@ sealed class GhostSignal : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "Your crew collects what is worth collecting.", Resources = [new(Game.Resources.Steel, 10, 2f)] },
+						new() { Text = "Your crew collects what is worth collecting.", Resources = [new(Game.Resource("steel"), 10, 2f)] },
 					],
 				},
 				new("Move on.")

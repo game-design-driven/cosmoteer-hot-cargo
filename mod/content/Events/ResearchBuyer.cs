@@ -25,15 +25,15 @@ sealed class ResearchBuyer : Story
 					Gamble = true,
 					Outcomes =
 					[
-						new() { Weight = 80f, Text = "The transfer takes a minute. The payment takes less.", OfferPrice = true, Effect = Game.Effects.Leave },
-						new() { Weight = 20f, WeightPerHeat = 0.2f, Text = "The broker pays, but the transfer carried a corporate tracker.", OfferPrice = true, Heat = 15f, Effect = Game.Effects.Leave },
+						new() { Weight = 80f, Text = "The transfer takes a minute. The payment takes less.", OfferPrice = true, Effect = Game.Effect("leave") },
+						new() { Weight = 20f, WeightPerHeat = 0.2f, Text = "The broker pays, but the transfer carried a corporate tracker.", OfferPrice = true, Heat = 15f, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Keep your data.")
 				{
 					Outcomes =
 					[
-						new() { Text = "\"Another time, perhaps.\"", Effect = Game.Effects.Leave },
+						new() { Text = "\"Another time, perhaps.\"", Effect = Game.Effect("leave") },
 					],
 				},
 			],

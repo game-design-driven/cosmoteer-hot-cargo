@@ -24,28 +24,28 @@ sealed class CbSpared : Story
 					Cost = new() { JoinDeal = true },
 					Outcomes =
 					[
-						new() { Text = "They paint your colors over their old ones.", Effect = Game.Effects.Join },
+						new() { Text = "They paint your colors over their old ones.", Effect = Game.Effect("join") },
 					],
 				},
 				new("Share what you can spare.")
 				{
 					Outcomes =
 					[
-						new() { Text = "They send over a share of their pay.", Money = 0.5f, Effect = Game.Effects.Leave },
+						new() { Text = "They send over a share of their pay.", Money = 0.5f, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Tell the patrols you saw us go the other way.")
 				{
 					Outcomes =
 					[
-						new() { Text = "\"Consider it done.\" Their report sends the corporation the wrong way.", Heat = -10f, Effect = Game.Effects.Leave },
+						new() { Text = "\"Consider it done.\" Their report sends the corporation the wrong way.", Heat = -10f, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Go in peace.")
 				{
 					Outcomes =
 					[
-						new() { Text = "\"Fair skies, then.\"", Effect = Game.Effects.Leave },
+						new() { Text = "\"Fair skies, then.\"", Effect = Game.Effect("leave") },
 					],
 				},
 			],

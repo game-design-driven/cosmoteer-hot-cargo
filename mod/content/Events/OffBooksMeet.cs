@@ -33,7 +33,7 @@ sealed class OffBooksMeet : Story
 					Need = new() { Tech = 1 },
 					Outcomes =
 					[
-						new() { Text = "Crates go across, credits come back.", Effect = Game.Effects.OffBooksSale, HandOver = true },
+						new() { Text = "Crates go across, credits come back.", Effect = Game.Effect("off_books_sale"), HandOver = true },
 					],
 				},
 				new("Not yet.")

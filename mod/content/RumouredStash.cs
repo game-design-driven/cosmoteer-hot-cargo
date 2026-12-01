@@ -13,13 +13,13 @@ sealed class RumouredStash : Story
 
     public override void Define()
     {
-        site.Is(Spawns.Marker(Game.Doodads.PoiTargetArea, size: 1200, hidden: true) with
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1200, hidden: true) with
         {
             // Spec 105: distances from the center and gaps scale with the system size.
             Distance = Dist.System(3000),
             DistanceMax = Dist.System(12000),
-            AwayFrom = [(Game.Tags.Sun, Dist.SunGap(6000)), (Game.Tags.Station, Dist.Gap(4000)), (Game.Tags.Bounty, Dist.Gap(3000)), (DiscreetBounty.Target, Dist.Gap(5000))],
-            AwayFromNebulas = [(Game.Nebulas.IonStorm, 1000)],
+            AwayFrom = [(Game.Tag("sun"), Dist.SunGap(6000)), (Game.Tag("station"), Dist.Gap(4000)), (Game.Tag("bounty"), Dist.Gap(3000)), (DiscreetBounty.Target, Dist.Gap(5000))],
+            AwayFromNebulas = [(Game.Nebula("ion_storm"), 1000)],
         });
 
         // Spec 971, 972: found first, then empty or an ambush by weight; else the loot.
@@ -37,7 +37,7 @@ sealed class RumouredStash : Story
                 new()
                 {
                     Text = "The stash is still here: a dark cache ship. Wreck it and tractor in its cargo.",
-                    Do = [Outcomes.Pay(Pay.StandardFame(2)), Outcomes.SpawnLoot(Game.Hulks.StashCache), Outcomes.Roll(tech)],
+                    Do = [Outcomes.Pay(Pay.StandardFame(2)), Outcomes.SpawnLoot(Game.Hulk("stash_cache")), Outcomes.Roll(tech)],
                 },
             ],
         });

@@ -16,16 +16,10 @@ internal static class ContentLoader
 
     /// <param name="mod">The mod ID, the first part of every full ID (spec 2655).</param>
     /// <param name="shortIds">True for Hot Cargo's own content: its full IDs use the short form in messages and saves keep the full form.</param>
-    internal static Loaded Load(string mod, Assembly assembly)
+    internal static Loaded Load(string mod, IEnumerable<Type> storyTypes)
     {
         var problems = new List<string>();
-        var api = assembly.GetCustomAttribute<ContentApiAttribute>();
-        if (api is null) problems.Add($"{mod}: the content has no [assembly: ContentApi({ContentApi.Major}, {ContentApi.Minor})]");
-        else if (api.Major != ContentApi.Major) problems.Add($"{mod}: the content was written for API {api.Major}.{api.Minor}; this Hot Cargo has {ContentApi.Major}.{ContentApi.Minor}");
-        if (problems.Count > 0) return new Loaded(mod, [], [], problems);
-
-        var types = assembly.GetTypes().Where(t => typeof(Story).IsAssignableFrom(t) && !t.IsAbstract)
-            .OrderBy(t => t.FullName, StringComparer.Ordinal).ToList();
+        var types = storyTypes.OrderBy(t => t.FullName, StringComparer.Ordinal).ToList();
         var stories = new List<Story>();
         var handles = new List<Handle>();
         foreach (var type in types)

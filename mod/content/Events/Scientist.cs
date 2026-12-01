@@ -22,7 +22,7 @@ sealed class Scientist : Story
 					Need = new() { Bunks = 1 },
 					Outcomes =
 					[
-						new() { Text = "The scientist carries the case aboard and asks where the workbench is.", Effect = Game.Effects.Scientist },
+						new() { Text = "The scientist carries the case aboard and asks where the workbench is.", Effect = Game.Effect("scientist") },
 					],
 				},
 				new("No passengers.")
