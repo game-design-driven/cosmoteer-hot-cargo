@@ -292,7 +292,7 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         if (Plan is null && Completion == CompletionState.InProgress)
         {
             Log.Info($"content mission {Content}: its content is gone or changed since it started, so it fails (spec 2672)");
-            Fail();
+            FailMission("content changed");
         }
     }
 
@@ -321,6 +321,7 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
             }
             if (Done(sim, def) is not { } at) return;
             Log.Info($"content mission {Content}: step {step.Name} done");
+            ContentTelemetry.Step(this, step.Name, "done");
             // The step is done before its effects run, so an effect that throws never runs twice.
             StepIndex++;
             OnDisplayLinesChanged();
@@ -429,6 +430,7 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         var side = hit ? def.Hit : def.Miss;
         int index = forced is { } f ? f.Outcome : ContentRuntimeModel.Pick([.. side.Select(o => o.Weight?.Invoke(t) ?? 1f)], pickRoll);
         Log.Info($"content roll {roll.Name}: chance={chance.ToString("0.000", CultureInfo.InvariantCulture)} roll={hitRoll.ToString("0.000", CultureInfo.InvariantCulture)} hit={hit} outcome={index}");
+        ContentTelemetry.Roll(this, roll.Name, chance, hitRoll, hit, index);
         if (index < 0 || index >= side.Count) return;
         Apply(sim, side[index], near);
     }
@@ -453,7 +455,7 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
             if (Completion != CompletionState.InProgress) return;
             switch (effect)
             {
-                case EndEffect end when end.Result == Result.Fail: Fail(); break;
+                case EndEffect end when end.Result == Result.Fail: FailMission("outcome"); break;
                 case EndEffect { Pay: true }: CompleteWithPay(); break;
                 case EndEffect: FinishWithoutPay(); break;
                 case StartEffect start: if (!Started.Contains(start.Step.Name)) Started.Add(start.Step.Name); break;
@@ -508,7 +510,7 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         catch (Exception ex)
         {
             Errors.Report("content spawn", $"{Content}: the spawn {spawn.Name} failed, so the mission fails: {ex.Message}", ex);
-            Fail();
+            FailMission("spawn failed");
         }
     }
 
@@ -529,6 +531,7 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
             var spawned = ShipIds(sim).Where(id => !before.Contains(id)).Order().ToList();
             state.Ships.AddRange(spawned.Select(id => new ObjectiveTargetShip(sim.RequireGame(), sim.NodeId(), id)));
             Log.Info($"content mission {Content}: spawned {spawn.Name}, {spawned.Count} ships");
+            ContentTelemetry.Spawn(this, spawn.Name, spawned.Count);
         }
         if (state.Ships.Count == 0) throw new InvalidOperationException($"the spawn {spawn.Name} made no ships");
     }
@@ -548,9 +551,10 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         switch (CurrentStep?.LeavePolicy)
         {
             case Leave.EndWithoutPay: FinishWithoutPay(); break;
-            case Leave.Fail: Fail(); break;
+            case Leave.Fail: FailMission("left"); break;
             case Leave.Skip:
                 Log.Info($"content mission {Content}: step {Steps[StepIndex].Name} skipped, the players left");
+                ContentTelemetry.Step(this, Steps[StepIndex].Name, "skipped");
                 StepIndex++;
                 OnDisplayLinesChanged();
                 // The players are away, so the tick does not run: when no started step is left, the track ends now.
@@ -572,14 +576,28 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         if (Plan is { PaysAtStation: true } || Mission is null)
         {
             Complete();
+            ContentTelemetry.End(this, "completed", "");
             return;
         }
         foreach (var reward in Rewards ?? []) reward.GiveReward(Mission.Game);
-        FinishWithoutPay();
+        Finish();
+        ContentTelemetry.End(this, "completed", "");
+    }
+
+    void FailMission(string why)
+    {
+        Fail();
+        ContentTelemetry.End(this, "failed", why);
+    }
+
+    void FinishWithoutPay()
+    {
+        Finish();
+        ContentTelemetry.End(this, "no_pay", "");
     }
 
     /// <summary>Completes without giving any reward. Objective.Complete() always gives them.</summary>
-    void FinishWithoutPay()
+    void Finish()
     {
         IsActive = false;
         Completion = CompletionState.Completed;

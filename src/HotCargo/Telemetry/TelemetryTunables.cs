@@ -95,8 +95,6 @@ public sealed class TelemetryTunables
         "HotCargo.Chains.ChainRunner:Resolve",
         "HotCargo.Journey.Buyer:Spawn",
         "HotCargo.Journey.Buyer:OnDelivered",
-        "HotCargo.Content.ContentObjective:RunRoll",
-        "HotCargo.Content.ContentObjective:SpawnNow",
         "HotCargo.Missions.Mechanics.HoldOutObjective:SpawnWave",
     ];
 
