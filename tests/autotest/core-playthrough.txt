@@ -46,7 +46,8 @@ waitfor pt_drives == 1 240
 # Revisit if a jump of the starter ship costs more than 5.
 pt_buy 300 hyperium 5
 # A part that burned long enough stays scorched and off until crew repair it to full health (vanilla). A drive that is off counts
-# no fuel, so repair again before the wait. With nothing hurt, pt_repair returns at once.
+# no fuel, so repair again before the wait. pt_repair also builds a blueprint door that a cancelled queue left unbuilt: without it the
+# crew have no path to the drive. With nothing hurt or unbuilt, pt_repair returns at once.
 pt_repair 300
 # The crew carry the bought hyperium into the drive by themselves. pt_fuel counts only working drives (FtlManager.GetTotalFuel).
 waitfor pt_fuel >= 3 60
