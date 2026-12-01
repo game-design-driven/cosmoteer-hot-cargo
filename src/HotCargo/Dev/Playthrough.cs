@@ -112,7 +112,10 @@ public static class Playthrough
         };
         // pt_repair <timeout seconds>: the repair-all button of the build window (BuildToolbox.OnRepairAllClicked: repair damaged parts,
         // rebuild destroyed ones), then the trade window for the resources that it costs. A person repairs at the station before a long
-        // flight: a ship with shot thrusters crawls. Ends when no repair or rebuild is left. Every 20 game seconds, a resource of the
+        // flight: a ship with shot thrusters crawls. When nothing is left to repair but a blueprint part or door is unbuilt and not
+        // queued, the construct button (BuildToolbox.OnConstructClicked). Vanilla cancels the whole queue when a transfer for it is
+        // cancelled (MPCancelMoveResourcesInput), for example when the ship chases an attacker out of trade range; a new part without
+        // its door then has no crew path. Ends when no repair, rebuild or construction is left. Every 20 game seconds, a resource of the
         // repair that the ship has run out of, with no buy on its way, is bought again (RepairTopUp units), after a move order back
         // to the station if the ship AI chased an attacker away.
         Autotest.Commands["pt_repair"] = arg =>
@@ -120,7 +123,7 @@ public static class Playthrough
             double timeout = double.Parse(arg, CultureInfo.InvariantCulture);
             _target = _station ?? throw new InvalidOperationException("no picked station; run pt_goto station first");
             var ship = TechAutotest.PlayerShip();
-            if (!ship.NeedsPhysicalRepairs)
+            if (!ship.NeedsPhysicalRepairs && Unbuilt(ship) == 0)
             {
                 Log.Info("AUTOTEST playthrough: repair: nothing to repair");
                 return;
@@ -128,16 +131,21 @@ public static class Playthrough
             var resources = new HashSet<ID<ResourceRules>>();
             // The repair order of the repair button, with buys for what it costs. A fire that still burns after the order hurts more parts,
             // and the order does not cover them, so the wait gives the order again (#184).
-            void Queue(Ship s) => resources.UnionWith(QueueRepair(s, (resource, units) =>
+            void BuyFor(ID<ResourceRules> resource, int units)
             {
                 if (units > Stored(resource) && !BuyPending(resource)) Buy(resource, units - Stored(resource));
-            }));
+            }
+            void Queue(Ship s)
+            {
+                if (s.NeedsPhysicalRepairs) resources.UnionWith(QueueRepair(s, BuyFor));
+                else if (!Repairing(s) && Unbuilt(s) > 0) resources.UnionWith(QueueConstruct(s, BuyFor));
+            }
             Queue(ship);
             double next = GameSeconds() + 20;
             Autotest.WaitFor(() =>
             {
                 var s = TechAutotest.PlayerShip();
-                if (!Repairing(s)) return true;
+                if (!Repairing(s) && Unbuilt(s) == 0) return true;
                 double now = GameSeconds();
                 if (now < next) return false;
                 next = now + 20;
@@ -149,7 +157,7 @@ public static class Playthrough
                     if (s.OptionalConstructionManager is { } cm)
                         resources.UnionWith(cm.QueuedPartRepairs.SelectMany(q => q.ResourceSinks).Where(k => k.GetRemainingCapacity(k.ResourceType, false) > 0).Select(k => k.ResourceType));
                     foreach (var r in resources.Where(r => Stored(r) == 0 && !BuyPending(r))) Buy(r, RepairTopUp);
-                    if (s.NeedsPhysicalRepairs) Queue(s);
+                    Queue(s);
                 }
                 return false;
             }, timeout, "the crew to repair the ship");
@@ -246,18 +254,35 @@ public static class Playthrough
     /// The repair-all button of the build window (BuildToolbox.OnRepairAllClicked): repair damaged parts, rebuild destroyed ones.
     /// Calls beforeQueue with each resource of the cost first. Returns the resources of the cost.
     /// </summary>
-    internal static List<ID<ResourceRules>> QueueRepair(Ship ship, Action<ID<ResourceRules>, int> beforeQueue)
+    internal static List<ID<ResourceRules>> QueueRepair(Ship ship, Action<ID<ResourceRules>, int> beforeQueue) =>
+        QueueUpdate(ship, "repair", ConstructionFlags.RepairExisting | ConstructionFlags.RebuildDestroyed, isBuild: false,
+            UpdateShipFlags.Repair | UpdateShipFlags.DestroyBlocking, beforeQueue);
+
+    /// <summary>
+    /// The construct button of the build window (BuildToolbox.OnConstructClicked, without crew hire): builds the blueprint parts and doors
+    /// that have no physical match. Calls beforeQueue with each resource of the cost first. Returns the resources of the cost.
+    /// </summary>
+    static List<ID<ResourceRules>> QueueConstruct(Ship ship, Action<ID<ResourceRules>, int> beforeQueue)
     {
-        var game = ship.Sim?.Game ?? throw new InvalidOperationException("repair: the ship is in no system");
+        // The construct button also removes physical parts and doors that the blueprint lacks; the playthrough never makes such parts.
+        if (ship.Parts.UnmatchedParts.Count > 0 || ship.Doors.UnmatchedDoors.Count > 0)
+            throw new InvalidOperationException("construct: the ship has parts or doors outside its blueprint, and the construct button would remove them");
+        return QueueUpdate(ship, "construct", ConstructionFlags.RepairExisting | ConstructionFlags.MatchBlueprints | ConstructionFlags.FireCrew, isBuild: true,
+            UpdateShipFlags.Build | UpdateShipFlags.DestroyBlocking | UpdateShipFlags.ClearDestroyed | UpdateShipFlags.ApplyBlueprintMetadata, beforeQueue);
+    }
+
+    static List<ID<ResourceRules>> QueueUpdate(Ship ship, string what, ConstructionFlags construction, bool isBuild, UpdateShipFlags flags,
+        Action<ID<ResourceRules>, int> beforeQueue)
+    {
+        var game = ship.Sim?.Game ?? throw new InvalidOperationException($"{what}: the ship is in no system");
         using var sui = ShipUpdateInfo.Alloc(ship);
-        if (!sui.TryConstruct(ConstructionFlags.RepairExisting | ConstructionFlags.RebuildDestroyed, maxCrewToHire: 0))
-            throw new InvalidOperationException("repair: construction blocked");
-        using var cost = sui.GetTotalPhysicalCost(MPValueType.Displayed, returnFinalCost: true, isBuild: false);
+        if (!sui.TryConstruct(construction, maxCrewToHire: 0))
+            throw new InvalidOperationException($"{what}: construction blocked");
+        using var cost = sui.GetTotalPhysicalCost(MPValueType.Displayed, returnFinalCost: true, isBuild: isBuild);
         foreach (var (resource, units) in cost.Resources) beforeQueue(resource, units);
-        var flags = UpdateShipFlags.Repair | UpdateShipFlags.DestroyBlocking;
         if (game.Sim.Mode.AllowInsufficientResources(ship)) flags |= UpdateShipFlags.AllowPartialConstruction;
         game.NetManager.EnqueueInput(new MPUpdateShipInput(sui, flags));
-        Log.Info($"AUTOTEST playthrough: repair queued, cost {string.Join(", ", cost.Resources.Select(r => $"{r.Value} {r.Key}"))}");
+        Log.Info($"AUTOTEST playthrough: {what} queued, cost {string.Join(", ", cost.Resources.Select(r => $"{r.Value} {r.Key}"))}");
         return [.. cost.Resources.Keys];
     }
 
@@ -323,7 +348,10 @@ public static class Playthrough
     /// turns false once the repair-all button queued the work.
     /// </summary>
     static bool Repairing(Ship ship) => ship.NeedsPhysicalRepairs
-        || ship.OptionalConstructionManager is { } c && (c.QueuedPartRepairs.Count > 0 || c.QueuedPartConstructions.Count > 0);
+        || ship.OptionalConstructionManager is { } c && (c.QueuedPartRepairs.Count > 0 || c.QueuedPartConstructions.Count > 0 || c.QueuedDoorConstructions.Count > 0);
+
+    /// <summary>Blueprint parts and doors that have no physical part or door yet.</summary>
+    static int Unbuilt(Ship ship) => ship.BlueprintParts.UnmatchedParts.Count + ship.BlueprintDoors.UnmatchedDoors.Count;
 
     /// <summary>Units of a repair resource that pt_repair buys again when the ship ran out before the repair ended.</summary>
     const int RepairTopUp = 20;
