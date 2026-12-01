@@ -19,7 +19,7 @@ Priority: P1 = players see it often and the gap breaks the fiction. P2 = less of
 | 3 | The Black Box: The Black Box (`ChainBlackBox`) | Get the flight recorder from the wreck. The broker wants it. | Kill the drone, collect pay. Nobody touches the wreck. The Playback page then plays a recorder you never took. | P1 |
 | 4 | Prototype Retrieval (`HotCargoPrototype`) | Lift the core out and bring it to the broker. | The core part disappears when a ship is near it. You collect pay at the station without a core. | P2 |
 | 5 | Repossession (`HotCargoCapture`) | The bank pays for the ship. | Capture completes the mission. You keep the ship and get the pay. | P2 |
-| 6 | Hold the Pass (`HotCargoHoldPass`) | Hold the pass until the convoy is through. | A timer in a ring. No convoy exists. | P2 |
+| 6 | Hold the Pass (content `hold_pass`) | Hold the pass until the convoy is through. | A timer in a ring. No convoy exists. | P2 |
 | 7 | The Black Box: Courier Run (`ChainCourierHit`) | Leave the courier whole: its hold has prototype parts. | Same careful-targeting mission as #2. Success adds +1 tech straight into a vault. | P2 |
 | 8 | Quiet Defector: Okafor's Depot (`ChainDepot`) | Take the depot apart. | Success adds +1 tech straight into a vault. | P3 |
 | 9 | Magpies: Take It Back (`ChainAmbush`) | Rook's ships have your processors in their holds. | Success adds 3 processors through the result row. The wrecks drop their own loot. | P3 |

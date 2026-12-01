@@ -112,7 +112,7 @@ internal static class ContentRuntime
             foreach (var plan in Plans.Values)
                 try { Bind(plan); }
                 catch (Exception ex) { problems.Add($"error {plan.Handle.Name}: the binding failed: {ex.Message}"); }
-            foreach (var s in loaded.Handles.OfType<Spawn>().Where(s => s.Definition is not (null or LegacySpawn)))
+            foreach (var s in loaded.Handles.OfType<Spawn>().Where(s => s.Definition is not (null or LegacySpawn or ExistingSpawn)))
                 try { Generator(s); }
                 catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {ex.Message}"); }
         }
@@ -165,7 +165,7 @@ internal static class ContentRuntime
                     ReadGenerator(Safe(m.FullId!), BoardGroup(plan));
                 }
                 catch (Exception ex) { problems.Add($"error {m.Name}: the binding failed: {ex.Message}"); }
-            foreach (var s in spawns.Where(s => s.Definition is not (null or LegacySpawn)))
+            foreach (var s in spawns.Where(s => s.Definition is not (null or LegacySpawn or ExistingSpawn)))
                 try { ReadGenerator(Safe(s.FullId!), ContentSpawnText.Write(s, SpawnTag, "\t\t")); }
                 catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {ex.Message}"); }
         }
@@ -205,6 +205,7 @@ internal static class ContentRuntime
             [typeof(ShipTag)] = Set(rules.BuiltinShips.SelectMany(b => b.Tags ?? []).Select(t => t.ToString())),
             [typeof(ShipAiId)] = Set(rules.ShipAIs.Keys.Select(k => k.ToString())),
             [typeof(HulkId)] = Set(Events.Hulks.Kinds.Select(k => k.ID)),
+            [typeof(SpawnFlag)] = Set(rules.CareerMode.SectorTypes.SelectMany(t => t.SpawnFlags ?? []).Select(f => f.ToString())),
         };
     }
 
@@ -247,7 +248,7 @@ internal static class ContentRuntime
         plan.Pays = Pays(plan.Tree.Tracks.SelectMany(steps => steps).ToList());
         return plan.Definition.Offer switch
         {
-            BoardOffer { List: Board.Bounty } => "bounties",
+            BoardOffer board => ContentLoader.Snake(board.List.ToString()),
             var o => throw new InvalidOperationException($"{plan.Handle.Name}: the offer {o.GetType().Name} has no binding yet"),
         };
     }
@@ -264,7 +265,7 @@ internal static class ContentRuntime
         foreach (var step in steps)
         {
             var seen = new HashSet<Roll>();
-            var todo = new Queue<(Effect Effect, Roll? First)>(step.Required.OnEndEffects.Select(e => (e, (Roll?)null)));
+            var todo = new Queue<(Effect Effect, Roll? First)>(step.Required.OnEndEffects.Concat(step.Required.EveryRows.SelectMany(r => r.Effects)).Select(e => (e, (Roll?)null)));
             while (todo.TryDequeue(out var item))
                 switch (item.Effect)
                 {
@@ -282,22 +283,25 @@ internal static class ContentRuntime
     /// The board offer group: a group at the system center, the offer spawns placed from it, and the mission spawner at the nearest
     /// station of the offer's kind.
     /// </summary>
-    static string BoardGroup(MissionPlan plan)
+    static string BoardGroup(MissionPlan plan, bool anyNebula = false)
     {
         var def = plan.Definition;
         var board = (BoardOffer)def.Offer;
         var sb = new StringBuilder();
-        sb.Append("\t\t{\n\t\t\tType = None\n\t\t\tTags = [hc_group_content]\n\t\t\tSuppressLocationAssertions = true\n\t\t\tSubSpawners\n\t\t\t[\n");
-        foreach (var spawn in def.Spawns) sb.Append(ContentSpawnText.Write(spawn, SpawnTag, "\t\t\t\t"));
-        string station = board.At switch
-        {
-            Station.Trade => "trade_station",
-            _ => throw new InvalidOperationException($"{plan.Handle.Name}: no station tag for {board.At}"),
-        };
+        sb.Append("\t\t{\n\t\t\tType = None\n\t\t\tTags = [hc_group_content]\n\t\t\tSuppressLocationAssertions = true\n");
+        if (board.Sector is { } flag) sb.Append("\t\t\tConditions { RequireSpawnFlags = [").Append(flag.Value).Append("] }\n");
+        sb.Append("\t\t\tSubSpawners\n\t\t\t[\n");
+        foreach (var spawn in def.Spawns) sb.Append(ContentSpawnText.Write(spawn, SpawnTag, "\t\t\t\t", anyNebula));
+        string station = ContentLoader.Snake(board.At.ToString()) + "_station";
         sb.Append("\t\t\t\t{\n\t\t\t\t\tType = Mission\n")
           .Append("\t\t\t\t\tMetatype = ").Append(plan.Metatype).Append('\n')
           .Append("\t\t\t\t\tSpawnAt = Tag\n\t\t\t\t\tSpawnAtTag = { Mode=Nearest; Tag=").Append(station).Append("; }\n")
-          .Append("\t\t\t\t\tFaction = None\n")
+          .Append(def.Faction switch
+          {
+              Faction.None => "\t\t\t\t\tFaction = None\n",
+              Faction.OfferStation => "\t\t\t\t\tFaction = OwnerOfTag\n\t\t\t\t\tFactionTag = &SpawnAtTag\n\t\t\t\t\tOkayIfFactionTagNotFound = true\n",
+              _ => throw new InvalidOperationException($"{plan.Handle.Name}: no binding for the faction {def.Faction}"),
+          })
           // Spec 2633: one content objective, a vanilla Sequential whose children are the items of the step tree's root sequence.
           .Append("\t\t\t\t\tObjectives = [{ Type = HotCargoContent; Content = \"").Append(plan.Handle.FullId).Append("\"; SubObjectives = [")
           .Append(string.Join(", ", (plan.Tree.Root is SequenceNode root ? root.Items : [plan.Tree.Root]).Select(i => Objective(plan, i)))).Append("] }]\n");
@@ -334,8 +338,19 @@ internal static class ContentRuntime
     {
         var target = d.Target.Required;
         int max = Math.Max(target.Count, target.CountMax);
-        string area = d.Area is { } a ? $"; TargetAreaTag = {{ Mode = Latest; Tag = {SpawnTag(a)} }}; AutoDiscoverTargetArea = true" : "";
-        return $"{{ Type = DefeatShips; TargetsTag = {{ Tag = {SpawnTag(d.Target)}; Max = {max} }}{area}; AllowSurrender = false }}";
+        // An existing target is the nearest object with its game tag (the lair station); an offer spawn has its own tag (spec 2617).
+        string tag = target is ExistingSpawn e ? e.Tag.Value : SpawnTag(d.Target);
+        string area = d.Area switch
+        {
+            null => "",
+            { Required: ExistingSpawn ea } => $"; TargetAreaTag = {{ Mode = Nearest; Tag = {ea.Tag.Value} }}; AutoDiscoverTargetArea = true",
+            var a => $"; TargetAreaTag = {{ Mode = Latest; Tag = {SpawnTag(a)} }}; AutoDiscoverTargetArea = true",
+        };
+        string tier = d.TierOffset != 0 ? $"; TierOffset = {d.TierOffset.ToString(CultureInfo.InvariantCulture)}" : "";
+        // Spec 2630: a content line replaces the game's line text (ContentVanillaLines); the game keeps the count, the danger and the area.
+        string line = d.LineText is not null ? $"; OverrideDisplayFormatKey = \"{ContentVanillaLines.Key}\"" : "";
+        string mode = target is ExistingSpawn ? "Mode = Nearest; " : "";
+        return $"{{ Type = DefeatShips; TargetsTag = {{ {mode}Tag = {tag}; Max = {max} }}{area}{tier}{line}; AllowSurrender = false }}";
     }
 
     /// <summary>The generator of a spawn that an outcome runs.</summary>
@@ -360,24 +375,24 @@ internal static class ContentRuntime
 
 
     /// <summary>Spec 2627: a vanilla reward for a pay definition at a tier, with the factor applied.</summary>
-    internal static Reward? CreateReward(PayDef pay, VanillaMission mission, Rand rand, SpawnedObjectCollection objects, Vector2 loc, Range<int>? tier, Tunables t)
+    internal static Reward? CreateReward(PayDef pay, VanillaMission mission, Rand rand, SpawnedObjectCollection objects, Vector2 loc, Range<int>? tier, Tunables t, ID<Cosmoteer.Factions.FactionRules>? faction)
     {
-        float fame = pay is FamePay fp ? fp.Factor(t) : 0f;
-        if (!RewardSpawners.TryGetValue((pay, fame), out var spawner))
+        // The factor is a tunable: one reward spawner for each pay and factor.
+        float factor = pay switch { FamePay f => f.Factor(t), MoneyPay m => m.Factor(t), _ => 0f };
+        if (!RewardSpawners.TryGetValue((pay, factor), out var spawner))
         {
             string body = pay switch
             {
-                MoneyPay => "{ Type = Money; MoneyPerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardMoneyPerTier; RoundToMultiple = 500 }",
-                FamePay => $"{{ Type = Fame; FamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardFamePerTier; MaxFamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardMaxFamePerTier; FamePerTierMultiplier = {ContentSpawnText.Num(fame)} }}",
+                MoneyPay mp => $"{{ Type = Money; MoneyPerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardMoneyPerTier; MoneyPerTierMultiplier = {ContentSpawnText.Num(factor)}; RoundToMultiple = {mp.Round.ToString(CultureInfo.InvariantCulture)} }}",
+                ReputationPay r => $"{{ Type = Reputation; ReputationPerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardReputationPerTier; ReputationPerTierMultiplier = {ContentSpawnText.Num(r.Factor)} }}",
+                FamePay => $"{{ Type = Fame; FamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardFamePerTier; MaxFamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardMaxFamePerTier; FamePerTierMultiplier = {ContentSpawnText.Num(factor)} }}",
                 _ => throw new InvalidOperationException($"unknown pay {pay.GetType().Name}"),
             };
             spawner = App.ObjectTextSerializer.ReadFromPath<RewardSpawner>(new OTFile(new StringReader($"Pay {body}\n")), "Pay")
                 ?? throw new InvalidDataException($"generated pay rules: no Pay in {body}");
-            RewardSpawners[(pay, fame)] = spawner;
+            RewardSpawners[(pay, factor)] = spawner;
         }
-        var reward = spawner.CreateReward(mission, rand, objects, loc, tier, null);
-        if (reward is MoneyReward m && pay is MoneyPay money) m.Money = (int)(Math.Round(m.Money * money.Factor(t) / 500.0) * 500);
-        return reward;
+        return spawner.CreateReward(mission, rand, objects, loc, tier, faction);
     }
 
     // ---- Board offers
@@ -397,24 +412,33 @@ internal static class ContentRuntime
             foreach (var plan in Plans.Values.OrderBy(p => p.Handle.FullId, StringComparer.Ordinal))
             {
                 if (plan.Definition.Offer is not BoardOffer board || plan.Generator is null) continue;
+                // Spec 2626: a sector flag limits the offer to sector types with that spawn flag; the draw only happens there.
+                if (board.Sector is { } flag && !__instance.GetSpawnFlags().Contains(new ID<SimSpawner.SpawnFlag>(flag.Value))) continue;
                 var rand = new FastRand(__instance.MapNodeData.RandomSeed ^ ContentRuntimeModel.StableHash(plan.Handle.FullId!));
-                if (rand.Single() >= board.Chance(t)) continue;
+                if (rand.Single() >= (AlwaysOffer ? 1f : board.Chance(t))) continue;
                 SpawnOffer(sim, plan, rand, default);
                 Log.Info($"content offer spawned: {plan.Handle.FullId}");
             }
         });
     }
 
-    /// <summary>Spawns a mission's offer group at a root location. Sim.Rand gets its state back after (spec 2626).</summary>
-    internal static void SpawnOffer(SimRoot sim, MissionPlan plan, Rand rand, Vector2 root)
+    /// <summary>Tests (ms_always): every board offer spawns in each system that generates from now on, for the rest of the test.</summary>
+    internal static bool AlwaysOffer;
+
+    /// <summary>
+    /// Spawns a mission's offer group at a root location. Sim.Rand gets its state back after (spec 2626). Tests: with anyNebula, the
+    /// spawns ignore their nebula rules (a start system has no storm).
+    /// </summary>
+    internal static void SpawnOffer(SimRoot sim, MissionPlan plan, Rand rand, Vector2 root, bool anyNebula = false)
     {
+        var generator = anyNebula ? ReadGenerator(Safe(plan.Handle.FullId!) + "_any_nebula", BoardGroup(plan, anyNebula: true)) : plan.Generator!;
         var mode = (CareerSimModeManager)sim.Mode;
         sim.Rand.GetState(out ulong a, out ulong b);
         try
         {
             var parentTree = new List<SimSpawner.SpawnedObject> { new(root) };
             uint batch = 0, fleet = 0;
-            foreach (var g in plan.Generator!.Spawners.OfType<SimObjectSpawner>())
+            foreach (var g in generator.Spawners.OfType<SimObjectSpawner>())
                 g.Spawn(sim, rand, parentTree, 0, ref batch, ref fleet, loadInstantly: true, [], Missions.MissionArea.ExistingSpawnTags(sim), mode.GetSpawnFlags(), 0f);
         }
         finally

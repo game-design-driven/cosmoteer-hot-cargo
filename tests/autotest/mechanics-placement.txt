@@ -26,8 +26,8 @@ expect mech_sun_ore_asteroids >= 6
 # Spec 138: the seam sits inside the heat zone of a scale-3000 sun (kill radius 1500, heat out to 3750).
 expect mech_sun_ore_mindist >= 1500
 expect mech_sun_ore_maxdist <= 3750
-mech_generate survey nonebula
-expect mech_offers_survey >= 1
+ms_offer survey nonebula
+expect ms_offers_survey >= 1
 mech_generate listening nonebula
 expect mech_offers_listening >= 1
 worlds jumpto basic

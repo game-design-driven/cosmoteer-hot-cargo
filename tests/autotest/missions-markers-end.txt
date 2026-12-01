@@ -11,7 +11,7 @@ godmode on
 hc_generate all
 mech_generate capture
 mech_generate prototype
-mech_generate survey nonebula
+ms_offer survey nonebula
 chain_force magpie_rivalry
 wait 2
 hc_markers_sweep complete

@@ -34,6 +34,15 @@ public static class Outcomes
     /// <summary>A crate of tech units floats at the place. Loose, so it never counts as the players' tech in a junk hull (spec 1547).</summary>
     public static Effect TechCrate(Tuned<int> units) => new TechCrateEffect(units);
 
+    /// <summary>
+    /// Spawns a spawn around the place of the effect: its root lies at the distance in a direction from the mission's own random stream,
+    /// and the spawn places from there (a wave that comes from outside a place, spec 222).
+    /// </summary>
+    public static Effect SpawnAround(Spawn spawn, Tuned<float> distance) => new SpawnAroundEffect(spawn, distance);
+
+    /// <summary>A line that the players see in the center of the screen and in the chat.</summary>
+    public static Effect Say(Text text) => new SayEffect(text);
+
     /// <summary>The wanted alert sound: the players read what follows as a setup, not as chance (spec 40). Sound only, on each machine.</summary>
     public static Effect Alarm() => new AlarmEffect();
 }
@@ -46,6 +55,8 @@ internal sealed record RollEffect(Roll Roll) : Effect;
 internal sealed record LootEffect(HulkId Hulk) : Effect;
 internal sealed record TechCrateEffect(Tuned<int> Units) : Effect;
 internal sealed record AlarmEffect : Effect;
+internal sealed record SpawnAroundEffect(Spawn Spawn, Tuned<float> Distance) : Effect;
+internal sealed record SayEffect(Text Text) : Effect;
 
 /// <summary>Spec 2627: pay from the vanilla tier tables with the mod's reward factors.</summary>
 public abstract record PayDef;
@@ -53,15 +64,19 @@ public abstract record PayDef;
 /// <summary>Spec 2627: pay factories.</summary>
 public static class Pay
 {
-    /// <summary>A standard mission's money at the mission's tier, times the factor, rounded to 500.</summary>
-    public static PayDef StandardMoney(Tuned<float> factor) => new MoneyPay(factor);
+    /// <summary>A standard mission's money at the mission's tier, times the factor, rounded to a multiple of <paramref name="round"/>.</summary>
+    public static PayDef StandardMoney(Tuned<float> factor, int round = 500) => new MoneyPay(factor, round);
 
     /// <summary>A standard mission's fame at the mission's tier, times the factor.</summary>
     public static PayDef StandardFame(float factor) => new FamePay(_ => factor);
 
     /// <summary>A standard mission's fame times a tunable factor.</summary>
     public static PayDef StandardFame(Tuned<float> factor) => new FamePay(factor);
+
+    /// <summary>A standard mission's reputation with the client faction at the mission's tier, times the factor (spec 2627).</summary>
+    public static PayDef StandardReputation(float factor) => new ReputationPay(factor);
 }
 
-internal sealed record MoneyPay(Tuned<float> Factor) : PayDef;
+internal sealed record MoneyPay(Tuned<float> Factor, int Round) : PayDef;
+internal sealed record ReputationPay(float Factor) : PayDef;
 internal sealed record FamePay(Tuned<float> Factor) : PayDef;

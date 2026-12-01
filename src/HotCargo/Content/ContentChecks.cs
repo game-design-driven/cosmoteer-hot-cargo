@@ -41,27 +41,24 @@ internal static class ContentChecks
                 var sd = step.Definition;
                 var reads = new List<string>();
                 var spawns = new List<string>();
-                switch (sd)
+                foreach (var read in sd?.Reads ?? [])
                 {
-                    case ReachStep r: Use(r.Place, where); reads.Add(r.Place.Name); break;
-                    case DefeatStep d:
-                        Use(d.Target, where);
-                        reads.Add(d.Target.Name);
-                        if (d.Area is { } area) { Use(area, where); reads.Add(area.Name); }
-                        break;
+                    Use(read, where);
+                    reads.Add(read.Name);
                 }
                 bool ends = false;
-                var effects = new Stack<Effect>(sd?.OnEndEffects ?? []);
+                var effects = new Stack<Effect>((sd?.OnEndEffects ?? []).Concat(sd?.EveryRows.SelectMany(r => r.Effects) ?? []));
                 var seen = new HashSet<Roll>();
                 while (effects.TryPop(out var e))
                     switch (e)
                     {
-                        case SpawnEffect sp:
-                            Use(sp.Spawn, where);
-                            spawns.Add(sp.Spawn.Name);
+                        case SpawnEffect or SpawnAroundEffect:
+                            var spawned = e is SpawnEffect one ? one.Spawn : ((SpawnAroundEffect)e).Spawn;
+                            Use(spawned, where);
+                            spawns.Add(spawned.Name);
                             // The runtime keeps the ships of an outcome spawn; markers and children of one have no state yet.
-                            if (sp.Spawn.Definition is not (ShipsSpawn { Children.Count: 0 } or LegacySpawn or null))
-                                direct.Add(new CheckProblem(CheckSeverity.Error, where, $"an outcome spawns {sp.Spawn.Name}: an outcome spawns ships with no children, or a Legacy.Spawn"));
+                            if (spawned.Definition is not (ShipsSpawn { Children.Count: 0 } or LegacySpawn or null))
+                                direct.Add(new CheckProblem(CheckSeverity.Error, where, $"an outcome spawns {spawned.Name}: an outcome spawns ships with no children, or a Legacy.Spawn"));
                             break;
                         case ThenEffect th: Use(th.Step, where); break;
                         case PayEffect: pays = true; break;
@@ -81,10 +78,13 @@ internal static class ContentChecks
                 var vanilla = new List<string>();
                 if (track < 0 && sd is DefeatStep)
                 {
-                    if (sd.LineText is not null) vanilla.Add("Line");
                     if (sd.LeavePolicy != Leave.Pause) vanilla.Add("OnLeave");
                     if (sd.OnEndEffects.Count > 0) vanilla.Add("OnEnd");
+                    if (sd.EveryRows.Count > 0) vanilla.Add("Every");
                 }
+                // Spec 2635: only a Stay has the clock that an Every row counts.
+                if (sd is not StayStep && sd?.EveryRows.Count > 0)
+                    direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "an Every row needs the clock of a Stay"));
                 steps.Add(new StepFact(step.Name, sd is CollectPayStep, reads, spawns, sd?.LineText?.MaxLength ?? 0)
                     { Track = track, Ends = ends, VanillaOptions = vanilla });
             }
@@ -113,8 +113,8 @@ internal static class ContentChecks
             {
                 if (d.Target.Definition is MarkerSpawn or GroupSpawn)
                     problems.Add(new CheckProblem(CheckSeverity.Error, step.Name, $"Defeat needs a ship spawn; {d.Target.Name} is a {d.Target.Definition.GetType().Name}"));
-                if (d.Area is { Definition: not null and not MarkerSpawn } area)
-                    problems.Add(new CheckProblem(CheckSeverity.Error, step.Name, $"the area of a defeat is a marker spawn; {area.Name} is a {area.Definition.GetType().Name}"));
+                if (d.Area is { Definition: not null and not MarkerSpawn and not ExistingSpawn } area)
+                    problems.Add(new CheckProblem(CheckSeverity.Error, step.Name, $"the area of a defeat is a marker spawn or an existing object; {area.Name} is a {area.Definition.GetType().Name}"));
             }
         foreach (var page in handles.OfType<Page>())
             foreach (var (choice, i) in (page.Definition?.Choices ?? []).Select((c, i) => (c, i)))

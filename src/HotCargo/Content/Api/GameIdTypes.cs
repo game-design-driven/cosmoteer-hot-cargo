@@ -22,6 +22,8 @@ public readonly record struct ShipTag(string Value) : IGameId;
 public readonly record struct ShipAiId(string Value) : IGameId;
 /// <summary>A hulk kind of mod/events/hulks.rules: a dark hull with its hold cargo and its messages (spec 1124 to 1127).</summary>
 public readonly record struct HulkId(string Value) : IGameId;
+/// <summary>A spawn flag of a sector type (vanilla SectorTypeRules.SpawnFlags), for example hc_mining_belt.</summary>
+public readonly record struct SpawnFlag(string Value) : IGameId;
 
 /// <summary>
 /// Spec 2615: game data by ID, one factory for each kind. The type says what the ID names, so a resource cannot stand where a part
@@ -40,4 +42,5 @@ public static class Game
     public static ShipTag ShipTag(string id) => new(id);
     public static ShipAiId ShipAi(string id) => new(id);
     public static HulkId Hulk(string id) => new(id);
+    public static SpawnFlag SpawnFlag(string id) => new(id);
 }

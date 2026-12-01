@@ -1,0 +1,34 @@
+# Storm Survey as content (spec 136, spec 77): a ship with a working sensor scans each storm marker; the clock of a marker adds up
+# over visits, and the job is done when every marker is scanned. A save keeps the clocks.
+# tier: smoke
+newgame
+wait 8
+ev_set Enabled false
+contract_set RivalsEnabled off
+# The nearest station can be a captured one, with guards that fire at the fleet; the test is not about damage.
+godmode full
+# The start system has no storm, so the test lifts the in-storm rule of the markers.
+ms_force survey nonebula
+expect ms_m_places == 3
+expect ms_m_done == 0
+# Spec 2292: a click on the line shows the next marker.
+expect ms_focus == 3
+ms_goto
+pause off
+wait 20
+expect ms_m_done >= 1
+# Spec 2672: a save keeps the scan clocks.
+save content_survey
+load content_survey
+wait 3
+pause off
+expect ms_m_done >= 1
+ms_goto
+wait 20
+ms_goto
+wait 20
+expect ms_state == 1
+ms_collect
+wait 3
+expect ms_active == 0
+quit

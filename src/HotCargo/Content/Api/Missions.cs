@@ -14,6 +14,8 @@ public sealed record MissionDef
     public required string Title { get; init; }
     /// <summary>The briefing.</summary>
     public required Text Text { get; init; }
+    /// <summary>Spec 2625: the client faction. Default: none (no reputation, no faction seal).</summary>
+    public Faction Faction { get; init; } = Faction.None;
     /// <summary>Contract terms of the offer (spec 26). Null: the economy rolls them.</summary>
     public Terms? Terms { get; init; }
     /// <summary>Spawns that spawn with the offer (spec 2624).</summary>
@@ -33,24 +35,42 @@ public static class Offers
 {
     /// <summary>
     /// A board offer at the nearest station of a kind, rolled once when a system generates, in its own random stream. The mission's
-    /// spawns are placed from the system center.
+    /// spawns are placed from the system center. With a sector flag, only systems of a sector type with that spawn flag roll it.
     /// </summary>
-    public static Offer Board(Board list, Station at, Tuned<float> chance) => new BoardOffer(list, at, chance);
+    public static Offer Board(Board list, Station at, Tuned<float> chance, SpawnFlag? sector = null) => new BoardOffer(list, at, chance, sector);
 }
 
-internal sealed record BoardOffer(Board List, Station At, Tuned<float> Chance) : Offer;
+internal sealed record BoardOffer(Board List, Station At, Tuned<float> Chance, SpawnFlag? Sector) : Offer;
 
-/// <summary>The vanilla mission category that an offer shows under.</summary>
+/// <summary>The vanilla mission category that an offer shows under. Each value is the vanilla category ID in snake case.</summary>
 public enum Board
 {
     /// <summary>The bounty list, like a shady offer (vanilla category "bounties").</summary>
-    Bounty,
+    Bounties,
+    /// <summary>Station jobs (vanilla category "stations").</summary>
+    Stations,
+    /// <summary>Faction war jobs (vanilla category "faction_wars").</summary>
+    FactionWars,
+    /// <summary>Exploration (vanilla category "exploration").</summary>
+    Exploration,
+    /// <summary>Deliveries (vanilla category "deliveries").</summary>
+    Deliveries,
 }
 
-/// <summary>A station kind (spec 2626).</summary>
+/// <summary>A station kind (spec 2626). Each value is the station tag in snake case plus "_station".</summary>
 public enum Station
 {
     Trade,
+    Military,
+}
+
+/// <summary>Spec 2625: the client of a mission.</summary>
+public enum Faction
+{
+    /// <summary>No client faction: no reputation, no faction seal.</summary>
+    None,
+    /// <summary>The faction that owns the offering station; none when it has no owner.</summary>
+    OfferStation,
 }
 
 /// <summary>Spec 26: contract terms. Missing fields use the economy default roll.</summary>

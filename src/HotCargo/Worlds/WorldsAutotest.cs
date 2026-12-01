@@ -25,10 +25,8 @@ static class WorldsAutotest
     /// <summary>Worlds missions by the short name that the commands use. The group tag is hc_group_&lt;name&gt;.</summary>
     static readonly Dictionary<string, string> Metatypes = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["pass"] = "HotCargoHoldPass",
         ["closepass"] = "HotCargoClosePass",
         ["sundive"] = "HotCargoSundive",
-        ["lair"] = "HotCargoLairRaid",
     };
 
     static readonly ID<SimObjectSpawner> BeltRock = new("hc_belt_rock"), Pass = new("hc_pass"), Lair = new("hc_lair");
@@ -97,7 +95,6 @@ static class WorldsAutotest
         Autotest.Fields["worlds_heat_gain_more"] = () => Heat(Ship()) - _markedHeat - _keptGain;
         Autotest.Fields["worlds_lairs"] = () => SimQueries.TaggedShips(Sim(), Lair).Count;
         Autotest.Fields["worlds_hc_sector"] = () => SectorId().StartsWith("hc_", StringComparison.Ordinal) ? 1 : 0;
-        Autotest.Fields["worlds_pass_held"] = () => Objective<HoldPassObjective>().HeldSeconds;
         // Spec 2440 to 2445, Close the Pass.
         Autotest.Fields["worlds_closepass_running"] = () => Objective<ClosePassObjective>().Running ? 1 : 0;
         Autotest.Fields["worlds_closepass_freighters"] = () => Objective<ClosePassObjective>().Freighters.Count(f => f.IsAlive);
@@ -128,12 +125,9 @@ static class WorldsAutotest
         // Spec 2446: game seconds since the convoy came.
         Autotest.Fields["worlds_closepass_run_seconds"] = () => (float)Objective<ClosePassObjective>().RunSeconds;
         Autotest.Fields["worlds_closepass_run_total"] = () => Objective<ClosePassObjective>().RunTotalSeconds;
-        Autotest.Fields["worlds_pass_waves"] = () => Objective<HoldPassObjective>().WavesSpawned;
         // Objective states of the latest accepted mission: 1 completed, -1 failed, 0 in progress. A completed mission still waits
         // for its reward at the station (ReceiveRewards), so these read the Worlds objective, not the mission.
-        Autotest.Fields["worlds_pass_done"] = () => State(Objective<HoldPassObjective>());
         Autotest.Fields["worlds_sundive_done"] = () => State(Objective<SundiveObjective>());
-        Autotest.Fields["worlds_lair_found"] = () => State(Objective<FindLairObjective>());
         Autotest.Fields["worlds_sundive_salvage"] = () => Objective<SundiveObjective>().SalvageSeconds;
         Autotest.Fields["worlds_sundive_held"] = () => Objective<SundiveObjective>().Held ? 1 : 0;
         // Ring radii of the smaller systems (spec 105), from the system center. The trade station ring lies inside the gate ring,
@@ -215,13 +209,13 @@ static class WorldsAutotest
                 Autotest.Check(hazard is not null && tip?.Contains(hazard, StringComparison.Ordinal) == true, $"tooltip shows the hazard (tooltip: {tip})");
                 break;
             }
-            // always: every archetype mission group spawns (SpawnChance 1) in systems that generate from now on. Rules objects, test only.
+            // always: every archetype group with an hc_group_ tag spawns (SpawnChance 1) in systems that generate from now on. Rules
+            // objects, test only. Content board offers: ms_always.
             case ["always"]:
             {
-                var tags = Metatypes.Keys.Select(k => new ID<SimObjectSpawner>($"hc_group_{k}")).ToHashSet();
                 var groups = GameApp.Rules.CareerMode.SectorTypes.Where(t => t.ID.ToString().StartsWith("hc_", StringComparison.Ordinal))
                     .SelectMany(t => MissionArea.AllSpawners(t.SystemGenerator.Spawners)).OfType<SimObjectSpawner>()
-                    .Where(g => g.Tags?.Overlaps(tags) == true).Distinct().ToList();
+                    .Where(g => g.Tags?.Any(t => t.ToString().StartsWith("hc_group_", StringComparison.Ordinal)) == true).Distinct().ToList();
                 foreach (var g in groups) g.SpawnChance = 1f;
                 Log.Info($"AUTOTEST {groups.Count} archetype mission groups always spawn");
                 break;
@@ -294,9 +288,6 @@ static class WorldsAutotest
                 Teleport(sun.Center + new Vector2(sun.EdgeRadius - depth * (sun.EdgeRadius - sun.KillRadius), 0f));
                 break;
             }
-            case ["goto", "pass"]:
-                Teleport(Objective<HoldPassObjective>().Center);
-                break;
             // collect: the receive payment button of the station that pays the accepted mission.
             case ["collect"]:
                 MissionArea.CollectAt(_accepted ?? throw new InvalidOperationException("no mission accepted with worlds accept"));
@@ -367,9 +358,6 @@ static class WorldsAutotest
                 game.EventHub.Tick += _shadow;
                 break;
             }
-            case ["goto", "away"]:
-                Teleport(Objective<HoldPassObjective>().Center + new Vector2(Objective<HoldPassObjective>().Radius + 1500f, 0f));
-                break;
             case ["goto", "sundive"]:
                 Teleport(Objective<SundiveObjective>().Site);
                 break;
@@ -379,13 +367,6 @@ static class WorldsAutotest
                 var sun = HeatZone.Suns(Sim()).FirstOrDefault();
                 if (sun == default) throw new InvalidOperationException("no sun in this system");
                 Teleport(sun.Center + new Vector2(sun.EdgeRadius + 600f, 0f));
-                break;
-            }
-            // goto lair <distance>: that far from the lair of the accepted raid, on its +X side.
-            case ["goto", "lair", var distText]:
-            {
-                var lair = Objective<FindLairObjective>().Lair.DetLocation() ?? throw new InvalidOperationException("lair is not in this system");
-                Teleport(lair + new Vector2(float.Parse(distText, CultureInfo.InvariantCulture), 0f));
                 break;
             }
             // kill <tag>: removes the ships with the spawn tag, live and in stasis (a ship in stasis wakes when players come near).
@@ -403,7 +384,7 @@ static class WorldsAutotest
             }
             default:
                 throw new InvalidOperationException("worlds needs: set F V | jumpto TYPE | paint | type TYPE | map | hazard | always | clearance | generate K | accept K | reselect K | mark | cool | keep | "
-                    + "goto current|sun D|pass|away|sundive|outside|lair D | kill TAG");
+                    + "goto current|sun D|sundive|outside | kill TAG");
         }
     }
 

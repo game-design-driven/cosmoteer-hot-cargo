@@ -20,7 +20,7 @@ sealed class ThenTwice : Story
         site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, hidden: false));
         next.Is(Steps.Reach(Fleet.Any, site, radius: 100).Line("Next"));
         go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line("Go").OnEnd(Outcomes.Then(next)));
-        job.Is(new() { Offer = Offers.Board(Board.Bounty, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go, next] });
+        job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go, next] });
     }
 }
 
@@ -36,7 +36,7 @@ sealed class ThenCycle : Story
         back.Is(Steps.Reach(Fleet.Any, site, radius: 100).Line("Back").OnEnd(Outcomes.Then(again)));
         again.Is(Steps.Reach(Fleet.Any, site, radius: 100).Line("Again").OnEnd(Outcomes.Then(back)));
         go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line("Go").OnEnd(Outcomes.Then(back)));
-        job.Is(new() { Offer = Offers.Board(Board.Bounty, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
+        job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
     }
 }
 
@@ -66,7 +66,7 @@ sealed class Binding : Story
     {
         target.Is(Spawns.Ships(Allegiance.Unique));
         kill.Is(Steps.Defeat(target));
-        job.Is(new() { Offer = Offers.Board(Board.Bounty, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [target], Steps = [kill, Steps.CollectPay] });
+        job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [target], Steps = [kill, Steps.CollectPay] });
     }
 }
 

@@ -37,7 +37,6 @@ public static class MechanicsArea
         new("sunmining", "HotCargoSunMining", t => t.SunMiningChance),
         new("tow", "HotCargoSalvageRights", t => t.TowChance),
         new("capture", "HotCargoCapture", t => t.CaptureChance),
-        new("survey", "HotCargoSurvey", t => t.SurveyChance),
         new("guard", "HotCargoClaimJumpers", t => t.MiningGuardChance),
         new("listening", "HotCargoListeningPost", t => t.ListeningPostChance),
         new("miningescort", "HotCargoMiningEscort", t => t.MiningEscortChance),
@@ -512,12 +511,6 @@ public static class MechanicsArea
         Autotest.Fields["mech_capture_area"] = () => Capture().GetAreaLocation(RequireRun().Game) is null ? 0 : 1;
         Autotest.Fields["mech_capture_here"] = () => RequireRun().Game.CurrentMapNode.UniqueID == Capture().Target.NodeId ? 1 : 0;
 
-        // Survey (spec 136).
-        Autotest.Commands["mech_survey_next"] = _ => MissionArea.TeleportPlayers(Survey().Markers.First(m => m.Seconds < TunablesFor(RequireRun().Game).SurveyScanSeconds).Location);
-        Autotest.Fields["mech_survey_done"] = () => Survey().Done(RequireRun().Game);
-        Autotest.Fields["mech_survey_markers"] = () => Survey().Markers.Count;
-        Autotest.Fields["mech_survey_progress"] = () => Survey().Markers.Sum(m => m.Seconds);
-        Autotest.Fields["mech_survey_focus"] = () => (int)MissionFocus.Step(RequireRun().Game, Survey().Where(RequireRun().Game));
         Autotest.Fields["mech_sensor"] = () => SimQueries.FirstHumanShip(RequireSim()) is { } s && s.Parts.Any(p => p.Components.Any(c => c is Cosmoteer.Ships.Parts.Sensors.Sensor)) ? 1 : 0;
 
         // Sun mining (spec 138): helion ore deposits on live asteroids, and their distance to the nearest sun.
@@ -629,7 +622,7 @@ public static class MechanicsArea
     {
         var all = new List<Objective>();
         foreach (var o in m.Objectives) o.GetObjectives(all);
-        return all.FirstOrDefault(o => o is HoldOutObjective or PrototypeObjective or TowObjective or CaptureObjective or SurveyObjective or Events.HandOverObjective { Goods: true } or MiningEscortObjective or ClaimJumpersObjective)
+        return all.FirstOrDefault(o => o is HoldOutObjective or PrototypeObjective or TowObjective or CaptureObjective or Events.HandOverObjective { Goods: true } or MiningEscortObjective or ClaimJumpersObjective)
             ?? throw new InvalidOperationException($"{m.MetatypeID} has no mechanics objective");
     }
 
@@ -685,7 +678,6 @@ public static class MechanicsArea
     static int _markedOre;
     static int _maxFoam;
     static CaptureObjective Capture() => Require<CaptureObjective>();
-    static SurveyObjective Survey() => Require<SurveyObjective>();
     /// <summary>Spec 2384: the sun mining delivery, a goods hand-over.</summary>
     static Events.HandOverObjective Deliver() => Require<Events.HandOverObjective>() is { Goods: true } h ? h : throw new InvalidOperationException("the latest hand-over is no goods delivery");
 

@@ -328,7 +328,7 @@ public static class Autotest
     {
         var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length is not (3 or 4)) throw new InvalidOperationException("waitfor needs: field op value [timeout]");
-        if (!Fields.ContainsKey(parts[0])) throw new InvalidOperationException($"unknown field '{parts[0]}'");
+        if (!TryField(parts[0], out _)) throw new InvalidOperationException($"unknown field '{parts[0]}'");
         Compare(0, parts[1], parts[2]);
         double timeout = parts.Length == 4 ? double.Parse(parts[3], CultureInfo.InvariantCulture) : 60;
         Func<bool> done = () => Compare(Field(parts[0]), parts[1], parts[2]);
@@ -695,12 +695,31 @@ public static class Autotest
         ["paused"] = () => (Game ?? throw new InvalidOperationException("no game")).Sim.IsPaused.Confirmed ? 1 : 0,
     };
 
+    /// <summary>
+    /// Fields whose name starts with a prefix: the rest of the name is the argument (ms_m_held, ms_offers_survey). For values that the
+    /// loaded content or a running step names, so no list of names is kept.
+    /// </summary>
+    public static readonly Dictionary<string, Func<string, double>> FieldPrefixes = new(StringComparer.OrdinalIgnoreCase);
+
+    static bool TryField(string name, out Func<double> field)
+    {
+        if (Fields.TryGetValue(name, out field!)) return true;
+        foreach (var (prefix, f) in FieldPrefixes.OrderByDescending(p => p.Key.Length))
+            if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                string arg = name[prefix.Length..];
+                field = () => f(arg);
+                return true;
+            }
+        return false;
+    }
+
     static double Field(string name) =>
-        Fields.TryGetValue(name, out var f) ? f() : throw new InvalidOperationException($"unknown field '{name}'");
+        TryField(name, out var f) ? f() : throw new InvalidOperationException($"unknown field '{name}'");
 
     static bool Compare(double actual, string op, string value)
     {
-        double expected = Fields.TryGetValue(value, out var field) ? field() : double.Parse(value, CultureInfo.InvariantCulture);
+        double expected = TryField(value, out var field) ? field() : double.Parse(value, CultureInfo.InvariantCulture);
         return op switch
         {
             ">=" => actual >= expected, "<=" => actual <= expected, ">" => actual > expected,

@@ -115,7 +115,9 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | mechanics-prototype | KEEP | Bug history (4461489). | 102 |
 | mechanics-salvage | KEEP | Bug history (7aa795d). | 119 |
 | mechanics-save | KEEP | Save and load of every mechanics objective type. | 79 |
-| mechanics-survey-mining | KEEP | Only storm survey and sun mining test. | 75 |
+| mechanics-sun-mining | KEEP | Only sun mining test. | 75 |
+| content-survey | KEEP | Storm Survey as content: the stay clocks, focus, save. | 60 |
+| content-pass | KEEP | Hold the Pass and Raid the Lair as content: existing world objects, waves, loss, search circle. | 90 |
 | missions-escort | KEEP | Smoke test; fixes 665d356, 2debd57. | 70 |
 | missions-escort-ambush | KEEP | Raider targeting (fix 665d356). | 55 |
 | missions-markers | KEEP | Regression test for fix 1483c8c. | 115 |

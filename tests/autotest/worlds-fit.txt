@@ -9,18 +9,19 @@ worlds hazard
 ev_set Enabled false
 godmode on
 worlds always
+ms_always on
 worlds jumpto hc_mining_belt
 pause off
 worlds type hc_mining_belt
 expect worlds_belt_rocks >= 900
 expect worlds_passes >= 3
 expect worlds_pass_rocks == 0
-expect worlds_offers_pass >= 1
+expect ms_offers_hold_pass >= 1
 worlds clearance
 worlds jumpto hc_deep_space
 pause off
 expect worlds_lairs >= 1
-expect worlds_offers_lair >= 1
+expect ms_offers_lair_raid >= 1
 worlds clearance
 worlds jumpto hc_solar_zone
 pause off

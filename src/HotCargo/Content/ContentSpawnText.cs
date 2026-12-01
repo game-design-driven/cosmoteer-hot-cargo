@@ -24,11 +24,14 @@ internal static class ContentSpawnText
     const string TierTables = "&<./Data/modes/career/tier_tables.rules>";
 
     /// <param name="tag">The spawn's own tag (spec 2617).</param>
-    internal static string Write(Spawn spawn, Func<Spawn, string> tag, string indent) => Write(spawn, tag, indent, child: false);
+    /// <param name="anyNebula">Tests only: the spawn ignores its nebula rules, so a system without nebulas can place it.</param>
+    internal static string Write(Spawn spawn, Func<Spawn, string> tag, string indent, bool anyNebula = false) => Write(spawn, tag, indent, child: false, anyNebula);
 
-    static string Write(Spawn spawn, Func<Spawn, string> tag, string indent, bool child)
+    static string Write(Spawn spawn, Func<Spawn, string> tag, string indent, bool child, bool anyNebula)
     {
         var d = spawn.Required;
+        // An existing object is found when the offer spawns (ContentObjective.Spawner); it writes no spawner.
+        if (d is ExistingSpawn) return "";
         var sb = new StringBuilder();
         void Line(string s) => sb.Append(indent).Append('\t').Append(s).Append('\n');
         sb.Append(indent).Append("{\n");
@@ -93,12 +96,15 @@ internal static class ContentSpawnText
         if (d.AwayFrom.Count > 0) Line($"MinDistanceFromTags = [{string.Join(", ", d.AwayFrom.Select(a => $"[{Of(a.Of)}, {Dist(a.Distance)}]"))}]");
         if (d.NearTo.Count > 0) Line($"MaxDistanceFromTags = [{string.Join(", ", d.NearTo.Select(a => $"[{Of(a.Of)}, {Dist(a.Distance)}]"))}]");
         if (d.AwayFromNebulas.Count > 0) Line($"MinDistanceFromNebulas = [{string.Join(", ", d.AwayFromNebulas.Select(a => $"[{a.Nebula.Value}, {Dist(a.Distance)}]"))}]");
+        // Vanilla checks MaxDistanceFromNebulas as an OR: inside any one of the types counts.
+        if (d.InNebulas.Count > 0 && !anyNebula) Line($"MaxDistanceFromNebulas = [{string.Join(", ", d.InNebulas.Select(n => $"[{n.Value}, 0]"))}]");
+        if (d.SiblingGap.Value > 0) Line($"MinDistanceFromSiblings = {Dist(d.SiblingGap)}");
         Line("SuppressLocationAssertions = true");
         if (d.Children.Count > 0)
         {
             Line("SubSpawners");
             Line("[");
-            foreach (var c in d.Children) sb.Append(Write(c, tag, indent + "\t\t", child: true));
+            foreach (var c in d.Children) sb.Append(Write(c, tag, indent + "\t\t", child: true, anyNebula));
             Line("]");
         }
         sb.Append(indent).Append("}\n");

@@ -91,6 +91,24 @@ public sealed class Token
     /// <summary>How many ships of a spawn are out of the fight, and how many it has: "1/2".</summary>
     public static Token Defeated(Spawn spawn) => new("defeated", 5, spawn);
 
+    // Step tokens: the state of a running step (spec 2618). Before the step runs they show its start values.
+    /// <summary>Whole seconds held at the current object of a Stay.</summary>
+    public static Token Held(Step stay) => new("held", 4, stay);
+    /// <summary>Whole seconds that each object of a Stay needs.</summary>
+    public static Token Need(Step stay) => new("need", 4, stay);
+    /// <summary>Whole percent of the current object of a Stay.</summary>
+    public static Token HeldPercent(Step stay) => new("held_percent", 3, stay);
+    /// <summary>Time left at the current object of a Stay, as m:ss.</summary>
+    public static Token Left(Step stay) => new("left", 5, stay);
+    /// <summary>Objects of a Stay that are done, of all: "1/3".</summary>
+    public static Token Done(Step stay) => new("done", 5, stay);
+    /// <summary>Time until an empty Stay is lost, as m:ss.</summary>
+    public static Token EmptyLeft(Step stay) => new("empty_left", 5, stay);
+    /// <summary>How many objects a spawn of the mission has: its ships, or the objects of a marker spawn.</summary>
+    public static Token Count(Spawn spawn) => new("count", 3, spawn);
+    /// <summary>The heat zone depth at a spawn, as a whole percent (spec 223).</summary>
+    public static Token HeatDepth(Spawn place) => new("heat_depth", 3, place);
+
     /// <summary>A mission token: the name of the first ship of a ship spawn.</summary>
     public static Token Ship(Spawn spawn) => new("ship", 30, spawn);
 }

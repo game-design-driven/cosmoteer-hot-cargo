@@ -20,8 +20,7 @@ mech_generate tow
 mech_accept tow
 mech_generate capture
 mech_accept capture
-mech_generate survey nonebula
-mech_accept survey
+ms_force survey nonebula
 mech_generate sunmining
 mech_accept sunmining
 mech_generate listening nonebula
@@ -49,12 +48,12 @@ pause off
 expect mech_active_prototype == 1
 expect mech_active_tow == 1
 expect mech_active_capture == 1
-expect mech_active_survey == 1
+expect ms_active_survey == 1
 expect mech_active_sunmining == 1
 expect mech_active_listening == 1
 expect mech_active_siege == 1
 expect mech_hold_seconds >= 100
-expect mech_survey_markers == 3
+expect ms_m_places == 3
 expect mech_active_miningescort == 1
 expect mech_mine_phase == 2
 expect mech_mine_goal > 0

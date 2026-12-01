@@ -112,107 +112,6 @@ MiningBelt
 			]
 		}
 
-		// Hold the pass: clear the raiders who camp in a pass, then hold it while more raiders come.
-		{
-			Type = None
-			Tags = [hc_group_pass]
-			SpawnChance = 75%
-			RootLocation = Tag
-			RootLocationTag = hc_pass
-			SubSpawners
-			[
-				{
-					Type = Ships
-					Tags = [hc_pass_raider]
-					Count = 2
-					Distance = [0, 400]
-					Allegiance = Unique
-					SynchronizeAllegiance = true
-					SuppressLocationAssertions = true
-					FamePerTier = &/TIER_TABLES/StandardFamePerTier
-					MaxFamePerTier = &/TIER_TABLES/StandardMaxFamePerTier
-					ShipCriteria
-					{
-						UseLocalFactionWeights = true
-						UseTierField = true
-						Tier = -1
-						AllowTierRangeExpansion = true
-						Tags = [combat]
-					}
-					AI
-					{
-						Type = Normal
-						ChanceToConsiderSurrenderingToPlayer = 0
-						PatrolRadius = 400
-						TargetAcquireRangeFromOrigin = 2500
-						TargetUnacquireRangeFromOrigin = 3500
-					}
-				}
-				{
-					Type = Mission
-					Metatype = HotCargoHoldPass
-					SpawnAt = Tag
-					SpawnAtTag = { Mode=Nearest; Tag=trade_station; }
-					Faction = OwnerOfTag
-					FactionTag = &SpawnAtTag
-					OkayIfFactionTagNotFound = true
-					Objectives
-					[
-						{
-							Type = Sequential
-							SubObjectives
-							[
-								{
-									Type = DefeatShips
-									TargetsTag = { Tag=hc_pass_raider; LimitToBatch=true; }
-									TargetAreaTag = { Mode=Nearest; Tag=hc_pass; }
-									AutoDiscoverTargetArea = true
-									OverrideDisplayFormatKey = "HotCargoWorlds/ClearPassFmt"
-								}
-								{
-									Type = HotCargoHoldPass
-									PassTag = { Mode=Nearest; Tag=hc_pass; }
-									Radius = &~/PassRadius
-									Wave = PassRaiders
-								}
-								{
-									Type = ReceiveRewards
-								}
-							]
-						}
-					]
-					Rewards
-					[
-						{
-							Type = Money
-							MoneyPerHighTier = &/TIER_TABLES/StandardMoneyPerTier
-							MoneyPerTierMultiplier = 2
-							RoundToMultiple = 500
-						}
-						{
-							Type = Fame
-							FamePerHighTier = &/TIER_TABLES/StandardFamePerTier
-							MaxFamePerHighTier = &/TIER_TABLES/StandardMaxFamePerTier
-							FamePerTierMultiplier = 2
-						}
-						{
-							Type = Reputation
-							ReputationPerHighTier = &/TIER_TABLES/StandardReputationPerTier
-							ReputationPerTierMultiplier = 3
-						}
-						// Contract terms (Contracts/ContractTerms.cs): free, but a pass fight is loud and the raiders have friends.
-						{
-							Type = HotCargoContract
-							AcceptFee = 0
-							FlatHeat = 6
-							TrailWeight = 1
-							InformantChance = 10%
-						}
-					]
-				}
-			]
-		}
-
 		// Close the pass (spec 2440 to 2445): Hold the Pass in reverse. A raider convoy runs the belt through a pass; the players stop it.
 		// The objective (Worlds/ClosePassObjective.cs) spawns the convoy when a player ship is in the ring or its clock runs out.
 		{
@@ -434,6 +333,7 @@ DeepSpace
 		// The lair: a storm, a calm eye in it, and the vanilla pirate base shape in the eye, hidden until discovered.
 		{
 			Type = None
+			// A world group, not a mission: the Raid the Lair offer (mod/content/Missions/LairRaid.cs) finds the lair by hc_lair.
 			Tags = [hc_group_lair]
 			SpawnChance = 80%
 			// The vanilla military station placement at the system scale, away from the center.
@@ -468,71 +368,6 @@ DeepSpace
 					SuppressLocationAssertions = true
 					Features = [Landmark, HideUntilDiscovered]
 					Allegiance = Unique
-
-					SubSpawners : ^/0/SubSpawners
-					[
-						{
-							Type = Mission
-							Metatype = HotCargoLairRaid
-							SpawnAt = Tag
-							SpawnAtTag = { Mode=Nearest; Tag=trade_station; }
-							Faction = OwnerOfTag
-							FactionTag = &SpawnAtTag
-							OkayIfFactionTagNotFound = true
-							Objectives
-							[
-								{
-									Type = Sequential
-									SubObjectives
-									[
-										{
-											Type = HotCargoFindLair
-											LairTag = { Mode=Latest; Tag=hc_lair; }
-											SearchRadius = 4500
-										}
-										{
-											Type = DefeatShips
-											TargetsTag = { Tag=hc_lair; Max=1; }
-											TierOffset = 1
-											AllowSurrender = false
-											OverrideDisplayFormatKey = "HotCargoWorlds/RaidLairFmt"
-										}
-										{
-											Type = ReceiveRewards
-										}
-									]
-								}
-							]
-							Rewards
-							[
-								{
-									Type = Money
-									MoneyPerHighTier = &/TIER_TABLES/StandardMoneyPerTier
-									MoneyPerTierMultiplier = 2.5
-									RoundToMultiple = 1000
-								}
-								{
-									Type = Fame
-									FamePerHighTier = &/TIER_TABLES/StandardFamePerTier
-									MaxFamePerHighTier = &/TIER_TABLES/StandardMaxFamePerTier
-									FamePerTierMultiplier = 2
-								}
-								{
-									Type = Reputation
-									ReputationPerHighTier = &/TIER_TABLES/StandardReputationPerTier
-									ReputationPerTierMultiplier = 3
-								}
-								// Pirates have friends in every port: free, loud, and an informant risk.
-								{
-									Type = HotCargoContract
-									AcceptFee = 0
-									FlatHeat = 4
-									TrailWeight = 1
-									InformantChance = 20%
-								}
-							]
-						}
-					]
 				}
 			]
 		}

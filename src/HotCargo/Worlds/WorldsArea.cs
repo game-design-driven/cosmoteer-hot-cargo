@@ -18,6 +18,7 @@ public static class WorldsArea
     public static void Register()
     {
         Run.Hooks.SystemEntered += OnSystemEntered;
+        ContentEffects.HeatDepth = (sim, at) => HeatZone.Depth(sim, at);
         WorldsAutotest.Register();
     }
 

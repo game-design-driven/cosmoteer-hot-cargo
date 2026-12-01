@@ -33,12 +33,6 @@
 		OverrideIn = "<modes/career/mission_metatypes.rules>"
 		Overrides
 		{
-			HotCargoHoldPass
-			{
-				NameKey = "HotCargoWorlds/HoldPass"
-				DescriptionKey = "HotCargoWorlds/HoldPassDesc"
-				CategoryID = faction_wars
-			}
 			HotCargoClosePass
 			{
 				NameKey = "HotCargoWorlds/ClosePass"
@@ -50,12 +44,6 @@
 				NameKey = "HotCargoWorlds/Sundive"
 				DescriptionKey = "HotCargoWorlds/SundiveDesc"
 				CategoryID = exploration
-			}
-			HotCargoLairRaid
-			{
-				NameKey = "HotCargoWorlds/LairRaid"
-				DescriptionKey = "HotCargoWorlds/LairRaidDesc"
-				CategoryID = bounties
 			}
 		}
 	}

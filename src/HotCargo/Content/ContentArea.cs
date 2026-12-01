@@ -40,7 +40,7 @@ public static class ContentArea
         };
         Autotest.Fields["ms_offers"] = () => Missions.MissionArea.Offers(Sim()).Count(m => ContentRuntime.All.Any(p => p.Metatype == m.MetatypeID.ToString()));
         // Accepted content missions that run. 0 before the accept: a co-op script waits on it without an error.
-        Autotest.Fields["ms_active"] = () => Missions.MissionArea.FindObjective<ContentObjective>() is { Completion: CompletionState.InProgress } ? 1 : 0;
+        Autotest.Fields["ms_active"] = () => Newest() is { Completion: CompletionState.InProgress } ? 1 : 0;
         Autotest.Fields["ms_step"] = () => Objective().CurrentTrack.StepIndex;
         Autotest.Fields["ms_state"] = () => Objective().StepsState switch { CompletionState.Completed => 1, CompletionState.Failed => 2, _ => 0 };
         Autotest.Fields["ms_spawned"] = () => Objective().Spawns.Sum(s => s.Ships.Count(a => a.IsAlive));
@@ -64,19 +64,30 @@ public static class ContentArea
         Autotest.Fields["ms_risk"] = () => Objective().Mission is { } m && ContentObjective.RiskOf(m) is { } risk ? ContentRuntimeModel.Percent(risk) : -1;
         // ms_collect: flies to the offering station and collects the pay of the newest content mission (its CollectPay step).
         Autotest.Commands["ms_collect"] = _ => Missions.MissionArea.CollectAt(Objective().Mission ?? _lastMission ?? throw new InvalidOperationException("no content mission"));
-        // ms_offer <id>: spawns the offer of a content mission now, at the system center, with the sim random source.
+        // ms_offer <id> [nonebula]: spawns the offer of a content mission now, at the system center, with the sim random source.
+        // nonebula: its spawns ignore their nebula rules (the start system has no storm).
         Autotest.Commands["ms_offer"] = arg =>
         {
-            ContentRuntime.SpawnOffer(Sim(), Find(arg), new FastRand(Sim().Rand.UInt64()), default);
+            var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            ContentRuntime.SpawnOffer(Sim(), Find(parts[0]), new FastRand(Sim().Rand.UInt64()), default, anyNebula: parts is [_, "nonebula"]);
             Autotest.Wait(2);
         };
         // ms_accept <id>: accepts the first offer of the content mission in this system.
         Autotest.Commands["ms_accept"] = arg => Missions.MissionArea.AcceptOffer(Find(arg).Metatype);
-        // ms_force <id>: ms_offer, then ms_accept.
+        // ms_force <id> [nonebula]: ms_offer, then ms_accept.
         Autotest.Commands["ms_force"] = arg =>
         {
-            ContentRuntime.SpawnOffer(Sim(), Find(arg), new FastRand(Sim().Rand.UInt64()), default);
-            Missions.MissionArea.AcceptOffer(Find(arg).Metatype);
+            var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            ContentRuntime.SpawnOffer(Sim(), Find(parts[0]), new FastRand(Sim().Rand.UInt64()), default, anyNebula: parts is [_, "nonebula"]);
+            Missions.MissionArea.AcceptOffer(Find(parts[0]).Metatype);
+        };
+        // ms_focus: spec 2292, what a click on the line of the running content step shows (Missions.FocusStep: 0 none, 1 galaxy map,
+        // 2 ship, 3 marker, 4 place).
+        Autotest.Fields["ms_focus"] = () =>
+        {
+            var o = Objective();
+            var game = Sim().RequireGame();
+            return o.CurrentRun(Sim()) is { } run && run.Focus(o.Context(o.CurrentTrack, game)) is { } f ? (int)Missions.MissionFocus.Step(game, f) : 0;
         };
         // ms_age <minutes>: the newest content mission's offer becomes older (a growing chance rises).
         Autotest.Commands["ms_age"] = arg => Objective().Age(double.Parse(arg, CultureInfo.InvariantCulture) * 60.0);
@@ -91,6 +102,41 @@ public static class ContentArea
         Autotest.Commands["ms_step"] = _ => Objective().TestStep(Sim());
         // ms_defeat <spawn>: single player. Removes the loaded ships of a spawn of the newest content mission (also a vanilla Defeat step's target).
         Autotest.Commands["ms_defeat"] = arg => Objective().TestDefeat(Sim(), arg);
+        // ms_always on|off: every content board offer spawns in each system that generates from now on (its gates still hold).
+        Autotest.Commands["ms_always"] = arg => ContentRuntime.AlwaysOffer = arg.Trim() switch
+        {
+            "on" => true,
+            "off" => false,
+            _ => throw new InvalidOperationException("ms_always on|off"),
+        };
+        // ms_use <id>: later ms_* commands and fields act on the newest accepted mission with this content ID ("any": the newest of all).
+        Autotest.Commands["ms_use"] = arg =>
+        {
+            _use = arg.Trim() == "any" ? null : Find(arg).Handle.FullId;
+            _last = null;
+            Objective();
+        };
+        // ms_goto: single player. The first human ship flies to the running step's place (it does not finish the step).
+        Autotest.Commands["ms_goto"] = _ =>
+        {
+            var o = Objective();
+            var run = o.CurrentRun(Sim()) ?? throw new InvalidOperationException($"{o.Content}: no running content step");
+            var at = run.Where(o.Context(o.CurrentTrack, Sim().RequireGame())) ?? throw new InvalidOperationException($"{o.Content}: the running step has no place");
+            var player = Sim().Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).First();
+            Autotest.Teleport(player, Autotest.ClearSpotNear(Sim(), at, 100f, player.WorldBoundingRadius));
+        };
+        // ms_m_<measure>: a measure of the running step of the newest content mission (StepRun.Measure: held, done, fired, ...).
+        Autotest.FieldPrefixes["ms_m_"] = name =>
+        {
+            var o = Objective();
+            var run = o.CurrentRun(Sim()) ?? throw new InvalidOperationException($"{o.Content}: no running content step");
+            return run.Measure(o.Context(o.CurrentTrack, Sim().RequireGame()), name)
+                ?? throw new InvalidOperationException($"{o.Content}: the running step {run.GetType().Name} has no measure '{name}'");
+        };
+        // ms_offers_<id>: offers of one content mission in this system.
+        Autotest.FieldPrefixes["ms_offers_"] = id => Missions.MissionArea.Offers(Sim()).Count(m => m.MetatypeID.ToString() == Find(id).Metatype);
+        // ms_active_<id>: accepted missions of one content ID that run.
+        Autotest.FieldPrefixes["ms_active_"] = id => Autotest.RequireRun().Mode.Missions.Count(m => m.MetatypeID.ToString() == Find(id).Metatype && m.Completion == CompletionState.InProgress);
         // ms_line: logs the objective line of the newest content mission.
         Autotest.Commands["ms_line"] = _ =>
         {
@@ -109,11 +155,24 @@ public static class ContentArea
 
     static Cosmoteer.Modes.Career.Missions.Mission? _lastMission;
 
+    /// <summary>The content ID that ms_use picked, or null for any.</summary>
+    static string? _use;
+
+    /// <summary>The newest accepted content objective of the picked ID.</summary>
+    static ContentObjective? Newest(bool running = false)
+    {
+        var found = new List<ContentObjective>();
+        foreach (var m in Autotest.RequireRun().Mode.Missions)
+            foreach (var o in m.Objectives) o.GetObjectives(found);
+        return found.LastOrDefault(o => (_use is null || o.Content == _use) && (!running || o.StepsState == CompletionState.InProgress));
+    }
+
     static ContentObjective Objective()
     {
-        _last = Missions.MissionArea.FindObjective<ContentObjective>() is { Completion: CompletionState.InProgress } running ? running
-            : _last is { Completion: CompletionState.InProgress } ? _last
-            : Missions.MissionArea.FindObjective<ContentObjective>() ?? _last ?? throw new InvalidOperationException("no accepted content mission");
+        // A mission whose steps run wins (not one that only waits for its pay); else the last one stays, also after it ended and left
+        // the log (a failed mission leaves at once).
+        _last = Newest(running: true) is { } running ? running
+            : _last ?? Newest() ?? throw new InvalidOperationException(_use is null ? "no accepted content mission" : $"no accepted content mission {_use}");
         _lastMission = _last.Mission ?? _lastMission;
         return _last;
     }

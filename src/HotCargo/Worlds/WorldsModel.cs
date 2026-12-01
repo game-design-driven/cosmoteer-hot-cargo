@@ -1,10 +1,5 @@
 namespace HotCargo.Worlds;
 
-/// <summary>State of a pass hold (spec 222). Started is true once a player ship entered the pass.</summary>
-public readonly record struct PassState(float HeldSeconds, float EmptySeconds, bool Started);
-
-public enum PassOutcome { Waiting, Holding, Won, Lost }
-
 /// <summary>Pure math of the system archetypes. No game types, so the unit tests run it on the Mac.</summary>
 public static class WorldsModel
 {
@@ -87,27 +82,6 @@ public static class WorldsModel
         if (!(edgeRadius > killRadius)) throw new ArgumentException($"heat zone edge {edgeRadius} must be beyond the kill radius {killRadius}");
         return Math.Clamp((edgeRadius - distance) / (edgeRadius - killRadius), 0f, 1f);
     }
-
-    /// <summary>
-    /// Spec 222: one step of a pass hold. Time counts while a player ship is in the pass. After the first entry,
-    /// an empty pass counts toward the loss, and a return resets that count.
-    /// </summary>
-    public static (PassState State, PassOutcome Outcome) PassStep(PassState s, bool inside, float dt, float holdSeconds, float lostSeconds)
-    {
-        if (dt < 0f) throw new ArgumentOutOfRangeException(nameof(dt), dt, "time step must not be negative");
-        if (inside)
-        {
-            var held = s with { HeldSeconds = s.HeldSeconds + dt, EmptySeconds = 0f, Started = true };
-            return (held, held.HeldSeconds >= holdSeconds ? PassOutcome.Won : PassOutcome.Holding);
-        }
-        if (!s.Started) return (s, PassOutcome.Waiting);
-        var empty = s with { EmptySeconds = s.EmptySeconds + dt };
-        return (empty, empty.EmptySeconds >= lostSeconds ? PassOutcome.Lost : PassOutcome.Holding);
-    }
-
-    /// <summary>Spec 222: raider waves due between two hold times, one every interval of holding.</summary>
-    public static int WavesDue(float heldBefore, float heldAfter, float interval) =>
-        interval <= 0f ? 0 : Math.Max(0, (int)MathF.Floor(heldAfter / interval) - (int)MathF.Floor(heldBefore / interval));
 
     /// <summary>Distance from a point to the segment from A to B. Spec 221: a current band is all points within half its width of its axis.</summary>
     public static float DistanceToSegment(float px, float py, float ax, float ay, float bx, float by)

@@ -1,0 +1,81 @@
+using System.Globalization;
+using Cosmoteer.Game;
+using Cosmoteer.Modes.Career.Missions;
+using Cosmoteer.Modes.Career.Missions.Objectives;
+using Cosmoteer.Simulation;
+using Halfling.Geometry;
+using Halfling.Serialization;
+using HotCargo.Core;
+
+namespace HotCargo.Content;
+
+/// <summary>
+/// Spec 2630: the runtime of the running step of a track, with the state that the step needs (a clock, a held item). Its track saves it.
+/// One subclass for each step kind; content never sees it. The content objective calls it in the order of spec 2636.
+/// </summary>
+[ReflectiveSerialization(Explicit = true)]
+[SerialBaseType(Explicit = true)]
+internal abstract class StepRun
+{
+    /// <summary>Once, in the step's system, before the first tick.</summary>
+    internal virtual void Start(StepContext c) { }
+
+    /// <summary>Each sim tick in the mission's system while the step runs. Returns where the step completed, or null while it runs.</summary>
+    internal abstract Vector2? Tick(StepContext c);
+
+    /// <summary>The objective lines of the running step. Default: the step line.</summary>
+    internal virtual void Lines(StepContext c, List<Objective.DisplayLine> lines) => c.Mission.AddLine(c, lines, c.Def.LineText, CompletionState.InProgress);
+
+    /// <summary>The area of the mission's map ring (spec 1972, 2293), or null.</summary>
+    internal virtual Circle? Area(StepContext c) => null;
+
+    /// <summary>Tests (ms_goto): where the players go for this step. Default: the middle of its map area.</summary>
+    internal virtual Vector2? Where(StepContext c) => Area(c)?.Center;
+
+    /// <summary>Tests (ms_step): finishes the step the way a player would. Single player.</summary>
+    internal abstract void Finish(StepContext c);
+
+    /// <summary>The value of a step token of this step (spec 2618), or null when the token is not of this kind.</summary>
+    internal virtual string? Fill(StepContext c, Token token) => null;
+
+    /// <summary>Tests (ms_m_&lt;name&gt;): a measure of the running step, or null when the step has no measure of that name.</summary>
+    internal virtual double? Measure(StepContext c, string name) => null;
+
+    /// <summary>A number that changes when the lines must be rebuilt (a clock second, a count). UI only.</summary>
+    internal virtual int Shown(StepContext c) => 0;
+
+    /// <summary>Spec 2292: the place that a click on the line shows, or null.</summary>
+    internal virtual Missions.FocusTarget? Focus(StepContext c) => null;
+
+    /// <summary>The forms of an item that the mission takes back when it leaves the log while this step runs (spec 1101, 1144).</summary>
+    internal virtual IEnumerable<ResourceId> Cargo(StepContext c) => [];
+
+    /// <summary>Spec 2677: the step keeps a ship or a place alive, so leaving it behind brings the "they blame you" news.</summary>
+    internal virtual bool Guards(StepContext c) => false;
+
+    /// <summary>A clock as m:ss, never below 0.</summary>
+    internal static string Clock(double seconds)
+    {
+        int s = Math.Max(0, (int)Math.Ceiling(seconds));
+        return string.Create(CultureInfo.InvariantCulture, $"{s / 60}:{s % 60:00}");
+    }
+
+    internal static string Whole(double value) => ((int)Math.Floor(value)).ToString(CultureInfo.InvariantCulture);
+}
+
+/// <summary>A step runtime that knows its definition type.</summary>
+internal abstract class StepRun<TDef> : StepRun where TDef : StepDef
+{
+    protected static TDef Def(StepContext c) => c.Def as TDef ?? throw new InvalidOperationException($"{c.Step.Name}: the step is a {c.Def.GetType().Name}, not a {typeof(TDef).Name}");
+}
+
+/// <summary>What a step runtime works with: the mission, its track and step, the game, and the sim when one runs.</summary>
+internal readonly record struct StepContext(ContentObjective Mission, ContentSteps Track, Step Step, GameRoot Game)
+{
+    internal StepDef Def => Step.Required;
+    internal SimRoot Sim => Game.Sim ?? throw new InvalidOperationException("no sim");
+    internal Tunables T => ContentRuntime.TunablesFor(Game);
+    internal float Dt => (float)Sim.FixedUpdater.Interval.Seconds;
+    /// <summary>True when the players are in the mission's system.</summary>
+    internal bool Here => Game.Sim?.MapNode?.UniqueID == Mission.NodeId;
+}

@@ -1,4 +1,4 @@
-# Storm survey (spec 136) and sun mining (spec 138).
+# Sun mining (spec 138). The storm survey is content: content-survey.
 newgame
 wait 8
 ev_set Enabled false
@@ -7,21 +7,6 @@ ev_set Enabled false
 contract_set RivalsEnabled off
 # The nearest station can be a captured one, with guards that fire at the fleet; the test is not about damage.
 godmode full
-# The start system has no ion storm, so the test lifts the in-storm rule of the markers.
-mech_generate survey nonebula
-mech_accept survey
-expect mech_survey_markers == 3
-log sensor
-expect mech_survey_done == 0
-mech_survey_next
-pause off
-wait 20
-expect mech_survey_done >= 1
-mech_survey_next
-wait 20
-mech_survey_next
-wait 20
-expect mech_goal_survey == 1
 # Sun mining: ore deposits sit on the seam asteroids. Spec 2384: the ore goes over on the shared delivery page at the station, in trips
 # (a small hold carries less than 30): 20, then 10. The job completes at the rules' minimum of 30 of 45, and the pay follows the total.
 mech_generate sunmining

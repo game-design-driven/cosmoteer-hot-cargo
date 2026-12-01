@@ -14,7 +14,11 @@ namespace HotCargo.Missions;
 /// Spec 2702: a Hot Cargo objective in which the players keep a ship or a place alive (the hold-outs, Claim Jumpers, Hold the Pass).
 /// A job of this kind that the players leave behind brings the "they blame you" news (Settle).
 /// </summary>
-internal interface IGuardJob;
+internal interface IGuardJob
+{
+    /// <summary>False while the objective guards nothing (a content track whose running step guards nothing).</summary>
+    bool Guards => true;
+}
 
 /// <summary>A Hot Cargo objective that owns target area markers: they exist for this objective and go with its mission.</summary>
 internal interface IMissionMarkers

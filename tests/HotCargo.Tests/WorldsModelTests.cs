@@ -104,42 +104,6 @@ public class WorldsModelTests
     }
 
     [Fact]
-    public void Pass_hold_waits_for_entry_then_counts_and_wins()
-    {
-        var s = new PassState(0f, 0f, false);
-        var (waiting, o1) = WorldsModel.PassStep(s, inside: false, 10f, 30f, 5f);
-        Assert.Equal(PassOutcome.Waiting, o1); // an empty pass before the first entry never fails
-        Assert.False(waiting.Started);
-        var (held, o2) = WorldsModel.PassStep(waiting, inside: true, 20f, 30f, 5f);
-        Assert.Equal(PassOutcome.Holding, o2);
-        var (_, o3) = WorldsModel.PassStep(held, inside: true, 10f, 30f, 5f);
-        Assert.Equal(PassOutcome.Won, o3);
-    }
-
-    [Fact]
-    public void Pass_is_lost_when_empty_too_long_and_a_return_resets_the_count()
-    {
-        var held = new PassState(10f, 0f, true);
-        var (empty, o1) = WorldsModel.PassStep(held, inside: false, 4f, 30f, 5f);
-        Assert.Equal(PassOutcome.Holding, o1);
-        Assert.Equal(10f, empty.HeldSeconds); // the clock waits while the pass is empty
-        var (back, _) = WorldsModel.PassStep(empty, inside: true, 0.1f, 30f, 5f);
-        Assert.Equal(0f, back.EmptySeconds);
-        var (_, o2) = WorldsModel.PassStep(empty, inside: false, 1f, 30f, 5f);
-        Assert.Equal(PassOutcome.Lost, o2);
-    }
-
-    [Fact]
-    public void Waves_come_once_per_interval_of_holding()
-    {
-        Assert.Equal(0, WorldsModel.WavesDue(0f, 34.9f, 35f));
-        Assert.Equal(1, WorldsModel.WavesDue(34.9f, 35f, 35f));
-        Assert.Equal(2, WorldsModel.WavesDue(30f, 75f, 35f));
-        Assert.Equal(0, WorldsModel.WavesDue(40f, 40f, 35f));
-        Assert.Equal(0, WorldsModel.WavesDue(0f, 100f, 0f));
-    }
-
-    [Fact]
     public void Segment_distance_is_perpendicular_inside_and_to_the_end_outside()
     {
         Assert.Equal(3f, WorldsModel.DistanceToSegment(5f, 3f, 0f, 0f, 10f, 0f), 4);

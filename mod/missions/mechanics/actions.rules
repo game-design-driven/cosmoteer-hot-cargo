@@ -93,13 +93,6 @@
 			DescriptionKey = "HotCargoMechanics/CaptureDesc"
 			CategoryID = bounties
 		}
-		// Stations, not exploration: an exploration survey is not a contract (economy spec 100), and this one has a client.
-		HotCargoSurvey
-		{
-			NameKey = "HotCargoMechanics/Survey"
-			DescriptionKey = "HotCargoMechanics/SurveyDesc"
-			CategoryID = stations
-		}
 		HotCargoMiningEscort
 		{
 			NameKey = "HotCargoMechanics/MiningEscort"

@@ -22,6 +22,8 @@ public abstract record SpawnDef
     /// <summary>How many: from Count to CountMax (CountMax 0: exactly Count).</summary>
     public int Count { get; init; } = 1;
     public int CountMax { get; init; }
+    /// <summary>The offer drops when fewer objects than this place (vanilla drops a mission whose objective finds too few).</summary>
+    public int AtLeast { get; init; } = 1;
     /// <summary>The chance that the spawn happens at all. Null: always.</summary>
     public float? Chance { get; init; }
     /// <summary>Keep at least this far from each place.</summary>
@@ -30,6 +32,10 @@ public abstract record SpawnDef
     public IReadOnlyList<(TagOrSpawn Of, Dist Distance)> NearTo { get; init; } = [];
     /// <summary>Keep at least this far from nebulas of each type.</summary>
     public IReadOnlyList<(NebulaId Nebula, Dist Distance)> AwayFromNebulas { get; init; } = [];
+    /// <summary>Stay inside a nebula of one of these types (vanilla MaxDistanceFromNebulas 0: any of them counts).</summary>
+    public IReadOnlyList<NebulaId> InNebulas { get; init; } = [];
+    /// <summary>The objects of the spawn keep at least this far from each other.</summary>
+    public Dist SiblingGap { get; init; } = Dist.Zero;
     /// <summary>Spawns placed from this one (vanilla SubSpawners). Each is a handle, so steps can name it.</summary>
     public IReadOnlyList<Spawn> Children { get; init; } = [];
     /// <summary>Extra tags that other code searches (for example the convoy freighter tag of requirement 1885).</summary>
@@ -48,6 +54,12 @@ public readonly record struct TagOrSpawn
     public static implicit operator TagOrSpawn(Tag tag) => new() { Tag = tag };
     public static implicit operator TagOrSpawn(Spawn spawn) => new() { Spawn = spawn };
 }
+
+/// <summary>
+/// An object that the world already has: the nearest object with the tag to the parent spawn (the offering station for a mission's own
+/// spawns), when the offer spawns. It belongs to the world, so the mission never removes it. The offer drops when none exists.
+/// </summary>
+public sealed record ExistingSpawn(Tag Tag) : SpawnDef;
 
 /// <summary>A group: a placement with no object of its own; its children place from it (vanilla Type = None).</summary>
 public sealed record GroupSpawn : SpawnDef;
@@ -143,6 +155,9 @@ public static class Spawns
     public static ShipsSpawn Ships(Allegiance allegiance) => new() { Allegiance = allegiance };
 
     public static GroupSpawn Group() => new();
+
+    /// <summary>The nearest object of the world with the tag (spec 2633): a pass ring of the belt, the lair station.</summary>
+    public static ExistingSpawn Existing(Tag tag) => new(tag);
 }
 
 /// <summary>Spec 2697: names content that is still in rules files. Batch 11 removes this class.</summary>

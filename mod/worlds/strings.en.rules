@@ -29,13 +29,6 @@ HotCargoWorlds
 	HeatZoneFmt = "HEAT ZONE  {0}  depth {1:0}%"
 
 	// Missions.
-	HoldPass = "Hold the Pass"
-	HoldPassDesc = "Clear the raiders from the pass, then keep a ship in the ring until the timer runs out.\nAn empty pass falls back to the raiders."
-	ClearPassFmt = "Clear the raiders from the pass"
-	HoldPassFmt = "Hold the pass: {0} left"
-	HoldPassWaitFmt = "Hold the pass ({0}): fly into the ring"
-	HoldPassEmptyFmt = "<bad>The pass is empty! {0} to get back</bad>"
-	PassLost = "The raiders took the pass back."
 	// Spec 2440 to 2444.
 	ClosePass = "Close the Pass"
 	ClosePassDesc = "A raider supply convoy will run the belt through this pass. Close it: no freighter gets through.\nBe in the ring before it comes, or it runs the pass unseen."
@@ -52,9 +45,4 @@ HotCargoWorlds
 	SundiveNoRoomFmt = "<bad>No free storage for the {0}</bad>"
 	SundiveLost = "The recorder is lost. The job failed."
 
-	LairRaid = "Raid the Lair"
-	LairRaidDesc = "Find the pirate lair in the ion storm and destroy it."
-	FindLairFmt = "Find the pirate lair in the storm"
-	LairFound = "Pirate lair found."
-	RaidLairFmt = "Destroy the pirate lair"
 }
