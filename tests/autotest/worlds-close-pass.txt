@@ -1,6 +1,8 @@
 # Close the Pass (spec 2440 to 2445): Hold the Pass in reverse. After the accept a clock runs; a player ship in the ring brings the raider
 # convoy, its freighters fly through the pass toward the exit, and every freighter dead completes the step; the pay waits at the station.
 # Then a freighter that reaches the exit fails it, and a clock that runs out with nobody near fails it too.
+# The second convoy's hulls are random: its run takes 165 to 429 s, so the script can take 400 s.
+# timeout: 700
 newgame run
 wait 8
 # The convoy escorts hunt the players, and their hulls are random: no part of a player ship may break. A ship without control
