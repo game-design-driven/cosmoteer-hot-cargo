@@ -195,7 +195,7 @@ public static class EventRunner
             Log.Info($"events: callback held by the pacer ({Pursuit.Pacer.Verdict(run, Pursuit.PacedKinds.Callback)})");
             return false;
         }
-        // Spec 2504: the chance is the picked callback's own (CallbackChance in events.rules), rolled after the pick.
+        // Spec 2504: the chance is the picked callback's own (CallbackChance of the page), rolled after the pick.
         if (!TryTrigger(run, sim, EventTrigger.Callback, chance: 1f, limited: true)) return false;
         Pursuit.Pacer.Started(run, Pursuit.PacedKinds.Callback);
         return true;
@@ -470,7 +470,7 @@ public static class EventRunner
         var weights = choice.Outcomes.Select(o => EventModel.EffectiveWeight(o.Weight, o.WeightPerHeat, o.WeightPerTech, run.State.Heat, run.State.FleetTech)).ToList();
         float roll = new FastRand(seed, (ulong)choiceIndex + 1).Single();
         int pick = EventModel.PickWeighted(weights, roll);
-        if (pick < 0) throw new InvalidDataException("all outcome weights are 0 at this heat and tech; fix the weights in events.rules");
+        if (pick < 0) throw new InvalidDataException("all outcome weights are 0 at this heat and tech; fix the weights of the page");
         Log.Info($"event roll {roll:0.000} over weights [{string.Join(", ", weights.Select(w => w.ToString("0.##")))}] -> outcome {pick + 1}");
         return pick;
     }

@@ -48,4 +48,7 @@ public static class Spawns
 public static class Legacy
 {
     public static LegacySpawn Spawn(string file, string node) => new(file, node);
+
+    /// <summary>A chain stage mission that is still a generator of mod/chains/missions.rules.</summary>
+    public static LegacyMission Mission(string generator) => new(generator);
 }

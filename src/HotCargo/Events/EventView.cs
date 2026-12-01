@@ -155,7 +155,7 @@ public static class EventView
 
     /// <summary>
     /// The visible requirements of a choice. Heat, sector and flag needs stay hidden, like story conditions in FTL.
-    /// Tech needs stay hidden too: in events.rules they only keep the last crate safe, next to a tech Cost that the button shows.
+    /// Tech needs stay hidden too: in the page content they only keep the last crate safe, next to a tech Cost that the button shows.
     /// </summary>
     static string RequirementTag(NeedRules? n)
     {

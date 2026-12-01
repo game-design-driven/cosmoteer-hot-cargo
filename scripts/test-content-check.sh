@@ -12,6 +12,7 @@ declare -A expect=(
   [undefined]="has no definition"
   [typo]="does not contain a definition for 'PoiTargetAreaa'"
   [hidden]="the step is hidden and no outcome starts it"
+  [gamble]="needs Gamble = true"
 )
 for case in "${!expect[@]}"; do
   run "tests/content/$case" --mod test.bad --expect-error "${expect[$case]}" > /dev/null || { echo "test-content-check: FAIL $case: no error '${expect[$case]}'"; run "tests/content/$case" --mod test.bad || true; exit 1; }

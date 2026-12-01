@@ -239,6 +239,8 @@ Worlds Scaling
 Worlds Tech
 Worlds Ux
 Content Missions  # spec 2697 batch 1: the offer, accept and marker helpers of MissionArea; they move to Content as the missions move (batch 11)
-Content Events  # spec 2678: a loot hull is a hulk (Hulks), and the hulk kinds are typed game IDs
 Content Ux  # chat lines and the center text of outcomes (UxKit), like every area that talks to the players
 Telemetry Content  # spec 2674: the event content.loaded reads the content load summary
+Content Events  # spec 2610: the binding builds the EventRules of content pages; the page API names the event enums; spec 2678: a loot hull is a hulk
+Content Contracts  # spec 2628: the binding builds the contract terms of chain stages
+Content Chains  # spec 2628: the binding builds the ChainRules of content chains; the chain API names the stage enums

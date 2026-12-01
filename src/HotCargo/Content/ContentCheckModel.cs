@@ -31,7 +31,8 @@ public static class ContentCheckModel
         void Error(string where, string message) => problems.Add(new CheckProblem(CheckSeverity.Error, where, message));
         void Warn(string where, string message) => problems.Add(new CheckProblem(CheckSeverity.Warning, where, message));
 
-        foreach (var twice in handles.GroupBy(h => h.FullId).Where(g => g.Count() > 1)) Error(twice.Key, "two handles have this ID");
+        // IDs are unique for each kind: a flag and a page may share a name, as they do in the runtime.
+        foreach (var twice in handles.GroupBy(h => (h.Kind, h.FullId)).Where(g => g.Count() > 1)) Error(twice.Key.FullId, $"two {twice.Key.Kind} handles have this ID");
         foreach (var h in handles.Where(h => !h.BuiltIn))
         {
             if (h.Definitions == 0) Error(h.FullId, $"the {h.Kind} has no definition: call Is(...) in Define");

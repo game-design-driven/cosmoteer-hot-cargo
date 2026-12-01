@@ -34,7 +34,7 @@ FTL-style choice events for the Hot Cargo run. Spec requirements 67 to 87 (`spec
 - Needs can also check how old a flag is (`FlagAges`, in sectors) and how many sectors are left before the Buyer (`MinSectorsLeft`, `MaxSectorsLeft`). A cost can grow with heat (`MoneyPerHeat`).
 - After the choice, the window shows the outcome text and one line per effect, in the colors of vanilla reward lines.
 - Co-op: each player sees which option the others hover. A mode button switches between "first pick decides" and a vote (spec requirements 600 to 608, `spec/32-shared-choices-in-co-op.md`).
-- Story chains (CHAINS.md) use the same window for their pages. Chain pages live in `mod/chains/pages.rules`, have no trigger, and each outcome gives a `ChainResult` that the chain stage handles.
+- Story chains (CHAINS.md) use the same window for their pages. Chain pages live in the chain pages of `mod/content/Chains` (spec 77), have no trigger, and each outcome gives a `ChainResult` that the chain stage handles.
 
 ### Units and balance
 
@@ -48,7 +48,7 @@ FTL-style choice events for the Hot Cargo run. Spec requirements 67 to 87 (`spec
 
 ## 3. Catalog
 
-Odds are at the default weights. "Sector" is the sector index (1 to 8). All numbers live in `mod/events/events.rules`.
+Odds are at the default weights. "Sector" is the sector index (1 to 8). All numbers live in the event pages of `mod/content/Events` (spec 77).
 
 ### Implemented
 
@@ -384,7 +384,8 @@ From sector 2, the first trade station that you come near in a new system can be
 
 ## 4. Content rules for authors
 
-- Do not write counts that live elsewhere (the starting tech, spawn counts in spawns.rules): they drift. Use `{crates}` for the live fleet tech count. Counts that the same choice's Cost sets are fine.
+- Pages are C# content (spec 77): a story file in `mod/content/Events`, a `Page` field with `[Id("<event id>")]`, and `Is(new() { ... })` in `Define()`. `docs/content-guide.md` shows how. `scripts/test-content-check.sh` checks them without the game.
+- Do not write counts that live elsewhere (the starting tech, spawn counts in spawns.rules): they drift. Use `{Token.Crates}` for the live fleet tech count. Counts that the same choice's Cost sets are fine.
 - Do not number the choices: the UX area draws the key numbers next to the buttons.
 - A page that a ship should say (a hail, a demand, a deal) gets a `Carrier` or is a `Hail` line, so it shows in that ship's comms.
 - A carrier whose story needs a ship that vanilla does not have uses a mod design (spec 76): its spawn names `Ship = hc_<design>`, or `ShipCriteria { UseLocalFactionWeights = true; Tags = [hc_<design>] }` for the local faction's copy. Add the design in `Events/EventShips.cs`.
@@ -394,4 +395,5 @@ From sector 2, the first trade station that you come near in a new system can be
 - Give every event a safe "leave" choice as the last choice. The exception is the Unavoidable category (spec 87): put such events in `Category = Unavoidable`, so the per-run cap applies.
 - Use `Need { Tech = 1 }` next to every tech cost.
 - Weights that depend on heat or tech make the core loop visible: more tech held, worse scans; more heat, more traps.
-- `mod/events/events.rules` changes need a game restart. Validation runs at the first event and shows errors in the overlay.
+- A change to a page needs a game restart: the game compiles the content at start. Compile errors and content check errors show in the overlay with the file and the line; the event validation runs at the first event.
+- A choice whose outcomes differ in more than their text is a gamble: it needs `Gamble = true` (spec 2622).

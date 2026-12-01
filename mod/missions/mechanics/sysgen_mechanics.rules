@@ -190,7 +190,7 @@ Prototype
 									AreaTag = { Mode=Latest; Tag=hc_proto_area; }
 									CargoResource = yarden_zamir.prototype_core_cargo
 								}
-								// Hand the core to the broker in the station's comms (events.rules, prototype_broker).
+								// Hand the core to the broker in the station's comms (the content page prototype_broker).
 								{
 									Type = HotCargoHandOver
 									ResourceType = yarden_zamir.prototype_core_cargo
