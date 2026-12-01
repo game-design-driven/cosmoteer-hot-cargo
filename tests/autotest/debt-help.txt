@@ -14,6 +14,8 @@ dip_spawn enemy 900
 dip_spawn enemy 900
 waitfor debt_help == 1 20
 expect debt_help_ships == 2
+# The helpers jump in at a random side of the fleet, and the player ship alone can win before they arrive: they go to the enemies first.
+debt_help_engage
 debt_attack
 waitfor debt_help_helper_dmg > 0 120
 waitfor debt_help_player_dmg > 0 120
@@ -33,7 +35,9 @@ debt_help_answer pay
 wait 1
 expect debt_help == 0
 expect debt_count == 0
-# The claim works below 25 %: no pay and no reputation loss.
+# The claim works below 25 %: no pay and no reputation loss. Helpers ask only with no enemy near, so each new group starts with
+# the enemies near the fleet cleared: the moves to the helpers can come near other ships of the system.
+fr_kill_enemies
 debt_mark_rep
 debt_help_spawn
 debt_help_share 100 900
@@ -45,6 +49,8 @@ wait 1
 expect debt_help == 0
 expect debt_rep_drop == 0
 # The claim fails at 40 %: the faction loses reputation.
+fr_kill_enemies
+debt_mark_rep
 debt_help_spawn
 debt_help_share 400 600
 waitfor debt_help_asking == 1 30
@@ -55,6 +61,7 @@ wait 1
 expect debt_rep_drop == 150
 expect debt_count == 0
 # "Put it on my tab" opens a debt with the faction.
+fr_kill_enemies
 debt_help_spawn
 debt_help_share 500 500
 waitfor debt_help_asking == 1 30
@@ -65,7 +72,7 @@ wait 1
 expect debt_help == 0
 expect debt_count == 1
 expect debt_ratio == 1
-# Spec 1436: no answer puts the price on the same tab. Helpers ask only with no enemy near, so clear the ones that the moves came near.
+# Spec 1436: no answer puts the price on the same tab.
 debt_set HelpWaitSeconds 3
 fr_kill_enemies
 debt_help_spawn
