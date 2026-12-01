@@ -12,6 +12,10 @@ pause off
 th_cargo me steel 200
 # Spec 1781: the encounter roll from the second sector on, paced like the other big events.
 th_set EncounterChance 1
+# The thieves arrive inside the live range (the 3 x 3 stasis cells of 2,500 around the player ship), so fr_kill_enemies and
+# th_near reach them.
+th_set EncounterDistanceMin 2000
+th_set EncounterDistanceMax 2000
 th_roll
 wait 2
 expect th_count == 0

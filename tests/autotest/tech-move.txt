@@ -22,6 +22,8 @@ wait 1
 expect tech == 8
 # Spec 1554: crew take apart a full vault while the other vault is full (the playtest case). The tech waits on the ship for the
 # rebuilt vault: no crate, not in normal storage (it would decay). It counts in the fleet tech and the heat panel, and survives save and load.
+# No steel aboard: crew cannot build the moved vault before they take the old one apart.
+ev_storage_clear steel
 vault grab full
 wait 1
 vault place
@@ -36,6 +38,7 @@ load techmove
 wait 1
 expect livetech == 8
 # The rebuilt vault takes the waiting tech.
+vault steel 8
 waitfor vaultsbusy == 0 300
 waitfor vaultwaiting == 0 60
 tech dump
