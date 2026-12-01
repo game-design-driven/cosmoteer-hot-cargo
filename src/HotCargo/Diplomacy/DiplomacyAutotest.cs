@@ -291,12 +291,15 @@ static class DiplomacyAutotest
         // player's ship now (the vanilla rule CareerSimModeManager.GetSurrenderForPrice, with this mod's patches). dip_offers: 1 when it
         // would offer its own surrender.
         Autotest.Fields["dip_demands"] = () => DemandCheck(surrender: false);
-        // dip_ai_accepts: the first aispawn ship considers the players' surrender. Vanilla rolls this once from the ship ID, and the ID
-        // comes from the sim random stream, so a test that checks the vanilla demand rule sets it.
+        // dip_ai_accepts: the first aispawn ship considers the players' surrender, and demands it up to the highest value ratio of the
+        // vanilla range (ValueRatioDifferenceRangeToSurrender). Vanilla rolls both once from the ship ID, and the ID comes from the sim
+        // random stream, so a test that checks the vanilla demand rule sets them: a change of the test world changes the ID.
         Autotest.Commands["dip_ai_accepts"] = _ =>
         {
             var module = Situation.RolledDialogue(FirstSpawned()) ?? throw new InvalidOperationException("the aispawn ship has no dialogue module");
+            Log.Info($"AUTOTEST dip_ai_accepts: rolled value ratio {module.ValueRatioDifferenceToSurrender:0.000}");
             module.WouldConsiderAcceptingSurrenderFromPlayer = true;
+            module.ValueRatioDifferenceToSurrender = module.Rules.ValueRatioDifferenceRangeToSurrender.Max;
         };
         Autotest.Fields["dip_offers"] = () => DemandCheck(surrender: true);
         // dip_ai_offers: the first aispawn ship considers its own surrender at any value ratio (the vanilla rolls from the ship ID, set
