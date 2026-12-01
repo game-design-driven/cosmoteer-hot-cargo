@@ -5,7 +5,7 @@ Hot Cargo missions are content: C# files that use only the typed building blocks
 ## Where content lives
 
 - Hot Cargo's own content: `mod/content/` in this repo.
-- Content of another mod: not possible yet (requirement 2652, question Q3 of spec 77).
+- Content of another mod: not a goal now (requirement 2652 of spec 77).
 
 ## A story
 

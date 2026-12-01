@@ -4,15 +4,16 @@ namespace HotCargo.Content;
 
 /// <summary>
 /// Spec 2674: the telemetry of every content mission, with no code in the mission: each step that ends, each roll, each spawn, and the
-/// end of each content objective. The fields name content IDs, so a report groups by mission, step and roll.
+/// end of each content mission. The fields name content IDs, so a report groups by mission, step and roll.
 /// </summary>
 internal static class ContentTelemetry
 {
     /// <param name="how">"done", or "skipped" (the players left during a Leave.Skip step).</param>
-    internal static void Step(ContentObjective o, string step, string how) =>
-        Tele.Emit(Cat.Missions, "content.step", (o, step, how), static (w, x) =>
+    internal static void Step(ContentObjective o, int track, string step, string how) =>
+        Tele.Emit(Cat.Missions, "content.step", (o, track, step, how), static (w, x) =>
         {
             Common(w, x.o);
+            w.WriteNumber("track", x.track);
             w.WriteString("step", x.step);
             w.WriteString("how", x.how);
         });
@@ -50,6 +51,5 @@ internal static class ContentTelemetry
     {
         w.WriteString("content", o.Content);
         if (o.Mission is { } m) w.WriteString("mission", m.MissionID.ToString());
-        w.WriteNumber("track", o.Track);
     }
 }

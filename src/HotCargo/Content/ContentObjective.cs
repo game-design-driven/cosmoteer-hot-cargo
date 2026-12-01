@@ -26,34 +26,33 @@ using HotCargo.Ux;
 namespace HotCargo.Content;
 
 /// <summary>
-/// Spec 2630: the one objective that runs the steps of a content mission (all steps but the last <see cref="Steps.CollectPay"/>,
-/// which is vanilla ReceiveRewards). It saves the content ID and the state, never the definition (spec 2672).
+/// Spec 2630, 2633: the one objective of a content mission. It derives from vanilla Sequential: its children are the objective tree of
+/// the steps (spec 2633), where vanilla has the step a vanilla objective, and a run of content steps a <see cref="ContentSteps"/>. This
+/// objective holds all state of the mission (the roll seed and counts, the spawns, the started steps, the pay) and runs the content
+/// steps. It saves the content ID and the state, never the definition (spec 2672).
 /// </summary>
 [ReflectiveSerialization(Explicit = true)]
 [SerialDerivedType(TypeName = "HotCargoContent")]
-internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
+internal sealed class ContentObjective : SequentialObjective, Missions.IMissionMarkers
 {
     [ReflectiveSerialization(Explicit = true)]
     [SerialDerivedType(TypeName = "HotCargoContent")]
     [TrackMultipleReferences]
     [ReflectivePortableHashing(Explicit = true)]
-    public sealed class Spawner : ObjectiveSpawner
+    public sealed class Spawner : SequentialObjective.Spawner
     {
         /// <summary>The full content ID of the mission.</summary>
         [Serialize, PortableHash] public string Content = "";
-        /// <summary>The track of the mission that this objective runs (spec 2633).</summary>
-        [Serialize(Optional = true), PortableHash] public int Track;
 
         public override Objective? CreateObjectiveImpl(SimRoot sim, VanillaMission mission, Rand rand, SpawnedObjectCollection objects, Vector2 loc, out bool invalid)
         {
             var plan = ContentRuntime.Plan(Content);
             var game = sim.RequireGame();
             double now = Run.Current is { } run && run.Game == game ? run.State.GameSeconds : 0;
-            if (Track < 0 || Track >= plan.Tracks.Count) throw new InvalidOperationException($"{Content}: no track {Track}; the mission has {plan.Tracks.Count}");
-            var objective = new ContentObjective(Content, plan.Hash, sim.NodeId(), Track);
-            // Track 0 holds the state that every track of the mission shares (spec 2633); the others read it from track 0.
-            // Only track 0 keeps the state, so only track 0 draws its seed; the other tracks read the spawns for their tier only.
-            var shared = new MissionState { Seed = Track == 0 ? rand.UInt64() : 0, OfferedAt = now };
+            ulong seed = rand.UInt64();
+            var children = CreateSubObjectives(sim, mission, rand, objects, loc, out invalid);
+            if (invalid) return null;
+            var objective = new ContentObjective(Content, plan.Hash, sim.NodeId(), children) { Seed = seed, OfferedAt = now };
             foreach (var spawn in plan.OfferSpawns)
             {
                 // A group places its children and leaves no object of its own.
@@ -69,20 +68,17 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
                 if (spawn.Required is ShipsSpawn)
                     state.Ships.AddRange(list.Select(o => new ObjectiveTargetShip(game, sim.NodeId(), o.UniqueID ?? throw new InvalidOperationException($"{spawn.Name}: a ship without an ID"))));
                 else state.Marker = list[^1].UniqueID;
-                shared.Spawns.Add(state);
+                objective.Spawns.Add(state);
             }
-            if (Track == 0) objective.Own = shared;
-            int tier = Math.Max(1, ((CareerSimModeManager)sim.Mode).TierFields.GetTier(shared.Spawns.Count > 0 ? shared.Spawns[0].Location : loc));
+            int tier = Math.Max(1, ((CareerSimModeManager)sim.Mode).TierFields.GetTier(objective.Spawns.Count > 0 ? objective.Spawns[0].Location : loc));
             var t = ContentRuntime.TunablesFor(game);
-            var pays = plan.Tracks[Track].Pays;
-            for (int i = 0; i < pays.Count; i++)
-                foreach (var pay in pays[i].Effect.Pay)
+            for (int i = 0; i < plan.Pays.Count; i++)
+                foreach (var pay in plan.Pays[i].Effect.Pay)
                     if (ContentRuntime.CreateReward(pay, mission, rand, objects, loc, tier, t) is { } reward)
                     {
                         objective.AddReward(reward);
                         objective.RewardEffects.Add(i);
                     }
-            invalid = false;
             return objective;
         }
     }
@@ -97,22 +93,6 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         [Serialize(Optional = true)] public List<ObjectiveTargetShip> Ships = [];
     }
 
-    /// <summary>
-    /// Spec 2633: the state that every track of a mission shares: the roll seed and counts, the offer time, the steps that outcomes
-    /// started, and the spawns. Track 0 holds it, so one objective saves it and hashes it.
-    /// </summary>
-    [ReflectiveSerialization(Explicit = true)]
-    internal sealed class MissionState
-    {
-        [Serialize] public ulong Seed;
-        /// <summary>Run game seconds at the offer: the start of a growing chance (spec 2635).</summary>
-        [Serialize] public double OfferedAt;
-        /// <summary>Full IDs of the steps that an outcome started (Outcomes.Then).</summary>
-        [Serialize(Optional = true)] public List<string> Started = [];
-        [Serialize(Optional = true)] public List<SpawnState> Spawns = [];
-        [Serialize(Optional = true)] public List<RollCount> Rolls = [];
-    }
-
     /// <summary>How often a roll fired. Each firing draws from its own stream (spec 2635).</summary>
     [ReflectiveSerialization(Explicit = true)]
     internal sealed class RollCount
@@ -124,85 +104,85 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
     [Serialize] public string Content { get; private set; } = "";
     [Serialize] public string DefinitionHash { get; private set; } = "";
     [Serialize] public ObjectID NodeId { get; private set; }
-    /// <summary>The track of the mission that this objective runs (spec 2633).</summary>
-    [Serialize(Optional = true)] public int Track { get; private set; }
-    /// <summary>The index of the running step in the track.</summary>
-    [Serialize(Optional = true)] public int StepIndex { get; private set; }
-    /// <summary>The shared state of the mission; only track 0 holds it.</summary>
-    [Serialize(Optional = true)] internal MissionState? Own { get; private set; }
-    /// <summary>For each reward of this objective, in order, the index of the pay effect that adds it.</summary>
+    [Serialize] ulong Seed { get; init; }
+    /// <summary>Run game seconds at the offer: the start of a growing chance (spec 2635).</summary>
+    [Serialize] double OfferedAt { get; set; }
+    /// <summary>Full IDs of the steps that an outcome started (Outcomes.Then).</summary>
+    [Serialize(Optional = true)] List<string> Started { get; set; } = [];
+    [Serialize(Optional = true)] internal List<SpawnState> Spawns { get; private set; } = [];
+    [Serialize(Optional = true)] List<RollCount> Rolls { get; set; } = [];
+    /// <summary>For each reward of this objective, in order, the index of the pay effect that adds it (<see cref="ContentRuntime.MissionPlan.Pays"/>).</summary>
     [Serialize(Optional = true)] public List<int> RewardEffects { get; private set; } = [];
     /// <summary>The pay effects that fired.</summary>
     [Serialize(Optional = true)] public List<int> PayFired { get; private set; } = [];
+    /// <summary>The pay effects that paid: a track pays its fired pay effects when it ends (spec 2627).</summary>
+    [Serialize(Optional = true)] List<int> PayGiven { get; set; } = [];
 
     public override string ScriptTypeName => "HotCargoContent";
 
-    /// <summary>Only track 0 names the markers, so each marker has one owner.</summary>
-    IEnumerable<ObjectID> Missions.IMissionMarkers.MarkerIds => (Own?.Spawns ?? []).Where(s => s.Marker is not null).Select(s => s.Marker!.Value);
+    IEnumerable<ObjectID> Missions.IMissionMarkers.MarkerIds => Spawns.Where(s => s.Marker is not null).Select(s => s.Marker!.Value);
 
-    ContentObjective(string content, string hash, ObjectID nodeId, int track)
+    ContentObjective(string content, string hash, ObjectID nodeId, IEnumerable<Objective> children) : base(children)
     {
-        Track = track;
         Content = content;
         DefinitionHash = hash;
         NodeId = nodeId;
+        Link();
     }
 
-    ContentObjective? _owner;
+    [GenericConstructor]
+    ContentObjective(GenericSerialReader reader) : base(reader) => Link();
 
-    /// <summary>The shared state: this objective's own on track 0, else track 0's of the same mission.</summary>
-    MissionState Shared => Own ?? (_owner ??= OwnerTrack()).Own ?? throw new InvalidOperationException($"{Content}: track 0 holds no shared state");
+    /// <summary>The runs of content steps in the tree, in track order. Each knows this objective, which runs its steps.</summary>
+    IReadOnlyList<ContentSteps> _tracks = [];
 
-    ContentObjective OwnerTrack()
+    void Link()
     {
-        var all = new List<Objective>();
-        foreach (var o in (Mission ?? throw new InvalidOperationException($"{Content} track {Track}: no mission yet, so no shared state")).Objectives) o.GetObjectives(all);
-        return all.OfType<ContentObjective>().FirstOrDefault(o => o.Content == Content && o.Own is not null)
-            ?? throw new InvalidOperationException($"{Content} track {Track}: the mission has no track 0");
+        var all = new List<ContentSteps>();
+        foreach (var child in SubObjectives) child.GetObjectives(all);
+        foreach (var track in all) track.Owner = this;
+        _tracks = [.. all.OrderBy(t => t.Track)];
     }
 
     /// <summary>True for a step that an outcome starts (Outcomes.Then): it waits for that outcome, and the track passes it without one.</summary>
     bool IsThen(Step step) => Plan?.Tree.ThenSteps.Contains(step) == true;
 
-    ulong Seed => Shared.Seed;
-    double OfferedAt => Shared.OfferedAt;
-    List<string> Started => Shared.Started;
-    internal List<SpawnState> Spawns => Shared.Spawns;
-    List<RollCount> Rolls => Shared.Rolls;
-
-    [GenericConstructor]
-    ContentObjective(GenericSerialReader reader) => reader.ReflectiveRead(this);
-
     /// <summary>The plan, or null when the content is gone or changed since this mission started (spec 2672).</summary>
     ContentRuntime.MissionPlan? Plan => ContentRuntime.TryPlan(Content) is { } p && p.Hash == DefinitionHash ? p : null;
 
-    /// <summary>The steps of this objective's track; empty when the content is gone or changed.</summary>
-    IReadOnlyList<Step> Steps => Plan is { } p ? p.Tracks[Track].Steps : [];
+    /// <summary>The steps of a track; empty when the content is gone or changed.</summary>
+    internal IReadOnlyList<Step> StepsOf(ContentSteps track) => Plan is { } p ? p.Tree.Tracks[track.Track] : [];
 
-    StepDef? CurrentStep => StepIndex < Steps.Count ? Steps[StepIndex].Definition : null;
+    internal StepDef? CurrentStep(ContentSteps track) => track.StepIndex < StepsOf(track).Count ? StepsOf(track)[track.StepIndex].Definition : null;
+
+    /// <summary>The tracks that run now: vanilla registered them (their turn in the tree came), and they have not ended.</summary>
+    /// <summary>True when the mission ended, or an End effect ended every track: no later effect runs.</summary>
+    bool Ended => Completion != CompletionState.InProgress || _tracks.All(t => t.Completion != CompletionState.InProgress);
+
+    IEnumerable<ContentSteps> Running => _tracks.Where(t => t.Mission is not null && t.Completion == CompletionState.InProgress);
+
+    /// <summary>Tests: the first running track, else the last track that ran.</summary>
+    internal ContentSteps CurrentTrack => Running.FirstOrDefault() ?? _tracks.LastOrDefault(t => t.StepIndex > 0) ?? _tracks.FirstOrDefault()
+        ?? throw new InvalidOperationException($"{Content}: the mission has no content steps");
 
     public override void GetIntegrityHash(IntegrityHash iHash)
     {
         base.GetIntegrityHash(iHash);
-        // Spec 2672: every saved value of the objective and of its shared state, so a new field can never be missing here.
+        // Spec 2672: every saved value of this objective (base Sequential hashes the children), so a new field can never be missing here.
         ContentIntegrity.Add(iHash, this);
     }
 
     public override int GetTypeIntegrityHash() => 0x4843_434E; // "HCCN"
-
-    public override Range<int>? GetTierRange(SimRoot curSim) => null;
-
-    public override MapNode? GetFirstMapNode(GameRoot game) => game.Map.Nodes[NodeId];
 
     /// <summary>
     /// Spec 1972, 2293: the area of the running step for the mission's shared map ring. A reach: its place (a ship place moves with its
     /// ship), with the reach radius; the place's own marker covers it, so no second ring shows. A content defeat: the middle of the live
     /// ships, so the map shows the fight.
     /// </summary>
-    public override Circle? GetAreaLocation(GameRoot game)
+    internal Circle? AreaOf(ContentSteps track, GameRoot game)
     {
-        if (Completion != CompletionState.InProgress || game.Sim?.MapNode?.UniqueID != NodeId) return null;
-        switch (CurrentStep)
+        if (track.Completion != CompletionState.InProgress || game.Sim?.MapNode?.UniqueID != NodeId) return null;
+        switch (CurrentStep(track))
         {
             case ReachStep r when Spawn(r.Place) is { } place:
                 return new Circle(place.Ships.Select(a => a.DetLocation()).OfType<Vector2>().FirstOrDefault(place.Location), r.Radius);
@@ -217,11 +197,11 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         }
     }
 
-    public override bool IsShipAssociated(MetaShip ship) =>
-        Completion == CompletionState.InProgress && CurrentStep is DefeatStep d && Spawn(d.Target)?.Ships.Any(a => a.TargetMetaShip == ship) == true;
+    internal bool IsShipAssociated(ContentSteps track, MetaShip ship) =>
+        track.Completion == CompletionState.InProgress && CurrentStep(track) is DefeatStep d && Spawn(d.Target)?.Ships.Any(a => a.TargetMetaShip == ship) == true;
 
     public override bool IsPOIAssociated(POIDoodad poi) =>
-        Completion == CompletionState.InProgress && Spawns.Any(s => s.Marker == poi.UniqueID);
+        base.IsPOIAssociated(poi) || Completion == CompletionState.InProgress && Spawns.Any(s => s.Marker == poi.UniqueID);
 
     public override void GetStringArgs(Dictionary<string, object?> args, GameRoot game)
     {
@@ -237,15 +217,16 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
     /// </summary>
     public override void GetRewardDisplayLines(List<(ITextProvider Text, ITextProvider? Tooltip)> lines, GameRoot game, Dictionary<int, int>? implicitFame = null)
     {
+        // The rewards of the vanilla children (base Sequential would also show all of this objective's rewards).
+        foreach (var child in SubObjectives) child.GetRewardDisplayLines(lines, game, implicitFame);
         if (Plan is not { } plan) return;
-        var pays = plan.Tracks[Track].Pays;
         var rewards = Rewards ?? [];
         for (int i = 0; i < rewards.Count; i++)
         {
             int effect = RewardEffects.ElementAtOrDefault(i);
-            var pay = pays[effect];
-            int stepIndex = Steps.ToList().IndexOf(pay.Step);
-            bool canFire = stepIndex >= StepIndex && (!IsThen(pay.Step) || Started.Contains(pay.Step.Name))
+            var pay = plan.Pays[effect];
+            var track = _tracks.Single(t => StepsOf(t).Contains(pay.Step));
+            bool canFire = StepsOf(track).ToList().IndexOf(pay.Step) >= track.StepIndex && (!IsThen(pay.Step) || Started.Contains(pay.Step.Name))
                            && (pay.FirstRoll is null || !Rolls.Any(r => r.Roll == pay.FirstRoll.Name && r.Count > 0));
             if (!PayFired.Contains(effect) && !canFire) continue;
             rewards[i].GetDisplayLines(lines, game, implicitFame);
@@ -253,16 +234,16 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         }
     }
 
-    public override void GetDisplayLinesImpl(List<DisplayLine> lines, GameRoot game, CompletionState parentState)
+    /// <summary>The line of a track: its running step, or the last step that ran. A hidden step that no outcome started never shows.</summary>
+    internal void LinesOf(ContentSteps track, List<DisplayLine> lines, GameRoot game)
     {
-        // The running step, or the last step that ran: a hidden step that no outcome started never shows.
-        int index = Math.Min(StepIndex, Steps.Count - 1);
-        while (index >= 0 && IsThen(Steps[index]) && !Started.Contains(Steps[index].Name)) index--;
+        var steps = StepsOf(track);
+        int index = Math.Min(track.StepIndex, steps.Count - 1);
+        while (index >= 0 && IsThen(steps[index]) && !Started.Contains(steps[index].Name)) index--;
         if (index < 0) return;
-        var def = Steps[index].Definition;
-        if (def?.LineText is not { } text) return;
+        if (steps[index].Definition?.LineText is not { } text) return;
         // Live text: a growing chance or a count changes while the offer or the log shows it.
-        lines.Add(new DisplayLine { Text = new LiveText(() => text.Render(t => Fill(t, game))), State = Completion });
+        lines.Add(new DisplayLine { Text = new LiveText(() => text.Render(t => Fill(t, game))), State = track.Completion });
     }
 
     /// <summary>Spec 2618: the value of a token for this mission now.</summary>
@@ -291,15 +272,12 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
         };
     }
 
-    /// <summary>Spec 38: the risk chance of a mission now, from its content objective that runs the risk roll. Null: no risk roll.</summary>
+    /// <summary>Spec 38: the risk chance of a mission now, from its risk roll. Null: no risk roll, or no content mission.</summary>
     internal static float? RiskOf(VanillaMission m)
     {
-        var all = new List<Objective>();
+        var all = new List<ContentObjective>();
         foreach (var o in m.Objectives) o.GetObjectives(all);
-        foreach (var o in all.OfType<ContentObjective>())
-            if (o.Plan is { Definition.Risk: { } risk } plan && plan.Tracks[o.Track].Steps.Any(s => s.Required.OnEndEffects.OfType<RollEffect>().Any(r => r.Roll == risk)))
-                return o.ChanceNow(risk, m.Game);
-        return null;
+        return all.FirstOrDefault() is { Plan.Definition.Risk: { } risk } content ? content.ChanceNow(risk, m.Game) : null;
     }
 
     SpawnState? Spawn(Spawn spawn) => Spawns.FirstOrDefault(s => s.Spawn == spawn.Name);
@@ -311,6 +289,8 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
     {
         game.EventHub.Tick += _tick ??= Errors.Guarded<SimRoot>("content mission tick", OnTick);
         game.SwitchedSimulation += _switched ??= Errors.Guarded<EventArgs>("content mission system switch", OnSwitchedSimulation);
+        // Vanilla Sequential registers the children whose turn came.
+        base.RegisterEvents(game, isLoading);
         if (Plan is null && Completion == CompletionState.InProgress)
         {
             Log.Info($"content mission {Content}: its content is gone or changed since it started, so it fails (spec 2672)");
@@ -320,45 +300,77 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
 
     public override void UnregisterEvents(GameRoot game)
     {
+        base.UnregisterEvents(game);
         game.EventHub.Tick -= _tick;
         game.SwitchedSimulation -= _switched;
     }
 
-    /// <summary>The percent of the shown chance lines. UI state, not saved: a new percent rebuilds the lines.</summary>
-    int _shown = -1;
-
     void OnTick(object? sender, SimRoot sim)
     {
-        if (Mission is null || Completion != CompletionState.InProgress || sim != Mission.Game.Sim || Plan is not { } plan) return;
-        RefreshLiveLines(sim.RequireGame());
+        if (Mission is null || Completion != CompletionState.InProgress || sim != Mission.Game.Sim || Plan is null) return;
+        foreach (var track in Running.ToList()) RefreshLiveLines(track, sim.RequireGame());
         if (!sim.NodeId().Equals(NodeId)) return;
-        while (Completion == CompletionState.InProgress && StepIndex < Steps.Count)
+        // Tree order. A track that ends can start the next child of the tree; that one runs from the next tick.
+        foreach (var track in Running.ToList()) RunTrack(sim, track);
+    }
+
+    void RunTrack(SimRoot sim, ContentSteps track)
+    {
+        var steps = StepsOf(track);
+        while (track.Completion == CompletionState.InProgress && Completion == CompletionState.InProgress && track.StepIndex < steps.Count)
         {
-            var step = Steps[StepIndex];
+            var step = steps[track.StepIndex];
             var def = step.Required;
             if (IsThen(step) && !Started.Contains(step.Name))
             {
-                StepIndex++;
+                track.StepIndex++;
                 continue;
             }
             if (Done(sim, def) is not { } at) return;
             Log.Info($"content mission {Content}: step {step.Name} done");
-            ContentTelemetry.Step(this, step.Name, "done");
+            ContentTelemetry.Step(this, track.Track, step.Name, "done");
             // The step is done before its effects run, so an effect that throws never runs twice.
-            StepIndex++;
-            OnDisplayLinesChanged();
+            track.StepIndex++;
+            track.Changed();
             Apply(sim, def.OnEndEffects, at);
         }
-        if (Completion == CompletionState.InProgress) CompleteWithPay();
+        if (track.Completion == CompletionState.InProgress && Completion == CompletionState.InProgress) EndTrack(track, pay: true);
     }
 
-    void RefreshLiveLines(GameRoot game)
+    /// <summary>
+    /// Spec 2627: ends a track. With pay, the pay effects of its steps that fired pay now, at the site, also when the mission goes on;
+    /// without pay, they never pay. Then vanilla runs the next child of the tree.
+    /// </summary>
+    void EndTrack(ContentSteps track, bool pay)
     {
-        if (CurrentStep?.LineText is not { } text) return;
+        var plan = Plan ?? throw new InvalidOperationException($"{Content}: a track ends, but the content is gone or changed");
+        var steps = StepsOf(track);
+        var effects = Enumerable.Range(0, plan.Pays.Count).Where(i => steps.Contains(plan.Pays[i].Step)).ToHashSet();
+        if (!pay)
+        {
+            PayFired.RemoveAll(effects.Contains);
+            _why = "no_pay";
+        }
+        else if (Mission is { } m)
+            foreach (var (reward, effect) in (Rewards ?? []).Zip(RewardEffects))
+                if (effects.Contains(effect) && PayFired.Contains(effect) && !PayGiven.Contains(effect))
+                {
+                    reward.GiveReward(m.Game);
+                    PayGiven.Add(effect);
+                }
+        track.End();
+    }
+
+    /// <summary>Tests (ms_state): Completed when every track ended (a CollectPay can still wait), Failed when the mission failed.</summary>
+    internal CompletionState StepsState => Completion == CompletionState.Failed ? CompletionState.Failed : Ended ? CompletionState.Completed : CompletionState.InProgress;
+
+    void RefreshLiveLines(ContentSteps track, GameRoot game)
+    {
+        if (CurrentStep(track)?.LineText is not { } text) return;
         int percent = text.Tokens.Where(t => t.Subject is Roll).Sum(t => ContentRuntimeModel.Percent(ChanceNow((Roll)t.Subject!, game)));
-        if (percent == _shown) return;
-        _shown = percent;
-        OnDisplayLinesChanged();
+        if (percent == track.ShownPercent) return;
+        track.ShownPercent = percent;
+        track.Changed();
     }
 
     /// <summary>The place where the step ended, or null while it runs.</summary>
@@ -408,15 +420,15 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
 
     /// <summary>Tests: the first chance token of the running step's line, as a whole percent; -1 when it has none.</summary>
     internal int FirstChancePercent(GameRoot game) =>
-        CurrentStep?.LineText?.Tokens.FirstOrDefault(t => t.Subject is Roll) is { Subject: Roll roll } ? ContentRuntimeModel.Percent(ChanceNow(roll, game)) : -1;
+        CurrentStep(CurrentTrack)?.LineText?.Tokens.FirstOrDefault(t => t.Subject is Roll) is { Subject: Roll roll } ? ContentRuntimeModel.Percent(ChanceNow(roll, game)) : -1;
 
     /// <summary>Tests: the offer becomes older by this many game seconds (a growing chance rises).</summary>
-    internal void Age(double seconds) => Shared.OfferedAt -= seconds;
+    internal void Age(double seconds) => OfferedAt -= seconds;
 
     /// <summary>Tests (ms_step): finishes the running step the way a player would. Single player.</summary>
     internal void TestStep(SimRoot sim)
     {
-        switch (CurrentStep)
+        switch (CurrentStep(CurrentTrack))
         {
             case ReachStep r:
                 var place = Spawn(r.Place) ?? throw new InvalidOperationException($"{Content}: the place {r.Place.Name} has no spawn state");
@@ -468,21 +480,21 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
     {
         if (effects.Count == 0) return;
         var game = sim.RequireGame();
-        var pays = Plan!.Tracks[Track].Pays;
+        var pays = Plan!.Pays;
         var t = ContentRuntime.TunablesFor(game);
         // The place of the effects: a loot hull moves the later effects beside it.
         var at = near;
         foreach (var effect in effects)
         {
-            if (Completion != CompletionState.InProgress) return;
+            if (Ended) return;
             switch (effect)
             {
                 case EndEffect end when end.Result == Result.Fail: FailMission("outcome"); break;
-                case EndEffect end: EndAllTracks(end.Pay); break;
+                case EndEffect end: EndTracks(end.Pay); break;
                 case ThenEffect then: if (!Started.Contains(then.Step.Name)) Started.Add(then.Step.Name); break;
                 case PayEffect pay:
                     int index = pays.ToList().FindIndex(p => ReferenceEquals(p.Effect, pay));
-                    if (index < 0) throw new InvalidOperationException($"{Content}: a pay effect outside track {Track}");
+                    if (index < 0) throw new InvalidOperationException($"{Content}: a pay effect that the plan does not hold");
                     PayFired.Add(index);
                     break;
                 case RollEffect re: RunRoll(sim, re.Roll, at); break;
@@ -569,73 +581,66 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
     void OnSwitchedSimulation(object? sender, EventArgs e)
     {
         if (Mission is null || Completion != CompletionState.InProgress || Mission.Game.CurrentMapNode.UniqueID.Equals(NodeId)) return;
-        switch (CurrentStep?.LeavePolicy)
+        foreach (var track in Running.ToList())
         {
-            case Leave.EndWithoutPay: FinishWithoutPay(); break;
-            case Leave.Fail: FailMission("left"); break;
-            case Leave.Skip:
-                Log.Info($"content mission {Content}: step {Steps[StepIndex].Name} skipped, the players left");
-                ContentTelemetry.Step(this, Steps[StepIndex].Name, "skipped");
-                StepIndex++;
-                OnDisplayLinesChanged();
-                // The players are away, so the tick does not run: when no started step is left, the track ends now.
-                if (Steps.Skip(StepIndex).All(s => IsThen(s) && !Started.Contains(s.Name))) CompleteWithPay();
-                break;
+            if (Completion != CompletionState.InProgress) return;
+            switch (CurrentStep(track)?.LeavePolicy)
+            {
+                case Leave.EndWithoutPay: EndTrack(track, pay: false); break;
+                case Leave.Fail: FailMission("left"); break;
+                case Leave.Skip:
+                    var steps = StepsOf(track);
+                    Log.Info($"content mission {Content}: step {steps[track.StepIndex].Name} skipped, the players left");
+                    ContentTelemetry.Step(this, track.Track, steps[track.StepIndex].Name, "skipped");
+                    track.StepIndex++;
+                    track.Changed();
+                    // The players are away, so the tick does not run: when no started step is left, the track ends now.
+                    if (steps.Skip(track.StepIndex).All(s => IsThen(s) && !Started.Contains(s.Name))) EndTrack(track, pay: true);
+                    break;
+            }
         }
     }
 
     /// <summary>
-    /// Completes with the pay that fired (spec 2627). Rewards of pay effects that never fired go away first. Without a CollectPay step the
-    /// pay is given here, at the site: this objective's completion then ends the mission, and vanilla Complete() skips the rewards of an
-    /// objective whose mission has ended, so the pay goes first.
+    /// Spec 2633: End ends every content track of the mission that has not ended, also the tracks whose turn did not come; vanilla then
+    /// runs the rest of the tree (the checks allow End(Success) only where that is CollectPay or nothing). Without pay, no pay effect
+    /// pays.
     /// </summary>
-    void CompleteWithPay()
+    void EndTracks(bool pay)
+    {
+        foreach (var track in _tracks.Where(t => t.Completion == CompletionState.InProgress).ToList()) EndTrack(track, pay);
+    }
+
+    /// <summary>Why the mission ended without pay or failed, for the telemetry event content.end. Not saved: telemetry only.</summary>
+    string _why = "";
+
+    /// <summary>
+    /// Spec 2627: vanilla Sequential calls this when the last child ends. Each track paid when it ended, so this gives no reward
+    /// (vanilla Complete() gives all of them); rewards of pay effects that never fired go away, so the mission log shows what paid.
+    /// </summary>
+    public override void Complete()
     {
         var rewards = Rewards?.ToList() ?? [];
         for (int i = 0; i < rewards.Count; i++)
             if (!PayFired.Contains(RewardEffects.ElementAtOrDefault(i))) RemoveReward(rewards[i]);
-        if (Plan is { PaysAtStation: true } || Mission is null)
-        {
-            Complete();
-            ContentTelemetry.End(this, "completed", "");
-            return;
-        }
-        foreach (var reward in Rewards ?? []) reward.GiveReward(Mission.Game);
-        Finish();
-        ContentTelemetry.End(this, "completed", "");
+        if (PayFired.Except(PayGiven).Any()) throw new InvalidOperationException($"{Content}: pay effects fired, but no track paid them");
+        IsActive = false;
+        Completion = CompletionState.Completed;
+        OnDisplayLinesChanged();
+        ContentTelemetry.End(this, _why == "no_pay" ? "no_pay" : "completed", "");
     }
 
-    /// <summary>
-    /// Spec 2633: End(Success) ends every content track of the mission, this one last: with the pay that fired, or without any pay.
-    /// The vanilla objectives stay (the checks allow End(Success) only where they are CollectPay or none).
-    /// </summary>
-    void EndAllTracks(bool pay)
+    /// <summary>Vanilla Sequential calls this when a child fails; the content calls it through <see cref="FailMission"/>.</summary>
+    public override void Fail()
     {
-        var all = new List<Objective>();
-        foreach (var o in Mission?.Objectives ?? []) o.GetObjectives(all);
-        foreach (var other in all.OfType<ContentObjective>().Where(o => o != this && o.Content == Content && o.Completion == CompletionState.InProgress))
-            if (pay) other.CompleteWithPay(); else other.FinishWithoutPay();
-        if (pay) CompleteWithPay(); else FinishWithoutPay();
+        base.Fail();
+        ContentTelemetry.End(this, "failed", _why.Length > 0 ? _why : "objective");
     }
 
     void FailMission(string why)
     {
+        _why = why;
         Fail();
-        ContentTelemetry.End(this, "failed", why);
-    }
-
-    void FinishWithoutPay()
-    {
-        Finish();
-        ContentTelemetry.End(this, "no_pay", "");
-    }
-
-    /// <summary>Completes without giving any reward. Objective.Complete() always gives them.</summary>
-    void Finish()
-    {
-        IsActive = false;
-        Completion = CompletionState.Completed;
-        OnDisplayLinesChanged();
     }
 
     static void Say(GameRoot game, string line) =>
