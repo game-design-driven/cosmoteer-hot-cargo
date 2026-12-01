@@ -26,7 +26,8 @@ aiset FallBackTripSeconds 600
 aiset FallBackMaxSeconds 600
 openspace 6000
 fr_kill_enemies
-aispawn pirates 1 3 trade
+# A fixed hull: a random pick follows the sim random state, and some trade hulls keep the fall back plan active past the limit.
+aispawn pirates 1 3 trade hull=Missionary
 # Every other ship of the test's sides and every other enemy of the players leave the system (#184): the patrols of the test
 # world turned hostile with the test's war and fought the player ship.
 aialone
