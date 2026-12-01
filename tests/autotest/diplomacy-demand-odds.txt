@@ -10,22 +10,26 @@ fr_set PayForwardChance 0
 openspace 6000
 fr_kill_enemies
 # One big Monolith ship, at a quarter of its health. The player ship is 300 from it, five more player ships are in the fight 1,800 to
-# 3,000 away (center to center; tier 1-2 hulls are under 300 in radius). Vanilla counted only ships within 1,500 of the enemy, ignored
+# 3,000 away (center to center; a tier-1 Falconet is under 300 in radius). Vanilla counted only ships within 1,500 of the enemy, ignored
 # part damage and compared one player ship's cost, so it demanded. The five ships are placed from the enemy, not from the player ship:
 # random hulls next to the player ship can reach into the 1,500 circle, and then vanilla does not demand (CI full suites, #184).
-# A fixed hull: the vanilla rule weighs firepower and cost, so a random tier-6 pick demanded or not by chance (#184).
+# Every input of the vanilla rule is fixed, because the test world changes with the content (#184, #444): the hulls (the rule weighs
+# firepower and cost; a random tier-6 pick demanded or not by chance), the ships near the enemy (aialone: the rule counts its team's
+# ships within 1,500 and asks its biggest one), and the ship's rolls (dip_ai_accepts).
 aispawn monolith 1 6 hull=Howitzer
+aialone
 ainew_watch 0 300
 aidamage new 0.25
-aiplayership 1800
-aiplayership 1800
-aiplayership 1800
-aiplayership 1800
-aiplayership 1800
+aiplayership 1800 hull=Falconet
+aiplayership 1800 hull=Falconet
+aiplayership 1800 hull=Falconet
+aiplayership 1800 hull=Falconet
+aiplayership 1800 hull=Falconet
 wait 3
 expect ai_humanships >= 6
 # The fault: the vanilla rule alone demands (it ignores part damage, the player ships beyond 1,500 and all but one player ship's cost).
-# The ship's vanilla roll to consider the players' surrender is set, so the check does not depend on the ship ID.
+# The ship's vanilla rolls (to consider the players' surrender, and the value ratio up to which it demands) are set, so the check
+# does not depend on the ship ID.
 dip_ai_accepts
 dip_set RiskEnabled false
 expect dip_demands == 1
