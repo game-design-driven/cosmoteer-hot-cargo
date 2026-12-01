@@ -31,6 +31,9 @@ public static class RunHash
 
     public static int Of(RunState state) => Value(state);
 
+    /// <summary>The same hash for any saved value: numbers, text, collections, and types with [Serialize] members.</summary>
+    public static int Of(object? value) => Value(value);
+
     /// <summary>Test only: the cost of each run state member in the hash, as "name=time", most costly first.</summary>
     internal static IEnumerable<string> MemberCosts(RunState state, Func<Action, double> micros) =>
         typeof(RunState).GetFields().Where(f => f.IsDefined(typeof(SerializeAttribute), true) && !f.IsDefined(typeof(NotInRunHashAttribute)))

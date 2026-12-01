@@ -52,7 +52,8 @@ internal sealed class ContentObjective : Objective, Missions.IMissionMarkers
             if (Track < 0 || Track >= plan.Tracks.Count) throw new InvalidOperationException($"{Content}: no track {Track}; the mission has {plan.Tracks.Count}");
             var objective = new ContentObjective(Content, plan.Hash, sim.NodeId(), Track);
             // Track 0 holds the state that every track of the mission shares (spec 2633); the others read it from track 0.
-            var shared = new MissionState { Seed = rand.UInt64(), OfferedAt = now };
+            // Only track 0 keeps the state, so only track 0 draws its seed; the other tracks read the spawns for their tier only.
+            var shared = new MissionState { Seed = Track == 0 ? rand.UInt64() : 0, OfferedAt = now };
             foreach (var spawn in plan.OfferSpawns)
             {
                 // A group places its children and leaves no object of its own.
