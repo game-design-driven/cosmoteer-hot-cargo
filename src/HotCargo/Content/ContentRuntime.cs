@@ -84,7 +84,9 @@ internal static class ContentRuntime
 
     internal static Tunables TunablesFor(GameRoot game) => Run.Current is { } run && run.Game == game ? run.T : Defaults;
 
-    static string ModFolder => Path.Combine(Mod.ModRoot, "csharp", "content");
+    /// <summary>The writable folder of Hot Cargo in the player's save folder: the compile cache and the editor's game IDs. The mod folder
+    /// stays read only (a Steam Workshop install).</summary>
+    static string UserFolder => Path.Combine(Paths.RootSavePath, "HotCargo");
 
     /// <summary>Spec 2652: compiles, checks and binds the content of every enabled mod, in mod list order.</summary>
     internal static void LoadAll()
@@ -98,8 +100,11 @@ internal static class ContentRuntime
         var hash = new StringBuilder();
         hash.Append(ContentApi.Major).Append('.').Append(ContentApi.Minor);
         string gameIds = GameIdsSource();
-        Directory.CreateDirectory(Path.Combine(Mod.ModRoot, "content-sdk"));
-        File.WriteAllText(Path.Combine(Mod.ModRoot, "content-sdk", ContentCompiler.GameIdsPath), gameIds);
+        // Spec 2654: the editor's copy of the game IDs, for the game and mods that run now.
+        Directory.CreateDirectory(Path.Combine(UserFolder, "content-sdk"));
+        string idsFile = Path.Combine(UserFolder, "content-sdk", ContentCompiler.GameIdsPath);
+        File.WriteAllText(idsFile, gameIds);
+        Log.Info($"content: the game IDs for editors are in {idsFile}");
 
         var pages = new List<Events.EventRules>();
         var chains = new List<Chains.ChainRules>();
@@ -179,22 +184,17 @@ internal static class ContentRuntime
                     {
                         var plan = new MissionPlan(m, mod, ContentRuntimeModel.MetatypeId(mod, m.Id!, own: false), result.Hash);
                         Prepare(plan);
-                        ReadGenerator("check", plan.Metatype, Safe(m.FullId!), BoardGroup(plan));
+                        ReadGenerator(Safe(m.FullId!), BoardGroup(plan));
                     }
                     catch (Exception ex) { problems.Add($"error {m.Name}: the binding failed: {ex.Message}"); }
                 foreach (var s in spawns.Where(s => s.Definition is not (null or LegacySpawn)))
-                    try { ReadGenerator("check", SpawnTags[s], Safe(s.FullId!), ContentSpawnText.Write(s, SpawnTag, "\t\t")); }
+                    try { ReadGenerator(Safe(s.FullId!), ContentSpawnText.Write(s, SpawnTag, "\t\t")); }
                     catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {ex.Message}"); }
             }
             finally { foreach (var s in spawns) SpawnTags.Remove(s); }
             return problems;
         }
-        finally
-        {
-            context.Unload();
-            string written = Path.Combine(ModFolder, "check");
-            if (Directory.Exists(written)) Directory.Delete(written, recursive: true);
-        }
+        finally { context.Unload(); }
     }
 
     static void Report(string mod, bool own, IEnumerable<string> problems)
@@ -213,7 +213,7 @@ internal static class ContentRuntime
     {
         var mvid = typeof(ContentRuntime).Assembly.ManifestModule.ModuleVersionId;
         string key = ContentCompiler.Hash(files, gameIds, mvid);
-        string cache = Path.Combine(ModFolder, "cache", $"{Safe(mod)}-{key}.dll");
+        string cache = Path.Combine(UserFolder, "content-cache", $"{Safe(mod)}-{key}.dll");
         if (File.Exists(cache))
         {
             cached = true;
@@ -293,7 +293,7 @@ internal static class ContentRuntime
             DescriptionKey = "HotCargoContent/Desc",
             CategoryID = new ID<MissionCategory>(category),
         };
-        plan.Generator = ReadGenerator("missions", plan.Metatype, Safe(plan.Handle.FullId!), BoardGroup(plan));
+        plan.Generator = ReadGenerator(Safe(plan.Handle.FullId!), BoardGroup(plan));
     }
 
     /// <summary>Builds the tracks of a plan and returns the vanilla mission category of its offer.</summary>
@@ -307,17 +307,10 @@ internal static class ContentRuntime
         };
     }
 
-    /// <summary>
-    /// Writes a generator with these spawners as rules text in a folder of the mod's csharp/content folder and reads it with the vanilla
-    /// reader. Every folder sits at the same depth, so the references of the rules text (ContentSpawnText) resolve from each.
-    /// </summary>
-    static SimulationGenerator ReadGenerator(string folder, string name, string node, string spawners)
-    {
-        string file = Path.Combine(ModFolder, folder, $"{name}.rules");
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        File.WriteAllText(file, $"{node}\n{{\n\tSpawners\n\t[\n{spawners}\t]\n}}\n");
-        return App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(file), node) ?? throw new InvalidDataException($"{file}: no {node}");
-    }
+    /// <summary>Reads a generator with these spawners from rules text in memory, with the vanilla reader.</summary>
+    static SimulationGenerator ReadGenerator(string node, string spawners) =>
+        App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(new StringReader($"{node}\n{{\n\tSpawners\n\t[\n{spawners}\t]\n}}\n")), node)
+            ?? throw new InvalidDataException($"generated rules text: no {node}");
 
     /// <summary>The pay effects of a track in a fixed order: step by step, in the order in which the effects and rolls name them.</summary>
     static List<PayPlan> Pays(IReadOnlyList<Step> steps)
@@ -407,7 +400,7 @@ internal static class ContentRuntime
         {
             LegacySpawn l => App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(Path.Combine(Mod.ModRoot, l.File)), l.Node)
                 ?? throw new InvalidDataException($"{spawn.Name}: no {l.Node} in {l.File}"),
-            _ => ReadGenerator("spawns", SpawnTag(spawn), Safe(spawn.FullId!), ContentSpawnText.Write(spawn, SpawnTag, "\t\t")),
+            _ => ReadGenerator(Safe(spawn.FullId!), ContentSpawnText.Write(spawn, SpawnTag, "\t\t")),
         };
         if (g.Spawners is not { Length: > 0 }) throw new InvalidDataException($"{spawn.Name}: the generator has no spawners");
         return Generators[spawn] = g;
@@ -432,10 +425,8 @@ internal static class ContentRuntime
                 FamePay => $"{{ Type = Fame; FamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardFamePerTier; MaxFamePerHighTier = &<./Data/modes/career/tier_tables.rules>/StandardMaxFamePerTier; FamePerTierMultiplier = {ContentSpawnText.Num(fame)} }}",
                 _ => throw new InvalidOperationException($"unknown pay {pay.GetType().Name}"),
             };
-            string file = Path.Combine(ModFolder, "pay", $"{pay.GetType().Name}-{RewardSpawners.Count}.rules");
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            File.WriteAllText(file, $"Pay {body}\n");
-            spawner = App.ObjectTextSerializer.ReadFromPath<RewardSpawner>(new OTFile(file), "Pay") ?? throw new InvalidDataException($"{file}: no Pay");
+            spawner = App.ObjectTextSerializer.ReadFromPath<RewardSpawner>(new OTFile(new StringReader($"Pay {body}\n")), "Pay")
+                ?? throw new InvalidDataException($"generated pay rules: no Pay in {body}");
             RewardSpawners[(pay, fame)] = spawner;
         }
         var reward = spawner.CreateReward(mission, rand, objects, loc, tier, null);

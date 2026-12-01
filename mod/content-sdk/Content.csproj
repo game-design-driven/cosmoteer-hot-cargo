@@ -2,8 +2,9 @@
   <!--
     Spec 2654: a project for writing Hot Cargo content with IntelliSense and compiler errors in an editor.
     Copy this folder next to your content folder, set GameBin to your Cosmoteer Bin folder, and open it in your editor.
-    The game compiles your content folder itself at start; this project only checks it while you write. GameIds.g.cs is written
-    here by the game at each start, for the game version and the mods that you run. Nothing else writes it, and nobody commits it.
+    The game compiles your content folder itself at start; this project only checks it while you write. The game writes the game IDs
+    (GameIds.g.cs) at each start, for the game version and the mods that you run, into HotCargo/content-sdk in the Cosmoteer save
+    folder; the game log names the path. Set GameIdsFile to it. Nothing else writes the file, and nobody commits it.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -13,10 +14,11 @@
     <OutputType>Library</OutputType>
     <GameBin Condition="'$(GameBin)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Cosmoteer\Bin</GameBin>
     <ContentFolder Condition="'$(ContentFolder)' == ''">../content</ContentFolder>
+    <GameIdsFile Condition="'$(GameIdsFile)' == ''">GameIds.g.cs</GameIdsFile>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(ContentFolder)/**/*.cs" />
-    <Compile Include="GameIds.g.cs" />
+    <Compile Include="$(GameIdsFile)" />
     <Reference Include="HotCargo"><HintPath>../csharp/HotCargo.dll</HintPath></Reference>
     <Reference Include="Cosmoteer"><HintPath>$(GameBin)/Cosmoteer.dll</HintPath></Reference>
     <Reference Include="HalflingCore"><HintPath>$(GameBin)/HalflingCore.dll</HintPath></Reference>
