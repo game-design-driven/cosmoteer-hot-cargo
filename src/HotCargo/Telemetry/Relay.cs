@@ -202,13 +202,17 @@ static class Relay
     /// <summary>
     /// For autotests on the host: the copies of client files (good) and the copies that break the format (bad): a copy must start with
     /// session.start of a client (host false) or a file.part line, and each complete line must be one JSON object.
+    /// Only copies written since this game process started count: test slots keep the players folder, and an empty copy from an
+    /// earlier session failed every later check on that slot (PC slot t1, 2026-11-30).
     /// </summary>
     internal static (int Good, int Bad) CheckCopies()
     {
         if (!Directory.Exists(PlayersFolder)) return (0, 0);
+        var since = System.Diagnostics.Process.GetCurrentProcess().StartTime.ToUniversalTime();
         int good = 0, bad = 0;
         foreach (string path in Directory.EnumerateFiles(PlayersFolder, "*.jsonl", SearchOption.AllDirectories))
         {
+            if (File.GetLastWriteTimeUtc(path) < since) continue;
             string text;
             using (var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var r = new StreamReader(f)) text = r.ReadToEnd();
             // The last line can still be on its way.
