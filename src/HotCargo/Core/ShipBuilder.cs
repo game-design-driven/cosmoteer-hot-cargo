@@ -16,6 +16,19 @@ namespace HotCargo.Core;
 /// </summary>
 internal static class ShipBuilder
 {
+    /// <summary>
+    /// Spec 1973: the vanilla blueprint add (also the physical part), for a part that the game itself places on a ship (the Prototype
+    /// Core, a breach). Vanilla refuses a part that is not buildable (IsBuildable = false: PartNotBuildable) while no such part exists yet.
+    /// When that is the only reason, the part goes on with force: every other check (overlap, borders, blocked) has passed.
+    /// </summary>
+    internal static bool TryAddPlacedPart(ShipUpdateInfo sui, PartRules rules, IntVector2 cell, int rot, bool flipX, bool allowOverwrite, bool addDoors,
+        out Cosmoteer.Ships.Blueprints.InvalidReasons reasons)
+    {
+        if (sui.TryAddBlueprintPart(rules, cell, rot, flipX, mirrorPhysical: true, allowOverwrite, addDoors, hireCrew: false, out reasons)) return true;
+        if (rules.IsBuildable || reasons != Cosmoteer.Ships.Blueprints.InvalidReasons.PartNotBuildable) return false;
+        return sui.TryAddBlueprintPart(rules, cell, rot, flipX, mirrorPhysical: true, allowOverwrite: true, addDoors, hireCrew: false, out reasons, force: true);
+    }
+
     internal readonly record struct PartAt(string Part, int X, int Y, int Rot);
 
     /// <summary>A vanilla roof decal in tile coordinates. Layer 0 to 2 takes decal color 1 to 3 of the ship's paint.</summary>

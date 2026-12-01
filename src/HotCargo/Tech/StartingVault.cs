@@ -110,7 +110,7 @@ internal static class StartingVault
     static void PutBack(Ship ship, PartInfo part, bool hadCrewPath)
     {
         using var sui = ShipUpdateInfo.Alloc(ship);
-        if (!sui.TryAddBlueprintPart(part.Rules, part.Location, part.Rotation, part.FlipX, mirrorPhysical: true, allowOverwrite: true, addDoors: true, hireCrew: false, out var reasons))
+        if (!ShipBuilder.TryAddPlacedPart(sui, part.Rules, part.Location, part.Rotation, part.FlipX, allowOverwrite: true, addDoors: true, out var reasons))
             throw new InvalidOperationException($"cannot put {part.Rules.ID} back at {part.Location}: {reasons}");
         sui.Apply(ConstructionMode.InstantFree, builtByPlayer: true);
         if (hadCrewPath && !HasCrewPath(new BlueprintPathfinder(ship), part)) throw new InvalidOperationException($"{part.Rules.ID} at {part.Location} has no crew path after the put-back");
@@ -211,7 +211,7 @@ internal static class StartingVault
         foreach (var rect in ordered)
         {
             using var sui = ShipUpdateInfo.Alloc(ship);
-            if (!sui.TryAddBlueprintPart(rules, rect.Location, 0, flipX: false, mirrorPhysical: true, allowOverwrite: false, addDoors: true, hireCrew: false, out _)) continue;
+            if (!ShipBuilder.TryAddPlacedPart(sui, rules, rect.Location, 0, flipX: false, allowOverwrite: false, addDoors: true, out _)) continue;
             if (requireCrewPath && !HasCrewPath(new BlueprintPathfinder(ship, sui), new PartInfo(rules, rect.Location, 0, flipX: false))) continue;
             if (apply is null) sui.Apply(mode, builtByPlayer: true);
             else apply(sui);

@@ -137,6 +137,7 @@ public static class Invariants
         TechInVaults(sim);
         TechOnlyHere(run, sim);
         HostilesWaitForTrigger(run, sim);
+        MissionPartsNotBuildable();
         MarkersEndWithMission(run, sim);
         MissionsOnMap(run, sim);
         RivalsSymmetric(run, sim);
@@ -279,6 +280,28 @@ public static class Invariants
     /// <summary>Every chain mission has the HotCargoChain metatype: stage missions that the players accepted, and Return and Arrival missions.</summary>
     static bool ChainMissionInProgress(Run run) =>
         run.Mode.Missions.Any(m => m.MetatypeID == Chains.ChainLibrary.Metatype && m.Completion == CompletionState.InProgress);
+
+    static readonly ID<Cosmoteer.Ships.Parts.PartCategory> MissionOnly = new("hc_mission_only");
+    static bool _partsChecked;
+
+    /// <summary>
+    /// Spec 1973: a part with the tag hc_mission_only (its TypeCategories) is not buildable (vanilla IsBuildable = false), and every Hot
+    /// Cargo part that is not buildable has the tag. So the tag is the one list, read from the rules, and the next mission part cannot
+    /// slip into the build menu. The rules do not change during a run, so it checks once for each game session.
+    /// </summary>
+    internal static void MissionPartsNotBuildable(bool force = false)
+    {
+        if (_partsChecked && !force) return;
+        _partsChecked = true;
+        foreach (var part in Cosmoteer.GameApp.Rules.Ships.SelectMany(s => s.Parts).DistinctBy(p => p.ID).OrderBy(p => p.ID.ToString(), StringComparer.Ordinal))
+        {
+            bool tagged = part.TypeCategories?.Contains(MissionOnly) == true;
+            if (tagged && part.IsBuildable)
+                Fail("mission_part_buildable", part.ID.ToString(), $"{part.ID} has the tag {MissionOnly} but is buildable; set IsBuildable = false in its rules");
+            else if (!tagged && !part.IsBuildable && part.ID.ToString().StartsWith("yarden_zamir.", StringComparison.Ordinal))
+                Fail("mission_part_buildable", part.ID.ToString(), $"{part.ID} is not buildable but has no tag {MissionOnly}; add it to TypeCategories");
+        }
+    }
 
     static readonly HashSet<ObjectID> _missionMarkers = [];
     static readonly Dictionary<ObjectID, int> _strayMarkerChecks = [];
