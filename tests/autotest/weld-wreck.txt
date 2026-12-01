@@ -11,6 +11,8 @@ wait 3
 cut_mark
 cut_shape loop
 waitfor cut_splits == 1 240
+# Crew that walk through the cut corridor at the split stay aboard the piece, and it stays the player's (spec 2465).
+cut_piece_derelict
 expect cut_piece_junk == 1
 weld_mark cut
 weld_target piece

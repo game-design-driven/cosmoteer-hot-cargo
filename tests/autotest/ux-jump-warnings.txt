@@ -12,7 +12,8 @@ wait 3
 expect ux_jump_notices == 0
 expect ux_jump_standing == 0
 expect ux_jump_hover == 0
-fa_drive
+# The drive goes on the twin, the ship without tech. fa_drive takes the lowest ID ship, and the twin's ID is random.
+jw_drive notech
 wait 3
 # One ship has a drive now. The other one stays behind on a jump, and its hover text says so.
 expect ux_jump_standing == 1

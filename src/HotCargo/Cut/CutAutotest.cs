@@ -299,6 +299,17 @@ static class CutAutotest
         Autotest.Commands["cut_cancelall"] = _ => Buttons(Me(), "_cancelAllBtn");
         // 1 when the newest cut-off piece is a derelict.
         Autotest.Fields["cut_piece_junk"] = () => Piece() is { IsJunk: true } ? 1 : 0;
+        // cut_piece_derelict: test only, single player. The crew aboard the newest cut-off piece die, so the vanilla rule makes it a
+        // derelict (spec 2465). Crew that walk through the cut block at the split stay aboard it; the crew paths decide that.
+        Autotest.Commands["cut_piece_derelict"] = _ =>
+        {
+            if (Autotest.RequireRun().IsMultiplayer) throw new InvalidOperationException("cut_piece_derelict is single player only");
+            var piece = Piece() ?? throw new InvalidOperationException("no cut piece");
+            var crew = piece.Crew.Assigned.ToList();
+            foreach (var soul in crew) soul.Kill(Cosmoteer.Crew.DeathCause.Fire);
+            Log.Info($"AUTOTEST cut: {crew.Count} crew aboard piece {piece.UniqueID} died");
+            Autotest.Wait(1);
+        };
         Autotest.Fields["cut_pending"] = () => Order() is { Pending: true } ? 1 : 0;
         // cut_interrupt: every crew member leaves the cut jobs, as when a higher priority job takes them (the tick puts the jobs back).
         Autotest.Commands["cut_interrupt"] = _ =>

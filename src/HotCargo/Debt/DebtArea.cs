@@ -305,6 +305,23 @@ public static class DebtArea
                 ?? throw new InvalidOperationException("no enemy of the players");
             Hunters.HunterOrders.Attack(me, target);
         };
+        // debt_help_engage: single player. Each helper moves next to the nearest enemy of the players and attacks it. The helpers jump in
+        // at a random side of the fleet, and the player ship can end the fight before they arrive; this keeps the hit check independent
+        // of the system layout (spec 1432).
+        Autotest.Commands["debt_help_engage"] = _ =>
+        {
+            var sim = Sim();
+            var g = R().State.Debt.Help ?? throw new InvalidOperationException("no helpers");
+            foreach (var id in g.Ships)
+            {
+                var helper = sim.Ships[id] ?? throw new InvalidOperationException($"helper {id} is not live");
+                var target = sim.Ships.Where(sh => DebtHelp.IsEnemyOfPlayers(sim, sh)).MinBy(sh => sh.DetWorldCenter.DistanceSquaredTo(helper.DetWorldCenter))
+                    ?? throw new InvalidOperationException("no enemy of the players");
+                float radius = helper.DetWorldBoundingCircle.Radius;
+                Autotest.Teleport(helper, Autotest.ClearSpotNear(sim, target.DetWorldCenter, target.DetWorldBoundingCircle.Radius + radius + 100f, radius, avoidHumanShips: true));
+                Hunters.HunterOrders.Attack(helper, target);
+            }
+        };
         // debt_mark_rep: notes the reputation of this system's controlling faction for debt_rep_drop.
         Autotest.Commands["debt_mark_rep"] = _ =>
         {
