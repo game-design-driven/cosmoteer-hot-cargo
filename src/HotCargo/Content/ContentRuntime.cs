@@ -149,6 +149,49 @@ internal static class ContentRuntime
         Log.Info($"content: {Plans.Count} missions bound, hash {Hash:x16}, {Problems.Count} problems");
     }
 
+    /// <summary>
+    /// Spec 2654, 2667: compiles, loads, checks and binds a content folder against the loaded rules, and keeps nothing: no plan, no
+    /// metatype, no page. The binding writes the rules text of each mission and outcome spawn to the check folder and reads it with the
+    /// vanilla reader, so a bad rules value is an error here too. The game test content-check runs it on Hot Cargo's content and on the
+    /// bad fixtures (tests/content).
+    /// </summary>
+    internal static List<string> CheckFolder(string contentDir, string mod)
+    {
+        // determinism: load code; the files are sorted.
+        var files = Directory.EnumerateFiles(contentDir, "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
+            .Select(p => new ContentCompiler.Source(Path.GetRelativePath(contentDir, p), File.ReadAllText(p))).ToList();
+        if (files.Count == 0) return [$"error {contentDir}: no content files"];
+        var refs = ContentCompiler.References([typeof(ContentRuntime).Assembly.Location, typeof(GameApp).Assembly.Location, typeof(App).Assembly.Location]);
+        var result = ContentCompiler.Compile($"HotCargoCheck.{Safe(mod)}", files, GameIdsSource(), refs, typeof(ContentRuntime).Assembly.ManifestModule.ModuleVersionId);
+        if (result.Image is null) return [.. result.Problems.Select(p => $"error {p.File}:{p.Line}: {p.Message}")];
+        var context = new AssemblyLoadContext($"content check {mod}", isCollectible: true);
+        try
+        {
+            var loaded = ContentLoader.Load(mod, context.LoadFromStream(new MemoryStream(result.Image)));
+            var problems = loaded.Problems.Select(p => $"error {p}").Concat(ContentChecks.Check(loaded.Handles).Select(p => p.Line)).ToList();
+            if (problems.Any(p => p.StartsWith("error", StringComparison.Ordinal))) return problems;
+            var spawns = loaded.Handles.OfType<Spawn>().ToList();
+            foreach (var s in spawns) SpawnTags[s] = ContentRuntimeModel.MetatypeId(mod, s.Id!, own: false);
+            try
+            {
+                foreach (var m in loaded.Handles.OfType<Mission>())
+                    try
+                    {
+                        var plan = new MissionPlan(m, mod, ContentRuntimeModel.MetatypeId(mod, m.Id!, own: false), result.Hash);
+                        Prepare(plan);
+                        ReadGenerator("check", plan.Metatype, Safe(m.FullId!), BoardGroup(plan));
+                    }
+                    catch (Exception ex) { problems.Add($"error {m.Name}: the binding failed: {ex.Message}"); }
+                foreach (var s in spawns.Where(s => s.Definition is not (null or LegacySpawn)))
+                    try { ReadGenerator("check", SpawnTags[s], Safe(s.FullId!), ContentSpawnText.Write(s, SpawnTag, "\t\t")); }
+                    catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {ex.Message}"); }
+            }
+            finally { foreach (var s in spawns) SpawnTags.Remove(s); }
+            return problems;
+        }
+        finally { context.Unload(); }
+    }
+
     static void Report(string mod, bool own, IEnumerable<string> problems)
     {
         foreach (string p in problems)
@@ -237,26 +280,37 @@ internal static class ContentRuntime
 
     static void Bind(MissionPlan plan)
     {
-        var def = plan.Definition;
-        plan.Tracks = [.. plan.Tree.Tracks.Select(steps => new TrackPlan(steps, Pays(steps)))];
-        string category = def.Offer switch
-        {
-            BoardOffer { List: Board.Bounty } => "bounties",
-            _ => throw new InvalidOperationException($"{plan.Handle.Name}: the offer {def.Offer.GetType().Name} has no binding yet"),
-        };
+        string category = Prepare(plan);
         GameApp.Rules.CareerMode.MissionMetatypes[new ID<MissionMetatype>(plan.Metatype)] = new MissionMetatype
         {
             NameKey = "HotCargoContent/Name",
             DescriptionKey = "HotCargoContent/Desc",
             CategoryID = new ID<MissionCategory>(category),
         };
-        string node = Safe(plan.Handle.FullId!);
-        string text = $"{node}\n{{\n\tSpawners\n\t[\n{BoardGroup(plan)}\t]\n}}\n";
-        string file = Path.Combine(ModFolder, "missions", $"{plan.Metatype}.rules");
+        plan.Generator = ReadGenerator("missions", plan.Metatype, Safe(plan.Handle.FullId!), BoardGroup(plan));
+    }
+
+    /// <summary>Builds the tracks of a plan and returns the vanilla mission category of its offer.</summary>
+    static string Prepare(MissionPlan plan)
+    {
+        plan.Tracks = [.. plan.Tree.Tracks.Select(steps => new TrackPlan(steps, Pays(steps)))];
+        return plan.Definition.Offer switch
+        {
+            BoardOffer { List: Board.Bounty } => "bounties",
+            var o => throw new InvalidOperationException($"{plan.Handle.Name}: the offer {o.GetType().Name} has no binding yet"),
+        };
+    }
+
+    /// <summary>
+    /// Writes a generator with these spawners as rules text in a folder of the mod's csharp/content folder and reads it with the vanilla
+    /// reader. Every folder sits at the same depth, so the references of the rules text (ContentSpawnText) resolve from each.
+    /// </summary>
+    static SimulationGenerator ReadGenerator(string folder, string name, string node, string spawners)
+    {
+        string file = Path.Combine(ModFolder, folder, $"{name}.rules");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        File.WriteAllText(file, text);
-        plan.Generator = App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(file), node)
-            ?? throw new InvalidDataException($"{file}: no {node}");
+        File.WriteAllText(file, $"{node}\n{{\n\tSpawners\n\t[\n{spawners}\t]\n}}\n");
+        return App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(file), node) ?? throw new InvalidDataException($"{file}: no {node}");
     }
 
     /// <summary>The pay effects of a track in a fixed order: step by step, in the order in which the effects and rolls name them.</summary>
@@ -347,7 +401,7 @@ internal static class ContentRuntime
         {
             LegacySpawn l => App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(Path.Combine(Mod.ModRoot, l.File)), l.Node)
                 ?? throw new InvalidDataException($"{spawn.Name}: no {l.Node} in {l.File}"),
-            _ => ReadGenerator(spawn),
+            _ => ReadGenerator("spawns", SpawnTag(spawn), Safe(spawn.FullId!), ContentSpawnText.Write(spawn, SpawnTag, "\t\t")),
         };
         if (g.Spawners is not { Length: > 0 }) throw new InvalidDataException($"{spawn.Name}: the generator has no spawners");
         return Generators[spawn] = g;
@@ -359,15 +413,6 @@ internal static class ContentRuntime
     internal static string SpawnTag(Spawn spawn) =>
         SpawnTags.TryGetValue(spawn, out var tag) ? tag : throw new InvalidOperationException($"{spawn.Name}: no spawn tag; the spawn is not loaded");
 
-    /// <summary>Writes the spawn as a one-spawner generator file and reads it with the vanilla reader.</summary>
-    static SimulationGenerator ReadGenerator(Spawn spawn)
-    {
-        string node = Safe(spawn.FullId!);
-        string file = Path.Combine(ModFolder, "spawns", $"{SpawnTag(spawn)}.rules");
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        File.WriteAllText(file, $"{node}\n{{\n\tSpawners\n\t[\n{ContentSpawnText.Write(spawn, SpawnTag, "\t\t")}\t]\n}}\n");
-        return App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(file), node) ?? throw new InvalidDataException($"{file}: no {node}");
-    }
 
     /// <summary>Spec 2627: a vanilla reward for a pay definition at a tier, with the factor applied.</summary>
     internal static Reward? CreateReward(PayDef pay, VanillaMission mission, Rand rand, SpawnedObjectCollection objects, Vector2 loc, Range<int>? tier, Tunables t)

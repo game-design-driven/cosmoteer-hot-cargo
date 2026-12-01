@@ -1,6 +1,6 @@
 namespace HotCargo.Content;
 
-// Spec 2615: typed IDs of game data. Content gets them only from the generated class Game (GameIds.g.cs), so a wrong ID does not
+// Spec 2615: typed IDs of game data. Content gets them only from the class Game that the game builds from its loaded rules at each compile, so a wrong ID does not
 // compile. The content rules refuse a call to GameId outside the generated file (spec 2653).
 
 public readonly record struct DoodadId(string Value);

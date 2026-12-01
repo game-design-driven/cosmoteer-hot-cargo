@@ -5,7 +5,7 @@ namespace HotCargo.Content;
 
 /// <summary>
 /// Spec 2612: runs the stories of a compiled content assembly. It binds each handle field to its ID, runs Define, and collects the
-/// handles. No game state: the game and tools/content-check run the same code.
+/// handles. No game state.
 /// </summary>
 internal static class ContentLoader
 {

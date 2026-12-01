@@ -1,0 +1,14 @@
+# Spec 2654, 2660, 2667: the content check runs in the game, against the rules that the game loaded, so no copy of the game IDs exists
+# outside the game. Hot Cargo's content compiles, passes the load checks and binds (the vanilla reader reads its rules text). Each bad
+# fixture (tests/content, staged as test-content) fails with its error.
+# tier: smoke
+content_check content
+expect content_check_errors == 0
+content_check test-content/random | content may not use System.Random
+content_check test-content/interpolation | an interpolated string builds a plain string
+content_check test-content/undefined | has no definition
+content_check test-content/typo | does not contain a definition for 'PoiTargetAreaa'
+content_check test-content/hidden | the step is hidden and no earlier step of its branch starts it
+content_check test-content/gamble | needs Gamble = true
+content_check test-content/binding | the binding failed
+quit

@@ -31,6 +31,8 @@ LOADER="$REPO_ROOT/src/HotCargo.Loader/bin/Release/net10.0/HotCargo.Loader.dll"
 rm -rf "$OUT"
 B="$OUT/build"
 "$REPO_ROOT/scripts/assemble-mod.sh" "$B/hot_cargo"
+# Test stages only (package.sh does not call this script): the bad content fixtures for the game test content-check (spec 2667).
+cp -R "$REPO_ROOT/tests/content" "$B/hot_cargo/test-content"
 # A dev build carries its git version (for example 0.4.0-3-g1a2b3c4), so the title screen shows which build runs.
 # package.sh sets the release version the same way.
 DEV_VERSION="$(git -C "$REPO_ROOT" describe --tags --always --dirty)"

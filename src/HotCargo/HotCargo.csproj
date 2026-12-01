@@ -18,7 +18,6 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Spec 2654: the content check tool runs the game's own compiler and checks. -->
-    <InternalsVisibleTo Include="content-check" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Cosmoteer"><HintPath>$(CosmoteerBin)/Cosmoteer.dll</HintPath><Private>false</Private></Reference>

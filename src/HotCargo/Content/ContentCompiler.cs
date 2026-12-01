@@ -9,7 +9,7 @@ namespace HotCargo.Content;
 
 /// <summary>
 /// Spec 2653: compiles the content files of one mod into an assembly image, then checks every symbol that the content uses
-/// (<see cref="ContentSymbols"/>). It reads no game state, so the game and <c>tools/content-check</c> run the same code.
+/// (<see cref="ContentSymbols"/>). It reads no game state: the caller passes the game IDs.
 /// </summary>
 internal static class ContentCompiler
 {

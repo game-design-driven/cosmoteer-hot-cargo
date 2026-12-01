@@ -23,14 +23,23 @@ public static class ContentArea
         Autotest.Fields["content_errors"] = () => ContentRuntime.Problems.Count(p => !p.Contains(": warning ", StringComparison.Ordinal));
         Autotest.Fields["content_warnings"] = () => ContentRuntime.Problems.Count(p => p.Contains(": warning ", StringComparison.Ordinal));
         Autotest.Fields["content_missions"] = () => ContentRuntime.All.Count;
-        // content_ids <path>: writes the game IDs of the loaded rules to a file (tools/content-check reads a copy, spec 2654).
-        Autotest.Commands["content_ids"] = arg => File.Copy(Path.Combine(Mod.ModRoot, "content-sdk", ContentCompiler.GameIdsPath), arg, overwrite: true);
         // content_problems: logs every content problem of the load.
         Autotest.Commands["content_problems"] = _ =>
         {
             foreach (string p in ContentRuntime.Problems) Log.Info($"AUTOTEST content problem: {p}");
         };
 
+        // content_check <folder> [| <error text>]: checks a content folder of the mod folder against the loaded rules (compile, load
+        // checks, binding) and keeps nothing (spec 2667). With an error text, the check must report an error that holds it.
+        Autotest.Commands["content_check"] = arg =>
+        {
+            var parts = arg.Split('|', 2, StringSplitOptions.TrimEntries);
+            var problems = ContentRuntime.CheckFolder(Path.Combine(Mod.ModRoot, parts[0]), "test.check");
+            foreach (string p in problems) Log.Info($"AUTOTEST content check {parts[0]}: {p}");
+            _checkErrors = problems.Count(p => p.StartsWith("error", StringComparison.Ordinal));
+            if (parts.Length > 1) Autotest.Check(problems.Any(p => p.StartsWith("error", StringComparison.Ordinal) && p.Contains(parts[1], StringComparison.Ordinal)), $"content_check {parts[0]} reports an error with '{parts[1]}'");
+        };
+        Autotest.Fields["content_check_errors"] = () => _checkErrors;
         Autotest.Fields["ms_offers"] = () => Missions.MissionArea.Offers(Sim()).Count(m => ContentRuntime.All.Any(p => p.Metatype == m.MetatypeID.ToString()));
         // Accepted content missions that run. 0 before the accept: a co-op script waits on it without an error.
         Autotest.Fields["ms_active"] = () => Missions.MissionArea.FindObjective<ContentObjective>() is { Completion: CompletionState.InProgress } ? 1 : 0;
@@ -95,6 +104,9 @@ public static class ContentArea
     }
 
     static SimRoot Sim() => Autotest.RequireRun().Game.Sim;
+
+    /// <summary>The errors of the last content_check.</summary>
+    static int _checkErrors;
 
     /// <summary>The newest content objective that a test command saw. A mission that pays at the site leaves the log when it ends.</summary>
     static ContentObjective? _last;

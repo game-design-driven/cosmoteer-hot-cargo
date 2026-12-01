@@ -54,7 +54,7 @@ internal static class ContentSpawnText
                     if (c.EvenTypes) parts.Add("UseEvenShipTypeDistribution = true");
                     Line("ShipCriteria { " + string.Join("; ", parts) + " }");
                 }
-                if (s.Design is null == s.Criteria is null) throw new InvalidOperationException($"{spawn.Name}: a ship spawn needs a Design or a Criteria, not both");
+                if (s.Design is null == s.Criteria is null) throw new InvalidOperationException($"{spawn.Name}: a ship spawn needs exactly one of Design and Criteria");
                 if (s.Ai is { } ai)
                     Line($"AI {{ Type = {ai.Type.Value}; ChanceToConsiderSurrenderingToPlayer = {Num(ai.SurrenderChance)}; PatrolRadius = {Num(ai.PatrolRadius)}; "
                          + $"TargetAcquireRangeFromOrigin = {Num(ai.AcquireRange)}; TargetUnacquireRangeFromOrigin = {Num(ai.UnacquireRange)} }}");
