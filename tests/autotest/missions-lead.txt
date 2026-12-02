@@ -17,8 +17,6 @@ expect ms_markers == 1
 expect ms_m_route >= 6000
 # Spec 1890: the jump point that passes the most encounters; a mood line by the main danger (it depends on the system).
 expect ms_m_danger >= 0
-# Spec 1886: the courier's rules give it 3 minutes alone.
-expect hc_guard_lost_after == 180
 # Spec 1850, 1852: it comes to the players and hails, like every escort.
 hc_guard_goto 1800
 pause off
@@ -30,6 +28,9 @@ expect ms_m_parts <= 20
 expect ms_m_weapons == 0
 ms_ready
 expect ms_m_waiting == 0
+# Spec 1886: the courier's rules give it 3 minutes alone (the guard rule starts with the Deliver).
+wait 1
+expect hc_guard_lost_after == 180
 # Spec 1895: after "Ready" the map ring marks the jump point.
 expect ms_m_area_on_dest == 1
 # Spec 1892: the players 350 ahead (between LeadFollowGap and EscortGuardRadius, 400): it follows to LeadFollowGap (200) behind the
@@ -48,11 +49,12 @@ pause off
 wait 2
 ms_lead 350
 pause off
-waitfor ms_m_ambushed >= 1 45
+# The raid is the AtShare row of the Deliver (spec 2635).
+waitfor ms_m_fired >= 1 45
 waitfor hc_guard_raiders >= 2 10
 # Spec 1877, 1894: arrival completes the step, the marker goes, and the pay waits at the station.
 hc_guard_clear_raiders
-expect ms_m_ambushed == 1
+expect ms_m_fired == 1
 ms_step
 wait 3
 expect ms_state == 1

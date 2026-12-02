@@ -74,7 +74,7 @@ public sealed record MarkerSpawn(DoodadId Doodad, int Size, bool Hidden) : Spawn
 }
 
 /// <summary>Spec 2633: a destination on a route from a ship of the offer, computed when the offer spawns.</summary>
-public abstract record Route
+public abstract record Route(Spawn From)
 {
     /// <summary>
     /// Spec 36: the convoy route. The destination lies at Missions.EscortRouteShare of the nearest gate's distance from the center, with the
@@ -86,8 +86,8 @@ public abstract record Route
     public static Route Watched(Spawn from) => new WatchedRoute(from);
 }
 
-internal sealed record ConvoyRoute(Spawn From) : Route;
-internal sealed record WatchedRoute(Spawn From) : Route;
+internal sealed record ConvoyRoute(Spawn From) : Route(From);
+internal sealed record WatchedRoute(Spawn From) : Route(From);
 
 /// <summary>Ships (vanilla Type = Ships).</summary>
 public sealed record ShipsSpawn : SpawnDef
@@ -106,6 +106,16 @@ public sealed record ShipsSpawn : SpawnDef
     /// <summary>A derelict: no crew, not at full build, its health in this range (vanilla SpawnCrew, InitToMax, RandomHealthRange).</summary>
     public (float Min, float Max)? Derelict { get; init; }
 }
+
+/// <summary>
+/// Spec 1882, 2635: a wave of raiders that C# picks and places (no rules text): the ships of the size (scaled for co-op), at most MaxLive
+/// of the mission's raiders live, of the mission's tier plus TierOffset, with one of the ship tags, Min to Max from the place of the
+/// effect near its heading. They are the mission's raiders: one allegiance for each mission, hostile to everyone. An outcome spawns it.
+/// </summary>
+public sealed record WaveSpawn(Tuned<Wave> Size) : SpawnDef;
+
+/// <summary>The size of a <see cref="WaveSpawn"/>.</summary>
+public sealed record Wave(int Ships, int MaxLive, int TierOffset, IReadOnlyList<string> ShipTags, float Min, float Max);
 
 /// <summary>How a ship spawn picks its built-in ships (vanilla ShipCriteria).</summary>
 public sealed record ShipPick
@@ -185,6 +195,9 @@ public static class Spawns
     public static ShipsSpawn Ships(Allegiance allegiance) => new() { Allegiance = allegiance };
 
     public static GroupSpawn Group() => new();
+
+    /// <summary>A wave of the mission's raiders that C# picks and places (spec 1882).</summary>
+    public static WaveSpawn Wave(Tuned<Wave> size) => new(size);
 
     /// <summary>The nearest object of the world with the tag (spec 2633): a pass ring of the belt, the lair station.</summary>
     public static ExistingSpawn Existing(Tag tag) => new(tag);

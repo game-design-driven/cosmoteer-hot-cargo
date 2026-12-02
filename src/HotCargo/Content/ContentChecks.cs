@@ -47,18 +47,20 @@ internal static class ContentChecks
                     reads.Add(read.Name);
                 }
                 bool ends = false;
-                var effects = new Stack<Effect>((sd?.OnEndEffects ?? []).Concat(sd?.EveryRows.SelectMany(r => r.Effects) ?? []));
+                var effects = new Stack<Effect>(sd?.AllEffects ?? []);
+                // Spec 2635: only a row with a heading (AtShare) has the place ahead.
+                if (sd is not null && sd.OnEndEffects.Concat(sd.Rows.Where(r => r is not AtShareRow).SelectMany(r => r.Effects)).OfType<SpawnAheadEffect>().Any())
+                    direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "Outcomes.SpawnAhead needs the heading of an AtShare row"));
                 var seen = new HashSet<Roll>();
                 while (effects.TryPop(out var e))
                     switch (e)
                     {
-                        case SpawnEffect or SpawnAroundEffect:
-                            var spawned = e is SpawnEffect one ? one.Spawn : ((SpawnAroundEffect)e).Spawn;
+                        case SpawnsEffect { Spawn: var spawned }:
                             Use(spawned, where);
                             spawns.Add(spawned.Name);
                             // The runtime keeps the ships of an outcome spawn; markers and children of one have no state yet.
-                            if (spawned.Definition is not (ShipsSpawn { Children.Count: 0 } or LegacySpawn or null))
-                                direct.Add(new CheckProblem(CheckSeverity.Error, where, $"an outcome spawns {spawned.Name}: an outcome spawns ships with no children, or a Legacy.Spawn"));
+                            if (spawned.Definition is not (ShipsSpawn { Children.Count: 0 } or WaveSpawn { Children.Count: 0 } or LegacySpawn or null))
+                                direct.Add(new CheckProblem(CheckSeverity.Error, where, $"an outcome spawns {spawned.Name}: an outcome spawns ships with no children, a wave, or a Legacy.Spawn"));
                             break;
                         case ThenEffect th: Use(th.Step, where); break;
                         case PayEffect: pays = true; break;
@@ -80,11 +82,13 @@ internal static class ContentChecks
                 {
                     if (sd.LeavePolicy != Leave.Pause) vanilla.Add("OnLeave");
                     if (sd.OnEndEffects.Count > 0) vanilla.Add("OnEnd");
-                    if (sd.EveryRows.Count > 0) vanilla.Add("Every");
+                    if (sd.Rows.Count > 0) vanilla.Add("trigger rows");
                 }
-                // Spec 2635: only a Stay has the clock that an Every row counts.
-                if (sd is not StayStep && sd?.EveryRows.Count > 0)
-                    direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "an Every row needs the clock of a Stay"));
+                // Spec 2635: a row needs what it counts: an Every row a clock (a Stay), an AtShare row a share (a Deliver).
+                if (sd is { HasClock: false } && sd.Rows.Any(r => r is EveryRow))
+                    direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "an Every row needs a step with a clock (Stay)"));
+                if (sd is { HasShare: false } && sd.Rows.Any(r => r is AtShareRow))
+                    direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "an AtShare row needs a step with a share (Deliver)"));
                 steps.Add(new StepFact(step.Name, sd is CollectPayStep, reads, spawns, sd?.LineText?.MaxLength ?? 0)
                     { Track = track, Ends = ends, VanillaOptions = vanilla });
             }

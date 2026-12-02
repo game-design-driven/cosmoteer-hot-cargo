@@ -21,12 +21,13 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] C2 an expired rule on step definitions before a run exists (dead courier, hulk, station removes the offer)
   - [x] C6 failed spawns: report and continue, count only this call's ships; a step that reads an empty spawn fails loudly
   - [x] C4 StepRun.End(why) from every end path; StepRun.Markers in IMissionMarkers; the alone ring never leaks
-  - [ ] D2 RoleRun with its own state; virtuals replace the step-kind switches; no MeetRun look-ahead
-  - [ ] D1 trigger layer (OnStart, Every, AtShare) in RunTrack after Tick; escort ambush and courier raid are content
+  - [x] D2 RoleRun with its own state; virtuals replace the step-kind switches; no MeetRun look-ahead
+  - [x] D1 trigger layer (OnStart, Every, AtShare) in RunTrack after Tick; escort ambush and courier raid are content
   - [ ] D3 helpers that content uses move to Content/Roles; EscapeRun does not call HandOverObjective
   - [ ] D5 token subject check; no silent token fallbacks; one place for token keys
-  - [ ] D4 spec 77 2630 to 2632 and 2639 rewritten in place (step kinds with typed options); status line
-  - [ ] Simplicity: Route.From on the base; typed route danger; one tunables read in DeliverRun; StayRun.Fired goes to the trigger layer; one pattern for state lines
+  - [x] D4 spec 77 2630 to 2632 and 2639 rewritten in place (step kinds with typed options); status line
+  - [x] Simplicity (with D1, D2): Route.From on the base; typed route danger; one tunables read in DeliverRun; StayRun.Fired goes to the trigger layer
+  - [ ] Simplicity: one pattern for state lines
   - [ ] C5 list the waiting changes in the PR; D6 Sundive API used or deleted in batch 7; D7 chain escort before batch 9 if cheap
 - [ ] 6 Holds, waves, orders (WIP parked: scratch patch and git stash "batch 6 wip"): Drone Siege, Claim Jumpers, Listening Post, Close the Pass, Mining Escort
 - [ ] 7 Items and capture: hand-overs, Prototype Retrieval, Repossession

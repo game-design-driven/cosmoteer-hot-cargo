@@ -113,8 +113,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             foreach (var spawn in plan.OfferSpawns)
             {
                 if (spawn.Required is not MarkerSpawn { OnRoute: { } route } || objective.Spawns.FirstOrDefault(s => s.Spawn == spawn.Name) is not { } marker) continue;
-                var from = route switch { ConvoyRoute c => c.From, WatchedRoute w => w.From, _ => throw new InvalidOperationException($"unknown route {route.GetType().Name}") };
-                var start = (objective.Spawns.FirstOrDefault(s => s.Spawn == from.Name) ?? throw new InvalidOperationException($"{spawn.Name}: the route starts at {from.Name}, which has no state")).Location;
+                var start = (objective.Spawns.FirstOrDefault(s => s.Spawn == route.From.Name) ?? throw new InvalidOperationException($"{spawn.Name}: the route starts at {route.From.Name}, which has no state")).Location;
                 Vector2? destination = route switch
                 {
                     WatchedRoute when Missions.LeadRoute.Pick(sim, objects, start, marker.Location, ContentSpawnText.RouteSunClearance) is { } picked => Watched(marker, picked),
@@ -157,7 +156,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     /// <summary>Spec 1890: a watched route also keeps its main danger, for the route hint token.</summary>
     static Vector2 Watched(SpawnState marker, (Vector2 Destination, Missions.RouteDanger Danger) picked)
     {
-        marker.Note = picked.Danger.ToString();
+        marker.Danger = picked.Danger;
         return picked.Destination;
     }
 
@@ -177,8 +176,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         [Serialize(Optional = true)]
         [NotInRunHash("ContentObjective.GetIntegrityHash hashes each ship by the vanilla rule (its node and ID): ObjectiveTargetShip also saves name and tier caches that the UI fills on one machine")]
         public List<ObjectiveTargetShip> Ships = [];
-        /// <summary>A word about the spawn that a token shows: the main danger of a watched route (spec 1890).</summary>
-        [Serialize(Optional = true)] public string Note = "";
+        /// <summary>Spec 1890: the main danger of a watched route, for the route hint token; null for any other spawn.</summary>
+        [Serialize(Optional = true)] public Missions.RouteDanger? Danger;
 
         /// <summary>Each object of the spawn as a place: the points of a marker spawn, else its one place.</summary>
         internal IReadOnlyList<Vector2> Places => Points.Count > 0 ? Points : [Location];
@@ -209,6 +208,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     /// <summary>Full IDs of the steps that an outcome started (Outcomes.Then).</summary>
     [Serialize(Optional = true)] List<string> Started { get; set; } = [];
     [Serialize(Optional = true)] internal List<SpawnState> Spawns { get; private set; } = [];
+    /// <summary>The allegiance of the mission's raiders (<see cref="Raiders"/>); 0 until the first use.</summary>
+    [Serialize(Optional = true)] int RaidAllegiance { get; set; }
     [Serialize(Optional = true)] List<RollCount> Rolls { get; set; } = [];
     /// <summary>For each reward of this objective, in order, the index of the pay effect that adds it (<see cref="ContentRuntime.MissionPlan.Pays"/>).</summary>
     [Serialize(Optional = true)] public List<int> RewardEffects { get; private set; } = [];
@@ -297,13 +298,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
 
     /// <summary>The ships that the running step names: the targets of a defeat, the ship of a meet or a delivery (telemetry, the map).</summary>
     internal bool IsShipAssociated(ContentSteps track, MetaShip ship) =>
-        track.Completion == CompletionState.InProgress && CurrentStep(track) switch
-        {
-            DefeatStep d => Spawn(d.Target),
-            MeetStep m => Spawn(m.Ship),
-            DeliverStep d => Spawn(d.Ship),
-            _ => null,
-        } is { } named && named.Ships.Any(a => a.TargetMetaShip == ship);
+        track.Completion == CompletionState.InProgress && CurrentStep(track)?.ShipSpawn is { } spawn && Spawn(spawn) is { } named
+            && named.Ships.Any(a => a.TargetMetaShip == ship);
 
     public override bool IsPOIAssociated(POIDoodad poi) =>
         base.IsPOIAssociated(poi) || Completion == CompletionState.InProgress && Spawns.Any(s => s.Markers.Contains(poi.UniqueID) || s.World.Contains(poi.UniqueID));
@@ -372,7 +368,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             string.Create(CultureInfo.InvariantCulture, $"{s.Ships.Count(a => !a.IsAlive)}/{s.Ships.Count}"),
         "defeated" => "0/0",
         "ship" when token.Subject is Spawn spawn && this.Spawn(spawn) is { Ships: [var first, ..] } => first.GetXmlTargetName(game.Sim),
-        "route_hint" when token.Subject is Spawn spawn => this.Spawn(spawn) is { Note.Length: > 0 } routed ? Missions.LeadRoute.Hint(Enum.Parse<Missions.RouteDanger>(routed.Note)) : "",
+        "route_hint" when token.Subject is Spawn spawn => Missions.LeadRoute.Hint(this.Spawn(spawn)?.Danger ?? throw new InvalidOperationException($"{Content}: route_hint reads {spawn.Name}, which has no watched route")),
         "time_limit_minutes" when token.Subject is Step limited => (((int?)limited.Required.TimeLimitSeconds ?? throw new InvalidOperationException($"{Content}: the step {limited.Name} has no time limit")) / 60).ToString(CultureInfo.InvariantCulture),
         "count" when token.Subject is Spawn spawn => this.Spawn(spawn) is { } counted
             ? (counted.Ships.Count > 0 ? counted.Ships.Count : counted.Places.Count).ToString(CultureInfo.InvariantCulture) : "0",
@@ -423,6 +419,10 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
 
     /// <summary>Spec 2633: an offer goes away when a ship that one of its steps needs is gone.</summary>
     public override bool CheckExpired(GameRoot game) => base.CheckExpired(game) || Plan is { } plan && plan.Tree.Flatten().Any(s => s.Step.Required.Gone(this, game) is not null);
+
+    /// <summary>Spec 2633: the marker whose route starts at a ship of this spawn (a convoy or watched route), or null.</summary>
+    internal SpawnState? RouteFrom(Spawn ship) =>
+        Plan?.OfferSpawns.FirstOrDefault(s => s.Required is MarkerSpawn { OnRoute: { } route } && route.From == ship) is { } marker ? Spawn(marker) : null;
 
     internal SpawnState SpawnOf(Spawn spawn) => Spawn(spawn) ?? throw new InvalidOperationException($"{Content}: the spawn {spawn.Name} has no state");
 
@@ -523,14 +523,51 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                 track.Changed();
                 Log.Info($"content mission {Content}: step {step.Name} starts");
             }
-            if (track.Run.Tick(c) is not { } at) return;
+            var run = track.Run;
+            double? clock = run.Clock(c);
+            if (run.Tick(c) is not { } at)
+            {
+                // Spec 2636: the trigger rows after the step's tick, only while the step still runs (an arrival comes before an ambush).
+                if (track.Run == run && track.Completion == CompletionState.InProgress && Completion == CompletionState.InProgress) RunTriggers(sim, c, run, clock);
+                return;
+            }
             Log.Info($"content mission {Content}: step {step.Name} done");
             ContentTelemetry.Step(this, track.Track, step.Name, "done");
             // The step is done before its effects run, so an effect that throws never runs twice.
             NextStep(track, StepEnd.Done);
-            Apply(sim, def.OnEndEffects, at);
+            Apply(sim, def.OnEndEffects, new EffectPlace(at));
         }
         if (track.Completion == CompletionState.InProgress && Completion == CompletionState.InProgress) EndTrack(track, pay: true);
+    }
+
+    /// <summary>
+    /// Spec 2635, 2636: runs the trigger rows of the running step in row order. OnStart fires in the first tick; Every each time the step's
+    /// clock passes a multiple of its seconds since the last tick; AtShare once, in the first tick in which the step's share reaches it.
+    /// </summary>
+    void RunTriggers(SimRoot sim, StepContext c, StepRun run, double? clockBefore)
+    {
+        var rows = c.Def.Rows;
+        if (rows.Count == 0) return;
+        while (run.Fired.Count < rows.Count) run.Fired.Add(0);
+        var t = c.T;
+        for (int i = 0; i < rows.Count && !Ended && c.Track.Run == run; i++)
+        {
+            int due = rows[i] switch
+            {
+                OnStartRow => run.Fired[i] == 0 ? 1 : 0,
+                EveryRow every => StayModel.Due(Clock(clockBefore), Clock(run.Clock(c)), every.Seconds(t)),
+                AtShareRow share => run.Fired[i] == 0 && run.Share(c) is { } s && s >= share.Share(t) ? 1 : 0,
+                var other => throw new InvalidOperationException($"{Content}: the trigger row {other.GetType().Name} has no runtime"),
+            };
+            for (; due > 0 && !Ended && c.Track.Run == run; due--)
+            {
+                run.Fired[i]++;
+                Log.Info($"content mission {Content}: step {c.Step.Name} row {i} fires ({run.Fired[i]})");
+                Apply(sim, rows[i].Effects, run.TriggerPlace(c));
+            }
+        }
+
+        float Clock(double? value) => (float)(value ?? throw new InvalidOperationException($"{Content}: the step {c.Step.Name} has an Every row and no clock"));
     }
 
     void NextStep(ContentSteps track, StepEnd why)
@@ -637,7 +674,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     /// <summary>Tests (ms_when): the side and outcome of the next roll, instead of the draw.</summary>
     internal static (bool Hit, int Outcome)? Forced;
 
-    void RunRoll(SimRoot sim, Roll roll, Vector2 near)
+    void RunRoll(SimRoot sim, Roll roll, EffectPlace near)
     {
         var def = roll.Required;
         var rand = Stream(roll.Name);
@@ -656,17 +693,14 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         Apply(sim, side[index], near);
     }
 
-    void Apply(SimRoot sim, RollOutcome outcome, Vector2 near)
+    void Apply(SimRoot sim, RollOutcome outcome, EffectPlace near)
     {
         var game = sim.RequireGame();
         if (outcome.Text is { } text) Say(game, text.Render(tok => Fill(tok, game)));
         Apply(sim, outcome.Do, near);
     }
 
-    /// <summary>Runs effects of a step's trigger row at a place (spec 2635).</summary>
-    internal void RunEffects(SimRoot sim, IReadOnlyList<Effect> effects, Vector2 near) => Apply(sim, effects, near);
-
-    void Apply(SimRoot sim, IReadOnlyList<Effect> effects, Vector2 near)
+    void Apply(SimRoot sim, IReadOnlyList<Effect> effects, EffectPlace near)
     {
         if (effects.Count == 0) return;
         var game = sim.RequireGame();
@@ -688,16 +722,20 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     PayFired.Add(index);
                     break;
                 case RollEffect re: RunRoll(sim, re.Roll, at); break;
-                case LootEffect loot: at = SpawnLoot(sim, loot.Hulk, at); break;
+                case LootEffect loot: at = at with { At = SpawnLoot(sim, loot.Hulk, at.At) }; break;
                 case TechCrateEffect tech:
                     int units = tech.Units(t);
-                    if (units > 0) (ContentEffects.DropTech ?? throw new InvalidOperationException("the Tech area set no DropTech"))(sim, at, units);
+                    if (units > 0) (ContentEffects.DropTech ?? throw new InvalidOperationException("the Tech area set no DropTech"))(sim, at.At, units);
                     Log.Info($"content mission {Content}: tech crate of {units}");
                     break;
                 case SpawnEffect spawn: SpawnNow(sim, spawn.Spawn, at); break;
                 case SpawnAroundEffect around:
                     var direction = Stream(around.Spawn.Name + "/around").Direction();
-                    SpawnNow(sim, around.Spawn, at + Vector2.FromAngle(direction) * around.Distance(t));
+                    SpawnNow(sim, around.Spawn, at with { At = at.At + Vector2.FromAngle(direction) * around.Distance(t) });
+                    break;
+                case SpawnAheadEffect ahead:
+                    float heading = at.Heading ?? throw new InvalidOperationException($"{Content}: SpawnAhead of {ahead.Spawn.Name} has no heading");
+                    SpawnNow(sim, ahead.Spawn, at with { At = at.At + Vector2.FromAngle(heading) * Math.Min(ahead.Distance(t), at.Reach) });
                     break;
                 case SayEffect { ChatOnly: true } chat:
                     string line = chat.Text.Render(tok => Fill(tok, game));
@@ -737,14 +775,15 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     /// missions before content did. It is not tried again: a retry would run the roll and its effects again. Ships that it made before the
     /// error stay in its state. A step that reads the spawn fails the mission when the spawn has no ships (RunTrack).
     /// </summary>
-    void SpawnNow(SimRoot sim, Spawn spawn, Vector2 near)
+    void SpawnNow(SimRoot sim, Spawn spawn, EffectPlace place)
     {
-        try { TrySpawn(sim, spawn, near); }
+        try { TrySpawn(sim, spawn, place); }
         catch (Exception ex) { Errors.Report("content spawn", $"{Content}: the spawn {spawn.Name} failed: {ex.Message}", ex); }
     }
 
-    void TrySpawn(SimRoot sim, Spawn spawn, Vector2 near)
+    void TrySpawn(SimRoot sim, Spawn spawn, EffectPlace place)
     {
+        var near = place.At;
         var state = Spawn(spawn) ?? new SpawnState { Spawn = spawn.Name, Location = near };
         if (!Spawns.Contains(state)) Spawns.Add(state);
         var rand = Stream(spawn.Name);
@@ -753,7 +792,13 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             ? (SimQueries.NearestHumanShip(sim, near) ?? throw new InvalidOperationException($"{Content}: no human ship for the spawn {spawn.Name}")).DetWorldCenter
             : near;
         int count = 0;
-        try { ContentRuntime.Generator(spawn).Generate(sim, rand, loadInstantly: true, rootLoc: root); }
+        // A wave can want no ship: its raiders are at their live cap. Another spawn wants at least one.
+        int wanted = 1;
+        try
+        {
+            if (spawn.Required is WaveSpawn wave) wanted = SpawnWave(sim, spawn, wave, place with { At = root });
+            else ContentRuntime.Generator(spawn).Generate(sim, rand, loadInstantly: true, rootLoc: root);
+        }
         finally
         {
             var spawned = ShipIds(sim).Where(id => !before.Contains(id)).Order().ToList();
@@ -762,7 +807,28 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             Log.Info($"content mission {Content}: spawned {spawn.Name}, {count} ships");
             ContentTelemetry.Spawn(this, spawn.Name, count);
         }
-        if (count == 0) throw new InvalidOperationException($"the spawn {spawn.Name} made no ships");
+        if (count < wanted) throw new InvalidOperationException($"the spawn {spawn.Name} made {count} of {wanted} ships");
+    }
+
+    /// <summary>
+    /// Spec 1882: a wave of the mission's raiders (<see cref="WaveSpawn"/>), near the heading of the place, else near a direction from
+    /// the mission's stream. The ship picks and places draw from sim.Rand, as the raids of the missions before content did. Returns how many
+    /// ships it spawned.
+    /// </summary>
+    int SpawnWave(SimRoot sim, Spawn spawn, WaveSpawn wave, EffectPlace place)
+    {
+        var w = wave.Size(ContentRuntime.TunablesFor(sim.RequireGame()));
+        float heading = place.Heading ?? Stream(spawn.Name + "/heading").Direction();
+        var tags = wave.Tags.Select(t => new ID<SimObjectSpawner>(t.Value)).Prepend(new ID<SimObjectSpawner>(ContentRuntime.SpawnTag(spawn))).ToArray();
+        return Missions.Mechanics.WaveSpawns.SpawnCapped(sim, place.At, heading, w.Ships, w.MaxLive, Math.Max(1, Tier + w.TierOffset), [.. w.ShipTags],
+            Raiders(sim), tags, w.Min, w.Max);
+    }
+
+    /// <summary>The allegiance of the mission's raiders (its waves and its guard raids): one unique allegiance, made at its first use.</summary>
+    internal int Raiders(SimRoot sim)
+    {
+        if (RaidAllegiance == 0) RaidAllegiance = ((CareerSimModeManager)sim.Mode).AllocUniquePlayerIndex();
+        return RaidAllegiance;
     }
 
     /// <summary>Every ship of the system: live ships and ships in stasis (a spawn far from the players starts in stasis).</summary>

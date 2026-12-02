@@ -209,14 +209,9 @@ internal static class EscortGuard
     internal static int SpawnRaid(SimRoot sim, Vector2 center, float direction, float min, float max, EscortGuardState state, int tier, ID<SimObjectSpawner> tag)
     {
         var t = MissionArea.TunablesFor(sim.RequireGame());
-        int allegiance = RaidersOf(sim, state);
-        int live = SimQueries.TaggedShips(sim, tag).Count(s => s.PlayerIndex == allegiance);
         // Spec 334: co-op scales the raid and the live cap.
-        int count = Math.Clamp(Scaling.EnemyScale.FightCount(t.EscortRaidShips, sim), 0, Math.Max(0, Scaling.EnemyScale.FightCap(t.EscortRaidMaxLive, sim) - live));
-        int shipTier = Math.Max(1, tier + t.EscortRaidTierOffset);
-        WaveSpawns.Spawn(sim, center, direction, count, shipTier, t.EscortRaidShipTags, allegiance, tag, min, max);
-        Log.Info($"escort raid: {count} tier-{shipTier} ships ({live} still live) at {center}");
-        return count;
+        return WaveSpawns.SpawnCapped(sim, center, direction, t.EscortRaidShips, t.EscortRaidMaxLive, Math.Max(1, tier + t.EscortRaidTierOffset),
+            t.EscortRaidShipTags, RaidersOf(sim, state), [tag], min, max);
     }
 
     static int RaidersOf(SimRoot sim, EscortGuardState state)

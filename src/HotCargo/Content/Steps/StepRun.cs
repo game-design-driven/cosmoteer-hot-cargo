@@ -17,6 +17,37 @@ namespace HotCargo.Content;
 [SerialBaseType(Explicit = true)]
 internal abstract class StepRun
 {
+    /// <summary>Spec 2635: for each trigger row of the step, how often it fired. The content objective runs the rows.</summary>
+    [Serialize(Optional = true)] public List<int> Fired = [];
+
+    /// <summary>Spec 2635: the clock of the step for Every rows (a Stay: the held time), or null for a step without a clock.</summary>
+    internal virtual double? Clock(StepContext c) => null;
+
+    /// <summary>Spec 2635: the share of the step for AtShare rows (a Deliver: the share of its route), or null while it does not count.</summary>
+    internal virtual float? Share(StepContext c) => null;
+
+    /// <summary>Spec 2635: where the effects of the step's trigger rows happen.</summary>
+    internal virtual EffectPlace TriggerPlace(StepContext c) =>
+        new(Where(c) ?? throw new InvalidOperationException($"{c.Step.Name}: the step has no place for its trigger rows"));
+
+    /// <summary>Spec 1850 to 1855: the ship that the step escorts (a Meet, a Deliver with a guarded role), or null.</summary>
+    internal virtual ObjectiveTargetShip? EscortShip(StepContext c) => null;
+
+    /// <summary>Tests: where the step's ship goes now, or null.</summary>
+    internal virtual Vector2? Way(StepContext c) => null;
+
+    /// <summary>Spec 1850: the step's ship waits for the players' "Ready".</summary>
+    internal virtual bool Waiting => false;
+
+    /// <summary>Spec 1850: a player answered "Ready". Runs in the shared choice input, on every machine.</summary>
+    internal virtual void Depart(StepContext c, int playerIndex) => throw new InvalidOperationException($"{c.Step.Name}: no ship waits");
+
+    /// <summary>The guard state of a role with the guard rule (requirements 1881 to 1885), or null.</summary>
+    internal virtual Missions.EscortGuardState? Guard => null;
+
+    /// <summary>Tests (ms_m_&lt;name&gt;): a measure of the running step; "fired" counts its trigger rows.</summary>
+    internal double? MeasureOf(StepContext c, string name) => name == "fired" ? Fired.Sum() : Measure(c, name);
+
     /// <summary>Once, in the step's system, before the first tick.</summary>
     internal virtual void Start(StepContext c) { }
 
@@ -78,6 +109,12 @@ internal abstract class StepRun
     internal static string Whole(double value) => ((int)Math.Floor(value)).ToString(CultureInfo.InvariantCulture);
 }
 
+/// <summary>
+/// Spec 2635: where the effects of a trigger row happen: a point, and for a row with a heading (AtShare of a Deliver) the direction in
+/// radians and how far the ship still has to go.
+/// </summary>
+internal readonly record struct EffectPlace(Vector2 At, float? Heading = null, float Reach = float.PositiveInfinity);
+
 /// <summary>C4: why a step stops running.</summary>
 internal enum StepEnd
 {
@@ -93,7 +130,7 @@ internal enum StepEnd
 /// <summary>A step runtime that knows its definition type.</summary>
 internal abstract class StepRun<TDef> : StepRun where TDef : StepDef
 {
-    protected static TDef Def(StepContext c) => c.Def as TDef ?? throw new InvalidOperationException($"{c.Step.Name}: the step is a {c.Def.GetType().Name}, not a {typeof(TDef).Name}");
+    internal static TDef Def(StepContext c) => c.Def as TDef ?? throw new InvalidOperationException($"{c.Step.Name}: the step is a {c.Def.GetType().Name}, not a {typeof(TDef).Name}");
 }
 
 /// <summary>What a step runtime works with: the mission, its track and step, the game, and the sim when one runs.</summary>

@@ -149,7 +149,7 @@ public static class ContentArea
         {
             var o = Objective();
             var run = o.CurrentRun(Sim()) ?? throw new InvalidOperationException($"{o.Content}: no running content step");
-            return run.Measure(o.Context(o.CurrentTrack, Sim().RequireGame()), name)
+            return run.MeasureOf(o.Context(o.CurrentTrack, Sim().RequireGame()), name)
                 ?? throw new InvalidOperationException($"{o.Content}: the running step {run.GetType().Name} has no measure '{name}'");
         };
         // ms_offers_<id>: offers of one content mission in this system.
@@ -316,7 +316,7 @@ public static class ContentArea
     {
         var o = Objective();
         var run = o.CurrentRun(Sim()) ?? throw new InvalidOperationException($"{o.Content}: no running content step");
-        return run.Measure(o.Context(o.CurrentTrack, Sim().RequireGame()), name) ?? throw new InvalidOperationException($"{o.Content}: the running step has no measure '{name}'");
+        return run.MeasureOf(o.Context(o.CurrentTrack, Sim().RequireGame()), name) ?? throw new InvalidOperationException($"{o.Content}: the running step has no measure '{name}'");
     }
 
     /// <summary>The content ID that ms_use picked, or null for any.</summary>

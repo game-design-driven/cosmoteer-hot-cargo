@@ -8,7 +8,7 @@ using HotCargo.Content;
 sealed class BlindCourier : Story
 {
     [Id("blind_courier")] readonly Mission courierJob = new();
-    readonly Spawn station = new(), courier = new(), jump = new();
+    readonly Spawn station = new(), courier = new(), jump = new(), raid = new();
     readonly Step meet = new(), lead = new();
 
     public override void Define()
@@ -31,11 +31,16 @@ sealed class BlindCourier : Story
             Ai = new(Game.ShipAi("HotCargoMiner")),
         });
 
+        // Spec 1893: one raid of the mission's raiders ahead of the courier, toward the jump point; they want the courier (ConvoyTargetPatch).
+        raid.Is(Spawns.Wave(t => new(t.Missions.EscortRaidShips, t.Missions.EscortRaidMaxLive, t.Missions.EscortRaidTierOffset, t.Missions.EscortRaidShipTags,
+            t.Missions.LeadAmbushDistanceMin, t.Missions.LeadAmbushDistanceMax)) with { Tags = [Game.Tag("hc_escort_raider")] });
+
         meet.Is((Steps.Meet(courier) with { Answer = $"Answer the hail of {Token.Ship(courier)} when you are ready" })
             .Line($"Meet {Token.Ship(courier)}. It comes to you")
             .OnEnd(Outcomes.Chat($"{Token.Ship(courier)} locks onto your transponder. Lead the way. {Token.RouteHint(jump)}")));
         // Spec 1886: a weak ship that follows the players the whole way, so a short 3 minutes alone.
-        lead.Is(Steps.Deliver(courier, jump, Roles.Lead(_ => 180)).Line($"Lead {Token.Ship(courier)} to the jump point. It follows your nearest ship"));
+        lead.Is(Steps.Deliver(courier, jump, Roles.Lead(_ => 180)).Line($"Lead {Token.Ship(courier)} to the jump point. It follows your nearest ship")
+            .AtShare(t => t.Missions.LeadAmbushAt, Outcomes.Spawn(raid), Outcomes.Chat($"{Token.Ship(courier)}: contacts ahead! Raiders on the lane.")));
 
         courierJob.Is(new()
         {

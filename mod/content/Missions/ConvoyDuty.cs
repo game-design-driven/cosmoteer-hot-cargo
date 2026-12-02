@@ -49,8 +49,10 @@ sealed class ConvoyDuty : Story
         meet.Is((Steps.Meet(freighter) with { Answer = $"Answer the hail of {Token.Ship(freighter)} when you are ready" })
             .Line($"Meet {Token.Ship(freighter)}. It comes to you")
             .OnEnd(Outcomes.Chat($"{Token.Ship(freighter)} is under way. Stay close.")));
-        // Spec 1886: a route of about 9,000; 4 minutes alone before raiders take it.
-        escort.Is(Steps.Deliver(freighter, jump, Roles.Escort(_ => 240, ambush: raiders)).Line($"Escort {Token.Ship(freighter)} to the jump point"));
+        // Spec 1886: a route of about 9,000; 4 minutes alone before raiders take it. Spec 1889: at a share of the route the raiders jump in
+        // ahead of it (the share counts only while it is guarded, so every raider spawns live).
+        escort.Is(Steps.Deliver(freighter, jump, Roles.Escort(_ => 240)).Line($"Escort {Token.Ship(freighter)} to the jump point")
+            .AtShare(t => t.Missions.EscortAmbushAt, Outcomes.SpawnAhead(raiders, t => t.Missions.EscortAmbushLead)));
         protect.Is(Steps.Protect(freighter));
         duty.Is(Steps.All([meet, escort], [protect]));
 

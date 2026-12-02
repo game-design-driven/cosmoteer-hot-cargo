@@ -440,14 +440,32 @@ internal static class WaveSpawns
     /// the center). Sim tick only (sim.Rand).
     /// </summary>
     public static void Spawn(SimRoot sim, Vector2 center, float direction, int count, int shipTier, string[] shipTags, int allegiance, ID<SimObjectSpawner> tag,
-        float minDistance = 1800f, float maxDistance = 2400f)
+        float minDistance = 1800f, float maxDistance = 2400f) =>
+        Spawn(sim, center, direction, count, shipTier, shipTags, allegiance, [tag], minDistance, maxDistance);
+
+    /// <summary>
+    /// Spec 334, 1882: a wave of <paramref name="ships"/> (scaled for co-op), capped so that at most <paramref name="maxLive"/> (scaled) live
+    /// ships of the allegiance are in the sim after it, at the tier, with the spawn tags. Returns how many ships it spawned. Sim tick only.
+    /// </summary>
+    public static int SpawnCapped(SimRoot sim, Vector2 center, float direction, int ships, int maxLive, int shipTier, string[] shipTags, int allegiance,
+        ID<SimObjectSpawner>[] spawnTags, float minDistance, float maxDistance)
+    {
+        int live = Enumerable.Range(0, sim.Ships.Count).Count(i => sim.Ships[i] is { IsJunk: false } ship && ship.Metadata.PlayerIndex == allegiance);
+        int count = Math.Clamp(Scaling.EnemyScale.FightCount(ships, sim), 0, Math.Max(0, Scaling.EnemyScale.FightCap(maxLive, sim) - live));
+        Spawn(sim, center, direction, count, shipTier, shipTags, allegiance, spawnTags, minDistance, maxDistance);
+        Log.Info($"wave: {count} tier-{shipTier} ships ({live} of its allegiance still live) at {center}");
+        return count;
+    }
+
+    static void Spawn(SimRoot sim, Vector2 center, float direction, int count, int shipTier, string[] shipTags, int allegiance, ID<SimObjectSpawner>[] spawnTags,
+        float minDistance, float maxDistance)
     {
         var tags = shipTags.Select(s => new ID<BuiltinShipTag>(s)).ToArray();
         for (int i = 0; i < count; i++)
         {
             BuiltinShipRules ship = PickShip(sim, tags, shipTier);
             Vector2 loc = Location(sim, center, direction, minDistance, maxDistance);
-            var spawner = new StasisShipSpawner(sim, ship.ID, loc, SpawnedShipFeatures.None, sim.Rand.UInt64(), [tag])
+            var spawner = new StasisShipSpawner(sim, ship.ID, loc, SpawnedShipFeatures.None, sim.Rand.UInt64(), [.. spawnTags])
             {
                 AI = new ID<ShipAIRules>("Normal"),
                 AIParameters = new AIParameters

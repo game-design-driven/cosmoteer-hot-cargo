@@ -29,6 +29,10 @@ internal sealed class MeetRun : StepRun<MeetStep>
 
     internal override ObjectiveTargetShip? StepShip(StepContext c) => Ship(c);
 
+    internal override ObjectiveTargetShip? EscortShip(StepContext c) => Ship(c);
+
+    internal override bool Waiting => !Ready;
+
     internal override Vector2? Tick(StepContext c)
     {
         var target = Ship(c);
@@ -47,7 +51,7 @@ internal sealed class MeetRun : StepRun<MeetStep>
     }
 
     /// <summary>Spec 1850: a player answered "Ready". Runs in the shared choice input, on every machine; the next tick ends the step.</summary>
-    internal void Depart(StepContext c, int playerIndex)
+    internal override void Depart(StepContext c, int playerIndex)
     {
         if (Ready) throw new InvalidOperationException($"{c.Step.Name}: the ship is not waiting");
         Ready = true;
@@ -68,29 +72,18 @@ internal sealed class MeetRun : StepRun<MeetStep>
     {
         "waiting" => Ready ? 0 : 1,
         "hailed" => Hailed ? 1 : 0,
-        // Spec 1890: the route from the ship's spawn to the destination of the Deliver after this step.
-        "route" => NextDeliver(c) is { } d ? c.Mission.SpawnOf(Def(c).Ship).Location.DistanceTo(c.Mission.SpawnOf(d.To).Location) : -1,
-        "danger" => NextDeliver(c) is { } next ? DeliverRun.Danger(c, next) : -1,
+        // Spec 1890: the route from the ship's spawn to the marker whose route starts at the ship.
+        "route" => Route(c) is var (from, to) ? from.DistanceTo(to) : -1,
+        "danger" => c.Mission.RouteFrom(Def(c).Ship)?.Danger is { } danger ? (int)danger : -1,
         // Spec 36: the route as a share of the nearest gate's distance from the center.
-        "route_share" => NextDeliver(c) is { } r ? c.Mission.SpawnOf(Def(c).Ship).Location.DistanceTo(c.Mission.SpawnOf(r.To).Location)
+        "route_share" => Route(c) is var (start, end) ? start.DistanceTo(end)
             / Missions.MissionArea.ExistingSpawnTags(c.Sim).GetValueOrDefault(new Cosmoteer.Data.ID<Cosmoteer.Generators.Simulation.SimObjectSpawner>("ftl_gate"))!.Min(g => g.Location.Center.Length) : -1,
         _ => DeliverRun.ShipMeasure(c, Ship(c), name),
     };
 
+    /// <summary>Screenshots and tests: the route of the ship, when a marker's route starts at it (spec 2633).</summary>
     internal override (Vector2 From, Vector2 To)? Route(StepContext c) =>
-        NextDeliver(c) is { } d ? (c.Mission.SpawnOf(Def(c).Ship).Location, c.Mission.SpawnOf(d.To).Location) : null;
-
-    /// <summary>The Deliver step that comes after this step in its track, if any.</summary>
-    DeliverStep? NextDeliver(StepContext c) =>
-        c.Mission.StepsOf(c.Track).SkipWhile(s => s != c.Step).Skip(1).Select(s => s.Definition).OfType<DeliverStep>().FirstOrDefault();
-
-    /// <summary>The time alone of the Deliver after this step, for the guard line before it starts (spec 1886).</summary>
-    internal float NextLostSeconds(StepContext c) => NextDeliver(c)?.Role switch
-    {
-        EscortRole e => e.LostSeconds(c.T),
-        LeadRole l => l.LostSeconds(c.T),
-        _ => 0f,
-    };
+        c.Mission.RouteFrom(Def(c).Ship) is { } marker ? (c.Mission.SpawnOf(Def(c).Ship).Location, marker.Location) : null;
 
     /// <summary>Tests (ms_ready): the "Ready" pick as the shared choice input of the acting player, so it works in co-op.</summary>
     internal void PickReady(StepContext c) => c.Game.NetManager.EnqueueInput(EscortHail.Pick(Ship(c).ShipID));

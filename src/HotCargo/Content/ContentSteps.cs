@@ -73,11 +73,8 @@ internal sealed class ContentSteps : Objective, Missions.IGuardJob, Missions.IMe
     public override void GetIntegrityHash(IntegrityHash iHash)
     {
         base.GetIntegrityHash(iHash);
-        Track.GetIntegrityHash(iHash);
-        StepIndex.GetIntegrityHash(iHash);
-        // The kind of the running step and its saved state (a run kind can have no state, so not through RunHash, which refuses that).
-        ((int)ContentRuntimeModel.StableHash(Run?.GetType().Name ?? "")).GetIntegrityHash(iHash);
-        if (Run is not null) ContentIntegrity.Add(iHash, Run);
+        // The track, its step index, and the kind and state of its running step.
+        ContentIntegrity.Add(iHash, this);
     }
 
     public override int GetTypeIntegrityHash() => 0x4843_5354; // "HCST"
@@ -107,36 +104,18 @@ internal sealed class ContentSteps : Objective, Missions.IGuardJob, Missions.IMe
     }
 
     /// <summary>Spec 1850 to 1855: the ship of a running Meet, or of a Deliver whose role escorts it (the guard rule and the raider focus).</summary>
-    public ObjectiveTargetShip? Escort
-    {
-        get
-        {
-            if (Completion != CompletionState.InProgress || Mission is not { } m || Run is null) return null;
-            var c = RequireOwner.Context(this, m.Game);
-            return Run switch
-            {
-                MeetRun meet => meet.Ship(c),
-                DeliverRun when c.Def is DeliverStep { Role: EscortRole or LeadRole } d => MeetRun.ShipOf(c, d.Ship),
-                _ => null,
-            };
-        }
-    }
+    public ObjectiveTargetShip? Escort =>
+        Completion == CompletionState.InProgress && Mission is { } m && Run is { } run ? run.EscortShip(RequireOwner.Context(this, m.Game)) : null;
 
-    public Vector2? Way => Run is DeliverRun deliver && Mission is { } m ? deliver.Way(RequireOwner.Context(this, m.Game)) : null;
+    public Vector2? Way => Completion == CompletionState.InProgress && Mission is { } m && Run is { } run ? run.Way(RequireOwner.Context(this, m.Game)) : null;
 
-    public bool Waiting => Completion == CompletionState.InProgress && Run is MeetRun { Ready: false };
+    public bool Waiting => Completion == CompletionState.InProgress && Run is { Waiting: true };
 
     public void Depart(SimRoot sim, int playerIndex) =>
-        (Run as MeetRun ?? throw new InvalidOperationException($"content track {Track}: no ship waits"))
-            .Depart(RequireOwner.Context(this, sim.RequireGame()), playerIndex);
+        (Run ?? throw new InvalidOperationException($"content track {Track}: no step runs")).Depart(RequireOwner.Context(this, sim.RequireGame()), playerIndex);
 
-    /// <summary>The guard state of a running Deliver; while the ship still meets the players, the time alone that its Deliver will have.</summary>
-    public Missions.EscortGuardState Guard => Run switch
-    {
-        DeliverRun deliver => deliver.Guard,
-        MeetRun meet when Mission is { } m => new() { LostSeconds = meet.NextLostSeconds(RequireOwner.Context(this, m.Game)) },
-        _ => new(),
-    };
+    /// <summary>The guard state of the running step's role; empty for a step without the guard rule.</summary>
+    public Missions.EscortGuardState Guard => Run?.Guard ?? new();
 
     /// <summary>Spec 2677: the running step keeps a ship or a place alive.</summary>
     public bool Guards => Completion == CompletionState.InProgress && Mission is { } m && Run is { } run && run.Guards(RequireOwner.Context(this, m.Game));

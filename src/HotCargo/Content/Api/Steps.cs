@@ -17,8 +17,8 @@ public abstract record StepDef
     internal Text? LineText { get; init; }
     internal Leave LeavePolicy { get; init; } = Leave.Pause;
     internal IReadOnlyList<Effect> OnEndEffects { get; init; } = [];
-    /// <summary>Spec 2635: rows that fire each time the step's clock passes a multiple of the seconds.</summary>
-    internal IReadOnlyList<EveryRow> EveryRows { get; init; } = [];
+    /// <summary>Spec 2635, 2636: the trigger rows, in row order. The content objective runs them after each tick of the step.</summary>
+    internal IReadOnlyList<TriggerRow> Rows { get; init; } = [];
     /// <summary>Spec 2630: the vanilla TimeLimit around the step, in seconds; null: none.</summary>
     internal float? TimeLimitSeconds { get; init; }
 
@@ -31,17 +31,39 @@ public abstract record StepDef
     /// <summary>A trigger row (spec 2635): the effects run when the step completes, at the place where it completes.</summary>
     public StepDef OnEnd(params Effect[] effects) => this with { OnEndEffects = effects };
 
+    /// <summary>A trigger row (spec 2635): the effects run once, in the first tick of the step, at the step's place.</summary>
+    public StepDef OnStart(params Effect[] effects) => this with { Rows = [.. Rows, new OnStartRow(effects)] };
+
     /// <summary>
-    /// A trigger row (spec 2635): the effects run each time the step's clock passes a multiple of the seconds, at the step's place. The
-    /// clock of a <see cref="Steps.Stay"/> is the held time.
+    /// A trigger row (spec 2635): the effects run each time the step's clock passes a multiple of the seconds, at the step's place. Only a
+    /// step with a clock has the row: the clock of a <see cref="Steps.Stay"/> is the held time.
     /// </summary>
-    public StepDef Every(Tuned<float> seconds, params Effect[] effects) => this with { EveryRows = [.. EveryRows, new EveryRow(seconds, effects)] };
+    public StepDef Every(Tuned<float> seconds, params Effect[] effects) => this with { Rows = [.. Rows, new EveryRow(seconds, effects)] };
+
+    /// <summary>
+    /// A trigger row (spec 2635): the effects run once, in the first tick in which the step's share reaches the value. Only a
+    /// <see cref="Steps.Deliver"/> has a share: the share of its route, which counts only while a guarded role is guarded (requirement
+    /// 1889). The effects run at the step's ship, heading to its destination.
+    /// </summary>
+    public StepDef AtShare(Tuned<float> share, params Effect[] effects) => this with { Rows = [.. Rows, new AtShareRow(share, effects)] };
 
     /// <summary>Spec 2630: the step fails when it runs longer than the seconds (vanilla TimeLimit; only it gives the result Timeout).</summary>
     public StepDef TimeLimit(float seconds) => this with { TimeLimitSeconds = seconds };
 
     /// <summary>The spawns that the step reads (spec 2661): they must exist before the step runs.</summary>
     internal abstract IEnumerable<Spawn> Reads { get; }
+
+    /// <summary>Every effect of the step: its end row, then its trigger rows.</summary>
+    internal IEnumerable<Effect> AllEffects => OnEndEffects.Concat(Rows.SelectMany(r => r.Effects));
+
+    /// <summary>The spawn whose ships the step names (the map, telemetry), or null.</summary>
+    internal virtual Spawn? ShipSpawn => null;
+
+    /// <summary>Spec 2635: the step has a clock for <see cref="Every"/>.</summary>
+    internal virtual bool HasClock => false;
+
+    /// <summary>Spec 2635: the step has a share for <see cref="AtShare"/>.</summary>
+    internal virtual bool HasShare => false;
 
     /// <summary>A new runtime of the step, with its saved state (spec 2630). Null for a vanilla objective.</summary>
     internal abstract StepRun? NewRun();
@@ -53,8 +75,11 @@ public abstract record StepDef
     internal virtual string? Gone(ContentObjective mission, GameRoot game) => null;
 }
 
-/// <summary>Spec 2635: a row of <see cref="StepDef.Every"/>.</summary>
-internal sealed record EveryRow(Tuned<float> Seconds, IReadOnlyList<Effect> Effects);
+/// <summary>Spec 2635: a trigger row of a step.</summary>
+internal abstract record TriggerRow(IReadOnlyList<Effect> Effects);
+internal sealed record OnStartRow(IReadOnlyList<Effect> Effects) : TriggerRow(Effects);
+internal sealed record EveryRow(Tuned<float> Seconds, IReadOnlyList<Effect> Effects) : TriggerRow(Effects);
+internal sealed record AtShareRow(Tuned<float> Share, IReadOnlyList<Effect> Effects) : TriggerRow(Effects);
 
 /// <summary>
 /// Completes when a ship of the subject is within the radius of the place, center to center (spec 2632). A ship place moves with its
@@ -78,6 +103,7 @@ public sealed record DefeatStep(Spawn Target, Spawn? Area) : StepDef
 
     internal override IEnumerable<Spawn> Reads => Area is { } a ? [Target, a] : [Target];
     internal override StepRun NewRun() => new DefeatRun();
+    internal override Spawn? ShipSpawn => Target;
 }
 
 /// <summary>
@@ -107,6 +133,7 @@ public sealed record StayStep(Fleet Who, Spawn Place, Tuned<float> Radius, Tuned
 
     internal override IEnumerable<Spawn> Reads => [Place];
     internal override StepRun NewRun() => new StayRun();
+    internal override bool HasClock => true;
 }
 
 /// <summary>Spec 2632: a human ship that holds the item is outside every heat zone. Fails when no unit is left in the fleet or loose.</summary>
@@ -130,6 +157,7 @@ public sealed record MeetStep(Spawn Ship) : StepDef
 
     internal override IEnumerable<Spawn> Reads => [Ship];
     internal override StepRun NewRun() => new MeetRun();
+    internal override Spawn? ShipSpawn => Ship;
     internal override string? Gone(ContentObjective mission, GameRoot game) => mission.ShipGone(game, Ship, hull: false) ? "ship_lost" : null;
 }
 
@@ -141,35 +169,52 @@ public sealed record DeliverStep(Spawn Ship, Spawn To, Role Role) : StepDef
 {
     internal override IEnumerable<Spawn> Reads => [Ship, To];
     internal override StepRun NewRun() => new DeliverRun();
+    internal override Spawn? ShipSpawn => Ship;
+    internal override bool HasShare => true;
 
-    // A towed hulk is junk: it stays a target while its hull exists, live or in stasis (spec 2631).
     internal override string? Gone(ContentObjective mission, GameRoot game) =>
-        mission.ShipGone(game, Ship, hull: Role is TowedRole) ? "ship_lost" : mission.ShipGone(game, To, hull: false) ? "destination_lost" : null;
+        mission.ShipGone(game, Ship, hull: Role.ByHull) ? "ship_lost" : mission.ShipGone(game, To, hull: false) ? "destination_lost" : null;
 }
 
 /// <summary>Spec 2639: what moves the ship of a <see cref="DeliverStep"/>.</summary>
-public abstract record Role;
-
-/// <summary>
-/// Spec 2639: the escort flies the route at the pace of the nearest player ship and holds alone; the guard rule (requirements 1881 to 1885)
-/// runs; at a share of the route the ambush spawns ahead of it. With a stop on the way when the straight route passes a sun too close.
-/// </summary>
-public sealed record EscortRole(Tuned<float> LostSeconds) : Role
+public abstract record Role
 {
-    /// <summary>Spawns ahead of the escort, Missions.EscortAmbushLead away on its route, at Missions.EscortAmbushAt of the route.</summary>
-    public Spawn? Ambush { get; init; }
+    /// <summary>The ship is junk (a towed hulk): it stays while its hull exists, live or in stasis (spec 2631).</summary>
+    internal virtual bool ByHull => false;
+
+    /// <summary>A new runtime of the role, with its saved state (spec 2639).</summary>
+    internal abstract RoleRun NewRun();
 }
 
-/// <summary>Spec 2639: the ship follows the nearest player ship; the guard rule runs; at Missions.LeadAmbushAt of the route a raid comes.</summary>
-public sealed record LeadRole(Tuned<float> LostSeconds) : Role;
+/// <summary>Spec 2639: a role that runs the guard rule (requirements 1881 to 1885): alone, the ship holds, and after the seconds raiders take it.</summary>
+public abstract record GuardedRole(Tuned<float> LostSeconds) : Role;
+
+/// <summary>
+/// Spec 2639: the escort flies the route at the pace of the nearest player ship and holds alone. With a stop on the way when the straight
+/// route passes a sun too close.
+/// </summary>
+public sealed record EscortRole(Tuned<float> LostSeconds) : GuardedRole(LostSeconds)
+{
+    internal override RoleRun NewRun() => new EscortRun();
+}
+
+/// <summary>Spec 2639: the ship follows the nearest player ship, and holds alone.</summary>
+public sealed record LeadRole(Tuned<float> LostSeconds) : GuardedRole(LostSeconds)
+{
+    internal override RoleRun NewRun() => new LeadRun();
+}
 
 /// <summary>Spec 2639: no AI: the ship moves only by tow or push, or with the players' crew aboard.</summary>
-public sealed record TowedRole : Role;
+public sealed record TowedRole : Role
+{
+    internal override bool ByHull => true;
+    internal override RoleRun NewRun() => new TowedRun();
+}
 
 /// <summary>Spec 2639: role factories.</summary>
 public static class Roles
 {
-    public static Role Escort(Tuned<float> lostSeconds, Spawn? ambush = null) => new EscortRole(lostSeconds) { Ambush = ambush };
+    public static Role Escort(Tuned<float> lostSeconds) => new EscortRole(lostSeconds);
     public static Role Lead(Tuned<float> lostSeconds) => new LeadRole(lostSeconds);
     public static Role Towed { get; } = new TowedRole();
 }

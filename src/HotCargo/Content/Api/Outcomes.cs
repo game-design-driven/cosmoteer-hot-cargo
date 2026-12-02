@@ -40,6 +40,12 @@ public static class Outcomes
     /// </summary>
     public static Effect SpawnAround(Spawn spawn, Tuned<float> distance) => new SpawnAroundEffect(spawn, distance);
 
+    /// <summary>
+    /// Spawns a spawn ahead of the place of the effect, the distance along its heading, but never past where it heads (an ambush ahead of
+    /// an escort, requirement 1889). Only a row with a heading (AtShare) has it.
+    /// </summary>
+    public static Effect SpawnAhead(Spawn spawn, Tuned<float> distance) => new SpawnAheadEffect(spawn, distance);
+
     /// <summary>A line that the players see in the center of the screen and in the chat.</summary>
     public static Effect Say(Text text) => new SayEffect(text);
 
@@ -51,14 +57,17 @@ public static class Outcomes
 }
 
 internal sealed record EndEffect(Result Result, bool Pay) : Effect;
-internal sealed record SpawnEffect(Spawn Spawn) : Effect;
+/// <summary>An effect that spawns a spawn; the kind says where.</summary>
+internal abstract record SpawnsEffect(Spawn Spawn) : Effect;
+internal sealed record SpawnEffect(Spawn Spawn) : SpawnsEffect(Spawn);
 internal sealed record ThenEffect(Step Step) : Effect;
 internal sealed record PayEffect(IReadOnlyList<PayDef> Pay) : Effect;
 internal sealed record RollEffect(Roll Roll) : Effect;
 internal sealed record LootEffect(HulkId Hulk) : Effect;
 internal sealed record TechCrateEffect(Tuned<int> Units) : Effect;
 internal sealed record AlarmEffect : Effect;
-internal sealed record SpawnAroundEffect(Spawn Spawn, Tuned<float> Distance) : Effect;
+internal sealed record SpawnAroundEffect(Spawn Spawn, Tuned<float> Distance) : SpawnsEffect(Spawn);
+internal sealed record SpawnAheadEffect(Spawn Spawn, Tuned<float> Distance) : SpawnsEffect(Spawn);
 internal sealed record SayEffect(Text Text) : Effect
 {
     internal bool ChatOnly { get; init; }

@@ -24,8 +24,6 @@ internal sealed class StayRun : StepRun<StayStep>
     [Serialize(Optional = true)] public List<float> Held = [];
     [Serialize(Optional = true)] public float EmptySeconds;
     [Serialize(Optional = true)] public bool Started;
-    /// <summary>For each Every row, how often it fired.</summary>
-    [Serialize(Optional = true)] public List<int> Fired = [];
 
     /// <summary>The clock is full, but the ship has no room for the item. UI only, not saved.</summary>
     bool _noRoom;
@@ -50,15 +48,20 @@ internal sealed class StayRun : StepRun<StayStep>
 
     float HeldAt(int i) => i < Held.Count ? Held[i] : 0f;
 
+    /// <summary>Spec 2635: the clock of the Every rows is the held time of all objects.</summary>
+    internal override double? Clock(StepContext c) => Held.Sum();
+
+    /// <summary>C8: the rows fire at the object that the players hold now (the first whose clock is not full; the last one at the end).</summary>
+    internal override EffectPlace TriggerPlace(StepContext c) =>
+        new(Current(c, Def(c).Seconds(c.T)) is >= 0 and var i ? Points(c)[i] : Points(c)[^1]);
+
     internal override Vector2? Tick(StepContext c)
     {
         var d = Def(c);
         var t = c.T;
         var points = Points(c);
         while (Held.Count < points.Count) Held.Add(0f);
-        while (Fired.Count < d.EveryRows.Count) Fired.Add(0);
         float need = d.Seconds(t), radius = d.Radius(t);
-        float before = Held.Sum();
         bool inside = false;
         for (int i = 0; i < points.Count; i++)
         {
@@ -75,17 +78,6 @@ internal sealed class StayRun : StepRun<StayStep>
             Log.Info($"content stay {c.Step.Name}: the place is lost after {Held.Sum():0.0} s held");
             c.Mission.Fail(c.Game, "lost", d.LostText);
             return null;
-        }
-        if (outcome == StayOutcome.Holding)
-        {
-            // A wave comes at the object that the players hold now (the first whose clock is not full; the last one at the end).
-            var at = Current(c, need) is >= 0 and var i ? points[i] : points[^1];
-            for (int row = 0; row < d.EveryRows.Count; row++)
-                for (int n = StayModel.Due(before, Held.Sum(), d.EveryRows[row].Seconds(t)); n > 0; n--)
-                {
-                    Fired[row]++;
-                    c.Mission.RunEffects(c.Sim, d.EveryRows[row].Effects, at);
-                }
         }
         if (outcome != StayOutcome.Done) return null;
         if (d.Gives is not { } item) return points[^1];
@@ -156,7 +148,6 @@ internal sealed class StayRun : StepRun<StayStep>
             "places" => Points(c).Count,
             "empty" => EmptySeconds,
             "started" => Started ? 1 : 0,
-            "fired" => Fired.Sum(),
             "no_room" => _noRoom ? 1 : 0,
             _ => null,
         };

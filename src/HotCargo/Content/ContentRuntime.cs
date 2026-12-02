@@ -112,7 +112,7 @@ internal static class ContentRuntime
             foreach (var plan in Plans.Values)
                 try { Bind(plan); }
                 catch (Exception ex) { problems.Add($"error {plan.Handle.Name}: the binding failed: {ex.Message}"); }
-            foreach (var s in loaded.Handles.OfType<Spawn>().Where(s => s.Definition is not (null or LegacySpawn or ExistingSpawn)))
+            foreach (var s in loaded.Handles.OfType<Spawn>().Where(WritesRules))
                 try { Generator(s); }
                 catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {ex.Message}"); }
         }
@@ -165,7 +165,7 @@ internal static class ContentRuntime
                     ReadGenerator(Safe(m.FullId!), BoardGroup(plan));
                 }
                 catch (Exception ex) { problems.Add($"error {m.Name}: the binding failed: {ex.Message}"); }
-            foreach (var s in spawns.Where(s => s.Definition is not (null or LegacySpawn or ExistingSpawn)))
+            foreach (var s in spawns.Where(WritesRules))
                 try { ReadGenerator(Safe(s.FullId!), ContentSpawnText.Write(s, SpawnTag, "\t\t")); }
                 catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {ex.Message}"); }
         }
@@ -265,7 +265,7 @@ internal static class ContentRuntime
         foreach (var step in steps)
         {
             var seen = new HashSet<Roll>();
-            var todo = new Queue<(Effect Effect, Roll? First)>(step.Required.OnEndEffects.Concat(step.Required.EveryRows.SelectMany(r => r.Effects)).Select(e => (e, (Roll?)null)));
+            var todo = new Queue<(Effect Effect, Roll? First)>(step.Required.AllEffects.Select(e => (e, (Roll?)null)));
             while (todo.TryDequeue(out var item))
                 switch (item.Effect)
                 {
@@ -354,6 +354,9 @@ internal static class ContentRuntime
         string batch = target is ExistingSpawn ? "" : "; LimitToBatch = true";
         return $"{{ Type = DefeatShips; TargetsTag = {{ {mode}Tag = {tag}; Max = {max}{batch} }}{area}{tier}{line}; AllowSurrender = false }}";
     }
+
+    /// <summary>A spawn that the binding writes as rules text: not an object of the world, not a rules file, not a C# wave.</summary>
+    static bool WritesRules(Spawn s) => s.Definition is not (null or LegacySpawn or ExistingSpawn or WaveSpawn);
 
     /// <summary>The generator of a spawn that an outcome runs.</summary>
     internal static SimulationGenerator Generator(Spawn spawn)
