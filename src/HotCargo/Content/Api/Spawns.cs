@@ -44,6 +44,8 @@ public abstract record SpawnDef
     public bool SameFaction { get; init; }
     /// <summary>The ships of this spawn and its children share one allegiance (vanilla SynchronizeAllegiance).</summary>
     public bool SameAllegiance { get; init; }
+    /// <summary>Spec 2613: the C# slot that spawns this spawn (the relic ship, the station raiders).</summary>
+    public Core.SpawnSlot? Slot { get; init; }
 }
 
 /// <summary>
@@ -86,6 +88,8 @@ public sealed record MarkerSpawn(DoodadId Doodad, int Size, bool Hidden) : Spawn
     public Route? OnRoute { get; init; }
     /// <summary>The marker goes away when every ship of this spawn is gone (vanilla AutoRemoveWhenTagDestroyed).</summary>
     public Spawn? RemoveWith { get; init; }
+    /// <summary>A "?" place: it shows only where the players have not explored, and goes when they find it (the relic's unknown POI).</summary>
+    public bool Unknown { get; init; }
 }
 
 /// <summary>Spec 2633: a destination on a route from a ship of the offer, computed when the offer spawns.</summary>
@@ -114,6 +118,8 @@ public sealed record ShipsSpawn : SpawnDef
     public ShipAi? Ai { get; init; }
     /// <summary>Ship names to pick from. Empty: vanilla names.</summary>
     public IReadOnlyList<string> Names { get; init; } = [];
+    /// <summary>Vanilla ship labels, for example "abandoned" (the hulk of a loot wreck, spec 1124).</summary>
+    public IReadOnlyList<string> Labels { get; init; } = [];
     /// <summary>The ships give a standard mission's kill fame (the vanilla tier tables).</summary>
     public bool StandardFame { get; init; }
     /// <summary>The ships keep their damage in stasis (vanilla RememberPhysicalState). A derelict always does.</summary>
@@ -210,6 +216,8 @@ public sealed record ShipPick
     public int TierOffset { get; init; }
     /// <summary>A fixed tier range instead of the tier field (vanilla Tier = [min, max] without UseTierField). Null: the tier field.</summary>
     public (int Min, int Max)? Tiers { get; init; }
+    /// <summary>No tier rule: any tier (a mod design of its own tag, such as the Escape Pod).</summary>
+    public bool AnyTier { get; init; }
     public bool AllowTierRangeExpansion { get; init; } = true;
     /// <summary>The ship must carry one of these built-in ship tags.</summary>
     public IReadOnlyList<ShipTag> Tags { get; init; } = [];
@@ -223,7 +231,8 @@ public sealed record ShipPick
 public sealed record ShipAi(ShipAiId Type)
 {
     public float SurrenderChance { get; init; }
-    public int PatrolRadius { get; init; }
+    /// <summary>Null: the vanilla default.</summary>
+    public int? PatrolRadius { get; init; }
     /// <summary>Null: the vanilla default (no range from the origin).</summary>
     public int? AcquireRange { get; init; }
     public int? UnacquireRange { get; init; }
@@ -304,13 +313,3 @@ public static class Spawns
     /// <summary>The Ore Tender of the offering station's faction, for the field (spec 1868).</summary>
     public static MinerSpawn Miner(Spawn field, MinerStart start) => new(field, start);
 }
-
-/// <summary>Spec 2697: names content that is still in rules files. Batch 11 removes this class.</summary>
-public static class Legacy
-{
-    /// <summary>A spawner that is still a rules file. The path is relative to the mod folder; the node holds a <c>Spawners</c> list.</summary>
-    public static LegacySpawn Spawn(string file, string node) => new(file, node);
-}
-
-/// <summary>Spec 2697: a spawner that is still a rules file, until its batch moves it to content.</summary>
-public sealed record LegacySpawn(string File, string Node) : SpawnDef;

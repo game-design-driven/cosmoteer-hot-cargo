@@ -9,14 +9,13 @@ namespace HotCargo.Events;
 
 /// <summary>
 /// Abandoned ships (spec 764, 765). Vanilla 0.30.5 spawns abandoned civilian ships (junk allegiance, label "abandoned").
-/// They carry loot (Hulks, spec 1124). Each run also has one relic ship (spawns.rules "Relic") with 1 tech unit:
+/// They carry loot (Hulks, spec 1124). Each run also has one relic ship (<see cref="Slots.Relic.Ship"/>) with 1 tech unit:
 /// the vault senses it with a special message, and the Relic event opens when a ship comes close.
 /// </summary>
 public static class Abandoned
 {
     public const string Label = "abandoned";
     public static readonly ID<SimObjectSpawner> RelicTag = new("hc_relic_ship");
-    public const string RelicSpawn = "Relic";
     public const string RelicTakenFlag = "relic_taken";
 
     static EventsState State(Run run) => run.State.Events;
@@ -41,7 +40,7 @@ public static class Abandoned
     public static void SpawnRelic(Run run, SimRoot sim)
     {
         var at = SimQueries.AnchorShip(sim)?.DetWorldCenter ?? throw new InvalidOperationException("no human ships to place the relic near");
-        EventLibrary.Spawn(RelicSpawn).Generate(sim, sim.Rand, loadInstantly: true, rootLoc: at, addExistingSpawnTags: true);
+        Slots.Relic.Ship.Spawn(sim, sim.Rand, at);
         State(run).RelicSpawned = true;
         Log.Info($"relic ship spawned in sector {run.State.SectorIndex}");
     }

@@ -28,7 +28,6 @@ static class PayItForward
     /// </summary>
     public const int Allegiance = 99_000;
     static readonly ID<SimObjectSpawner> Tag = new("hc_wayfarer");
-    const string Spawn = "Wayfarers", HailEvent = "pay_it_forward";
 
     static FriendlyState S(Run run) => run.State.Friendly;
 
@@ -135,13 +134,13 @@ static class PayItForward
     {
         var before = sim.Ships.Where(x => x.HasTag(Tag)).Select(x => x.UniqueID).ToHashSet();
         var stasisBefore = StasisWayfarers(sim).Select(x => x.ReservedObjectID).ToHashSet();
-        EventLibrary.Spawn(Spawn).Generate(sim, new FastRand(sim.Rand.UInt64()), loadInstantly: true, rootLoc: at, addExistingSpawnTags: true);
+        Slots.PayItForward.Wayfarers.Spawn(sim, new FastRand(sim.Rand.UInt64()), at);
         var fleet = sim.Ships.Where(x => x.HasTag(Tag) && !before.Contains(x.UniqueID)).OrderBy(x => x.UniqueID).ToList();
         if (fleet.Count == 0)
         {
             var stray = StasisWayfarers(sim).Where(x => !stasisBefore.Contains(x.ReservedObjectID)).ToList();
             foreach (var x in stray) sim.Stasis.RemoveStasisSpawner(x);
-            Log.Info($"friendly: the {Spawn} spawn at {at} made no live ships ({stray.Count} went into stasis and were removed); no help");
+            Log.Info($"friendly: the {Slots.PayItForward.Wayfarers.Name} spawn at {at} made no live ships ({stray.Count} went into stasis and were removed); no help");
             return;
         }
         // The employer of the hire: the first human player; the hired AI fights the enemies of the players near that player's ships.
@@ -174,7 +173,7 @@ static class PayItForward
                 foreach (var part in ship.Parts) part.Health = part.Rules.MaxHealth;
         var leader = s.Wayfarers.Min();
         // Only one event page waits at a time (requirement 70): with another page open, the words go to the chat instead.
-        if (run.State.Events.Pending is null) EventRunner.Open(run, sim, EventLibrary.Get(HailEvent), lead: "", carrier: leader, carrierHails: true);
+        if (run.State.Events.Pending is null) EventRunner.Open(run, sim, EventLibrary.Get(Slots.PayItForward.Hail), lead: "", carrier: leader, carrierHails: true);
         else FriendlyArea.Say(run.Game, FriendlyArea.Text("WayfarersWords"));
         FriendlyArea.Say(run.Game, FriendlyArea.Text("WayfarersRepair"));
         Log.Info("friendly: the fight is over; the Wayfarers hail and repair");

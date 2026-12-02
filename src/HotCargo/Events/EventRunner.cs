@@ -888,7 +888,7 @@ public static class EventRunner
     }
 
     /// <summary>
-    /// Runs a generator from spawns.rules around a ship of the player who chose (spec 2241), or starts a content mission there (spec 2626).
+    /// Runs a content spawn around a ship of the player who chose (spec 2241), or starts a content mission there (spec 2626).
     /// Existing tags (player_ship and others) are visible to its spawners.
     /// </summary>
     static void Spawn(Run run, SimRoot sim, string name, ulong seed, int playerIndex)

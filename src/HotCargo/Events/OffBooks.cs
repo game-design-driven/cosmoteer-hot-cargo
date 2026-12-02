@@ -22,7 +22,6 @@ namespace HotCargo.Events;
 static class OffBooks
 {
     static readonly ID<SimObjectSpawner> FenceTag = new("hc_ob_fence");
-    const string StingSpawn = "CorporatePatrol";
     const double CheckSeconds = 1;
     /// <summary>Salt of the sting roll from the page seed.</summary>
     const ulong StingSalt = 0x4F46_4642_4F4FUL;
@@ -118,7 +117,7 @@ static class OffBooks
         if (sting)
         {
             EventRunner.ChangeHeat(run, sim, t.OffBooksStingHeat * t.HeatScale, lines);
-            EventLibrary.Spawn(StingSpawn).Generate(sim, new FastRand(p.Seed, StingSalt + 1), loadInstantly: true, rootLoc: fence.DetWorldCenter, addExistingSpawnTags: true);
+            Slots.OffBooks.Sting.Spawn(sim, new FastRand(p.Seed, StingSalt + 1), fence.DetWorldCenter);
             lines.Add(Text("Sting"));
             Ux.UxKit.CenterText(run.Game, Text("Sting"));
             Ux.UxKit.ChatLine(run.Game, Text("Sting"));

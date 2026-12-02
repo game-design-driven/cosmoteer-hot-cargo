@@ -55,7 +55,7 @@ internal enum TokenSubject
 {
     None,
     Roll,
-    /// <summary>A spawn with ships: ships, a wave, an existing object or a Legacy.Spawn.</summary>
+    /// <summary>A spawn with ships: ships, a wave, an existing object, a miner or a base.</summary>
     Ships,
     /// <summary>A spawn with objects: anything but a group.</summary>
     Objects,

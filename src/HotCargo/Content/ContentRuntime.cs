@@ -118,6 +118,7 @@ internal static class ContentRuntime
         SpawnTags.Clear();
         RewardSpawners.Clear();
         Problems.Clear();
+        Events.EventLibrary.ContentSpawns = null;
         var sw = System.Diagnostics.Stopwatch.StartNew(); // determinism: load timing for the log only.
         var loaded = ContentLoader.Load(OwnMod, StoryTypes().Where(t => t.Namespace != FixtureNamespace));
         var problems = loaded.Problems.Select(p => $"error {p}").Concat(ContentChecks.Check(loaded.Handles, KnownIds()).Select(p => p.Line)).ToList();
@@ -130,6 +131,10 @@ internal static class ContentRuntime
             foreach (var m in loaded.Handles.OfType<Mission>())
                 Plans[m.FullId!] = new MissionPlan(m, OwnMod, m.Required.Offer is StageOffer ? Chains.ChainLibrary.Metatype.ToString() : ContentRuntimeModel.MetatypeId(OwnMod, m.Id!, own: true), Version);
             foreach (var s in loaded.Handles.OfType<Spawn>()) SpawnTags[s] = ContentRuntimeModel.MetatypeId(OwnMod, s.Id!, own: true);
+            // Spec 2624: the spawns that pages, hulk kinds and the test command ev_spawn name, by their ID. Before the binding: a page check reads them.
+            Events.EventLibrary.ContentSpawns = loaded.Handles.OfType<Spawn>().Where(WritesRules).ToDictionary(s => s.Id!, s => (Func<SimulationGenerator>)(() => Generator(s)), StringComparer.Ordinal);
+            foreach (var k in Events.Hulks.Kinds.Where(k => k.Spawn.Length > 0 && !Events.EventLibrary.ContentSpawns.ContainsKey(k.Spawn)))
+                problems.Add($"error hulk kind {k.ID}: its Spawn '{k.Spawn}' is no content spawn ID");
             // The bound plans come before the chains: a chain stage holds the generators of its mission.
             foreach (var plan in Plans.Values)
                 try { Bind(plan); }
@@ -142,7 +147,7 @@ internal static class ContentRuntime
                 try { Generator(s); }
                 catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {Messages(ex)}"); }
         }
-        BindSlots(problems);
+        BindSlots(problems, loaded.Handles);
         Core.ContentOffers.StationVisited = StationVisit;
         if (problems.Any(IsError)) Plans.Clear();
         Hash = ContentRuntimeModel.StableHash(Version);
@@ -271,33 +276,60 @@ internal static class ContentRuntime
             };
         plan.Generator = ReadGenerator(Safe(plan.Handle.FullId!), OfferGroup(plan));
         if (plan.Definition.Offer is StageOffer) plan.LogGenerator = ReadGenerator(Safe(plan.Handle.FullId!) + "_log", OfferGroup(plan, stageLog: true));
-        // Spec 2626: a page outcome names the mission by its metatype, as it names a spawn of spawns.rules, and spawns it as a board offer
+        // Spec 2626: a page outcome names the mission by its metatype, as it names a content spawn by its ID, and spawns it as a board offer
         // spawns (the same objects of the world), at the place of the player who chose.
         if (plan.Definition.Offer is FromOutcomeOffer) Events.EventLibrary.AddMission(plan.Metatype, (sim, rand, at) => SpawnOffer(sim, plan, rand, at));
     }
 
-    /// <summary>Spec 2613: binds each mission slot to the one mission that fills it. An empty slot, or one that two missions fill, is an error.</summary>
-    static void BindSlots(List<string> problems)
+    /// <summary>
+    /// Spec 2613: binds each slot to the one handle that fills it: a mission through its offer, a page or a spawn through its Slot. An
+    /// empty slot, or one that two handles fill, is an error.
+    /// </summary>
+    static void BindSlots(List<string> problems, IReadOnlyList<Handle> handles)
     {
         foreach (var slot in Core.Slots.All)
         {
-            slot.Bound = null;
-            var fills = Plans.Values.Where(p => p.Definition.Offer is FromOutcomeOffer { Slot: { } s } && s == slot || p.Definition.Offer is BoardOffer { Slot: { } b } && b == slot).ToList();
+            IReadOnlyList<Handle> fills = slot switch
+            {
+                Core.MissionSlot m => [.. Plans.Values.Where(p => p.Definition.Offer is FromOutcomeOffer { Slot: { } s } && s == m || p.Definition.Offer is BoardOffer { Slot: { } b } && b == m).Select(p => p.Handle)],
+                Core.PageSlot p => [.. handles.OfType<Page>().Where(h => h.Definition?.Slot == p)],
+                Core.SpawnSlot sp => [.. handles.OfType<Spawn>().Where(h => h.Definition?.Slot == sp)],
+                _ => throw new InvalidOperationException($"slot {slot.Name}: no binding for a {slot.GetType().Name}"),
+            };
+            switch (slot)
+            {
+                case Core.MissionSlot m: (m.Bound, m.Metatype) = (null, null); break;
+                case Core.PageSlot p: p.Bound = null; break;
+                case Core.SpawnSlot sp: sp.Bound = null; break;
+            }
             if (fills.Count != 1)
             {
-                // With an error elsewhere, no plan is bound, so an empty slot says nothing new.
+                // With an error elsewhere, no plan is bound, so an empty mission slot says nothing new.
                 if (fills.Count > 1 || !problems.Any(IsError))
-                    problems.Add($"error slot {slot.Name}: {(fills.Count == 0 ? "no mission fills it" : $"{string.Join(", ", fills.Select(p => p.Handle.Name))} fill it; one mission fills a slot")}");
+                    problems.Add($"error slot {slot.Name}: {(fills.Count == 0 ? "no content fills it" : $"{string.Join(", ", fills.Select(h => h.Name))} fill it; one handle fills a slot")}");
                 continue;
             }
-            var plan = fills[0];
-            slot.Metatype = new ID<MissionMetatype>(plan.Metatype);
-            slot.Bound = (sim, rand, at) =>
+            switch (slot)
             {
-                ContentObjective.LastCreated = null;
-                SpawnOffer(sim, plan, rand, at);
-                return ContentObjective.LastCreated?.Content == plan.Handle.FullId;
-            };
+                case Core.MissionSlot m:
+                    var plan = Plans[fills[0].FullId!];
+                    m.Metatype = new ID<MissionMetatype>(plan.Metatype);
+                    m.Bound = (sim, rand, at) =>
+                    {
+                        ContentObjective.LastCreated = null;
+                        SpawnOffer(sim, plan, rand, at);
+                        return ContentObjective.LastCreated?.Content == plan.Handle.FullId;
+                    };
+                    break;
+                case Core.PageSlot p:
+                    p.Bound = ContentPages.PageId((Page)fills[0], own: true);
+                    break;
+                case Core.SpawnSlot sp:
+                    var spawn = (Spawn)fills[0];
+                    if (!WritesRules(spawn)) problems.Add($"error slot {slot.Name}: {spawn.Name} is no spawn that the content writes");
+                    else sp.Bound = () => Generator(spawn);
+                    break;
+            }
         }
     }
 
@@ -472,18 +504,13 @@ internal static class ContentRuntime
     }
 
     /// <summary>A spawn that the binding writes as rules text: not an object of the world, not a rules file, not a C# wave.</summary>
-    static bool WritesRules(Spawn s) => s.Definition is not (null or LegacySpawn or ExistingSpawn or WaveSpawn or FieldSpawn or MinerSpawn);
+    internal static bool WritesRules(Spawn s) => s.Definition is not (null or ExistingSpawn or WaveSpawn or FieldSpawn or MinerSpawn);
 
     /// <summary>The generator of a spawn that an outcome runs.</summary>
     internal static SimulationGenerator Generator(Spawn spawn)
     {
         if (Generators.TryGetValue(spawn, out var g)) return g;
-        g = spawn.Required switch
-        {
-            LegacySpawn l => App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(Path.Combine(Mod.ModRoot, l.File)), l.Node)
-                ?? throw new InvalidDataException($"{spawn.Name}: no {l.Node} in {l.File}"),
-            _ => ReadGenerator(Safe(spawn.FullId!), ContentSpawnText.Write(spawn, SpawnTag, "\t\t")),
-        };
+        g = ReadGenerator(Safe(spawn.FullId!), ContentSpawnText.Write(spawn, SpawnTag, "\t\t"));
         if (g.Spawners is not { Length: > 0 }) throw new InvalidDataException($"{spawn.Name}: the generator has no spawners");
         return Generators[spawn] = g;
     }

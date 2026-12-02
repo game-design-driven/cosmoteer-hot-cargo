@@ -38,7 +38,6 @@ public static class RescueBeacon
     internal static readonly ID<SimObjectSpawner> TowedTag = new("hc_rescue_towed");
     static readonly ID<SimObjectSpawner> StationTag = new("trade_station");
     public static readonly ID<SimObjectSpawner> TugTag = new("hc_rescue_tug");
-    const string TugSpawn = "RescueTug";
 
     /// <summary>Test only: rescues that reached their station since the game started.</summary>
     internal static int Arrivals;
@@ -108,9 +107,9 @@ public static class RescueBeacon
             string heat = run.AddHeat(t.RescueHeat * t.HeatScale, sim).ToString("+0;-0;0");
 
             var tugs = sim.Ships.Where(x => x.HasTag(TugTag)).Select(x => x.UniqueID).ToHashSet();
-            EventLibrary.Spawn(TugSpawn).Generate(sim, new FastRand(sim.Rand.UInt64()), loadInstantly: true, rootLoc: ship.DetWorldCenter, addExistingSpawnTags: true);
+            Slots.Rescue.Tug.Spawn(sim, new FastRand(sim.Rand.UInt64()), ship.DetWorldCenter);
             var tug = sim.Ships.Where(x => x.HasTag(TugTag) && !tugs.Contains(x.UniqueID)).MinBy(x => x.UniqueID)
-                ?? throw new InvalidOperationException($"{TugSpawn} made no live tug");
+                ?? throw new InvalidOperationException($"{Slots.Rescue.Tug.Name} made no live tug");
             s.Rescues.Add(new RescueTowState { Towed = ship.UniqueID, Tug = tug.UniqueID, Destination = destination });
             Move(tug, ship.DetWorldCenter);
             Log.Info($"rescue: {ship.Metadata.PlainShipName} fired the beacon; player {playerIndex} paid {paid}, heat {heat}, tug {tug.Metadata.PlainShipName}");

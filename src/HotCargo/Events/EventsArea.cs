@@ -19,7 +19,7 @@ namespace HotCargo.Events;
 
 /// <summary>
 /// Entry point of the Events area: FTL-style choice events (EVENTS.md).
-/// Content: the pages in mod/content (spec 77), mod/events/spawns.rules (ships that outcomes spawn), sysgen_events.rules (signal POIs).
+/// Content: the pages in mod/content (spec 77), the content spawns (ships that outcomes spawn), sysgen_events.rules (signal POIs).
 /// Money in events is in "event money units": 1 = the middle of the standard mission pay at the sector tier, with the reward factors.
 /// </summary>
 public static class EventsArea
@@ -838,7 +838,7 @@ public static class EventsArea
             return RequireRun().Mode.GetFactionReputation(faction);
         };
         Autotest.Commands["ev_rep_mark"] = _ => { double at = Autotest.Fields["ev_rep"](); Autotest.Fields["ev_rep_gain"] = () => Autotest.Fields["ev_rep"]() - at; };
-        // ev_spawn <generator>: runs a generator from spawns.rules around the fleet, like a Spawn outcome. Test only.
+        // ev_spawn <content spawn ID>: runs the spawn around the fleet, like a Spawn outcome. Test only.
         Autotest.Commands["ev_spawn"] = arg =>
         {
             var sim = RequireSim();

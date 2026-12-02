@@ -30,7 +30,7 @@ FTL-style choice events for the Hot Cargo run. Spec requirements 67 to 87 (`spec
 
 - 1 to 4 choices. Each choice has an optional sure **Cost** (shown on the button and always paid), an optional **Need** (greys the button out with the reason, or hides it), and 1 or more weighted **Outcomes**.
 - The game rolls the outcome when a player chooses. Weight = `Weight + WeightPerHeat × heat + WeightPerTech × fleet tech`, never below 0. The roll seed comes from the sim when the page opens, so all co-op clients get the same result.
-- Outcome effects: money, money in tech value, fame (gain or loss), heat, reputation with the system's faction, the Buyer price, tech units (through the vaults), crew, vanilla resources (what a full hold does not take drifts loose beside the chooser's ship, spec 2385), hull damage, spawned ships (from `spawns.rules`, some with a mission), story flags, and a follow-up page (`Next`).
+- Outcome effects: money, money in tech value, fame (gain or loss), heat, reputation with the system's faction, the Buyer price, tech units (through the vaults), crew, vanilla resources (what a full hold does not take drifts loose beside the chooser's ship, spec 2385), hull damage, spawned ships (content spawns, some with a mission), story flags, and a follow-up page (`Next`).
 - Needs can also check how old a flag is (`FlagAges`, in sectors) and how many sectors are left before the Buyer (`MinSectorsLeft`, `MaxSectorsLeft`). A cost can grow with heat (`MoneyPerHeat`).
 - After the choice, the window shows the outcome text and one line per effect, in the colors of vanilla reward lines.
 - Co-op: each player sees which option the others hover. A mode button switches between "first pick decides" and a vote (spec requirements 600 to 608, `spec/32-shared-choices-in-co-op.md`).
@@ -385,7 +385,7 @@ From sector 2, the first trade station that you come near in a new system can be
 ## 4. Content rules for authors
 
 - Pages are C# content (spec 77): a story file in `mod/content/Events`, a `Page` field with `[Id("<event id>")]`, and `Is(new() { ... })` in `Define()`. `docs/content-guide.md` shows how. The game test `content-check` checks them.
-- Do not write counts that live elsewhere (the starting tech, spawn counts in spawns.rules): they drift. Use `{Token.Crates}` for the live fleet tech count. Counts that the same choice's Cost sets are fine.
+- Do not write counts that live elsewhere (the starting tech, spawn counts in the content spawns): they drift. Use `{Token.Crates}` for the live fleet tech count. Counts that the same choice's Cost sets are fine.
 - Do not number the choices: the UX area draws the key numbers next to the buttons.
 - A page that a ship should say (a hail, a demand, a deal) gets a `Carrier` or is a `Hail` line, so it shows in that ship's comms.
 - A carrier whose story needs a ship that vanilla does not have uses a mod design (spec 76): its spawn names `Ship = hc_<design>`, or `ShipCriteria { UseLocalFactionWeights = true; Tags = [hc_<design>] }` for the local faction's copy. Add the design in `Events/EventShips.cs`.

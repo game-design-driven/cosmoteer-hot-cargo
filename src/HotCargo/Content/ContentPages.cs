@@ -9,9 +9,6 @@ namespace HotCargo.Content;
 /// </summary>
 internal static class ContentPages
 {
-    /// <summary>The spawn file that page spawns and carriers name, until the spawns are content (spec 2697, batch 8).</summary>
-    const string EventSpawns = "events/spawns.rules";
-
     /// <param name="own">Hot Cargo's own content: event, flag and stage IDs are the short IDs, which saves and tests name.</param>
     internal static EventRules Page(Page page, bool own)
     {
@@ -223,9 +220,7 @@ internal static class ContentPages
     static string Str(Text? t) => t?.Render(token => token.Use != TokenUse.Mission ? "{" + token.PageKey + "}"
         : throw new InvalidOperationException($"the mission token {token.Key} cannot show on a page (spec 2618)")) ?? "";
 
-    static string SpawnName(Spawn s) => s.Required switch
-    {
-        LegacySpawn { File: EventSpawns } l => l.Node,
-        var d => throw new InvalidOperationException($"{s.Name}: a page can spawn only from {EventSpawns} yet, not a {d.GetType().Name}"),
-    };
+    /// <summary>The name of a spawn in the event library (<see cref="EventLibrary.ContentSpawns"/>): its ID.</summary>
+    static string SpawnName(Spawn s) => ContentRuntime.WritesRules(s) ? Id(s, own: true)
+        : throw new InvalidOperationException($"{s.Name}: a page spawns only ships or objects that the content writes, not a {s.Required.GetType().Name}");
 }

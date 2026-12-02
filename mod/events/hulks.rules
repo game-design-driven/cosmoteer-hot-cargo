@@ -6,7 +6,7 @@
 // Text: the approach message, once per hulk. Loot Text: the message when the hold breaks open. {0} = the hulk's name.
 // ValueCargo and Value (spec 1127): cargo of one resource worth Value standard missions of money at the sector tier, at its buy price.
 // Blast: when the hold breaks open, each player ship within Events.HulkBlastRadius takes this fraction of max health on its nearest parts.
-// Spawn (spec 2353): a signal wreck. A Signal event with Wreck = <kind> spawns this generator (events/spawns.rules) at the signal; its
+// Spawn (spec 2353): a signal wreck. A Signal event with Wreck = <kind> spawns this content spawn (its ID, mod/content/Shared/EventSpawns.cs) at the signal; its
 // ship with the label "abandoned" is the hulk. Vanilla abandoned ships never roll such a kind, so its Weight does not count.
 Hulks
 [
@@ -37,7 +37,7 @@ Hulks
 	// Spec 2353: the Derelict Survey Ship signal (EVENTS.md 13).
 	{
 		ID = survey_wreck
-		Spawn = SurveyWreck
+		Spawn = event_spawns.survey_wreck
 		Text = "{0} is a survey ship, dark and slowly spinning. Its reactor housing glows a faint, unhealthy blue. Wreck it and tractor in what drops."
 		Loot
 		[
@@ -49,7 +49,7 @@ Hulks
 	// Spec 2353, 2354: the Hunter Wreck signal (EVENTS.md 15). The hulk is the dead corporate hunter: its hold carries the recorder.
 	{
 		ID = hunter_wreck
-		Spawn = HunterWreck
+		Spawn = event_spawns.hunter_wreck
 		Text = "{0}, a corporate hunter, drifts dead, torn open by weapons you do not recognize. Its flight recorder still blinks. Wreck it and tractor in what drops."
 		Loot
 		[
@@ -61,7 +61,7 @@ Hulks
 	// worth about the old stash money (3 standard missions); a tech unit floats beside it by the stash's own chance.
 	{
 		ID = stash_cache
-		Spawn = StashCache
+		Spawn = event_spawns.stash_cache
 		Text = "{0} hangs dark at the coordinates, its hatches welded shut. Wreck it and tractor in what drops."
 		Loot
 		[

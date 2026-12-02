@@ -28,6 +28,8 @@ public sealed class Flag : Handle
 public sealed record PageDef
 {
     public EventTrigger Trigger { get; init; }
+    /// <summary>Spec 2613: the C# slot that opens this page (the station attack's hail).</summary>
+    public Core.PageSlot? Slot { get; init; }
     public EventCategory Category { get; init; }
     /// <summary>The ship that carries the page (spec 767). It must make one ship.</summary>
     public Spawn? Carrier { get; init; }

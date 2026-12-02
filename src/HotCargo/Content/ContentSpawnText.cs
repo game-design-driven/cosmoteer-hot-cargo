@@ -55,7 +55,7 @@ internal static class ContentSpawnText
             case MarkerSpawn m:
                 Line("Type = Doodads");
                 Line($"DoodadType = {m.Doodad.Value}");
-                Line($"ScaleFactor = {Num(m.Size)}");
+                if (m.Size > 0) Line($"ScaleFactor = {Num(m.Size)}");
                 if (m.Hidden)
                 {
                     Line("ShowOnlyInFog = true");
@@ -63,6 +63,12 @@ internal static class ContentSpawnText
                     Line("HideIfUnexplored = true");
                 }
                 if (m.RemoveWith is { } with) Line($"AutoRemoveWhenTagDestroyed = {tag(with)}");
+                if (m.Unknown)
+                {
+                    if (m.Hidden) throw new InvalidOperationException($"{spawn.Name}: a marker is Hidden or Unknown, not both");
+                    Line("HideIfUnexplored = true");
+                    Line("AutoRemoveWhenDiscovered = true");
+                }
                 break;
             case DoodadsSpawn ds:
                 if (ds.Types.Count == 0 || ds.Types.Any(x => x.Weight < 1)) throw new InvalidOperationException($"{spawn.Name}: a doodads spawn needs types, each with a weight of 1 or more");
@@ -76,12 +82,10 @@ internal static class ContentSpawnText
                 if (s.Criteria is { } c)
                 {
                     var parts = new List<string>();
-                    if (c.Tiers is { } tiers)
-                    {
-                        if (c.TierOffset != 0) throw new InvalidOperationException($"{spawn.Name}: a ship pick has a fixed tier range or a tier offset, not both");
-                        parts.Add($"Tier = [{tiers.Min.ToString(CultureInfo.InvariantCulture)}, {tiers.Max.ToString(CultureInfo.InvariantCulture)}]");
-                    }
-                    else parts.Add("UseTierField = true");
+                    if ((c.Tiers is not null ? 1 : 0) + (c.AnyTier ? 1 : 0) + (c.TierOffset != 0 || c.FleetTier ? 1 : 0) > 1)
+                        throw new InvalidOperationException($"{spawn.Name}: a ship pick has one tier rule: a fixed tier range, any tier, or the tier field with an offset");
+                    if (c.Tiers is { } tiers) parts.Add($"Tier = [{tiers.Min.ToString(CultureInfo.InvariantCulture)}, {tiers.Max.ToString(CultureInfo.InvariantCulture)}]");
+                    else if (!c.AnyTier) parts.Add("UseTierField = true");
                     if (c.LocalFaction) parts.Add("UseLocalFactionWeights = true");
                     if (c.TierOffset != 0) parts.Add($"Tier = {c.TierOffset.ToString(CultureInfo.InvariantCulture)}");
                     if (c.AllowTierRangeExpansion) parts.Add("AllowTierRangeExpansion = true");
@@ -92,7 +96,8 @@ internal static class ContentSpawnText
                 }
                 if (s.Design is null == s.Criteria is null) throw new InvalidOperationException($"{spawn.Name}: a ship spawn needs exactly one of Design and Criteria");
                 if (s.Ai is { } ai)
-                    Line($"AI {{ Type = {ai.Type.Value}; ChanceToConsiderSurrenderingToPlayer = {Num(ai.SurrenderChance)}; PatrolRadius = {Num(ai.PatrolRadius)}"
+                    Line($"AI {{ Type = {ai.Type.Value}; ChanceToConsiderSurrenderingToPlayer = {Num(ai.SurrenderChance)}"
+                         + (ai.PatrolRadius is { } patrol ? $"; PatrolRadius = {Num(patrol)}" : "")
                          + (ai.AcquireRange is { } acquire ? $"; TargetAcquireRangeFromOrigin = {Num(acquire)}" : "")
                          + (ai.UnacquireRange is { } unacquire ? $"; TargetUnacquireRangeFromOrigin = {Num(unacquire)}" : "")
                          + (ai.Origin is { } origin ? $"; PatrolOriginTag = {{ Mode=Latest; Tag={tag(origin)}; }}" : "") + " }");
@@ -110,6 +115,7 @@ internal static class ContentSpawnText
                     Line($"ResourceLoadout [ {{ ResourceType = {cargo.Resource.Value}; RandomWeight = 1; Quantity = [{cargo.Min}, {cargo.Max}]; }} ]");
                 }
                 if (s.Names.Count > 0) Line($"NameGenerator = {{ Type = NameList; Names = [{string.Join(", ", s.Names.Select(Quote))}]; }}");
+                if (s.Labels.Count > 0) Line($"Labels = [{string.Join(", ", s.Labels.Select(Quote))}]");
                 if (s.StandardFame)
                 {
                     Line($"FamePerTier = {TierTables}/StandardFamePerTier");
