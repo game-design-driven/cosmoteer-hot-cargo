@@ -46,7 +46,7 @@ sealed class Repossession : Story
 
         take.Is((Steps.Take(freighter) with { Area = area }).Line($"Capture {Token.Ship(freighter)} intact"));
         // Spec 2380, 1877: the arrival completes it once no player crew is aboard.
-        deliver.Is(Steps.HandOverShip(freighter, bank).Line($"Bring the freighter alongside the bank at {Token.Ship(bank)}"));
+        deliver.Is(Steps.HandOverShip(freighter, bank).Line($"Bring the freighter to the bank at {Token.Ship(bank)}"));
 
         repo.Is(new()
         {

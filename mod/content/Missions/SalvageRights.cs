@@ -27,7 +27,7 @@ sealed class SalvageRights : Story
         });
         station.Is(Spawns.Existing(Game.Tag("trade_station")));
 
-        tow.Is(Steps.Deliver(hulk, station, Roles.Towed).TimeLimit(25 * 60).Line($"Bring {Token.Ship(hulk)} in to {Token.Ship(station)}"));
+        tow.Is(Steps.Deliver(hulk, station, Roles.Towed).TimeLimit(25 * 60).Line($"Tow {Token.Ship(hulk)} to {Token.Ship(station)}"));
 
         salvage.Is(new()
         {

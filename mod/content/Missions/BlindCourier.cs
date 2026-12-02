@@ -39,7 +39,7 @@ sealed class BlindCourier : Story
             .Line($"Meet {Token.Ship(courier)}. It comes to you")
             .OnEnd(Outcomes.Chat($"{Token.Ship(courier)} locks onto your transponder. Lead the way. {Token.RouteHint(jump)}")));
         // Spec 1886: a weak ship that follows the players the whole way, so a short 3 minutes alone.
-        lead.Is(Steps.Deliver(courier, jump, Roles.Lead(_ => 180)).Line($"Lead {Token.Ship(courier)} to the jump point. It follows your nearest ship")
+        lead.Is(Steps.Deliver(courier, jump, Roles.Lead(_ => 180)).Line($"Lead {Token.Ship(courier)} to the jump point")
             .AtShare(t => t.Missions.LeadAmbushAt, Outcomes.Spawn(raid), Outcomes.Chat($"{Token.Ship(courier)}: contacts ahead! Raiders on the lane.")));
 
         courierJob.Is(new()

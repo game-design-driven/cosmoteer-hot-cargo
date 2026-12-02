@@ -17,7 +17,7 @@ sealed class RescueTow : Story
 		towed.Is(Spawns.Existing(Game.Tag("hc_rescue_towed")));
 		station.Is(Spawns.Existing(Game.Tag("trade_station")));
 		// The ship has its own crew and drive; the role only names the arrival (spec 1877). The tug is the beacon's mechanic.
-		tow.Is(Steps.Deliver(towed, station, Roles.DeadDrive).Line($"The tug tows {Token.Ship(towed)} to {Token.Ship(station)}"));
+		tow.Is(Steps.Deliver(towed, station, Roles.DeadDrive).Line($"The tug tows {Token.Ship(towed)} to the station"));
 		rescue.Is(new()
 		{
 			Offer = Offers.Slot(Slots.Rescue.Tow, Board.Encounter),

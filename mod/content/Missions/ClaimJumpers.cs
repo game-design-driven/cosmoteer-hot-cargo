@@ -35,7 +35,7 @@ sealed class ClaimJumpers : Story
         };
         // One wave row for each share of the goal. Limit: the row count comes from the default shares, so a tunables file with more shares
         // adds no wave (one with fewer fails loudly). Revisit if the share count becomes a setting.
-        StepDef rows = step.Line($"Guard {Token.Ship(barge)} while it mines {Token.Ore(field)}: {Token.Mined(mine)}/{Token.Goal(mine)}");
+        StepDef rows = step.Line($"Guard {Token.Ship(barge)}: {Token.Ore(field)} {Token.Mined(mine)}/{Token.Goal(mine)}");
         for (int i = 0; i < new ClaimJumpersTunables().WaveShares.Length; i++)
         {
             int wave = i;

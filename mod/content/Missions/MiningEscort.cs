@@ -33,7 +33,7 @@ sealed class MiningEscort : Story
         {
             CollectRadius = t => t.Mechanics.MiningEscort.CollectRadius,
             WorkSeconds = t => t.Mechanics.MiningEscort.StepSeconds,
-        }).Line($"{Token.Ship(miner)} mines {Token.Ore(field)}: {Token.Mined(mine)}/{Token.Goal(mine)}. Drop yours near it to help");
+        }).Line($"{Token.Ship(miner)} mines {Token.Ore(field)}: {Token.Mined(mine)}/{Token.Goal(mine)}");
         // One wave row for each share of the goal. Limit: the row count comes from the default shares, so a tunables file with more shares
         // adds no wave (one with fewer fails loudly). Revisit if the share count becomes a setting.
         for (int i = 0; i < new MiningEscortTunables().WaveShares.Length; i++)
@@ -43,7 +43,7 @@ sealed class MiningEscort : Story
         }
         mine.Is(rows);
         // Spec 1865, 1887: back at the pace of the nearest player ship.
-        home.Is(Steps.Deliver(miner, station, Roles.Escort(_ => LostSeconds)).Line($"Escort {Token.Ship(miner)} back to {Token.Ship(station)}"));
+        home.Is(Steps.Deliver(miner, station, Roles.Escort(_ => LostSeconds)).Line($"Escort {Token.Ship(miner)} back to its station"));
 
         escort.Is(new()
         {
