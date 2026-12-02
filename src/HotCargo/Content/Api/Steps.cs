@@ -519,6 +519,9 @@ public static class Steps
     /// <summary>The contact's comms page takes one unit of the item, which the players hold or recover first.</summary>
     public static HandOverStep HandOver(ResourceId item, Spawn contact, Page page) => new(contact) { Item = item, Page = page };
 
+    /// <summary>The contact's comms page completes the step (an outcome with HandOver = true); the page says what changes hands. The step needs a line.</summary>
+    public static HandOverStep HandOver(Spawn contact, Page page) => new(contact) { Page = page };
+
     /// <summary>The players bring the ship to the contact, which takes it. The step needs a line.</summary>
     public static HandOverStep HandOverShip(Spawn ship, Spawn contact) => new(contact) { Ship = ship };
 

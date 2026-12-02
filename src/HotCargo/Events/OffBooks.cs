@@ -22,7 +22,7 @@ namespace HotCargo.Events;
 static class OffBooks
 {
     static readonly ID<SimObjectSpawner> FenceTag = new("hc_ob_fence");
-    const string MeetSpawn = "OffBooksMeet", StingSpawn = "CorporatePatrol";
+    const string StingSpawn = "CorporatePatrol";
     const double CheckSeconds = 1;
     /// <summary>Salt of the sting roll from the page seed.</summary>
     const ulong StingSalt = 0x4F46_4642_4F4FUL;
@@ -79,8 +79,8 @@ static class OffBooks
     // ---- Effects
 
     /// <summary>
-    /// Spec 1804, effect "off_books_meet" (the station page): fixes the quote and spawns the fence 3,000 to 4,000 from the chooser's ship
-    /// with a log mission to meet it (OffBooksMeet in spawns.rules).
+    /// Spec 1804, effect "off_books_meet" (the station page): fixes the quote. The same outcome starts the content mission off_books, which
+    /// spawns the fence (tag hc_ob_fence) before the effect runs; the fence is the newest one that is not leaving.
     /// </summary>
     static void SetUp(Run run, SimRoot sim, int player, PendingEvent p, List<string> lines)
     {
@@ -90,13 +90,8 @@ static class OffBooks
             Station = p.Carrier ?? throw new InvalidOperationException("off_books_meet needs the station as the page's carrier"),
             PricePerCrate = Price(run, sim, station), RiskPerCrate = Risk(run, station), Until = run.State.GameSeconds + T(run).OffBooksMeetSeconds,
         };
-        var before = SimQueries.TaggedShips(sim, FenceTag).Select(x => x.Id).ToHashSet();
-        var at = SimQueries.AnchorShip(sim, s => s.Metadata.PlayerIndex == player ? 1f : 0f)?.DetWorldCenter
-            ?? throw new InvalidOperationException("off_books_meet: no player ship");
-        EventLibrary.Spawn(MeetSpawn).Generate(sim, new FastRand(p.Seed, 0x4D45_4554UL), loadInstantly: true, rootLoc: at, addExistingSpawnTags: true);
-        var fence = SimQueries.TaggedShips(sim, FenceTag).Select(x => x.Id).Where(id => !before.Contains(id)).ToList();
-        if (fence.Count != 1) throw new InvalidDataException($"{MeetSpawn} made {fence.Count} ships tagged {FenceTag}, not 1");
-        run.State.Events.OffBooks.Fence = fence[0];
+        var fences = SimQueries.TaggedShips(sim, FenceTag).Select(x => x.Id).Where(id => !run.State.Diplomacy.Leaving.Any(l => l.Ship == id)).ToList();
+        run.State.Events.OffBooks.Fence = fences.Count > 0 ? fences.Max() : throw new InvalidOperationException("off_books_meet: no fence; the page outcome needs Mission = off_books");
         lines.Add(Text("MeetLineFmt", (int)Math.Ceiling(T(run).OffBooksMeetSeconds / 60.0)));
         Log.Info($"off the books: meet set up, {run.State.Events.OffBooks.PricePerCrate} per crate, risk {run.State.Events.OffBooks.RiskPerCrate:0.000} per crate");
     }

@@ -45,7 +45,8 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] Joint Strike: ShipAi.Origin; the sysgen and the hc_generate commands are gone
   - [x] Offers.FromOutcome (page effect Mission), ShipPick.FleetTier, Defeat sumValue; Rival Crew (two missions), Bounty Hunters, Freighter Under Fire
   - [x] Tow Job (Roles.DeadDrive, Existing with AwayFrom); outcome missions spawn through SpawnOffer
-  - [ ] Rescue Tow (C# start, slot), Off the Books
+  - [x] Off the Books (Steps.HandOver(contact, page))
+  - [ ] Rescue Tow (C# start, slot)
   - [ ] Courier Job (Offers.StationVisit)
 - [ ] 9 Chain stage missions, debt collection, the Buyer
 - [ ] 10 Beats: Mayday, relic, station attack, Pay It Forward, callbacks

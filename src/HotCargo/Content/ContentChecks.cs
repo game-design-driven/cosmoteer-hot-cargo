@@ -103,13 +103,13 @@ internal static class ContentChecks
                     if (boost.Wave.Definition is not WaveSpawn)
                         direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, $"a Boost order raises a wave; {boost.Wave.Name} is no wave spawn"));
                 }
-                // Spec 2632: a hand-over takes an item through a page, or a ship on arrival; without an item, the step line names it.
+                // Spec 2632: a hand-over goes through the contact's page (with or without an item), or takes a ship on arrival; without an item, the step line names it.
                 if (sd is HandOverStep h)
                 {
-                    if (h.Item is null == h.Ship is null)
-                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a hand-over takes an item or a ship, not both and not none"));
-                    if (h.Item is not null && h.Page is null)
-                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "an item hand-over needs the contact's page"));
+                    if (h.Ship is not null && (h.Item is not null || h.Page is not null))
+                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a ship hand-over has no item and no page"));
+                    if (h.Ship is null && h.Page is null)
+                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a hand-over needs the contact's page, or a ship to deliver"));
                     if (h.Item is null && sd.LineText is null)
                         direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a hand-over without an item needs a line that names the exchange"));
                     if (h.Contact.Definition is not (ShipsSpawn or ExistingSpawn))
@@ -245,8 +245,10 @@ internal static class ContentChecks
                 case Text text: texts.Add(text); break;
                 case Handle h:
                     handles.Add(h);
-                    // A page that starts a mission does not show the mission's texts.
-                    if (h.DefinitionObject is { } d && (h is not Mission || ReferenceEquals(h, root))) todo.Push(d);
+                    // A page that starts a mission does not show the mission's texts, and a mission does not show the texts of the pages
+                    // that its steps open (a hand-over page): each surface checks its own texts.
+                    bool otherSurface = h is Mission ? !ReferenceEquals(h, root) : h is Page && root is Mission;
+                    if (h.DefinitionObject is { } d && !otherSurface) todo.Push(d);
                     break;
                 case string or Delegate: break;
                 case System.Collections.IEnumerable list:
