@@ -179,12 +179,15 @@ step content.stash
 mp ms_force rumoured_stash
 waitfor ms_active == 1 20
 on 1 waitfor ms_active == 1 30
+# The Rescue Tow of events.rescue stays in the log after its tug died (spec 2352), and its step still runs: name this mission.
+mp ms_use rumoured_stash
 mp ms_when hit 0
 mp ms_step
 waitfor ms_state == 1 30
 on 1 waitfor ms_state == 1 30
 expect ms_paid == 0
 on 1 expect ms_paid == 0
+mp ms_use any
 
 step events.signal-wreck
 # Spec 2353 to 2355: a signal spawns a Hunter Wreck in the sim tick, with the same hulk on both machines. The client reads a Hunter
