@@ -2,6 +2,7 @@ using System.Globalization;
 using Cosmoteer;
 using Cosmoteer.Data;
 using Cosmoteer.Game.Multiplayer.MPInputs;
+using Cosmoteer.Ships.Parts.Commands;
 using Cosmoteer.Ships.Parts.UI;
 using Cosmoteer.Resources;
 using Cosmoteer.Ships;
@@ -91,14 +92,23 @@ static class RepairAutotest
                 foreach (var part in ship.Parts.ToList()) part.Health = Math.Max(1, (int)(part.Rules.MaxHealth * fraction));
         };
         // aistrip <index>|new resources|crew <keep>: removes every stored resource, or the crew down to <keep>, of ship <index> of the last aispawn.
-        // A ship without crew runs no AI at all (ShipAI.FixedUpdate needs Commands.CanExecuteCommands), so a test keeps a few.
+        // A ship without command points runs no AI at all (ShipAI.FixedUpdate needs Commands.CanExecuteCommands), so a test keeps a few
+        // crew, and the crew at a command part go last. A random pick (DeleteRandomAssigned) took the control room crew on the PC and not
+        // in the sim: the ship got no AI tick and became a wreck.
         Autotest.Commands["aistrip"] = arg =>
         {
             var (ships, what) = Target(arg);
             foreach (var ship in ships)
             {
                 if (what.StartsWith("crew ", StringComparison.Ordinal))
-                    ship.Crew.DeleteRandomAssigned(Math.Max(0, ship.Crew.Assigned.Count - int.Parse(what[5..], CultureInfo.InvariantCulture)));
+                {
+                    int drop = Math.Max(0, ship.Crew.Assigned.Count - int.Parse(what[5..], CultureInfo.InvariantCulture));
+                    foreach (var soul in ship.Crew.Assigned.OrderBy(c => c.Job?.Part?.Components.OfType<CommandProvider>().Any() == true)
+                                 .ThenBy(c => c.UniqueID).Take(drop).ToList())
+                        soul.Delete(killed: false);
+                    if (!ship.Commands.CanExecuteCommands)
+                        throw new InvalidOperationException($"aistrip: {ship.Metadata.PlainShipName} has no command with {ship.Crew.Assigned.Count} crew; keep more");
+                }
                 else if (what == "resources")
                     foreach (var type in GameApp.Rules.Resources.Select(r => r.ID))
                         ship.Resources.RemoveResources(type, ship.Resources.GetResourceTotal(type, includeStored: true, includeCarried: false));
