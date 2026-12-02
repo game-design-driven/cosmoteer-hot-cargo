@@ -57,5 +57,9 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] Sunside Ore is content (Spawns.Doodads, Offers.Board notIn); sysgen_mechanics.rules, the MechanicsArea chance patch and the TestWorld group patch are gone
   - [x] Page and spawn slots (PageSlot, SpawnSlot) for the string links from C# to content; events/spawns.rules is content (EventSpawns), Legacy is gone
   - Set aside: Mayday (needs a pay station and faction that C# picks, and a victim of that faction); the Beat trigger API (2650) is not built
-- [ ] 11 Cleanup: Legacy, metatype and sysgen rules, MechanicsArea chances, per-mission commands, missions-inventory
+- [x] 11 Cleanup
+  - [x] Legacy, metatype and sysgen rules (left: HotCargoMayday with Mayday, HotCargoChain as the stage category), MechanicsArea chances
+  - [x] content_list replaces missions-inventory; tools/balance/missions.py reads it; the balance model counts hc_c_* offers
+  - [x] content warnings fail content-check (seven long lines fixed); unused mission commands gone
+  - Set aside: the hand-over step runtime (2699), the coverage gate (2665), the Mayday commands (with Mayday)
 - [ ] PC full suite green; delete PLAN.md
