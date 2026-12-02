@@ -87,9 +87,6 @@ internal abstract class StepRun
     /// <summary>Tests (ms_m_&lt;name&gt;): a measure of the running step, or null when the step has no measure of that name.</summary>
     internal virtual double? Measure(StepContext c, string name) => null;
 
-    /// <summary>A number that changes when the lines must be rebuilt (a clock second, a count). UI only.</summary>
-    internal virtual int Shown(StepContext c) => 0;
-
     /// <summary>Spec 2292: the place that a click on the line shows, or null.</summary>
     internal virtual Missions.FocusTarget? Focus(StepContext c) => null;
 

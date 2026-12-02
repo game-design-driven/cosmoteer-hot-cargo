@@ -89,8 +89,6 @@ internal sealed class MeetRun : StepRun<MeetStep>
     /// <summary>Tests (ms_ready): the "Ready" pick as the shared choice input of the acting player, so it works in co-op.</summary>
     internal void PickReady(StepContext c) => c.Game.NetManager.EnqueueInput(EscortHail.Pick(Ship(c).ShipID));
 
-    internal override int Shown(StepContext c) => (Hailed ? 1 : 0) + (Ready ? 2 : 0);
-
     /// <summary>Tests (ms_step): the players answer "Ready" now.</summary>
     internal override void Finish(StepContext c)
     {

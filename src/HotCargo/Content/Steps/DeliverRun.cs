@@ -113,8 +113,6 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
         RoleOf(c).Lines(c, this, lines);
     }
 
-    internal override int Shown(StepContext c) => RoleOf(c).Shown(c.Game);
-
     /// <summary>Spec 1854, 1895: the map ring of the destination that the hull must reach; a tow marks the hulk.</summary>
     internal override Circle? Area(StepContext c) => RoleOf(c).Area(c, this) ?? (Destination(c) is { } dest ? ShipDelivery.Area(c.Game, dest) : null);
 

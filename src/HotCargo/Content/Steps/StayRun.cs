@@ -153,13 +153,6 @@ internal sealed class StayRun : StepRun<StayStep>
         };
     }
 
-    internal override int Shown(StepContext c)
-    {
-        float need = Def(c).Seconds(c.T);
-        int i = Current(c, need);
-        return HashCode.Combine((int)Math.Ceiling(Held.Sum()), (int)Math.Ceiling(EmptySeconds), Started, _noRoom, i); // determinism: UI only
-    }
-
     internal override Circle? Area(StepContext c)
     {
         var d = Def(c);

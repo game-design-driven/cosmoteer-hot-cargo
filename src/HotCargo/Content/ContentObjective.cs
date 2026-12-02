@@ -626,12 +626,17 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     /// <summary>Tests (ms_state): Completed when every track ended (a CollectPay can still wait), Failed when the mission failed.</summary>
     internal CompletionState StepsState => Completion == CompletionState.Failed ? CompletionState.Failed : Ended ? CompletionState.Completed : CompletionState.InProgress;
 
+    /// <summary>
+    /// One rule for the lines of every step kind: the track rebuilds its lines when their text or state changes (a token value, a line that
+    /// comes or goes). UI only. Limit: it renders the lines in each tick; revisit if a mission shows many lines.
+    /// </summary>
     void RefreshLiveLines(ContentSteps track, GameRoot game)
     {
-        int percent = CurrentStep(track)?.LineText?.Tokens.Where(t => t.Subject is Roll).Sum(t => ContentRuntimeModel.Percent(ChanceNow((Roll)t.Subject!, game))) ?? 0;
-        int shown = HashCode.Combine(percent, track.Run?.Shown(Context(track, game)) ?? 0); // determinism: UI only
-        if (shown == track.ShownPercent) return;
-        track.ShownPercent = shown;
+        var lines = new List<DisplayLine>();
+        LinesOf(track, lines, game);
+        string shown = string.Join("\n", lines.Select(l => $"{l.State}:{l.Text}")); // determinism: UI only
+        if (shown == track.ShownLines) return;
+        track.ShownLines = shown;
         track.Changed();
     }
 

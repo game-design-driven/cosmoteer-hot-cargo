@@ -47,9 +47,6 @@ internal abstract class RoleRun
     /// <summary>Lines under the step line.</summary>
     internal virtual void Lines(StepContext c, DeliverRun deliver, List<Objective.DisplayLine> lines) { }
 
-    /// <summary>A number that changes when the lines must be rebuilt. UI only.</summary>
-    internal virtual int Shown(GameRoot game) => 0;
-
     /// <summary>Tests (ms_m_&lt;name&gt;): a measure of the role, or null.</summary>
     internal virtual double? Measure(StepContext c, string name) => null;
 
@@ -87,8 +84,6 @@ internal abstract class GuardedRoleRun : RoleRun
     {
         if (EscortGuard.AloneLine(GuardState, deliver.Ship(c).GetXmlTargetName(c.Game.Sim), c.Game) is { } alone) lines.Add(alone);
     }
-
-    internal override int Shown(GameRoot game) => EscortGuard.ShownSeconds(GuardState, game);
 
     internal override double? Measure(StepContext c, string name) => name switch
     {

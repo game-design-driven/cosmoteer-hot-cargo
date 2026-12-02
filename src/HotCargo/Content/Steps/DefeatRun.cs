@@ -37,5 +37,4 @@ internal sealed class DefeatRun : StepRun<DefeatStep>
         _ => null,
     };
 
-    internal override int Shown(StepContext c) => c.Mission.SpawnOf(Def(c).Target).Ships.Count(a => a.IsAlive);
 }

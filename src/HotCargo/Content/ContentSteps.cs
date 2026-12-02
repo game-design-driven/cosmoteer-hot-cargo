@@ -60,8 +60,8 @@ internal sealed class ContentSteps : Objective, Missions.IGuardJob, Missions.IMe
     internal ContentObjective? Owner { get; set; }
     ContentObjective RequireOwner => Owner ?? throw new InvalidOperationException($"content track {Track}: no content objective above it");
 
-    /// <summary>The percent of the shown chance line. UI state, not saved: a new percent rebuilds the line.</summary>
-    internal int ShownPercent { get; set; } = -1;
+    /// <summary>The text of the shown lines. UI state, not saved: a new text rebuilds the lines.</summary>
+    internal string? ShownLines { get; set; }
 
     ContentSteps() { }
 

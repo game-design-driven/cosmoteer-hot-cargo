@@ -15,7 +15,7 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
 
 - [x] 4b Presence: Survey, Find the Lair, Hold the Pass (+ the framework above). Sundive moves with the hand-over block (batch 7).
 - [x] 5 Delivery and roles: Convoy Duty, Blind Courier, Salvage Rights (Deliver with Escort, Lead, Towed). The chain escort moves with the chain stages (batch 9); the event tow with batch 8.
-- [ ] Review of 4b and 5 (parent, before batch 6), one commit each where possible:
+- [x] Review of 4b and 5 (parent, before batch 6), one commit each where possible:
   - [x] C1 arrival only while guarded (Escort, Lead); C7 LimitToBatch on vanilla defeats; C8 Stay waves at the current point
   - [x] C3 Hold the Pass: the vanilla defeat area is the resolved pass place; test it
   - [x] C2 an expired rule on step definitions before a run exists (dead courier, hulk, station removes the offer)
@@ -24,11 +24,13 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] D2 RoleRun with its own state; virtuals replace the step-kind switches; no MeetRun look-ahead
   - [x] D1 trigger layer (OnStart, Every, AtShare) in RunTrack after Tick; escort ambush and courier raid are content
   - [x] D3 helpers that content uses move to Content/Escorts (namespace HotCargo.Content.Escorts; `Roles` is the factory class); EscapeRun counts items through FleetHold
-  - [ ] D5 token subject check; no silent token fallbacks; one place for token keys
+  - [x] D5 token subject check; no silent token fallbacks; one place for token keys
   - [x] D4 spec 77 2630 to 2632 and 2639 rewritten in place (step kinds with typed options); status line
   - [x] Simplicity (with D1, D2): Route.From on the base; typed route danger; one tunables read in DeliverRun; StayRun.Fired goes to the trigger layer
-  - [ ] Simplicity: one pattern for state lines
-  - [ ] C5 list the waiting changes in the PR; D6 Sundive API used or deleted in batch 7; D7 chain escort before batch 9 if cheap
+  - [x] Simplicity: one pattern for state lines (the track hashes its rendered lines; no Shown counters)
+  - [x] C5 the waiting changes are in the PR body (Waiting for the user)
+  - [ ] D6 Sundive API used or deleted in batch 7
+  - [x] D7 not cheap: a stage names only a LegacyMission; the chain escort is the first item of batch 9
 - [ ] 6 Holds, waves, orders (WIP parked: scratch patch and git stash "batch 6 wip"): Drone Siege, Claim Jumpers, Listening Post, Close the Pass, Mining Escort
 - [ ] 7 Items and capture: hand-overs, Prototype Retrieval, Repossession
 - [ ] 8 Board and event missions: Joint Strike, Rivals, Siege, Event Bounty, Rescue Tow, Off the Books, Courier Job
