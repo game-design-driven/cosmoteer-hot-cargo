@@ -50,7 +50,7 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] Courier Job (Offers.StationVisit, Core.ContentOffers, a hand-over Area)
 - [ ] 9 Chain stage missions, debt collection, the Buyer
   - [x] The 10 chain stage missions are content (Offers.Stage, mod/content/Chains/StageMissions.cs); EscortObjective, AmbushFile and chains/missions.rules are gone
-  - [ ] Debt collection (Slots.Debt.Collect)
+  - [x] Debt collection (Slots.Debt.Collect, Offers.BoardSlot, Defeat Surrender)
   - [ ] The Buyer (Slots.Journey.Buyer)
 - [ ] World shift tests (after batch 11, the world shifts again): mechanics-prototype (the cut core breaks at once on the carrier Flicker Flare), missions-escort-ambush (ms_step finishes nothing), coop-core. Fixed so far: ai-flee, shipai-basic, worlds-current
 - [ ] 10 Beats: Mayday, relic, station attack, Pay It Forward, callbacks

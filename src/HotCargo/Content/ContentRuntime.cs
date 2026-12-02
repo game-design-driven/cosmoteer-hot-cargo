@@ -282,7 +282,7 @@ internal static class ContentRuntime
         foreach (var slot in Core.Slots.All)
         {
             slot.Bound = null;
-            var fills = Plans.Values.Where(p => p.Definition.Offer is FromOutcomeOffer { Slot: { } s } && s == slot).ToList();
+            var fills = Plans.Values.Where(p => p.Definition.Offer is FromOutcomeOffer { Slot: { } s } && s == slot || p.Definition.Offer is BoardOffer { Slot: { } b } && b == slot).ToList();
             if (fills.Count != 1)
             {
                 // With an error elsewhere, no plan is bound, so an empty slot says nothing new.
@@ -291,6 +291,7 @@ internal static class ContentRuntime
                 continue;
             }
             var plan = fills[0];
+            slot.Metatype = new ID<MissionMetatype>(plan.Metatype);
             slot.Bound = (sim, rand, at) =>
             {
                 ContentObjective.LastCreated = null;
@@ -451,7 +452,7 @@ internal static class ContentRuntime
         ? $"{{ Mode=Nearest; Tag={e.Tag.Value}; }}"
         : $"{{ Mode=Latest; Tag={SpawnTag(spawn)}; }}";
 
-    /// <summary>A vanilla DefeatShips of an offer spawn. Hot Cargo targets do not surrender (vanilla bounties allow it).</summary>
+    /// <summary>A vanilla DefeatShips of an offer spawn. Hot Cargo targets do not surrender (vanilla bounties allow it) unless the step says so.</summary>
     static string DefeatShips(DefeatStep d)
     {
         var target = d.Target.Required;
@@ -466,7 +467,7 @@ internal static class ContentRuntime
         string mode = target is ExistingSpawn ? "Mode = Nearest; " : "";
         // Spec 2617: only the targets of this offer's spawn batch (an existing target is the world's nearest one).
         string batch = target is ExistingSpawn ? "" : "; LimitToBatch = true";
-        return $"{{ Type = DefeatShips; TargetsTag = {{ {mode}Tag = {tag}; Max = {max}{batch} }}{area}{tier}{line}; AllowSurrender = false }}";
+        return $"{{ Type = DefeatShips; TargetsTag = {{ {mode}Tag = {tag}; Max = {max}{batch} }}{area}{tier}{line}; AllowSurrender = {(d.Surrender ? "true" : "false")} }}";
     }
 
     /// <summary>A spawn that the binding writes as rules text: not an object of the world, not a rules file, not a C# wave.</summary>

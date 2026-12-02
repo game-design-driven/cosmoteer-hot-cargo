@@ -1,6 +1,6 @@
 ## 55. Debt
 
-A faction station lends money. The debt grows with interest, collectors come to ask for it, and a debt that runs away turns the lender hostile. Code: `src/HotCargo/Debt`. Strings: `mod/debt`. Numbers: the `Debt` tunables section. Pure math: `Debt/DebtModel.cs`.
+A faction station lends money. The debt grows with interest, collectors come to ask for it, and a debt that runs away turns the lender hostile. Code: `src/HotCargo/Debt`. Content: `mod/content/Missions/DebtCollect.cs` (Collect a Debt, the slot `Slots.Debt.Collect`). Strings: `mod/debt`. Numbers: the `Debt` tunables section. Pure math: `Debt/DebtModel.cs`.
 
 1400. **Money unit.** Debt amounts use the event money unit (requirement 73) at the sector tier when the amount is set. "One mission's worth" is 1 unit.
 1401. **Debts.** A debt belongs to one player and one faction, the lender. It has the principal (the amount lent) and the balance (what the player owes now). Each player can owe several factions, one debt each, and in co-op each player has their own debts. A loan, a refinance or a tab (requirement 1435) is the chooser's debt. The run state keeps every debt, the same on every co-op machine. Decision (user, playtest 2026-11-15): each player has their own debt; before, the crew shared one debt for each lender.

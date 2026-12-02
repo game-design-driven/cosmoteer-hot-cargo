@@ -58,6 +58,12 @@ public static class Offers
     public static Offer Slot(Core.MissionSlot slot, Board list) => new FromOutcomeOffer(list, slot);
 
     /// <summary>
+    /// Spec 2613: a C# area offers the mission through the slot (<see cref="Core.MissionSlot.Start"/>) at the station of the kind nearest
+    /// to a point that the area picks. Otherwise like <see cref="Board"/>: a board offer there, whose spawns place from the point.
+    /// </summary>
+    public static Offer BoardSlot(Core.MissionSlot slot, Board list, Station at) => new BoardOffer(list, at, _ => 1f, null) { Roll = BoardRoll.Slot, Slot = slot };
+
+    /// <summary>
     /// Spec 2628: a chain stage names the mission (<see cref="StageDef.Mission"/>), and the chain spawns it from the stage's root. A Station
     /// stage offers it in the chain station's comms, with the station's faction; a Return or Arrival stage puts it into the log, with no
     /// faction. Every stage mission has the metatype HotCargoChain; the stage gives its name, briefing and terms.
@@ -68,10 +74,12 @@ public static class Offers
 internal sealed record BoardOffer(Board List, Station At, Tuned<float> Chance, SpawnFlag? Sector) : Offer
 {
     internal BoardRoll Roll { get; init; } = BoardRoll.SystemGenerate;
+    /// <summary>The slot of a <see cref="BoardRoll.Slot"/> offer.</summary>
+    internal Core.MissionSlot? Slot { get; init; }
 }
 
-/// <summary>When a board offer rolls: right after a system generates, or at the first station visit of the system.</summary>
-internal enum BoardRoll { SystemGenerate, StationVisit }
+/// <summary>When a board offer comes: right after a system generates, at the first station visit of the system, or when a C# area offers it.</summary>
+internal enum BoardRoll { SystemGenerate, StationVisit, Slot }
 internal sealed record StageOffer : Offer;
 
 /// <summary>Straight into the log: from a page outcome, or from C# through the slot.</summary>
