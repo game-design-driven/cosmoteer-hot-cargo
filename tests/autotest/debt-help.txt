@@ -14,11 +14,13 @@ dip_spawn enemy 900
 dip_spawn enemy 900
 waitfor debt_help == 1 20
 expect debt_help_ships == 2
-# The helpers jump in at a random side of the fleet, and the player ship alone can win before they arrive: they go to the enemies first.
-debt_help_engage
+# Either side can end the fight alone: the player ship can win before the helpers arrive (they jump in at a random side of the
+# fleet), and helpers next to the enemies can win before the player ship comes in range. So the player ship hits first, then the
+# helpers move next to the enemies.
 debt_attack
-waitfor debt_help_helper_dmg > 0 120
 waitfor debt_help_player_dmg > 0 120
+debt_help_engage
+waitfor debt_help_helper_dmg > 0 120
 # Spec 1433 to 1435: the fight ends, a helper hails, and "Pay" sends them away.
 debt_kill_enemies
 debt_help_share 400 600
