@@ -454,21 +454,21 @@ step settle.left
 mprestart
 # No godmode: it stays on across a restart, and tech.left-all needs the run loss that it blocks.
 mp ev_set Enabled false
-mp mech_generate siege
-mp mech_accept siege
-mp mech_hold_goto
+mp ms_offer drone_siege
+mp ms_accept drone_siege
+mp ms_goto
 wait 3
-mp mech_hold_skip 400
-waitfor mech_goal_siege == 1 30
-on 1 waitfor mech_goal_siege == 1 30
+mp ms_clock 400
+waitfor ms_step == 1 30
+on 1 waitfor ms_step == 1 30
 # The siege post can lie within LatePayRange of a station of its client; then the late pay rolls in the same second and the record
 # is gone before the check. A tiny range holds the record until settle_client_here.
 mp settle_set LatePayRange 1
 mp settle_leave
 waitfor settle_unpaid == 1 30
 on 1 waitfor settle_unpaid == 1 30
-expect mech_active_siege == 0
-on 1 expect mech_active_siege == 0
+expect ms_active_drone_siege == 0
+on 1 expect ms_active_drone_siege == 0
 mp settle_set LatePayRange 3000
 mp settle_force 0
 mp settle_client_here

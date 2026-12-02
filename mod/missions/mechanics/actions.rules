@@ -1,4 +1,4 @@
-// Hot Cargo mechanics missions (spec 130 to 139): drone siege, prototype retrieval, sun mining, tow, capture, storm survey, claim jumpers, listening post.
+// Hot Cargo mechanics missions (spec 130 to 139): prototype retrieval, sun mining, tow, capture, storm survey, claim jumpers, listening post.
 {
 	Action = Add
 	AddTo = "<modes/career/sectors/sector_basic/sector_basic.rules>/Sector/SystemGenerator/Spawners"
@@ -63,12 +63,6 @@
 	OverrideIn = "<modes/career/mission_metatypes.rules>"
 	Overrides
 	{
-		HotCargoDroneSiege
-		{
-			NameKey = "HotCargoMechanics/DroneSiege"
-			DescriptionKey = "HotCargoMechanics/DroneSiegeDesc"
-			CategoryID = stations
-		}
 		HotCargoPrototype
 		{
 			NameKey = "HotCargoMechanics/Prototype"

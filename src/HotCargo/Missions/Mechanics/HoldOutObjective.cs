@@ -26,10 +26,9 @@ using HotCargo.Content.Escorts;
 
 namespace HotCargo.Missions.Mechanics;
 
+/// <summary>Spec 132: Drone Siege is content (mod/content/Missions/DroneSiege.cs); this objective runs the Listening Post until batch 6 moves it.</summary>
 public enum HoldOutProfile
 {
-    /// <summary>Drone Siege (spec 132): many tiny drones for five minutes.</summary>
-    Siege,
     /// <summary>Listening Post (spec 140): escort a scout to a scan spot near a hostile base, then fend off its waves.</summary>
     Scan,
 }
@@ -117,7 +116,6 @@ internal sealed class HoldOutObjective : Objective, ILeaveEarly, IGuardJob
 
     static ID<SimObjectSpawner> WaveTagOf(HoldOutProfile profile) => new(profile switch
     {
-        HoldOutProfile.Siege => "hc_siege_drone",
         _ => "hc_scan_raider",
     });
 
@@ -162,7 +160,6 @@ internal sealed class HoldOutObjective : Objective, ILeaveEarly, IGuardJob
         var t = MechanicsArea.TunablesFor(game);
         return Profile switch
         {
-            HoldOutProfile.Siege => t.Siege,
             HoldOutProfile.Scan => t.Scan,
             _ => throw new InvalidOperationException($"unknown hold-out profile {Profile}"),
         };

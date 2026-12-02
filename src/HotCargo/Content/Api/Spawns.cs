@@ -112,10 +112,30 @@ public sealed record ShipsSpawn : SpawnDef
 /// of the mission's raiders live, of the mission's tier plus TierOffset, with one of the ship tags, Min to Max from the place of the
 /// effect near its heading. They are the mission's raiders: one allegiance for each mission, hostile to everyone. An outcome spawns it.
 /// </summary>
-public sealed record WaveSpawn(Tuned<Wave> Size) : SpawnDef;
+public sealed record WaveSpawn(Tuned<Wave> Size) : SpawnDef
+{
+    /// <summary>Spec 36, 137: the wave ships want the first ship of this spawn like a ship with Factor times their firepower. Null: vanilla targeting.</summary>
+    public WaveFocus? Wants { get; init; }
+}
 
-/// <summary>The size of a <see cref="WaveSpawn"/>.</summary>
-public sealed record Wave(int Ships, int MaxLive, int TierOffset, IReadOnlyList<string> ShipTags, float Min, float Max);
+/// <summary>Spec 36, 137: the target that the ships of a wave want, and how much (a factor of their own firepower; 0: vanilla).</summary>
+public sealed record WaveFocus(Spawn Target, Tuned<float> Factor);
+
+/// <summary>
+/// The size of a <see cref="WaveSpawn"/> (spec 132). Ships = ShipsBase + ShipsPerTier × mission tier, rounded; the ship tier =
+/// TierBase + TierPerTier × mission tier, rounded, in 1..TierMax. Co-op scales the ships and MaxLive (spec 334).
+/// </summary>
+public sealed record Wave(float ShipsBase, float ShipsPerTier, int MaxLive, float TierBase, float TierPerTier, int TierMax, IReadOnlyList<string> ShipTags,
+    float Min, float Max)
+{
+    /// <summary>A fixed count of ships at the mission tier plus an offset (the escort raids).</summary>
+    public static Wave Fixed(int ships, int maxLive, int tierOffset, IReadOnlyList<string> shipTags, float min, float max) =>
+        new(ships, 0f, maxLive, tierOffset, 1f, int.MaxValue, shipTags, min, max);
+
+    /// <summary>The wave of a hold-out profile (spec 132, 140), 1800 to 2400 from its place.</summary>
+    public static Wave HoldOut(Missions.Mechanics.HoldOutTunables p) =>
+        new(p.ShipsBase, p.ShipsPerTier, p.MaxLiveShips, p.ShipTierBase, p.ShipTierPerTier, p.ShipTierMax, p.ShipTags, 1800f, 2400f);
+}
 
 /// <summary>How a ship spawn picks its built-in ships (vanilla ShipCriteria).</summary>
 public sealed record ShipPick
@@ -124,6 +144,8 @@ public sealed record ShipPick
     public bool LocalFaction { get; init; } = true;
     /// <summary>The tier: the system's tier (the tier field) plus this offset.</summary>
     public int TierOffset { get; init; }
+    /// <summary>A fixed tier range instead of the tier field (vanilla Tier = [min, max] without UseTierField). Null: the tier field.</summary>
+    public (int Min, int Max)? Tiers { get; init; }
     public bool AllowTierRangeExpansion { get; init; } = true;
     /// <summary>The ship must carry one of these built-in ship tags.</summary>
     public IReadOnlyList<ShipTag> Tags { get; init; } = [];

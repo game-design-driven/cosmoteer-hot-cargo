@@ -96,6 +96,19 @@ internal abstract class StepRun
     /// <summary>Spec 2677: the step keeps a ship or a place alive, so leaving it behind brings the "they blame you" news.</summary>
     internal virtual bool Guards(StepContext c) => false;
 
+    /// <summary>Tests (ms_clock): adds seconds to the step's clock. Single player.</summary>
+    internal virtual void AddClock(StepContext c, double seconds) => throw new InvalidOperationException($"{c.Step.Name}: the step has no clock");
+
+    /// <summary>Spec 141: the share of the pay that leaving now keeps; 0 while the players cannot leave early.</summary>
+    internal virtual float Earned(StepContext c) => 0f;
+
+    /// <summary>Spec 141: the money factor on top of the share (intensive scans), else 1.</summary>
+    internal virtual float PayFactor(StepContext c) => 1f;
+
+    /// <summary>Spec 141: the confirmed leave (LeaveEarlyInput), on every machine. A step without an early leave does nothing.</summary>
+    internal virtual void Leave(StepContext c, int playerIndex) =>
+        Log.Info($"content step {c.Step.Name}: leave from player {playerIndex} does not apply to this step");
+
     /// <summary>A clock as m:ss, never below 0.</summary>
     internal static string Clock(double seconds)
     {

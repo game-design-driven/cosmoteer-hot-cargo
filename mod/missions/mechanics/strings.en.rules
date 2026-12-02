@@ -1,7 +1,5 @@
 HotCargoMechanics
 {
-	DroneSiege = "Drone Siege"
-	DroneSiegeDesc = "Hold the listening post <b>{target_ship}</b> against drones for {hold_minutes} min.\nAny ship of yours near the post keeps the clock running: build a gun platform there and fly on. Leave early to keep partial pay."
 	Prototype = "Prototype Retrieval"
 	PrototypeDesc = "Disable <b>{target_ship}</b> or make it surrender. Cut the core off and salvage it, then pick it up.\nHand it to the broker. If it breaks, no pay."
 	SunMining = "Sunside Ore"

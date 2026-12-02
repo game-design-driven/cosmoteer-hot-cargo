@@ -32,7 +32,7 @@ sealed class BlindCourier : Story
         });
 
         // Spec 1893: one raid of the mission's raiders ahead of the courier, toward the jump point; they want the courier (ConvoyTargetPatch).
-        raid.Is(Spawns.Wave(t => new(t.Missions.EscortRaidShips, t.Missions.EscortRaidMaxLive, t.Missions.EscortRaidTierOffset, t.Missions.EscortRaidShipTags,
+        raid.Is(Spawns.Wave(t => Wave.Fixed(t.Missions.EscortRaidShips, t.Missions.EscortRaidMaxLive, t.Missions.EscortRaidTierOffset, t.Missions.EscortRaidShipTags,
             t.Missions.LeadAmbushDistanceMin, t.Missions.LeadAmbushDistanceMax)) with { Tags = [Game.Tag("hc_escort_raider")] });
 
         meet.Is((Steps.Meet(courier) with { Answer = $"Answer the hail of {Token.Ship(courier)} when you are ready" })

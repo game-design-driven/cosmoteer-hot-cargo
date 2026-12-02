@@ -19,11 +19,11 @@ wait 4
 line_relaycam 2500
 wait 2
 screenshot runmap-warn-1min
-mech_generate siege
-mech_accept siege
-mech_hold_goto
+ms_offer drone_siege
+ms_accept drone_siege
+ms_goto
 wait 3
-mech_hold_skip 400
+ms_clock 400
 wait 2
 heat 100
 wait 65

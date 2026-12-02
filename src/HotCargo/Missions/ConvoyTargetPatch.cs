@@ -31,11 +31,33 @@ static class ConvoyTargetPatch
             // Spec 1893: the escorts that the mod spawns in code (the Blind Courier, the Ore Tender) have no tags.
             float focus = sourceShip.HasTag(RaiderTag) && (targetShip.HasTag(FreighterTag) || EscortHail.IsEscortShip(run, targetShip.UniqueID))
                 ? MissionArea.TunablesFor(run.Game).EscortRaiderFocus
-                : Math.Max(Mechanics.HoldOutObjective.FocusOn(run, sourceShip, targetShip), Mechanics.ClaimJumpersObjective.FocusOn(run, sourceShip, targetShip));
+                : Math.Max(Math.Max(Mechanics.HoldOutObjective.FocusOn(run, sourceShip, targetShip), Mechanics.ClaimJumpersObjective.FocusOn(run, sourceShip, targetShip)),
+                    WaveFocus(run, sourceShip, targetShip));
             if (focus > 0f) value = Math.Max(value, Firepower.Of(sourceShip) * focus);
         }
         catch (Exception ex) { Errors.Report("convoy raider target", ex.Message, ex); }
     }
+
+    /// <summary>The highest focus that a mission in progress gives this wave ship on the target (IWaveFocus). Sim state only.</summary>
+    static float WaveFocus(Run run, Ship wave, Ship target)
+    {
+        if (!wave.HasTag(IWaveFocus.Tag)) return 0f;
+        float focus = 0f;
+        foreach (var m in run.Mode.Missions)
+            if (m.Completion == Cosmoteer.Modes.Career.Missions.CompletionState.InProgress)
+                foreach (var job in m.Objectives.OfType<IWaveFocus>()) focus = Math.Max(focus, job.WaveFocus(run.Game, wave, target));
+        return focus;
+    }
+}
+
+/// <summary>Spec 36, 137: a mission whose wave ships want one target: the convoy raider rule with the mission's focus.</summary>
+internal interface IWaveFocus
+{
+    /// <summary>Every wave ship with a focus carries this tag, so the AI target rule skips other ships at once.</summary>
+    static readonly ID<SimObjectSpawner> Tag = new("hc_wave_focus");
+
+    /// <summary>The focus of this wave ship on the target, as a factor of its firepower; 0 when the ship is no wave of the mission.</summary>
+    float WaveFocus(Cosmoteer.Game.GameRoot game, Ship wave, Ship target);
 }
 
 /// <summary>

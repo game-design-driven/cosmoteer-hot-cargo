@@ -62,6 +62,8 @@ internal static class ContentChecks
                             // The runtime keeps the ships of an outcome spawn; markers and children of one have no state yet.
                             if (spawned.Definition is not (ShipsSpawn { Children.Count: 0 } or WaveSpawn { Children.Count: 0 } or LegacySpawn or null))
                                 direct.Add(new CheckProblem(CheckSeverity.Error, where, $"an outcome spawns {spawned.Name}: an outcome spawns ships with no children, a wave, or a Legacy.Spawn"));
+                            if (spawned.Definition is WaveSpawn { Wants.Target: var wanted } && wanted.Definition is not (ShipsSpawn or ExistingSpawn))
+                                direct.Add(new CheckProblem(CheckSeverity.Error, where, $"the wave {spawned.Name} wants {wanted.Name}, which is no ship spawn"));
                             break;
                         case ThenEffect th: Use(th.Step, where); break;
                         case PayEffect: pays = true; break;

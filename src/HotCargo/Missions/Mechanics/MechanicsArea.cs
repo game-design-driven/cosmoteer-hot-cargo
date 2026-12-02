@@ -32,7 +32,6 @@ public static class MechanicsArea
 
     public static readonly Kind[] Kinds =
     [
-        new("siege", "HotCargoDroneSiege", t => t.DroneSiegeChance),
         new("prototype", "HotCargoPrototype", t => t.PrototypeChance),
         new("sunmining", "HotCargoSunMining", t => t.SunMiningChance),
         new("capture", "HotCargoCapture", t => t.CaptureChance),
@@ -66,10 +65,10 @@ public static class MechanicsArea
             var parts = arg.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length != 2) throw new InvalidOperationException("mech_hold_set needs: profile field value");
             var t = RequireRun().T.Mechanics;
-            var profile = Enum.Parse<HoldOutProfile>(parts[0], ignoreCase: true) switch
+            var profile = parts[0].ToLowerInvariant() switch
             {
-                HoldOutProfile.Siege => t.Siege,
-                HoldOutProfile.Scan => t.Scan,
+                "siege" => t.Siege,
+                "scan" => t.Scan,
                 var other => throw new InvalidOperationException($"unknown hold-out profile {other}"),
             };
             Autotest.SetField(profile, parts[1]);
@@ -91,7 +90,7 @@ public static class MechanicsArea
                 ?? throw new InvalidOperationException($"no station offers {arg.Trim()}");
             MissionArea.TeleportPlayers(Autotest.ClearSpotNear(sim, station.DetWorldCenter, 1000f, 200f));
         };
-        Autotest.Fields["mech_chance_siege"] = () => MissionArea.FindGroup(RequireSim(), Find("siege").GroupTag).SpawnChance;
+        Autotest.Fields["mech_chance_prototype"] = () => MissionArea.FindGroup(RequireSim(), Find("prototype").GroupTag).SpawnChance;
 
         // Hold-outs (spec 132, 137).
         Autotest.Commands["mech_hold_goto"] = _ => MissionArea.TeleportPlayers(Hold().Target.DetLocation() ?? throw new InvalidOperationException("hold-out target is not in this system"));

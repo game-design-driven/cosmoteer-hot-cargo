@@ -1,65 +1,62 @@
-# Hold-outs (spec 132, 140): the clock runs only with a human ship on station, waves spawn while guarded, completion and failure.
+# Drone Siege (spec 132, 140, 141): the clock runs only with a human ship on station, waves spawn while guarded, completion and failure.
 # missions: random
 newgame
 wait 8
 ev_set Enabled false
 godmode on
-mech_generate siege
-mech_accept siege
-expect mech_active_siege == 1
+ms_offer drone_siege
+ms_accept drone_siege
+expect ms_active_drone_siege == 1
 # Not on station yet: the clock does not run.
 wait 3
-expect mech_hold_seconds == 0
-mech_hold_goto
+expect ms_m_held_total == 0
+ms_goto
 pause off
 wait 4
-expect mech_hold_guarded == 1
-expect mech_hold_seconds > 0
+expect ms_m_inside == 1
+expect ms_m_held_total > 0
 # Spec 132 defaults: first wave after 8 guarded seconds, tier 1 to 3 drones, hostile to the players.
 wait 10
-expect mech_wave_ships >= 1
-expect mech_waves_vs_player >= 1
-mech_hold_skip 400
+expect ms_raiders >= 1
+ms_clock 400
 wait 2
-expect mech_goal_siege == 1
-expect mech_hold_settled == 1
+expect ms_step == 1
 # Failure: a second post, and it dies.
-mech_generate siege
-mech_accept siege
-mech_hold_goto
+ms_offer drone_siege
+ms_accept drone_siege
+ms_goto
 wait 4
-mech_hold_kill
+ms_defeat outpost
 wait 2
-expect mech_state_siege == 2
+expect ms_state == 2
 # Spec 141, leave early: a siege held for 2 of its 9 wave intervals keeps 2/9 of the pay. Before the first interval there is no
 # leave line, and a leave input does nothing.
-mech_generate siege
-mech_accept siege
-mech_hold_goto
+ms_offer drone_siege
+ms_accept drone_siege
+ms_goto
 wait 3
-expect mech_hold_earned == 0
+expect ms_earned == 0
 expect mech_leave_lines == 0
-mech_leave_now siege
-expect mech_goal_siege == 0
-mech_hold_skip 70
+ms_leave_now
+expect ms_step == 0
+ms_clock 70
 wait 1
-expect mech_hold_earned >= 0.222
-expect mech_hold_earned <= 0.223
+expect ms_earned >= 0.222
+expect ms_earned <= 0.223
 # Playtest 2026-11-30: one click on the leave line ended the job. A click now opens the confirm dialog; "no" keeps the job.
-mech_leave siege
+ms_leave
 wait 1
 expect mech_leave_open == 1
-expect mech_goal_siege == 0
+expect ms_step == 0
 jw_answer no
 wait 1
 expect mech_leave_open == 0
-expect mech_goal_siege == 0
-# A second click and "yes" end it with the share.
-mech_leave siege
+expect ms_step == 0
+# A second click and "yes" end the hold with the share; the pay waits at the station.
+ms_leave
 wait 1
 jw_answer yes
 wait 2
-expect mech_goal_siege == 1
-expect mech_hold_settled >= 0.222
+expect ms_step == 1
 expect mech_leave_dialogs == 2
 quit

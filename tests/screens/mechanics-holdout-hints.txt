@@ -7,10 +7,10 @@ closepanel
 wait 1
 ev_set Enabled false
 godmode on
-mech_generate siege
+ms_offer drone_siege
 mech_generate guard
 wait 2
-mech_accept siege
+ms_accept drone_siege
 mech_accept guard
 wait 2
 pause on

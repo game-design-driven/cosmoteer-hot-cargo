@@ -12,7 +12,7 @@ chain_tostation
 tostation
 wait 2
 hc_generate all
-mech_generate siege
+ms_offer drone_siege
 wait 2
 comms chain
 wait 1
@@ -24,7 +24,7 @@ screenshot desc-01-chain
 comms close
 # The other offers spawn at their own stations, often not this one, so they show in the mission log after the accept.
 ms_force convoy
-mech_accept siege
+ms_accept drone_siege
 ms_force shady_bounty
 wait 2
 missionlog open

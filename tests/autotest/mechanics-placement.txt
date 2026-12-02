@@ -9,8 +9,8 @@ ev_set Enabled false
 godmode on
 contract_set RivalsEnabled off
 expect active == 1
-# Spec 131: MechanicsArea sets the group chance from Mechanics.DroneSiegeChance before a system generates.
-expect mech_chance_siege == 0.5
+# Spec 131: MechanicsArea sets the group chance from Mechanics.PrototypeChance before a system generates.
+expect mech_chance_prototype == 0.5
 mech_set DroneSiegeChance 1
 mech_set PrototypeChance 1
 mech_set SunMiningChance 1
@@ -32,7 +32,7 @@ mech_generate listening nonebula
 expect mech_offers_listening >= 1
 worlds jumpto basic
 mech_census
-expect mech_offers_siege >= 1
+expect ms_offers_drone_siege >= 1
 expect mech_offers_prototype >= 1
 expect mech_offers_sunmining >= 1
 expect ms_offers_salvage_rights >= 1
@@ -41,7 +41,7 @@ expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0
 worlds jumpto basic
 mech_census
-expect mech_offers_siege >= 1
+expect ms_offers_drone_siege >= 1
 expect mech_offers_prototype >= 1
 expect mech_offers_sunmining >= 1
 expect ms_offers_salvage_rights >= 1
@@ -50,7 +50,7 @@ expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0
 worlds jumpto basic
 mech_census
-expect mech_offers_siege >= 1
+expect ms_offers_drone_siege >= 1
 expect mech_offers_prototype >= 1
 expect mech_offers_sunmining >= 1
 expect ms_offers_salvage_rights >= 1

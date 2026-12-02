@@ -6,7 +6,6 @@
 Type = None
 SubSpawners
 [
-	&~/DroneSiege
 	&~/Prototype
 	&~/SunMining
 	&~/Capture
@@ -14,109 +13,6 @@ SubSpawners
 	&~/MiningEscort
 	&~/ListeningPost
 ]
-
-// Spec 132. A faction listening post in open space. Tiny drones attack it in waves for five minutes of guarded time.
-DroneSiege
-{
-	Type = None
-	Tags = [hc_mech_siege]
-	SpawnChance = 50%
-	RootLocation = Tag
-	RootLocationTag = trade_station
-
-	SubSpawners
-	[
-		{
-			Type = Ships
-			Tags = [hc_siege_outpost]
-			Distance = [3000, 4500]
-			MinDistanceFromTags = [[sun, "max((&<../../contracts/system_scale.rules>/Scale) * 6000, (&<../../contracts/system_scale.rules>/SunClearance))"], [station, "(&<../../contracts/system_scale.rules>/Scale) * 2500"], [bounty, "(&<../../contracts/system_scale.rules>/Scale) * 2000"]]
-			// Inside the gate ring (spec 105, contracts/system_scale.rules).
-			MaxDistanceFromTags = [[sun, &<../../contracts/system_scale.rules>/GateDistance/0]]
-			MinDistanceFromNebulas = [[ion_storm, 1000]]
-			SuppressLocationAssertions = true
-			Allegiance = FactionMilitary
-			ShipCriteria
-			{
-				UseLocalFactionWeights = true
-				Tier = [1, 4]
-				AllowTierRangeExpansion = true
-				Tags = [defense]
-			}
-			AI
-			{
-				Type = DefensePlatform
-				ChanceToConsiderSurrenderingToPlayer = 0
-			}
-
-			SubSpawners
-			[
-				{
-					Type = Mission
-					Metatype = HotCargoDroneSiege
-					SpawnAt = Tag
-					SpawnAtTag = { Mode=Nearest; Tag=trade_station; }
-					Faction = OwnerOfTag
-					FactionTag = { Mode=Latest; Tag=hc_siege_outpost; }
-					OkayIfFactionTagNotFound = true
-					Objectives
-					[
-						{
-							Type = Sequential
-							SubObjectives
-							[
-								{
-									// The guarded clock pauses while nobody is on station. This cap stops an offer from lasting forever.
-									Type = TimeLimit
-									TimeLimit = 25:00
-									SubObjectives
-									[
-										{
-											Type = HotCargoHoldOut
-											TargetTag = { Mode=Latest; Tag=hc_siege_outpost; }
-											Profile = Siege
-										}
-									]
-								}
-								{
-									Type = ReceiveRewards
-								}
-							]
-						}
-					]
-					// Drones pay no kill fame, so the contract carries it all: 2x money like a vanilla station rescue, and 3x fame (its 2x plus the kill fame) (BALANCE.md, finding 10).
-					Rewards
-					[
-						{
-							Type = Money
-							MoneyPerHighTier = &/TIER_TABLES/StandardMoneyPerTier
-							MoneyPerTierMultiplier = 2
-							RoundToMultiple = 500
-						}
-						{
-							Type = Fame
-							FamePerHighTier = &/TIER_TABLES/StandardFamePerTier
-							MaxFamePerHighTier = &/TIER_TABLES/StandardMaxFamePerTier
-							FamePerTierMultiplier = 3
-						}
-						{
-							Type = Reputation
-							ReputationPerHighTier = &/TIER_TABLES/StandardReputationPerTier
-							ReputationPerTierMultiplier = 2
-						}
-						{
-							Type = HotCargoContract
-							AcceptFee = 0
-							FlatHeat = 0
-							TrailWeight = 1
-							InformantChance = 0
-						}
-					]
-				}
-			]
-		}
-	]
-}
 
 // Spec 133. A pirate ship in deep space carries a Prototype Core. The core goes on its hull when it first comes in range after acceptance.
 // RememberPhysicalState keeps the core (and the damage) when the carrier goes into stasis.

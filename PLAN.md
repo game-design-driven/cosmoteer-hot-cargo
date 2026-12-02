@@ -32,6 +32,11 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [ ] D6 Sundive API used or deleted in batch 7
   - [x] D7 not cheap: a stage names only a LegacyMission; the chain escort is the first item of batch 9
 - [ ] 6 Holds, waves, orders (WIP parked: scratch patch and git stash "batch 6 wip"): Drone Siege, Claim Jumpers, Listening Post, Close the Pass, Mining Escort
+  - [x] Drone Siege: Stay with ToHull, LeaveEarly, Every with a first time, Spawns.Wave with the hold-out formula and Wants (wave focus); a lost ship place fails a Stay
+  - [ ] Close the Pass
+  - [ ] Claim Jumpers
+  - [ ] Mining Escort (Miner role), then the hc_guard_* commands
+  - [ ] Listening Post (orders, 2637), then delete HoldOutObjective
 - [ ] 7 Items and capture: hand-overs, Prototype Retrieval, Repossession
 - [ ] 8 Board and event missions: Joint Strike, Rivals, Siege, Event Bounty, Rescue Tow, Off the Books, Courier Job
 - [ ] 9 Chain stage missions, debt collection, the Buyer

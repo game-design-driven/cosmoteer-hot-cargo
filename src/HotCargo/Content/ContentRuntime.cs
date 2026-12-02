@@ -49,6 +49,26 @@ internal static class ContentRuntime
             StepTree.WithChildren(handle.Required.Spawns).Where(s => s.Required.Chance is not null).SelectMany(s => StepTree.WithChildren([s])).ToHashSet();
         /// <summary>The pay effects of the mission in a fixed order: track by track, step by step (spec 2627).</summary>
         public IReadOnlyList<PayPlan> Pays { get; set; } = [];
+        /// <summary>The waves of the mission's outcomes that want a target (spec 36, 137), by full spawn name.</summary>
+        public IReadOnlyDictionary<string, WaveFocus> WaveFoci => _waveFoci ??= OutcomeSpawns(Tree)
+            .Where(s => s.Required is WaveSpawn { Wants: not null }).Distinct().ToDictionary(s => s.Name, s => ((WaveSpawn)s.Required).Wants!);
+        IReadOnlyDictionary<string, WaveFocus>? _waveFoci;
+
+        /// <summary>The spawns that the outcomes of the steps make, also through rolls.</summary>
+        static IEnumerable<Spawn> OutcomeSpawns(StepTree tree)
+        {
+            var seen = new HashSet<Roll>();
+            var todo = new Stack<Effect>(tree.Flatten().SelectMany(s => s.Step.Required.AllEffects));
+            while (todo.TryPop(out var e))
+                switch (e)
+                {
+                    case SpawnsEffect s: yield return s.Spawn; break;
+                    case RollEffect r when seen.Add(r.Roll):
+                        foreach (var o in r.Roll.Required.Hit.Concat(r.Roll.Required.Miss))
+                            foreach (var x in o.Do) todo.Push(x);
+                        break;
+                }
+        }
         public SimulationGenerator? Generator { get; set; }
 
         /// <summary>The spawner tag of an offer spawn (spec 2617). Searched once, in the batch that spawns it; then the state holds the object.</summary>

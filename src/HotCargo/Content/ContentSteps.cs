@@ -32,7 +32,7 @@ namespace HotCargo.Content;
 /// </summary>
 [ReflectiveSerialization(Explicit = true)]
 [SerialDerivedType(TypeName = "HotCargoContentSteps")]
-internal sealed class ContentSteps : Objective, Missions.IGuardJob, Missions.IMeetingEscort, Missions.IMissionMarkers
+internal sealed class ContentSteps : Objective, Missions.IGuardJob, Missions.IMeetingEscort, Missions.IMissionMarkers, Missions.Mechanics.ILeaveEarly
 {
     [ReflectiveSerialization(Explicit = true)]
     [SerialDerivedType(TypeName = "HotCargoContentSteps")]
@@ -119,6 +119,19 @@ internal sealed class ContentSteps : Objective, Missions.IGuardJob, Missions.IMe
 
     /// <summary>Spec 2677: the running step keeps a ship or a place alive.</summary>
     public bool Guards => Completion == CompletionState.InProgress && Mission is { } m && Run is { } run && run.Guards(RequireOwner.Context(this, m.Game));
+
+    /// <summary>The context of the running step, or null when none runs.</summary>
+    StepContext? RunContext => Completion == CompletionState.InProgress && Mission is { } m && Run is not null ? RequireOwner.Context(this, m.Game) : null;
+
+    /// <summary>Spec 141: the share of the pay that leaving the running step now keeps.</summary>
+    public float EarnedFraction(GameRoot game) => RunContext is { } c ? Run!.Earned(c) : 0f;
+
+    public float PayFactor => RunContext is { } c ? Run!.PayFactor(c) : 1f;
+
+    public void Leave(SimRoot sim, int playerIndex)
+    {
+        if (RunContext is { } c) Run!.Leave(c, playerIndex);
+    }
 
     /// <summary>C4: the markers of the running step go with the track, also when the mission leaves the log.</summary>
     public IEnumerable<ObjectID> MarkerIds => Run?.Markers ?? [];

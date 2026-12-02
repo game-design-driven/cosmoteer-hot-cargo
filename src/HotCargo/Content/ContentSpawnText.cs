@@ -63,7 +63,13 @@ internal static class ContentSpawnText
                 if (s.Design is { } design) Line($"Ship = {design.Value}");
                 if (s.Criteria is { } c)
                 {
-                    var parts = new List<string> { "UseTierField = true" };
+                    var parts = new List<string>();
+                    if (c.Tiers is { } tiers)
+                    {
+                        if (c.TierOffset != 0) throw new InvalidOperationException($"{spawn.Name}: a ship pick has a fixed tier range or a tier offset, not both");
+                        parts.Add($"Tier = [{tiers.Min.ToString(CultureInfo.InvariantCulture)}, {tiers.Max.ToString(CultureInfo.InvariantCulture)}]");
+                    }
+                    else parts.Add("UseTierField = true");
                     if (c.LocalFaction) parts.Add("UseLocalFactionWeights = true");
                     if (c.TierOffset != 0) parts.Add($"Tier = {c.TierOffset.ToString(CultureInfo.InvariantCulture)}");
                     if (c.AllowTierRangeExpansion) parts.Add("AllowTierRangeExpansion = true");

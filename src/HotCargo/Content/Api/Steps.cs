@@ -38,7 +38,10 @@ public abstract record StepDef
     /// A trigger row (spec 2635): the effects run each time the step's clock passes a multiple of the seconds, at the step's place. Only a
     /// step with a clock has the row: the clock of a <see cref="Steps.Stay"/> is the held time.
     /// </summary>
-    public StepDef Every(Tuned<float> seconds, params Effect[] effects) => this with { Rows = [.. Rows, new EveryRow(seconds, effects)] };
+    public StepDef Every(Tuned<float> seconds, params Effect[] effects) => this with { Rows = [.. Rows, new EveryRow(seconds, null, effects)] };
+
+    /// <summary>An <see cref="Every(Tuned{float}, Effect[])"/> row whose first fire is at <paramref name="first"/> seconds of the clock, then one every interval.</summary>
+    public StepDef Every(Tuned<float> seconds, Tuned<float> first, params Effect[] effects) => this with { Rows = [.. Rows, new EveryRow(seconds, first, effects)] };
 
     /// <summary>
     /// A trigger row (spec 2635): the effects run once, in the first tick in which the step's share reaches the value. Only a
@@ -78,7 +81,7 @@ public abstract record StepDef
 /// <summary>Spec 2635: a trigger row of a step.</summary>
 internal abstract record TriggerRow(IReadOnlyList<Effect> Effects);
 internal sealed record OnStartRow(IReadOnlyList<Effect> Effects) : TriggerRow(Effects);
-internal sealed record EveryRow(Tuned<float> Seconds, IReadOnlyList<Effect> Effects) : TriggerRow(Effects);
+internal sealed record EveryRow(Tuned<float> Seconds, Tuned<float>? First, IReadOnlyList<Effect> Effects) : TriggerRow(Effects);
 internal sealed record AtShareRow(Tuned<float> Share, IReadOnlyList<Effect> Effects) : TriggerRow(Effects);
 
 /// <summary>
@@ -130,10 +133,19 @@ public sealed record StayStep(Fleet Who, Spawn Place, Tuned<float> Radius, Tuned
     public Text? NoRoom { get; init; }
     /// <summary>The line that the players see when the place is lost.</summary>
     public Text? LostText { get; init; }
+    /// <summary>
+    /// Spec 141: the players can leave early and keep a share of the pay: one share for each whole interval of this many held seconds, of
+    /// all the intervals of the step. A line offers it once a share is earned; a confirm dialog sends it. Null: no early leave.
+    /// </summary>
+    public Tuned<float>? LeaveEarly { get; init; }
 
     internal override IEnumerable<Spawn> Reads => [Place];
     internal override StepRun NewRun() => new StayRun();
     internal override bool HasClock => true;
+
+    /// <summary>A ship place moves with its ship; the step fails when the ship is gone (the hold-out target).</summary>
+    internal override string? Gone(ContentObjective mission, GameRoot game) =>
+        Place.Definition is ShipsSpawn && mission.ShipGone(game, Place, hull: false) ? "target_lost" : null;
 }
 
 /// <summary>Spec 2632: a human ship that holds the item is outside every heat zone. Fails when no unit is left in the fleet or loose.</summary>
@@ -247,6 +259,8 @@ public enum Measure
     Center,
     /// <summary>From the ship's hull (its bounding circle).</summary>
     Hull,
+    /// <summary>From the human ship's center to the hull of the place's ship (the hold-out guard rule, spec 132).</summary>
+    ToHull,
 }
 
 /// <summary>Spec 2632: a part kind that must work on a ship.</summary>

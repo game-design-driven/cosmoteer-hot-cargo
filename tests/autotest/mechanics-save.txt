@@ -34,11 +34,11 @@ mech_mine_field
 hc_guard_gap 150
 pause off
 waitfor mech_mine_ore > 0 120
-mech_generate siege
-mech_accept siege
-mech_hold_goto
+ms_offer drone_siege
+ms_accept drone_siege
+ms_goto
 wait 3
-mech_hold_skip 100
+ms_clock 100
 mech_order intensive
 save mech
 load mech
@@ -50,8 +50,9 @@ expect mech_active_capture == 1
 expect ms_active_survey == 1
 expect mech_active_sunmining == 1
 expect mech_active_listening == 1
-expect mech_active_siege == 1
-expect mech_hold_seconds >= 100
+ms_use drone_siege
+expect ms_active_drone_siege == 1
+expect ms_m_held_total >= 100
 ms_use survey
 expect ms_m_places == 3
 expect mech_active_miningescort == 1

@@ -44,7 +44,7 @@ internal enum TokenKey
     MissionSystem, Crates,
     MemShip, MemSystem, JoinDeal, OfferTechs, OfferUnits, OfferWorth, OfferValue, OfferPrice, ObPrice, ObRisk, ObQuote, ObQuoteRisk, ObSting,
     Chance, Defeated, Count, RouteHint, HeatDepth, Ship,
-    Held, Need, HeldPercent, Left, Done, EmptyLeft, TimeLimitMinutes,
+    Held, Need, NeedMinutes, HeldPercent, Left, Done, EmptyLeft, TimeLimitMinutes,
 }
 
 /// <summary>Spec 2618: where a token can show. The content check refuses a token in the other place.</summary>
@@ -153,6 +153,8 @@ public sealed class Token
     public static Token Held(Step stay) => Of(TokenKey.Held, 4, TokenSubject.Stay, stay);
     /// <summary>Whole seconds that each object of a Stay needs.</summary>
     public static Token Need(Step stay) => Of(TokenKey.Need, 4, TokenSubject.Stay, stay);
+    /// <summary>The seconds that each object of a Stay needs, in whole minutes (rounded).</summary>
+    public static Token NeedMinutes(Step stay) => Of(TokenKey.NeedMinutes, 3, TokenSubject.Stay, stay);
     /// <summary>Whole percent of the current object of a Stay.</summary>
     public static Token HeldPercent(Step stay) => Of(TokenKey.HeldPercent, 3, TokenSubject.Stay, stay);
     /// <summary>Time left at the current object of a Stay, as m:ss.</summary>

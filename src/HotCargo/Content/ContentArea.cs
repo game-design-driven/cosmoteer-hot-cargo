@@ -113,6 +113,37 @@ public static class ContentArea
             bool hit = parts[0] switch { "hit" => true, "miss" => false, _ => throw new InvalidOperationException("ms_when hit|miss [outcome]") };
             ContentObjective.Forced = (hit, parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) : 0);
         };
+        // ms_clock <seconds>: single player. Adds seconds to the clock of the running step (a Stay: its held time).
+        Autotest.Commands["ms_clock"] = arg =>
+        {
+            var o = Objective();
+            var run = o.CurrentRun(Sim()) ?? throw new InvalidOperationException($"{o.Content}: no running content step");
+            run.AddClock(o.Context(o.CurrentTrack, Sim().RequireGame()), double.Parse(arg, CultureInfo.InvariantCulture));
+        };
+        // ms_raiders: live ships of the newest content mission's raiders (its waves) that are enemies of every human player.
+        Autotest.Fields["ms_raiders"] = () =>
+        {
+            var o = Objective();
+            var sim = Sim();
+            var humans = sim.RequireGame().HumanPlayersIndexes;
+            return o.RaidAllegiance == 0 ? 0 : Enumerable.Range(0, sim.Ships.Count).Select(i => sim.Ships[i])
+                .Count(s => !s.IsJunk && s.Metadata.PlayerIndex == o.RaidAllegiance && humans.All(h => sim.Mode.AreEnemies(s.Metadata.PlayerIndex, h)));
+        };
+        // Spec 141. ms_earned: the share that leaving the newest content mission now keeps. ms_leave: a click on its leave line, as a player
+        // clicks it (it opens the confirm dialog; "jw_answer yes|no" presses its buttons). ms_leave_now: the confirmed leave as the MP input.
+        Autotest.Fields["ms_earned"] = () => Objective().CurrentTrack.EarnedFraction(Autotest.RequireRun().Game);
+        Autotest.Commands["ms_leave"] = _ =>
+        {
+            var game = Autotest.RequireRun().Game;
+            var line = Missions.Mechanics.LeaveEarly.Line(Objective().CurrentTrack, game) ?? throw new InvalidOperationException("the content mission shows no leave line now");
+            line.OnFocused!(game);
+        };
+        Autotest.Commands["ms_leave_now"] = _ =>
+        {
+            var m = Objective().Mission ?? throw new InvalidOperationException("no content mission");
+            Autotest.RequireRun().Game.NetManager.EnqueueInput(new Missions.Mechanics.LeaveEarlyInput(m.MissionID));
+            Autotest.Wait(1);
+        };
         // ms_step: single player. Finishes the running step the way a player would: flies the ship to the place, or removes the ships to defeat.
         Autotest.Commands["ms_step"] = _ => Objective().TestStep(Sim());
         // ms_defeat <spawn>: single player. Removes the loaded ships of a spawn of the newest content mission (also a vanilla Defeat step's target).

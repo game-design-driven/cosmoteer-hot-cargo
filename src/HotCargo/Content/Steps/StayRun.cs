@@ -24,9 +24,13 @@ internal sealed class StayRun : StepRun<StayStep>
     [Serialize(Optional = true)] public List<float> Held = [];
     [Serialize(Optional = true)] public float EmptySeconds;
     [Serialize(Optional = true)] public bool Started;
+    /// <summary>Spec 141: the players left early; the pay is settled, and the step completes in its next tick.</summary>
+    [Serialize(Optional = true)] public bool LeftEarly;
 
     /// <summary>The clock is full, but the ship has no room for the item. UI only, not saved.</summary>
     bool _noRoom;
+    /// <summary>A ship held an object in the last tick. Tests only, not saved.</summary>
+    bool _inside;
 
     internal override void Start(StepContext c)
     {
@@ -36,7 +40,13 @@ internal sealed class StayRun : StepRun<StayStep>
             if (c.Sim.Doodads[id] is POIDoodad poi) poi.IsUndiscovered = false;
     }
 
-    IReadOnlyList<Vector2> Points(StepContext c) => c.Mission.SpawnOf(Def(c).Place).Places;
+    /// <summary>The objects of the place: the live hulls of a ship place (they move), else the points of the place.</summary>
+    IReadOnlyList<Circle> Points(StepContext c)
+    {
+        var place = c.Mission.SpawnOf(Def(c).Place);
+        if (Def(c).Place.Definition is not ShipsSpawn) return [.. place.Places.Select(p => new Circle(p, 0f))];
+        return [.. place.Ships.Select(a => c.Sim.Ships[a.ShipID]?.DetWorldBoundingCircle ?? new Circle(a.DetLocation() ?? place.Location, 0f))];
+    }
 
     /// <summary>The index of the first object whose clock is not full, or -1.</summary>
     int Current(StepContext c, float need)
@@ -53,13 +63,20 @@ internal sealed class StayRun : StepRun<StayStep>
 
     /// <summary>C8: the rows fire at the object that the players hold now (the first whose clock is not full; the last one at the end).</summary>
     internal override EffectPlace TriggerPlace(StepContext c) =>
-        new(Current(c, Def(c).Seconds(c.T)) is >= 0 and var i ? Points(c)[i] : Points(c)[^1]);
+        new((Current(c, Def(c).Seconds(c.T)) is >= 0 and var i ? Points(c)[i] : Points(c)[^1]).Center);
 
     internal override Vector2? Tick(StepContext c)
     {
         var d = Def(c);
         var t = c.T;
+        if (d.Gone(c.Mission, c.Game) is { } why)
+        {
+            Log.Info($"content stay {c.Step.Name}: {why}");
+            c.Mission.Fail(c.Game, why, null);
+            return null;
+        }
         var points = Points(c);
+        if (LeftEarly) return points[^1].Center;
         while (Held.Count < points.Count) Held.Add(0f);
         float need = d.Seconds(t), radius = d.Radius(t);
         bool inside = false;
@@ -70,6 +87,7 @@ internal sealed class StayRun : StepRun<StayStep>
             Held[i] = Math.Min(need, Held[i] + c.Dt);
             if (Held[i] >= need) Log.Info($"content stay {c.Step.Name}: object {i + 1} of {points.Count} held");
         }
+        _inside = inside;
         var (empty, started, outcome) = StayModel.Step(EmptySeconds, Started, inside, Held.All(h => h >= need), c.Dt, d.LostSeconds?.Invoke(t));
         EmptySeconds = empty;
         Started = started;
@@ -80,7 +98,7 @@ internal sealed class StayRun : StepRun<StayStep>
             return null;
         }
         if (outcome != StayOutcome.Done) return null;
-        if (d.Gives is not { } item) return points[^1];
+        if (d.Gives is not { } item) return points[^1].Center;
         // The ship that stays gets the item; with no room the step waits (spec 1144).
         if (Holder(c, d, points[^1], radius) is not { } ship) return null;
         bool room = ship.Resources.AddResources(new ID<ResourceRules>(item.Value), 1, excludeConstructionSinks: true) == 1;
@@ -91,13 +109,19 @@ internal sealed class StayRun : StepRun<StayStep>
     }
 
     /// <summary>The first human ship by ID within the radius of the point that has the part it needs.</summary>
-    static Ship? Holder(StepContext c, StayStep d, Vector2 point, float radius) =>
+    static Ship? Holder(StepContext c, StayStep d, Circle point, float radius) =>
         c.Sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).FirstOrDefault(s => In(s, d.Measure, point, radius) && Fits(s, d.Needs));
 
-    static bool In(Ship s, HotCargo.Content.Measure measure, Vector2 point, float radius)
+    static bool In(Ship s, HotCargo.Content.Measure measure, Circle point, float radius)
     {
-        float d = s.DetWorldCenter.DistanceTo(point);
-        return (measure == HotCargo.Content.Measure.Hull ? Math.Max(0f, d - s.DetWorldBoundingCircle.Radius) : d) <= radius;
+        float d = s.DetWorldCenter.DistanceTo(point.Center);
+        return measure switch
+        {
+            HotCargo.Content.Measure.Center => d,
+            HotCargo.Content.Measure.Hull => Math.Max(0f, d - s.DetWorldBoundingCircle.Radius),
+            HotCargo.Content.Measure.ToHull => Math.Max(0f, d - point.Radius),
+            _ => throw new ArgumentOutOfRangeException(nameof(measure), measure, null),
+        } <= radius;
     }
 
     static bool Fits(Ship s, Works need) => need switch
@@ -116,6 +140,7 @@ internal sealed class StayRun : StepRun<StayStep>
         if (d.Progress is not null && Current(c, need) is >= 0 and var i && HeldAt(i) > 0f) c.Mission.AddLine(c, lines, d.Progress, CompletionState.InProgress);
         if (d.Empty is not null && Started && EmptySeconds > 0f) c.Mission.AddLine(c, lines, d.Empty, CompletionState.InProgress);
         if (d.NoRoom is not null && _noRoom) c.Mission.AddLine(c, lines, d.NoRoom, CompletionState.InProgress);
+        if (d.LeaveEarly is not null && Missions.Mechanics.LeaveEarly.Line(c.Track, c.Game) is { } leave) lines.Add(leave);
     }
 
     internal override string? Fill(StepContext c, Token token)
@@ -128,6 +153,7 @@ internal sealed class StayRun : StepRun<StayStep>
         {
             TokenKey.Held => Whole(held),
             TokenKey.Need => Whole(need),
+            TokenKey.NeedMinutes => Whole(MathF.Round(need / 60f)),
             TokenKey.HeldPercent => Whole(100f * held / need),
             TokenKey.Left => Clock(need - held),
             TokenKey.Done => string.Create(CultureInfo.InvariantCulture, $"{Held.Count(h => h >= need)}/{Points(c).Count}"),
@@ -149,6 +175,9 @@ internal sealed class StayRun : StepRun<StayStep>
             "empty" => EmptySeconds,
             "started" => Started ? 1 : 0,
             "no_room" => _noRoom ? 1 : 0,
+            "inside" => _inside ? 1 : 0,
+            "earned" => Earned(c),
+            "left_early" => LeftEarly ? 1 : 0,
             _ => null,
         };
     }
@@ -157,7 +186,7 @@ internal sealed class StayRun : StepRun<StayStep>
     {
         var d = Def(c);
         int i = Current(c, d.Seconds(c.T));
-        return i < 0 ? null : new Circle(Points(c)[i], d.Radius(c.T));
+        return i < 0 ? null : new Circle(Points(c)[i].Center, d.Radius(c.T) + (d.Measure == HotCargo.Content.Measure.ToHull ? Points(c)[i].Radius : 0f));
     }
 
     internal override Missions.FocusTarget? Focus(StepContext c)
@@ -165,10 +194,51 @@ internal sealed class StayRun : StepRun<StayStep>
         var d = Def(c);
         var place = c.Mission.SpawnOf(d.Place);
         int i = Math.Max(0, Current(c, d.Seconds(c.T)));
+        if (d.Place.Definition is ShipsSpawn) return new(c.Mission.NodeId, c.Sim.Ships[place.Ships[i].ShipID], null, place.Ships[i].DetLocation());
         return new(c.Mission.NodeId, null, i < place.Markers.Count ? place.Markers[i] : null, c.Here ? place.Places[i] : null);
     }
 
-    internal override bool Guards(StepContext c) => Def(c).LostSeconds is not null;
+    /// <summary>Spec 2677: a place with a loss rule, or a ship that the players hold out at.</summary>
+    internal override bool Guards(StepContext c) => Def(c).LostSeconds is not null || Def(c).Place.Definition is ShipsSpawn;
+
+    /// <summary>Spec 141: one share for each whole interval held, of all the intervals of the step; 0 without the option or after the leave.</summary>
+    internal override float Earned(StepContext c)
+    {
+        var d = Def(c);
+        if (d.LeaveEarly is not { } every || LeftEarly) return 0f;
+        return Missions.Mechanics.MechanicsModel.EarnedFraction(Held.Sum(), d.Seconds(c.T) * Points(c).Count, every(c.T));
+    }
+
+    /// <summary>Spec 141: the confirmed leave (LeaveEarlyInput), on every machine. It settles the pay share; the next tick ends the step.</summary>
+    internal override void Leave(StepContext c, int playerIndex)
+    {
+        float earned = Earned(c);
+        if (earned <= 0f || c.Mission.Mission is not { } m)
+        {
+            Log.Info($"content stay {c.Step.Name}: leave from player {playerIndex} does not apply now");
+            return;
+        }
+        Log.Info($"content stay {c.Step.Name}: player {playerIndex} left early at {Held.Sum():0} s, keeping {earned:0.000} of the pay");
+        Missions.Mechanics.LeaveEarly.Settle(m, earned, PayFactor(c));
+        LeftEarly = true;
+        c.Track.Changed();
+    }
+
+    /// <summary>Tests (ms_clock): adds the seconds to the clocks in order, each up to its need.</summary>
+    internal override void AddClock(StepContext c, double seconds)
+    {
+        float need = Def(c).Seconds(c.T);
+        var points = Points(c);
+        while (Held.Count < points.Count) Held.Add(0f);
+        float left = (float)seconds;
+        for (int i = 0; i < Held.Count && left > 0f; i++)
+        {
+            float add = Math.Min(left, need - Held[i]);
+            Held[i] += add;
+            left -= add;
+        }
+        Started = true;
+    }
 
     /// <summary>Tests (ms_step): every clock is full, and the first ship stands at the place to take the item.</summary>
     internal override void Finish(StepContext c)
@@ -177,7 +247,7 @@ internal sealed class StayRun : StepRun<StayStep>
         var points = Points(c);
         Held = [.. points.Select(_ => d.Seconds(c.T))];
         Started = true;
-        var player = SimQueries.NearestHumanShip(c.Sim, points[^1]) ?? throw new InvalidOperationException("no human ship");
-        Dev.Autotest.Teleport(player, Dev.Autotest.ClearSpotNear(c.Sim, points[^1], 100f, player.WorldBoundingRadius));
+        var player = SimQueries.NearestHumanShip(c.Sim, points[^1].Center) ?? throw new InvalidOperationException("no human ship");
+        Dev.Autotest.Teleport(player, Dev.Autotest.ClearSpotNear(c.Sim, points[^1].Center, 100f + points[^1].Radius, player.WorldBoundingRadius));
     }
 }

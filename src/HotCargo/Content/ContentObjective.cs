@@ -35,7 +35,7 @@ namespace HotCargo.Content;
 /// </summary>
 [ReflectiveSerialization(Explicit = true)]
 [SerialDerivedType(TypeName = "HotCargoContent")]
-internal sealed class ContentObjective : SequentialObjective, Missions.IMissionMarkers, Events.IMissionCargo
+internal sealed class ContentObjective : SequentialObjective, Missions.IMissionMarkers, Events.IMissionCargo, Missions.IWaveFocus
 {
     [ReflectiveSerialization(Explicit = true)]
     [SerialDerivedType(TypeName = "HotCargoContent")]
@@ -210,7 +210,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     [Serialize(Optional = true)] List<string> Started { get; set; } = [];
     [Serialize(Optional = true)] internal List<SpawnState> Spawns { get; private set; } = [];
     /// <summary>The allegiance of the mission's raiders (<see cref="Raiders"/>); 0 until the first use.</summary>
-    [Serialize(Optional = true)] int RaidAllegiance { get; set; }
+    [Serialize(Optional = true)] internal int RaidAllegiance { get; private set; }
     [Serialize(Optional = true)] List<RollCount> Rolls { get; set; } = [];
     /// <summary>For each reward of this objective, in order, the index of the pay effect that adds it (<see cref="ContentRuntime.MissionPlan.Pays"/>).</summary>
     [Serialize(Optional = true)] public List<int> RewardEffects { get; private set; } = [];
@@ -552,7 +552,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
 
     /// <summary>
     /// Spec 2635, 2636: runs the trigger rows of the running step in row order. OnStart fires in the first tick; Every each time the step's
-    /// clock passes a multiple of its seconds since the last tick; AtShare once, in the first tick in which the step's share reaches it.
+    /// clock passes a multiple of its seconds since the last tick (with a first time: at that time, then each interval); AtShare once, in the first tick in which the step's share reaches it.
     /// </summary>
     void RunTriggers(SimRoot sim, StepContext c, StepRun run, double? clockBefore)
     {
@@ -565,7 +565,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             int due = rows[i] switch
             {
                 OnStartRow => run.Fired[i] == 0 ? 1 : 0,
-                EveryRow every => StayModel.Due(Clock(clockBefore), Clock(run.Clock(c)), every.Seconds(t)),
+                EveryRow { First: null } every => StayModel.Due(Clock(clockBefore), Clock(run.Clock(c)), every.Seconds(t)),
+                EveryRow every => Missions.Mechanics.MechanicsModel.WavesDue(Clock(clockBefore), Clock(run.Clock(c)), every.First!(t), every.Seconds(t)),
                 AtShareRow share => run.Fired[i] == 0 && run.Share(c) is { } s && s >= share.Share(t) ? 1 : 0,
                 var other => throw new InvalidOperationException($"{Content}: the trigger row {other.GetType().Name} has no runtime"),
             };
@@ -834,9 +835,22 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     {
         var w = wave.Size(ContentRuntime.TunablesFor(sim.RequireGame()));
         float heading = place.Heading ?? Stream(spawn.Name + "/heading").Direction();
-        var tags = wave.Tags.Select(t => new ID<SimObjectSpawner>(t.Value)).Prepend(new ID<SimObjectSpawner>(ContentRuntime.SpawnTag(spawn))).ToArray();
-        return Missions.Mechanics.WaveSpawns.SpawnCapped(sim, place.At, heading, w.Ships, w.MaxLive, Math.Max(1, Tier + w.TierOffset), [.. w.ShipTags],
-            Raiders(sim), tags, w.Min, w.Max);
+        var tags = wave.Tags.Select(t => new ID<SimObjectSpawner>(t.Value)).Prepend(new ID<SimObjectSpawner>(ContentRuntime.SpawnTag(spawn)))
+            .Concat(wave.Wants is null ? [] : [Missions.IWaveFocus.Tag]).ToArray();
+        int ships = Missions.Mechanics.MechanicsModel.WaveShipCount(w.ShipsBase, w.ShipsPerTier, Tier, 0, int.MaxValue);
+        int shipTier = Missions.Mechanics.MechanicsModel.WaveShipTier(w.TierBase, w.TierPerTier, Tier, w.TierMax);
+        return Missions.Mechanics.WaveSpawns.SpawnCapped(sim, place.At, heading, ships, w.MaxLive, shipTier, [.. w.ShipTags], Raiders(sim), tags, w.Min, w.Max);
+    }
+
+    /// <summary>Spec 36, 137: a wave ship of this mission whose wave wants a target (WaveSpawn.Wants) values that target with the wave's factor.</summary>
+    public float WaveFocus(GameRoot game, Ship wave, Ship target)
+    {
+        if (Completion != CompletionState.InProgress || Plan is not { } plan) return 0f;
+        foreach (var state in Spawns)
+            if (plan.WaveFoci.TryGetValue(state.Spawn, out var wants) && state.Ships.Any(a => a.ShipID == wave.UniqueID)
+                && Spawn(wants.Target) is { Ships: [var first, ..] } && first.ShipID == target.UniqueID)
+                return wants.Factor(ContentRuntime.TunablesFor(game));
+        return 0f;
     }
 
     /// <summary>The allegiance of the mission's raiders (its waves and its guard raids): one unique allegiance, made at its first use.</summary>
