@@ -509,7 +509,20 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
 
     /// <summary>Spec 2633: an offer goes away when a ship that one of its steps needs is gone.</summary>
     /// <remarks>Only steps that have not ended count: a delivered ship that the contact took is gone, and the pay still waits.</remarks>
-    public override bool CheckExpired(GameRoot game) => base.CheckExpired(game) || Plan is { } plan && Ahead(plan).Any(s => s.Required.Gone(this, game) is not null);
+    public override bool CheckExpired(GameRoot game)
+    {
+        string? why = base.CheckExpired(game) ? "vanilla"
+            : Plan is { } plan && Ahead(plan).Select(s => (s.Name, Gone: s.Required.Gone(this, game))).FirstOrDefault(x => x.Gone is not null) is { Gone: { } gone } step
+                ? $"{step.Name}: {gone}" : null;
+        if (why is null) return false;
+        // A mission that expires leaves the log with no fail line, so the log says why, once.
+        if (!_expiryLogged) Log.Info($"content mission {Content}: expires ({why})");
+        _expiryLogged = true;
+        return true;
+    }
+
+    /// <summary>Not saved: only the log line of <see cref="CheckExpired"/>, once in each session.</summary>
+    bool _expiryLogged;
 
     /// <summary>The steps that have not ended: the running and later steps of each running track, and vanilla steps still in progress.</summary>
     IEnumerable<Step> Ahead(ContentRuntime.MissionPlan plan) =>
