@@ -200,6 +200,8 @@ public static partial class MissionArea
             var sim = RequireSim();
             foreach (Ship s in Enumerable.Range(0, sim.Ships.Count).Select(i => sim.Ships[i]).Where(s => s.Metadata.PlayerIndex == o.Attackers).ToList())
                 sim.Ships.Remove(s, dispose: true, handleLostShip: false);
+            // An attacker that spawned past the live range waits in stasis.
+            foreach (var s in sim.Stasis.OfType<StasisShipSpawner>().Where(s => s.ObjectAllegiance == o.Attackers).ToList()) sim.Stasis.RemoveStasisSpawner(s);
         };
         Autotest.Commands["hc_mayday_kill_victim"] = _ =>
         {

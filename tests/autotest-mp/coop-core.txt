@@ -242,6 +242,9 @@ on 1 waitfor hc_guard_raiders >= 2 30
 # Spec 1890 to 1892: the Blind Courier answers the client and follows the players on both machines.
 mp hc_guard_clear_raiders
 mp ms_force blind_courier
+# The meet step starts a tick after the accept. Before it runs, hc_guard_goto finds the convoy's freighter as the newest escort.
+waitfor ms_m_waiting == 1 20
+on 1 waitfor ms_m_waiting == 1 20
 mp hc_guard_goto
 pause off
 waitfor ms_m_hailed == 1 60
