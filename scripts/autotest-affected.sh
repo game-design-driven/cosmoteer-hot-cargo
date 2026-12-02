@@ -184,6 +184,7 @@ echo "== affected${RUNNER:+ (runner $RUNNER)}: ${TESTS[*]:-none}"
 [[ ${#TESTS[@]} -gt 0 && -n "${TESTS[0]}" ]] || { echo "== nothing to run"; exit 0; }
 
 sim_missing_reason() {
+  if (( $(sim_jobs) < 1 )); then echo "HOT_CARGO_SIM_JOBS=0"; return 0; fi
   if ! command -v dotnet >/dev/null; then echo "dotnet is not on PATH"; return 0; fi
   if [[ -z "$(find ../.game/Data -name '*.ship.png' -print -quit 2>/dev/null)" ]]; then echo "no game files in ../.game/Data (run scripts/pull-game.sh)"; return 0; fi
   return 1

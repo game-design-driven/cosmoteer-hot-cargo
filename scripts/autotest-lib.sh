@@ -113,10 +113,11 @@ try_lock() {
 # from the cores and the memory: one run takes about one core and 2 GB at its peak, and two cores stay free for the agents
 # and the build. Every Mac game takes a slot under it: scripts/autotest-sim.sh and scripts/screens.sh RUNNER=mac.
 sim_jobs() {
+  if [[ "${HOT_CARGO_SIM_JOBS:-}" =~ ^[0-9]+$ ]]; then echo "$HOT_CARGO_SIM_JOBS"; return; fi
   local cores mem_gb jobs
   if [[ "$(uname)" == Darwin ]]; then cores="$(sysctl -n hw.ncpu)" mem_gb=$(( $(sysctl -n hw.memsize) / 1024 / 1024 / 1024 ))
   else cores="$(nproc)" mem_gb=$(( $(awk '/^MemTotal:/ { print $2 }' /proc/meminfo) / 1024 / 1024 )); fi
-  jobs="${HOT_CARGO_SIM_JOBS:-$(( cores - 2 < mem_gb / 2 ? cores - 2 : mem_gb / 2 ))}"
+  jobs=$(( cores - 2 < mem_gb / 2 ? cores - 2 : mem_gb / 2 ))
   (( jobs >= 1 )) || jobs=1
   echo "$jobs"
 }

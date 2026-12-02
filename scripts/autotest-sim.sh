@@ -34,6 +34,10 @@ for t in "${TESTS[@]}"; do
 done
 
 JOBS="$(sim_jobs)"
+if (( JOBS < 1 )); then
+  echo "autotest-sim: Mac sim cap HOT_CARGO_SIM_JOBS is $JOBS; run tests on the PC (scripts/autotest-all.sh)" >&2
+  exit 1
+fi
 
 prune_all_test_output
 RUN_DIR="$LOG_DIR/run-sim-$(date +%Y%m%d-%H%M%S)"
