@@ -205,19 +205,19 @@ public sealed record WaveFocus(Spawn Target, Tuned<float> Factor);
 /// The size of a <see cref="WaveSpawn"/> (spec 132). Ships = ShipsBase + ShipsPerTier × mission tier, rounded; the ship tier =
 /// TierBase + TierPerTier × mission tier, rounded, in 1..TierMax. Co-op scales the ships and MaxLive (spec 334).
 /// </summary>
-public sealed record Wave(float ShipsBase, float ShipsPerTier, int MaxLive, float TierBase, float TierPerTier, int TierMax, IReadOnlyList<string> ShipTags,
+public sealed record Wave(float ShipsBase, float ShipsPerTier, int MaxLive, float TierBase, float TierPerTier, int TierMax, IReadOnlyList<ShipTag> ShipTags,
     float Min, float Max)
 {
     /// <summary>A tier without a ship of the tags picks the nearest tier, lower first, then higher (trade hulls start above tier 1). False: lower tiers only.</summary>
     public bool NearTier { get; init; }
 
-    /// <summary>A fixed count of ships at the mission tier plus an offset (the escort raids).</summary>
+    /// <summary>A fixed count of ships at the mission tier plus an offset (the escort raids). The ship tags come from tunables.</summary>
     public static Wave Fixed(int ships, int maxLive, int tierOffset, IReadOnlyList<string> shipTags, float min, float max) =>
-        new(ships, 0f, maxLive, tierOffset, 1f, int.MaxValue, shipTags, min, max);
+        new(ships, 0f, maxLive, tierOffset, 1f, int.MaxValue, Game.ShipTags(shipTags), min, max);
 
     /// <summary>The wave of a hold-out profile (spec 132, 140), 1800 to 2400 from its place.</summary>
     public static Wave HoldOut(Missions.Mechanics.HoldOutTunables p) =>
-        new(p.ShipsBase, p.ShipsPerTier, p.MaxLiveShips, p.ShipTierBase, p.ShipTierPerTier, p.ShipTierMax, p.ShipTags, 1800f, 2400f);
+        new(p.ShipsBase, p.ShipsPerTier, p.MaxLiveShips, p.ShipTierBase, p.ShipTierPerTier, p.ShipTierMax, Game.ShipTags(p.ShipTags), 1800f, 2400f);
 }
 
 /// <summary>How a ship spawn picks its built-in ships (vanilla ShipCriteria).</summary>

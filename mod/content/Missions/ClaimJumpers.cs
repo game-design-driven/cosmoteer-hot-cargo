@@ -61,5 +61,5 @@ sealed class ClaimJumpers : Story
     }
 
     static Wave Waves(ClaimJumpersTunables c) =>
-        new(c.ShipsBase, c.ShipsPerTier, c.MaxLiveShips, c.ShipTierBase, c.ShipTierPerTier, c.ShipTierMax, c.ShipTags, c.SpawnDistanceMin, c.SpawnDistanceMax);
+        new(c.ShipsBase, c.ShipsPerTier, c.MaxLiveShips, c.ShipTierBase, c.ShipTierPerTier, c.ShipTierMax, Game.ShipTags(c.ShipTags), c.SpawnDistanceMin, c.SpawnDistanceMax);
 }

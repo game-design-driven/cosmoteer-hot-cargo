@@ -63,5 +63,5 @@ sealed class MiningEscort : Story
 
     /// <summary>Spec 1863: the waves come 1,800 to 2,400 from the miner.</summary>
     static Wave Waves(MiningEscortTunables m) =>
-        new(m.ShipsBase, m.ShipsPerTier, m.MaxLiveShips, m.ShipTierBase, m.ShipTierPerTier, m.ShipTierMax, m.ShipTags, 1800f, 2400f);
+        new(m.ShipsBase, m.ShipsPerTier, m.MaxLiveShips, m.ShipTierBase, m.ShipTierPerTier, m.ShipTierMax, Game.ShipTags(m.ShipTags), 1800f, 2400f);
 }

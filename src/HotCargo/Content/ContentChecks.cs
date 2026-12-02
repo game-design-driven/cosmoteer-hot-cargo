@@ -313,11 +313,13 @@ internal static class ContentChecks
 
     /// <summary>
     /// Spec 2615: every game ID in the definitions of the handles that the loaded rules do not have. It walks each definition (records,
-    /// lists, tuples) by reflection and stops at other handles, which it checks on their own; a game ID type with no known IDs fails.
+    /// lists, tuples) by reflection and stops at other handles, which it checks on their own; a game ID type with no known IDs fails. A
+    /// wave's size is walked at the default tunables.
     /// </summary>
     internal static List<CheckProblem> GameIdProblems(IReadOnlyList<Handle> handles, IReadOnlyDictionary<Type, IReadOnlySet<string>> knownIds)
     {
         var problems = new List<CheckProblem>();
+        var defaults = new Tunables();
         // A tag that a content spawn puts on its objects is a game tag too: the binding writes it into the spawn's rules.
         if (knownIds.TryGetValue(typeof(Tag), out var ruleTags))
             knownIds = new Dictionary<Type, IReadOnlySet<string>>(knownIds)
@@ -333,6 +335,8 @@ internal static class ContentChecks
             {
                 switch (value)
                 {
+                    // A wave's size comes from tunables: its ship tags are checked at the default tunables.
+                    case Tuned<Wave> size: Walk(size(defaults), where); return;
                     case null or string or Delegate or Handle: return;
                     case IGameId id:
                         if (!knownIds.TryGetValue(id.GetType(), out var known)) throw new InvalidOperationException($"no known IDs of the type {id.GetType().Name}");

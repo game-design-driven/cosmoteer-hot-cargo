@@ -1008,7 +1008,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         int maxLive = w.MaxLive + (int)MathF.Ceiling(boostShips);
         if (boostShips > 0f || boostTiers > 0f) Log.Info($"content mission {Content}: {spawn.Name} boosted by {boostShips:0.##} ships and {boostTiers:0.##} tiers");
         var picked = new List<BuiltinShipRules>();
-        int count = Missions.Mechanics.WaveSpawns.SpawnCapped(sim, place.At, heading, ships, maxLive, shipTier, [.. w.ShipTags], Raiders(sim), tags, w.Min, w.Max,
+        int count = Missions.Mechanics.WaveSpawns.SpawnCapped(sim, place.At, heading, ships, maxLive, shipTier, [.. w.ShipTags.Select(x => x.Value)], Raiders(sim), tags, w.Min, w.Max,
             w.NearTier ? Missions.Mechanics.TierPick.Near : Missions.Mechanics.TierPick.Lower, runner: wave.Ai == WaveAi.Runner, picked);
         state.HullsAboveTier = Math.Max(state.HullsAboveTier, picked.Select(b => (b.Tier ?? shipTier) - shipTier).DefaultIfEmpty(0).Max());
         return count;
