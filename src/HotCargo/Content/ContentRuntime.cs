@@ -146,6 +146,7 @@ internal static class ContentRuntime
             foreach (var s in loaded.Handles.OfType<Spawn>().Where(WritesRules))
                 try { Generator(s); }
                 catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {Messages(ex)}"); }
+            problems.AddRange(IconProblems(GameApp.Rules.TextSprites.Keys));
         }
         BindSlots(problems, loaded.Handles);
         Core.ContentOffers.StationVisited = StationVisit;
@@ -339,6 +340,22 @@ internal static class ContentRuntime
         var plan = Plan(m.FullId ?? throw new InvalidOperationException($"{m.Name}: a mission without an ID"));
         if (plan.Definition.Offer is not StageOffer) throw new InvalidOperationException($"{m.Name}: a chain stage names only a mission with Offers.Stage");
         return (where == Chains.StageWhere.Station ? plan.Generator : plan.LogGenerator) ?? throw new InvalidOperationException($"{m.Name}: the stage mission is not bound");
+    }
+
+    /// <summary>
+    /// The mission list shows a content mission with the text sprite of its metatype (Ux/MissionSelect.Badge, mod/ux/actions.rules) and
+    /// shows nothing for a missing sprite. So the load checks both ways: each mission has its sprite, and each such sprite has its mission.
+    /// A chain stage shows the chain icon.
+    /// </summary>
+    static IEnumerable<string> IconProblems(IEnumerable<string> sprites)
+    {
+        const string prefix = Ux.MissionSelect.IconPrefix + ContentRuntimeModel.MetatypePrefix;
+        var missions = Plans.Values.Where(p => p.Definition.Offer is not StageOffer).Select(p => p.Metatype).ToHashSet(StringComparer.Ordinal);
+        var icons = sprites.Where(s => s.StartsWith(prefix, StringComparison.Ordinal)).Select(s => s[Ux.MissionSelect.IconPrefix.Length..]).ToHashSet(StringComparer.Ordinal);
+        foreach (string m in missions.Except(icons).Order(StringComparer.Ordinal))
+            yield return $"error mission {m}: no text sprite {Ux.MissionSelect.IconPrefix}{m} in mod/ux/actions.rules";
+        foreach (string i in icons.Except(missions).Order(StringComparer.Ordinal))
+            yield return $"error text sprite {Ux.MissionSelect.IconPrefix}{i}: no content mission has the metatype {i}";
     }
 
     /// <summary>Spec 2626: the spawn name of a mission that a page outcome starts (its metatype; Bind adds its start to the events).</summary>

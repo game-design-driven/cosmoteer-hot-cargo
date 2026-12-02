@@ -23,7 +23,7 @@ namespace HotCargo.Ux;
 static class MissionSelect
 {
     /// <summary>Text sprite names: hc_mission_&lt;metatype ID&gt; (mod/ux/actions.rules) and the heat icon.</summary>
-    const string IconPrefix = "hc_mission_";
+    internal const string IconPrefix = "hc_mission_";
     const string HeatIcon = "hc_heat";
 
     /// <summary>The choices of one list kind. Key: true for the mission log. Local UI state, never saved and never sent.</summary>

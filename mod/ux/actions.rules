@@ -442,3 +442,139 @@
 		ProportionalSize = true
 	}
 }
+// Blind Courier: a route that the players do not see.
+{
+	Action = Add
+	AddTo = "<gui/text_sprites.rules>"
+	Name = hc_mission_hc_c_blind_courier
+	ToAdd
+	{
+		Texture
+		{
+			File = "./Data/roof_decals/icons/icon_arrow_hollow_thick.png"
+			MipLevels = max
+			SampleMode = Linear
+		}
+		Size = [1, 1]
+		ProportionalSize = true
+	}
+}
+// Close the Pass: bars across the pass.
+{
+	Action = Add
+	AddTo = "<gui/text_sprites.rules>"
+	Name = hc_mission_hc_c_close_pass
+	ToAdd
+	{
+		Texture
+		{
+			File = "./Data/roof_decals/icons/icon_arrow_bars.png"
+			MipLevels = max
+			SampleMode = Linear
+		}
+		Size = [1, 1]
+		ProportionalSize = true
+	}
+}
+// Hold the Pass: traffic both ways through the pass.
+{
+	Action = Add
+	AddTo = "<gui/text_sprites.rules>"
+	Name = hc_mission_hc_c_hold_pass
+	ToAdd
+	{
+		Texture
+		{
+			File = "./Data/roof_decals/icons/icon_arrow_thin_double.png"
+			MipLevels = max
+			SampleMode = Linear
+		}
+		Size = [1, 1]
+		ProportionalSize = true
+	}
+}
+// Collect a Debt.
+{
+	Action = Add
+	AddTo = "<gui/text_sprites.rules>"
+	Name = hc_mission_hc_c_debt_collect
+	ToAdd
+	{
+		Texture
+		{
+			File = "./Data/roof_decals/icons/icon_omega.png"
+			MipLevels = max
+			SampleMode = Linear
+		}
+		Size = [1, 1]
+		ProportionalSize = true
+	}
+}
+// Lair Raid: a strike at the pirate lair.
+{
+	Action = Add
+	AddTo = "<gui/text_sprites.rules>"
+	Name = hc_mission_hc_c_lair_raid
+	ToAdd
+	{
+		Texture
+		{
+			File = "./Data/roof_decals/icons/icon_arrow_thin.png"
+			MipLevels = max
+			SampleMode = Linear
+		}
+		Size = [1, 1]
+		ProportionalSize = true
+	}
+}
+// Sundive: dive at the sun and turn back.
+{
+	Action = Add
+	AddTo = "<gui/text_sprites.rules>"
+	Name = hc_mission_hc_c_sundive
+	ToAdd
+	{
+		Texture
+		{
+			File = "./Data/roof_decals/icons/icon_arrow_turn.png"
+			MipLevels = max
+			SampleMode = Linear
+		}
+		Size = [1, 1]
+		ProportionalSize = true
+	}
+}
+// Rumoured Stash: a gamble.
+{
+	Action = Add
+	AddTo = "<gui/text_sprites.rules>"
+	Name = hc_mission_hc_c_rumoured_stash
+	ToAdd
+	{
+		Texture
+		{
+			File = "./Data/roof_decals/icons/icon_yinyang.png"
+			MipLevels = max
+			SampleMode = Linear
+		}
+		Size = [1, 1]
+		ProportionalSize = true
+	}
+}
+// Off the Books: the deal splits from the station's logs.
+{
+	Action = Add
+	AddTo = "<gui/text_sprites.rules>"
+	Name = hc_mission_hc_c_off_books
+	ToAdd
+	{
+		Texture
+		{
+			File = "./Data/roof_decals/icons/icon_arrow_head_split.png"
+			MipLevels = max
+			SampleMode = Linear
+		}
+		Size = [1, 1]
+		ProportionalSize = true
+	}
+}
