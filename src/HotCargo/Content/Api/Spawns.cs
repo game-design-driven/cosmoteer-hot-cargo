@@ -116,6 +116,17 @@ public sealed record WaveSpawn(Tuned<Wave> Size) : SpawnDef
 {
     /// <summary>Spec 36, 137: the wave ships want the first ship of this spawn like a ship with Factor times their firepower. Null: vanilla targeting.</summary>
     public WaveFocus? Wants { get; init; }
+    /// <summary>How the wave ships fly.</summary>
+    public WaveAi Ai { get; init; } = WaveAi.Raid;
+}
+
+/// <summary>How the ships of a <see cref="WaveSpawn"/> fly.</summary>
+public enum WaveAi
+{
+    /// <summary>They attack around the place where they spawn (vanilla Normal AI).</summary>
+    Raid,
+    /// <summary>No AI modules: no fight, no flee, no surrender. Only the step's move orders fly them (the Close the Pass freighters).</summary>
+    Runner,
 }
 
 /// <summary>Spec 36, 137: the target that the ships of a wave want, and how much (a factor of their own firepower; 0: vanilla).</summary>
@@ -128,6 +139,9 @@ public sealed record WaveFocus(Spawn Target, Tuned<float> Factor);
 public sealed record Wave(float ShipsBase, float ShipsPerTier, int MaxLive, float TierBase, float TierPerTier, int TierMax, IReadOnlyList<string> ShipTags,
     float Min, float Max)
 {
+    /// <summary>A tier without a ship of the tags picks the nearest tier, lower first, then higher (trade hulls start above tier 1). False: lower tiers only.</summary>
+    public bool NearTier { get; init; }
+
     /// <summary>A fixed count of ships at the mission tier plus an offset (the escort raids).</summary>
     public static Wave Fixed(int ships, int maxLive, int tierOffset, IReadOnlyList<string> shipTags, float min, float max) =>
         new(ships, 0f, maxLive, tierOffset, 1f, int.MaxValue, shipTags, min, max);

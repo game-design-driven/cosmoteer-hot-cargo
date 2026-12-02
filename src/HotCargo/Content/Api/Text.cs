@@ -44,7 +44,7 @@ internal enum TokenKey
     MissionSystem, Crates,
     MemShip, MemSystem, JoinDeal, OfferTechs, OfferUnits, OfferWorth, OfferValue, OfferPrice, ObPrice, ObRisk, ObQuote, ObQuoteRisk, ObSting,
     Chance, Defeated, Count, RouteHint, HeatDepth, Ship,
-    Held, Need, NeedMinutes, HeldPercent, Left, Done, EmptyLeft, TimeLimitMinutes,
+    Held, Need, NeedMinutes, HeldPercent, Left, Done, EmptyLeft, TimeLimitMinutes, Alive, DeadlineLeft,
 }
 
 /// <summary>Spec 2618: where a token can show. The content check refuses a token in the other place.</summary>
@@ -67,6 +67,8 @@ internal enum TokenSubject
     StayWithLoss,
     /// <summary>A step with a <see cref="StepDef.TimeLimit"/>.</summary>
     TimeLimit,
+    /// <summary>A <see cref="Steps.Reach"/> step with <see cref="ReachStep.Deadline"/>.</summary>
+    Deadline,
 }
 
 /// <summary>Spec 2618: a placeholder in a <see cref="Text"/> that the runtime fills where the text shows.</summary>
@@ -148,6 +150,9 @@ public sealed class Token
     /// <summary>The name of the first ship of a spawn.</summary>
     public static Token Ship(Spawn spawn) => Of(TokenKey.Ship, 30, TokenSubject.Ships, spawn);
 
+    /// <summary>How many ships of a spawn are alive.</summary>
+    public static Token Alive(Spawn spawn) => Of(TokenKey.Alive, 3, TokenSubject.Ships, spawn);
+
     // Step tokens: the state of a running step (spec 2618). Before the step runs they show its start values.
     /// <summary>Whole seconds held at the current object of a Stay.</summary>
     public static Token Held(Step stay) => Of(TokenKey.Held, 4, TokenSubject.Stay, stay);
@@ -165,4 +170,6 @@ public sealed class Token
     public static Token EmptyLeft(Step stay) => Of(TokenKey.EmptyLeft, 5, TokenSubject.StayWithLoss, stay);
     /// <summary>The time limit of a step in whole minutes.</summary>
     public static Token TimeLimitMinutes(Step step) => Of(TokenKey.TimeLimitMinutes, 3, TokenSubject.TimeLimit, step);
+    /// <summary>Time until the deadline of a Reach, as m:ss.</summary>
+    public static Token DeadlineLeft(Step reach) => Of(TokenKey.DeadlineLeft, 5, TokenSubject.Deadline, reach);
 }

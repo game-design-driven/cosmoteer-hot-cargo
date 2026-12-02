@@ -116,4 +116,12 @@ public class ContentModelTests
         Assert.Equal("hc_c_rumoured_stash", ContentRuntimeModel.MetatypeId("yarden_zamir.hot_cargo", "rumoured_stash", own: true));
         Assert.Equal("hc_c_ann_mod_x_y", ContentRuntimeModel.MetatypeId("ann.mod", "x.y", own: false));
     }
+
+    [Fact]
+    public void A_convoy_enters_on_the_far_side_of_the_pass_and_leaves_on_the_near_side()
+    {
+        var (entry, exit) = ContentRuntimeModel.PassRun(new System.Numerics.Vector2(8000, 0), 1700);
+        Assert.Equal(new System.Numerics.Vector2(9700, 0), entry);
+        Assert.Equal(new System.Numerics.Vector2(6300, 0), exit);
+    }
 }

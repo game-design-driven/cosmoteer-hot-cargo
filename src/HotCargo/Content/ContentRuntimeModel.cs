@@ -38,4 +38,15 @@ public static class ContentRuntimeModel
     /// <summary>The metatype ID of a content mission (spec 2619): <c>hc_c_&lt;id&gt;</c> for Hot Cargo's own content, else with the mod ID.</summary>
     public static string MetatypeId(string mod, string id, bool own) =>
         "hc_c_" + string.Concat((own ? id : mod + "_" + id).Select(c => char.IsAsciiLetterOrDigit(c) ? char.ToLowerInvariant(c) : '_'));
+
+    /// <summary>
+    /// Spec 2442: where a convoy enters and leaves a pass of the belt: <paramref name="runLength"/> from the pass center, entry on the far side
+    /// from the system center (0, 0), exit on the near side.
+    /// </summary>
+    public static (System.Numerics.Vector2 Entry, System.Numerics.Vector2 Exit) PassRun(System.Numerics.Vector2 passCenter, float runLength)
+    {
+        if (runLength <= 0f) throw new ArgumentOutOfRangeException(nameof(runLength), runLength, "must be above 0");
+        var outward = passCenter == System.Numerics.Vector2.Zero ? System.Numerics.Vector2.UnitX : System.Numerics.Vector2.Normalize(passCenter);
+        return (passCenter + outward * runLength, passCenter - outward * runLength);
+    }
 }

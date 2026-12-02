@@ -162,16 +162,57 @@ public static class ContentArea
             _last = null;
             Objective();
         };
-        // ms_goto [distance]: every player ship goes to the running step's place, or this much farther on +X (spec 1851:
-        // an escort comes to the players). It does not finish the step.
+        // ms_goto [distance | inward distance]: every player ship goes to the running step's place, or this much farther on +X (spec 1851:
+        // an escort comes to the players), or this much from it toward the system center (spec 2443: out of its live range). It does not
+        // finish the step.
         Autotest.Commands["ms_goto"] = arg =>
         {
             var o = Objective();
             var run = o.CurrentRun(Sim()) ?? throw new InvalidOperationException($"{o.Content}: no running content step");
             var at = run.Where(o.Context(o.CurrentTrack, Sim().RequireGame())) ?? throw new InvalidOperationException($"{o.Content}: the running step has no place");
-            if (arg.Trim().Length > 0) at += new Halfling.Geometry.Vector2(float.Parse(arg, CultureInfo.InvariantCulture), 0f);
+            var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            at = parts switch
+            {
+                [] => at,
+                ["inward", var d] => at - at.Normalize() * float.Parse(d, CultureInfo.InvariantCulture),
+                [var d] => at + new Halfling.Geometry.Vector2(float.Parse(d, CultureInfo.InvariantCulture), 0f),
+                _ => throw new InvalidOperationException("usage: ms_goto [distance | inward distance]"),
+            };
             // Every player ship in a row from 400 beside the place, like the escort tests always placed them (co-op: "mp ms_goto").
             Missions.MissionArea.TeleportPlayers(at);
+        };
+        // ms_shadow <distance>: single player. Every sim tick the player ships go this far beside the running step's ship, across its route,
+        // out of gun range and inside its live range, and the ships of the step's spawn take no damage (a hostile convoy that local ships
+        // could kill), so the step runs its whole way (spec 2446). ms_shadow 0 stops.
+        Autotest.Commands["ms_shadow"] = arg =>
+        {
+            float distance = float.Parse(arg, CultureInfo.InvariantCulture);
+            var game = Autotest.RequireRun().Game;
+            if (_shadow is not null) game.EventHub.Tick -= _shadow;
+            _shadow = null;
+            if (distance == 0f) return;
+            _shadow = Errors.Guarded<SimRoot>("ms_shadow", (_, sim) =>
+            {
+                var o = Objective();
+                if (o.Completion != CompletionState.InProgress || o.CurrentRun(sim) is not { } run) return;
+                var c = o.Context(o.CurrentTrack, game);
+                // The lead's place also in stasis, so the players wake the ships again if they froze.
+                if (run.StepShip(c)?.DetLocation() is not { } lead) return;
+                if (c.Def.ShipSpawn is { } spawn && o.Spawn(spawn) is { } state)
+                    foreach (var a in state.Ships) if (a.TargetShip is { } ship) ship.SelfInvulnerable = true;
+                var (from, to) = run.Route(c) ?? throw new InvalidOperationException($"{o.Content}: the running step has no route to shadow");
+                var side = (to - from).Normalize();
+                side = new Halfling.Geometry.Vector2(-side.Y, side.X);
+                int i = 0;
+                foreach (var s in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
+                {
+                    var spot = lead + side * (distance + 250f * i++);
+                    // A clear spot only when the ship moved off it: a rock of the belt can lie there.
+                    if (s.DetWorldCenter.DistanceTo(spot) > 150f) spot = Autotest.ClearSpotNear(sim, spot, 0f, s.WorldBoundingRadius);
+                    Autotest.Teleport(s, spot);
+                }
+            });
+            game.EventHub.Tick += _shadow; // guard: _shadow is Errors.Guarded above
         };
         // ms_mark: remembers the distance of the running step's ship to where it goes; ms_progress: how much closer it is since then.
         Autotest.Commands["ms_mark"] = _ => _markedDist = Measure("dist");
@@ -342,6 +383,7 @@ public static class ContentArea
     static Cosmoteer.Modes.Career.Missions.Mission? _lastMission;
 
     static double _markedDist;
+    static EventHandler<SimRoot>? _shadow;
     static Cosmoteer.Modes.Career.Missions.Mission? _defeatedOffer;
 
     static double Measure(string name)

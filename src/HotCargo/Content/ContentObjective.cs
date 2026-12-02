@@ -179,6 +179,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         public List<ObjectiveTargetShip> Ships = [];
         /// <summary>Spec 1890: the main danger of a watched route, for the route hint token; null for any other spawn.</summary>
         [Serialize(Optional = true)] public RouteDanger? Danger;
+        /// <summary>Spec 2446: how many tiers the largest hull of a wave is above the wave's tier (a near-tier pick can go above).</summary>
+        [Serialize(Optional = true)] public int HullsAboveTier;
 
         /// <summary>Each object of the spawn as a place: the points of a marker spawn, else its one place.</summary>
         internal IReadOnlyList<Vector2> Places => Points.Count > 0 ? Points : [Location];
@@ -372,6 +374,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         TokenKey.RouteHint => LeadRoute.Hint(SpawnOf(Subject<Spawn>(token)).Danger
             ?? throw new InvalidOperationException($"{Content}: route_hint reads {token.Subject!.Name}, which has no watched route")),
         TokenKey.Count => Count(SpawnOf(Subject<Spawn>(token))).ToString(CultureInfo.InvariantCulture),
+        // An outcome spawn has no ships before it spawns: none alive.
+        TokenKey.Alive => (Spawn(Subject<Spawn>(token))?.Ships.Count(a => a.IsAlive) ?? 0).ToString(CultureInfo.InvariantCulture),
         TokenKey.TimeLimitMinutes => ((int)(Subject<Step>(token).Required.TimeLimitSeconds
             ?? throw new InvalidOperationException($"{Content}: the step {token.Subject!.Name} has no time limit")) / 60).ToString(CultureInfo.InvariantCulture),
         // The depth needs the players' sim: in another system the line shows "?", not a made-up number.
@@ -753,10 +757,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     float heading = at.Heading ?? throw new InvalidOperationException($"{Content}: SpawnAhead of {ahead.Spawn.Name} has no heading");
                     SpawnNow(sim, ahead.Spawn, at with { At = at.At + Vector2.FromAngle(heading) * Math.Min(ahead.Distance(t), at.Reach) });
                     break;
-                case SayEffect { ChatOnly: true } chat:
-                    string line = chat.Text.Render(tok => Fill(tok, game));
-                    Run.OnNextFrame(() => UxKit.Guard("content chat line", () => UxKit.ChatLine(game, line)));
-                    break;
+                case SayEffect { ChatOnly: true } chat: ChatLine(game, chat.Text); break;
                 case SayEffect say: Say(game, say.Text.Render(tok => Fill(tok, game))); break;
                 // UI and audio only, like a hunter wave alert.
                 case AlarmEffect: Run.OnNextFrame(() => App.Audio.Play(GameApp.Rules.CareerMode.Wanted.WantedAlertSound, AudioGroups.Interface)); break;
@@ -812,7 +813,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         int wanted = 1;
         try
         {
-            if (spawn.Required is WaveSpawn wave) wanted = SpawnWave(sim, spawn, wave, place with { At = root });
+            if (spawn.Required is WaveSpawn wave) wanted = SpawnWave(sim, spawn, state, wave, place with { At = root });
             else ContentRuntime.Generator(spawn).Generate(sim, rand, loadInstantly: true, rootLoc: root);
         }
         finally
@@ -831,7 +832,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     /// the mission's stream. The ship picks and places draw from sim.Rand, as the raids of the missions before content did. Returns how many
     /// ships it spawned.
     /// </summary>
-    int SpawnWave(SimRoot sim, Spawn spawn, WaveSpawn wave, EffectPlace place)
+    int SpawnWave(SimRoot sim, Spawn spawn, SpawnState state, WaveSpawn wave, EffectPlace place)
     {
         var w = wave.Size(ContentRuntime.TunablesFor(sim.RequireGame()));
         float heading = place.Heading ?? Stream(spawn.Name + "/heading").Direction();
@@ -839,7 +840,11 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             .Concat(wave.Wants is null ? [] : [Missions.IWaveFocus.Tag]).ToArray();
         int ships = Missions.Mechanics.MechanicsModel.WaveShipCount(w.ShipsBase, w.ShipsPerTier, Tier, 0, int.MaxValue);
         int shipTier = Missions.Mechanics.MechanicsModel.WaveShipTier(w.TierBase, w.TierPerTier, Tier, w.TierMax);
-        return Missions.Mechanics.WaveSpawns.SpawnCapped(sim, place.At, heading, ships, w.MaxLive, shipTier, [.. w.ShipTags], Raiders(sim), tags, w.Min, w.Max);
+        var picked = new List<BuiltinShipRules>();
+        int count = Missions.Mechanics.WaveSpawns.SpawnCapped(sim, place.At, heading, ships, w.MaxLive, shipTier, [.. w.ShipTags], Raiders(sim), tags, w.Min, w.Max,
+            w.NearTier ? Missions.Mechanics.TierPick.Near : Missions.Mechanics.TierPick.Lower, runner: wave.Ai == WaveAi.Runner, picked);
+        state.HullsAboveTier = Math.Max(state.HullsAboveTier, picked.Select(b => (b.Tier ?? shipTier) - shipTier).DefaultIfEmpty(0).Max());
+        return count;
     }
 
     /// <summary>Spec 36, 137: a wave ship of this mission whose wave wants a target (WaveSpawn.Wants) values that target with the wave's factor.</summary>
@@ -941,6 +946,13 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     {
         FailMission(why);
         if (text is not null) Say(game, text.Render(tok => Fill(tok, game)));
+    }
+
+    /// <summary>A line in the chat only, filled for this mission now.</summary>
+    internal void ChatLine(GameRoot game, Text text)
+    {
+        string line = text.Render(tok => Fill(tok, game));
+        Run.OnNextFrame(() => UxKit.Guard("content chat line", () => UxKit.ChatLine(game, line)));
     }
 
     static void Say(GameRoot game, string line) =>

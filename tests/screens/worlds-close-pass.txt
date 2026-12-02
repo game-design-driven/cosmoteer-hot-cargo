@@ -10,20 +10,20 @@ ev_set Enabled false
 godmode
 worlds jumpto hc_mining_belt
 pause off
-worlds generate closepass
-worlds accept closepass
-worlds goto closepass
+ms_offer close_pass
+ms_accept close_pass
+ms_goto
 wait 4
 pause on
-worlds closepass_camera 5200
+worlds pass_camera 5200
 wait 1
-worlds closepass_camera 5200
+worlds pass_camera 5200
 wait 1
 screenshot close-pass-convoy
 pause off
 wait 10
 pause on
-worlds closepass_camera 4200
+worlds pass_camera 4200
 wait 1
 screenshot close-pass-run
 quit

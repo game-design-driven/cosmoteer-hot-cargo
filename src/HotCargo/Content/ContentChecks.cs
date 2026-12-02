@@ -169,6 +169,7 @@ internal static class ContentChecks
         TokenSubject.Stay => subject is Step { Definition: StayStep },
         TokenSubject.StayWithLoss => subject is Step { Definition: StayStep { LostSeconds: not null } },
         TokenSubject.TimeLimit => subject is Step { Definition.TimeLimitSeconds: not null },
+        TokenSubject.Deadline => subject is Step { Definition: ReachStep { Deadline: not null } },
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no subject rule"),
     };
 

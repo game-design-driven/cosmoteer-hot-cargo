@@ -33,12 +33,6 @@
 		OverrideIn = "<modes/career/mission_metatypes.rules>"
 		Overrides
 		{
-			HotCargoClosePass
-			{
-				NameKey = "HotCargoWorlds/ClosePass"
-				DescriptionKey = "HotCargoWorlds/ClosePassDesc"
-				CategoryID = faction_wars
-			}
 			HotCargoSundive
 			{
 				NameKey = "HotCargoWorlds/Sundive"

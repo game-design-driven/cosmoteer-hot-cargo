@@ -91,8 +91,38 @@ internal sealed record AtShareRow(Tuned<float> Share, IReadOnlyList<Effect> Effe
 /// </summary>
 public sealed record ReachStep(Fleet Who, Spawn Place, Tuned<float> Radius, float Search) : StepDef
 {
+    /// <summary>How the distance to the place is measured: center to center, or from the hull of the human ship.</summary>
+    public Measure Measure { get; init; } = Measure.Center;
+    /// <summary>
+    /// Spec 2443: the step ends after this many game seconds in the place's system. Then it completes when a human ship is within the
+    /// stasis live range of the place (it sees what comes), else the mission fails with <see cref="Unseen"/>. Null: no deadline.
+    /// </summary>
+    public Tuned<float>? Deadline { get; init; }
+    /// <summary>The line that the players see when the deadline passes with nobody near.</summary>
+    public Text? Unseen { get; init; }
+
     internal override IEnumerable<Spawn> Reads => [Place];
     internal override StepRun NewRun() => new ReachRun();
+}
+
+/// <summary>
+/// Spec 2440 to 2446: the ships of the convoy spawn run from the entry of the pass, through its center, to the exit, at the pace of a
+/// schedule point that reaches the exit after <see cref="RunSeconds"/> (times <see cref="FactorPerHullTier"/> for each tier that the
+/// largest hull is above the convoy tier). The ships of <see cref="Guards"/> keep near the lead ship. Completes when every convoy ship is
+/// dead; fails when one arrives at the exit (requirement 1877). The entry and the exit lie <see cref="RunLength"/> from the pass center,
+/// on the line from the system center. The trigger rows run at the entry, heading to the pass.
+/// </summary>
+public sealed record InterceptStep(Spawn Convoy, Spawn Pass, Tuned<float> RunLength, Tuned<float> RunSeconds) : StepDef
+{
+    public Tuned<float> FactorPerHullTier { get; init; } = _ => 1f;
+    /// <summary>Escort ships that keep near the lead convoy ship. Null: none.</summary>
+    public Spawn? Guards { get; init; }
+    /// <summary>The chat line when a convoy ship gets through.</summary>
+    public Text? Through { get; init; }
+
+    internal override IEnumerable<Spawn> Reads => [Pass];
+    internal override StepRun NewRun() => new InterceptRun();
+    internal override Spawn? ShipSpawn => Convoy;
 }
 
 /// <summary>
@@ -275,9 +305,12 @@ public enum Works
 public static class Steps
 {
     /// <param name="search">With a value above 0, the map shows a search circle of this radius instead of the place.</param>
-    public static StepDef Reach(Fleet who, Spawn place, Tuned<float> radius, float search = 0) => new ReachStep(who, place, radius, search);
+    public static ReachStep Reach(Fleet who, Spawn place, Tuned<float> radius, float search = 0) => new(who, place, radius, search);
 
-    public static StepDef Reach(Fleet who, Spawn place, float radius) => new ReachStep(who, place, _ => radius, 0);
+    public static ReachStep Reach(Fleet who, Spawn place, float radius) => new(who, place, _ => radius, 0);
+
+    /// <summary>The convoy runs through the pass to its exit; the players stop every ship of it (spec 2440).</summary>
+    public static InterceptStep Intercept(Spawn convoy, Spawn pass, Tuned<float> runLength, Tuned<float> runSeconds) => new(convoy, pass, runLength, runSeconds);
 
     public static StepDef Defeat(Spawn target, Spawn? area = null, int tierOffset = 0) => new DefeatStep(target, area) { TierOffset = tierOffset };
 
