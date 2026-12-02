@@ -1097,6 +1097,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
 
     void FailMission(string why)
     {
+        Log.Info($"content mission {Content}: fails ({why})");
         _why = why;
         Fail();
     }

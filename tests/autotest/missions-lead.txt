@@ -18,6 +18,8 @@ expect ms_m_route >= 6000
 # Spec 1890: the jump point that passes the most encounters; a mood line by the main danger (it depends on the system).
 expect ms_m_danger >= 0
 # Spec 1850, 1852: it comes to the players and hails, like every escort.
+# The world is random: hostile platforms near the station can kill the courier on its way; this test is about the lead, not them.
+fr_kill_enemies all
 hc_guard_goto 1800
 pause off
 waitfor ms_m_hailed == 1 60
