@@ -409,8 +409,11 @@ internal static class ContentRuntime
         bool stageStation = def.Offer is StageOffer && !stageLog;
         var sb = new StringBuilder();
         sb.Append("\t\t{\n\t\t\tType = None\n\t\t\tTags = [hc_group_content]\n\t\t\tSuppressLocationAssertions = true\n");
-        if (board?.Sector is { } flag) sb.Append("\t\t\tConditions { RequireSpawnFlags = [").Append(flag.Value).Append("] }\n");
-        if (board?.NotIn is { Count: > 0 } notIn) sb.Append("\t\t\tConditions { ProhibitSpawnFlags = [").Append(string.Join(", ", notIn.Select(f => f.Value))).Append("] }\n");
+        // One Conditions block: two blocks would write the same key twice.
+        var conditions = new List<string>();
+        if (board?.Sector is { } flag) conditions.Add($"RequireSpawnFlags = [{flag.Value}]");
+        if (board?.NotIn is { Count: > 0 } notIn) conditions.Add($"ProhibitSpawnFlags = [{string.Join(", ", notIn.Select(f => f.Value))}]");
+        if (conditions.Count > 0) sb.Append("\t\t\tConditions { ").Append(string.Join("; ", conditions)).Append(" }\n");
         sb.Append("\t\t\tSubSpawners\n\t\t\t[\n");
         foreach (var spawn in def.Spawns) sb.Append(ContentSpawnText.Write(spawn, SpawnTag, "\t\t\t\t", anyNebula));
         sb.Append("\t\t\t\t{\n\t\t\t\t\tType = Mission\n")
