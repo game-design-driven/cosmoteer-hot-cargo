@@ -79,7 +79,7 @@ sealed class ListeningPost : Story
         {
             Offer = Offers.Board(Board.Stations, at: Station.Trade, chance: t => t.Mechanics.ListeningPostChance),
             Title = "Listening Post",
-            Text = $"Take the scout <b>{Token.Ship(scout)}</b> within {Token.WithinKm(approach)} km of the hostile base, then start the scan.\nThe base sends waves. Each wave pays its share; leave early to keep it.",
+            Text = $"Take the scout <b>{Token.Ship(scout)}</b> within {Token.WithinKm(approach)} km of the hostile base, then start the scan.\nThe base sends {Token.Waves(scan)} waves. Each wave pays its share; leave early to keep it.",
             Faction = Faction.OwnerOf(scout),
             // Spies talk to spies: a small informant risk, and the scan itself is loud.
             Terms = new() { AcceptFee = 0, FlatHeat = 3, TrailWeight = 1, InformantChance = 0.1f },

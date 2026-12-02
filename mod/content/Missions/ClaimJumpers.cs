@@ -49,7 +49,7 @@ sealed class ClaimJumpers : Story
         {
             Offer = Offers.Board(Board.Stations, at: Station.Trade, chance: t => t.Mechanics.MiningGuardChance),
             Title = "Claim Jumpers",
-            Text = $"Guard the ore barge <b>{Token.Ship(barge)}</b> while it mines {Token.Ore(field)} at its claim. It works only while a ship of yours is near.\nRaiders come in waves and go for the barge: kill them first. The pay follows the ore in its hold.",
+            Text = $"Guard the ore barge <b>{Token.Ship(barge)}</b> while it mines {Token.Ore(field)} at its claim. It works only while a ship of yours is near.\nRaiders come in {Token.Waves(mine)} waves and go for the barge: kill them first. The pay follows the ore in its hold.",
             Faction = Faction.OfferStation,
             // Rival of Sun Mining: two mining outfits, one claim.
             Terms = new() { AcceptFee = 0, FlatHeat = 0, TrailWeight = 1, RivalGroup = "ore_claims", InformantChance = 0.05f },

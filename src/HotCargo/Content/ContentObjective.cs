@@ -469,9 +469,18 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         // The depth needs the players' sim: in another system the line shows "?", not a made-up number.
         TokenKey.HeatDepth => game.Sim?.MapNode?.UniqueID != NodeId ? "?"
             : StepRun.Whole(100f * (ContentEffects.HeatDepth ?? throw new InvalidOperationException("the Worlds area set no HeatDepth"))(game.Sim, SpawnOf(Subject<Spawn>(token)).Location)),
+        TokenKey.Waves => Waves(Subject<Step>(token).Required, ContentRuntime.TunablesFor(game)).ToString(CultureInfo.InvariantCulture),
         _ when token.Subject is Step step => StepToken(step, token, game),
         _ => throw new InvalidOperationException($"{Content}: the token {token.Key} has no value in a mission"),
     };
+
+    /// <summary>Spec 137, 140: one wave for each AtShare row, and for each Every row of a Stay the intervals of its held time.</summary>
+    static int Waves(StepDef d, Tunables t) => d.Rows.Sum(row => row switch
+    {
+        AtShareRow => 1,
+        EveryRow every => HotCargo.Missions.Mechanics.MechanicsModel.Intervals(((StayStep)d).Seconds(t), every.Seconds(t)),
+        _ => 0,
+    });
 
     static string Defeated(SpawnState s) => string.Create(CultureInfo.InvariantCulture, $"{s.Ships.Count(a => !a.IsAlive)}/{s.Ships.Count}");
 
@@ -908,8 +917,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     float heading = at.Heading ?? throw new InvalidOperationException($"{Content}: SpawnAhead of {ahead.Spawn.Name} has no heading");
                     SpawnNow(sim, ahead.Spawn, at with { At = at.At + Vector2.FromAngle(heading) * Math.Min(ahead.Distance(t), at.Reach) });
                     break;
-                case SayEffect { ChatOnly: true } chat: ChatLine(game, chat.Text); break;
-                case SayEffect say: Say(game, say.Text.Render(tok => Fill(tok, game))); break;
+                case SayEffect { Kind: SayKind.Chat } chat: ChatLine(game, chat.Text); break;
+                case SayEffect { Kind: SayKind.Center } say: Say(game, say.Text.Render(tok => Fill(tok, game))); break;
+                case SayEffect { Kind: SayKind.Alert } alert: Alert(game, alert.Text.Render(tok => Fill(tok, game))); break;
                 // UI and audio only, like a hunter wave alert.
                 case AlarmEffect: Run.OnNextFrame(() => App.Audio.Play(GameApp.Rules.CareerMode.Wanted.WantedAlertSound, AudioGroups.Interface)); break;
                 default: throw new InvalidOperationException($"{Content}: the effect {effect.GetType().Name} has no runtime");
@@ -1122,4 +1132,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
 
     static void Say(GameRoot game, string line) =>
         Run.OnNextFrame(() => UxKit.Guard("content line", () => { game.Gui.ShowAreaName(line); UxKit.ChatLine(game, line); }));
+
+    static void Alert(GameRoot game, string line) =>
+        Run.OnNextFrame(() => UxKit.Guard("content alert", () => { UxKit.ChatLine(game, line); ShipAlerts.Banner(game, line, Cosmoteer.Gui.WidgetRules.Instance.BadTextColor); }));
 }

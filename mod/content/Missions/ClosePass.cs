@@ -39,9 +39,9 @@ sealed class ClosePass : Story
         {
             FactorPerHullTier = t => t.Worlds.ClosePassRunFactorPerHullTier,
             Guards = escorts,
-            Through = "A freighter slipped through the pass.",
+            Through = $"{Token.ThroughShip(stop)} slipped through the pass.",
         }).Line($"Stop the convoy: {Token.Alive(freighters)} freighters left")
-            .OnStart(Outcomes.Spawn(freighters), Outcomes.Spawn(escorts), Outcomes.Say("Raider convoy inbound!")));
+            .OnStart(Outcomes.Spawn(freighters), Outcomes.Spawn(escorts), Outcomes.Alert("Raider convoy inbound!")));
 
         close.Is(new()
         {

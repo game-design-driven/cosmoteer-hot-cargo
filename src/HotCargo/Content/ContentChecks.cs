@@ -247,6 +247,8 @@ internal static class ContentChecks
         TokenSubject.Mine => subject is Step { Definition: MineStep },
         TokenSubject.Within => subject is Step { Definition: DeliverStep { Within: not null } },
         TokenSubject.Boost => subject is Step { Definition: { } sd } && sd.Orders.Count(o => o.Order is BoostOrder) == 1,
+        TokenSubject.Intercept => subject is Step { Definition: InterceptStep },
+        TokenSubject.Waves => subject is Step { Definition: { } sd } && sd.Rows.Any(r => r is AtShareRow or EveryRow) && (sd is StayStep || !sd.Rows.Any(r => r is EveryRow)),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no subject rule"),
     };
 
