@@ -9,8 +9,11 @@ aiset RegroupEnabled false
 aiset FleeJumpSeconds 6
 # Chance 0: damaged hunters stay and fight.
 aiset FleeChance 0
-# Two ships of the sector tier: the Warning response of the last sector.
+# Two ships two tiers above the sector tier: the Warning response of the last sector. Tier 1 designs (for example the Corporate Byte)
+# hold their control room on by the weapons, so a disarmed one breaks into a wreck and cannot flee. Limit: the design pick follows
+# the world draws; revisit when a disarmed hunter breaks again ("hunters disarmed" lists no ship).
 stageset Warning EarlyScale 1
+stageset Warning TierOffset 2
 spawnstage Warning
 wait 2
 hunters start
