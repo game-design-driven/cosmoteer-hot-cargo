@@ -42,6 +42,9 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] Prototype Retrieval
   - [ ] The other hand-overs (courier, contacts, goods) move with their missions (batches 8, 9); then HandOverObjective becomes a step runtime (2699)
 - [ ] 8 Board and event missions: Joint Strike, Rivals, Siege, Event Bounty, Rescue Tow, Off the Books, Courier Job
+  - [x] Joint Strike: ShipAi.Origin; the sysgen and the hc_generate commands are gone
+  - [ ] Offers.FromOutcome, then Rivals, Siege, Event Bounty, the event tows and Rescue Tow, Off the Books
+  - [ ] Courier Job (Offers.StationVisit)
 - [ ] 9 Chain stage missions, debt collection, the Buyer
 - [ ] 10 Beats: Mayday, relic, station attack, Pay It Forward, callbacks
 - [ ] 11 Cleanup: Legacy, metatype and sysgen rules, MechanicsArea chances, per-mission commands, missions-inventory

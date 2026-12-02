@@ -8,7 +8,7 @@ wait 8
 ev_set Enabled false
 contract_set RivalsEnabled off
 godmode on
-hc_generate all
+ms_offer joint_strike
 mech_generate all nonebula
 chain_force black_box
 wait 2

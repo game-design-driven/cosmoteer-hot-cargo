@@ -21,12 +21,6 @@ namespace HotCargo.Missions;
 /// </summary>
 public static partial class MissionArea
 {
-    /// <summary>Hot Cargo mission metatypes, by the short name that autotest commands use.</summary>
-    static readonly Dictionary<string, string> Metatypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["assault"] = "HotCargoFleetAssault",
-    };
-
     static List<Cosmoteer.Game.ObjectID> _markedMarkers = [];
 
     static Mission LatestOfType(string metatype)
@@ -50,13 +44,6 @@ public static partial class MissionArea
         MissionPayCheck.Register();
         Ui.CommsHail.Providers.Add(EscortHail.Instance);
         SharedChoice.SharedChoices.Register(EscortHail.Instance);
-        foreach (var (name, metatype) in Metatypes)
-        {
-            var id = new ID<MissionMetatype>(metatype);
-            Autotest.Fields[$"hc_offers_{name}"] = () => Offers(RequireSim()).Count(m => m.MetatypeID.Equals(id));
-            Autotest.Fields[$"hc_active_{name}"] = () => RequireRun().Mode.Missions.Count(m => m.MetatypeID.Equals(id) && m.Completion == CompletionState.InProgress);
-            Autotest.Fields[$"hc_completed_{name}"] = () => RequireRun().Mode.Missions.Count(m => m.MetatypeID.Equals(id) && m.Completion == CompletionState.Completed);
-        }
         // Spec 2250. hc_markers_mark <metatype ID>: remembers the markers of the latest mission of that type in the log; the field
         // hc_markers_left counts how many of them are in the current system. hc_abandon <metatype ID>: abandons that mission (MP input).
         Autotest.Commands["hc_markers_mark"] = arg =>
@@ -108,8 +95,6 @@ public static partial class MissionArea
         Autotest.Commands["hc_visit_accept"] = _ => VisitAccept();
         Autotest.Commands["hc_visit_collect"] = _ => VisitCollect();
         Autotest.Fields["hc_visit"] = () => VisitState();
-        Autotest.Commands["hc_generate"] = TestGenerate;
-        Autotest.Commands["hc_accept"] = TestAccept;
         // hc_escort_goto [distance]: the players next to the escort, or this much farther away (spec 1851: it comes to them).
         Autotest.Commands["hc_escort_goto"] = arg => TeleportPlayers((RequireEscort().Escort.DetLocation() ?? throw new InvalidOperationException("escort is not in this system"))
             + new Vector2(arg.Trim().Length == 0 ? 0f : float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture), 0f));
@@ -185,7 +170,6 @@ public static partial class MissionArea
         };
         // Test slots start with empty settings, so tutorial codex pages are unseen. The combat tutorial pauses the game
         // the first time an enemy is in sight without a station in sight, which freezes the escort. Tests turn that off.
-        Autotest.Commands["hc_assault_goto"] = _ => TeleportPlayers(TaggedShips(RequireSim(), "hc_assault_ally").First().Location);
         // Remembers money and the escort distance, for hc_money_gain and hc_escort_progress.
         Autotest.Commands["hc_mark"] = _ =>
         {
@@ -193,9 +177,6 @@ public static partial class MissionArea
             _markedEscortDist = FindObjective<EscortObjective>() is null ? 0f : EscortDistance();
         };
 
-        // Convoy cover (spec 36): the heat change on the accepted escort, and a command that gives that reward now.
-        Autotest.Fields["hc_escort_cover"] = () => EscortCover().Heat;
-        Autotest.Commands["hc_cover_give"] = _ => EscortCover().GiveReward(RequireRun().Game);
         Autotest.Fields["hc_money_gain"] = () => RequireRun().Game.LocalPlayerState.Money - _markedMoney;
         // 1 while the escort's move order leads it toward its destination (spec 1887: a pace point on the way, or the destination).
         Autotest.Fields["hc_escort_steering"] = () => RequireEscort() is var o && o.Escort.TargetShip is { } ship
@@ -379,13 +360,6 @@ public static partial class MissionArea
     static Cosmoteer.Game.ObjectID? _markedGuardRing;
     static float _markedEscortDist;
 
-    static HeatReward EscortCover()
-    {
-        var id = new ID<MissionMetatype>(Metatypes["escort"]);
-        var mission = RequireRun().Mode.Missions.LastOrDefault(m => m.MetatypeID.Equals(id)) ?? throw new InvalidOperationException("no accepted escort");
-        return mission.Rewards.OfType<HeatReward>().SingleOrDefault() ?? throw new InvalidOperationException("the escort has no convoy cover reward");
-    }
-
     static float EscortDistance() => RequireEscort() is var o && o.Escort.DetLocation() is { } at ? at.DistanceTo(o.Destination) : -1f;
 
     static Run RequireRun() => Autotest.RequireRun();
@@ -475,14 +449,6 @@ public static partial class MissionArea
             }
         }
         Autotest.Wait(2);
-    }
-
-    static void TestGenerate(string arg)
-    {
-        string[] names = arg is "" or "all" ? [.. Metatypes.Keys] : [arg];
-        foreach (string name in names)
-            if (!Metatypes.ContainsKey(name)) throw new InvalidOperationException($"unknown group '{name}'");
-        GenerateGroups(RequireSim(), [.. names.Select(n => $"hc_group_{n}")]);
     }
 
     /// <summary>The spawner group with the tag in the sector generator. Throws when the mission rules did not load.</summary>
@@ -615,9 +581,6 @@ public static partial class MissionArea
         if (gotos.All(g => g.Completion == CompletionState.InProgress)) return 1;
         return ((CareerSimModeManager)RequireSim().Mode).SimGlobalPendingRewards.ContainsMission(m) ? 2 : 4;
     }
-
-    static void TestAccept(string arg) =>
-        AcceptOffer(Metatypes.GetValueOrDefault(arg) ?? throw new InvalidOperationException($"unknown mission kind '{arg}'"));
 
     /// <summary>Accepts the first offered mission of the metatype, like CommMissionsTab.MPAcceptMissionInput does.</summary>
     internal static Mission AcceptOffer(string metatype)

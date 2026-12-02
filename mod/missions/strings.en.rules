@@ -2,8 +2,6 @@ HotCargoMissions
 {
 	EscortCoverFmt = "Heat {0} (convoy cover)"
 	EscortCoverTip = "Flying in a registered convoy hides your trail. Heat changes when you collect the reward."
-	FleetAssault = "Joint Strike"
-	FleetAssaultDesc = "Join the navy strike group and destroy the raider stronghold."
 	// Spec 2430 to 2433.
 	Mayday = "Mayday"
 	MaydayDesc = "A civilian ship calls for help: raiders are on it. Fight them off before they kill it. Its people pay at their station."

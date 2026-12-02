@@ -214,6 +214,8 @@ public sealed record ShipAi(ShipAiId Type)
     /// <summary>Null: the vanilla default (no range from the origin).</summary>
     public int? AcquireRange { get; init; }
     public int? UnacquireRange { get; init; }
+    /// <summary>The spawn whose object is the AI origin (vanilla PatrolOriginTag), or null for the ship's own spawn place.</summary>
+    public Spawn? Origin { get; init; }
 }
 
 /// <summary>Vanilla ship allegiances. The load check matches each name with vanilla ShipSpawner.ShipAllegiance.</summary>

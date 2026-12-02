@@ -1,7 +1,7 @@
 # Economy: spec 101, 104, 57. Four open contracts leave a trail; an informant sells the players out with a named warning; terms survive a save.
 newgame
 wait 8
-hc_generate all
+ms_offer joint_strike
 wait 3
 contract_money 2000000
 godmode

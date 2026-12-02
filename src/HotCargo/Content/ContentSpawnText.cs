@@ -88,7 +88,8 @@ internal static class ContentSpawnText
                 if (s.Ai is { } ai)
                     Line($"AI {{ Type = {ai.Type.Value}; ChanceToConsiderSurrenderingToPlayer = {Num(ai.SurrenderChance)}; PatrolRadius = {Num(ai.PatrolRadius)}"
                          + (ai.AcquireRange is { } acquire ? $"; TargetAcquireRangeFromOrigin = {Num(acquire)}" : "")
-                         + (ai.UnacquireRange is { } unacquire ? $"; TargetUnacquireRangeFromOrigin = {Num(unacquire)}" : "") + " }");
+                         + (ai.UnacquireRange is { } unacquire ? $"; TargetUnacquireRangeFromOrigin = {Num(unacquire)}" : "")
+                         + (ai.Origin is { } origin ? $"; PatrolOriginTag = {{ Mode=Latest; Tag={tag(origin)}; }}" : "") + " }");
                 if (s.Derelict is { } derelict)
                 {
                     Line("SpawnCrew = false");

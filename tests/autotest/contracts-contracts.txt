@@ -2,7 +2,7 @@
 # missions: random
 newgame
 wait 8
-hc_generate all
+ms_offer joint_strike
 ms_offer shady_bounty
 wait 3
 contract_stats start

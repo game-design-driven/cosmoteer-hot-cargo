@@ -8,7 +8,7 @@ wait 8
 ev_set Enabled false
 contract_set RivalsEnabled off
 godmode on
-hc_generate all
+ms_offer joint_strike
 ms_offer repossession
 ms_offer prototype
 ms_offer survey nonebula
@@ -19,7 +19,7 @@ expect hc_markers_sweep_errors == 0
 expect hc_markers_swept >= 4
 expect hc_markers_swept_left == 0
 # The same with failed objectives.
-hc_generate all
+ms_offer joint_strike
 ms_offer convoy
 ms_offer repossession
 chain_force black_box

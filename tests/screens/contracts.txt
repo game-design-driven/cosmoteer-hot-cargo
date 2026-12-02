@@ -70,7 +70,7 @@ wait 1
 screenshot con-06-log-contract
 missionlog close
 # Hot Cargo missions in comms and in the log.
-hc_generate all
+ms_offer joint_strike
 ms_offer drone_siege
 wait 3
 ms_force convoy

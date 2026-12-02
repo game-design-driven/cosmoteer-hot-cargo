@@ -3,7 +3,7 @@
 # missions: random
 newgame
 wait 8
-hc_generate all
+ms_offer joint_strike
 ms_force convoy
 ms_offer shady_bounty
 ms_accept shady_bounty

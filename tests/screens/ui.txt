@@ -11,7 +11,7 @@ chain_force fence_ledger
 chain_tostation
 tostation
 wait 2
-hc_generate all
+ms_offer joint_strike
 wait 2
 comms chain
 wait 1
