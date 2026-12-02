@@ -165,13 +165,16 @@ public static class BreachArea
         return null;
     }
 
-    /// <summary>The update that puts the breach part and its door at the site with this rotation, or null when it does not fit.</summary>
+    /// <summary>
+    /// The update that puts the breach part at the site with this rotation, or null when it does not fit. Its door goes in a second
+    /// update (<see cref="AddDoor"/>). A destroyed airlock leaves its door in the design: this update removes a door that is already at
+    /// the door location, because ShipUpdateInfo adds no door (blueprint or physical) where the design already has one, and the part
+    /// that the breach replaces takes that door with it.
+    /// </summary>
     static ShipUpdateInfo? Plan(Ship ship, IntVector2 cell, IntVector2 walk, int rot, bool force)
     {
         var rules = ship.Rules.PartsByID[PartId];
-        var door = ship.Rules.DefaultDoor ?? throw new InvalidOperationException($"ship rules {ship.Rules.ID} have no default door");
-        var (doorCell, horizontal) = BreachModel.Door((cell.X, cell.Y), (walk.X, walk.Y));
-        var loc = new DoorLocation(new IntVector2(doorCell.X, doorCell.Y), horizontal ? DoorOrientation.Horizontal : DoorOrientation.Vertical);
+        var loc = DoorAt(cell, walk);
         // The game's door check (BlueprintDoorsManager.CanAddDoorAt) sees the part that the breach replaces (armor, or no part), not the breach.
         // So the door is checked here with the rule of the door validity (BlueprintDoor.UpdateValidity) for the breach, and added past the
         // game's check. A walkable tile with no blueprint part (not built from the design) allows no valid door.
@@ -182,11 +185,29 @@ public static class BreachArea
             breachFirst ? other.Rules : rules, breachFirst ? other.Location : cell, breachFirst ? other.Rotation : rot, breachFirst && other.FlipX);
         if (!allowed && !force) return null;
         var info = ShipUpdateInfo.Alloc(ship);
-        if (ShipBuilder.TryAddPlacedPart(info, rules, cell, rot, flipX: false, allowOverwrite: true, addDoors: false, out _)
-            && info.TryAddBlueprintDoor(door, loc, mirrorPhysical: true, allowOverwrite: true, force: true))
-            return info;
+        if (ship.BlueprintDoors[loc] is { } old) info.RemoveBlueprintDoor(old, mirrorPhysical: true);
+        if (ShipBuilder.TryAddPlacedPart(info, rules, cell, rot, flipX: false, allowOverwrite: true, addDoors: false, out _)) return info;
         ((IDisposable)info).Dispose();
         return null;
+    }
+
+    /// <summary>The door between the breach cell and the walkable tile (spec 1612).</summary>
+    static DoorLocation DoorAt(IntVector2 cell, IntVector2 walk)
+    {
+        var (doorCell, horizontal) = BreachModel.Door((cell.X, cell.Y), (walk.X, walk.Y));
+        return new DoorLocation(new IntVector2(doorCell.X, doorCell.Y), horizontal ? DoorOrientation.Horizontal : DoorOrientation.Vertical);
+    }
+
+    /// <summary>Spec 1613: adds the door of a placed breach to the design and the physical doors, at no cost.</summary>
+    static void AddDoor(Ship ship, IntVector2 cell, IntVector2 walk)
+    {
+        var door = ship.Rules.DefaultDoor ?? throw new InvalidOperationException($"ship rules {ship.Rules.ID} have no default door");
+        using var info = ShipUpdateInfo.Alloc(ship);
+        // Force: Plan checked the door rule for the breach (the game's check sees the replaced part), and a forced door (spec 1612) goes in too.
+        if (!info.TryAddBlueprintDoor(door, DoorAt(cell, walk), mirrorPhysical: true, allowOverwrite: true, force: true)
+            || info.DoorsToAdd.Count != 1)
+            throw new InvalidOperationException($"breach on {ship.Metadata.PlainShipName} at {cell}: its door to {walk} did not go in");
+        info.Apply(ConstructionMode.InstantFree, updateDestroyed: true);
     }
 
     /// <summary>
@@ -201,6 +222,7 @@ public static class BreachArea
                 using var info = Plan(ship, cell, walk, rot, force);
                 if (info is null) continue;
                 info.Apply(ConstructionMode.InstantFree, updateDestroyed: true);
+                AddDoor(ship, cell, walk);
                 return true;
             }
         return false;
