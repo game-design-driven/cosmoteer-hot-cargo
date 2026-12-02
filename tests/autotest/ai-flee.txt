@@ -3,6 +3,8 @@ newgame
 wait 8
 ev_set Enabled false
 godmode on
+# The players do not shoot: their fire kills a hunter at 15% health before its flee decision, and which designs come depends on the draws.
+playerweapons off
 tacticlog on
 aiset CallEnabled false
 aiset RegroupEnabled false
