@@ -22,7 +22,7 @@ wait 3
 expect ms_orders == 1
 ms_order 0
 wait 1
-# Each step has its own time limit, so the scan runs in a new track: a Stay measure shows that it runs.
+# The approach starts the scan in its track, under one time limit: a Stay measure shows that it runs.
 expect ms_m_places == 1
 wait 8
 expect ms_m_inside == 1
@@ -45,8 +45,8 @@ ms_leave
 wait 1
 jw_answer yes
 wait 2
-# The scan track moves on to the pay.
-expect ms_step == 1
+# The track moves on to the pay (step 2, after the approach and the scan).
+expect ms_step == 2
 expect ms_money_share >= 0.74
 expect ms_money_share <= 0.76
 quit
