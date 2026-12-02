@@ -52,9 +52,12 @@ public static class OnboardingArea
         Hints.Add("hc_coop", run => run.IsMultiplayer && run.Game.HumanPlayersIndexes.Count >= 2);
     }
 
-    /// <summary>Hot Cargo mission types start with "HotCargo". Chains have their own page; the Buyer mission is never an offer.</summary>
-    static bool IsHotCargoMission(string metatype) =>
-        metatype.StartsWith("HotCargo", StringComparison.Ordinal) && metatype != ChainLibrary.Metatype.ToString() && metatype != Buyer.MissionType.ToString();
+    /// <summary>
+    /// Hot Cargo mission types are the content missions and the rules types that start with "HotCargo". Chains have their own page; the
+    /// Buyer mission is never an offer.
+    /// </summary>
+    static bool IsHotCargoMission(string metatype) => Content.ContentRuntime.IsContent(metatype)
+        || metatype.StartsWith("HotCargo", StringComparison.Ordinal) && metatype != ChainLibrary.Metatype.ToString() && metatype != Buyer.MissionType.ToString();
 
     /// <summary>UI frame of a career game: the page triggers.</summary>
     [HarmonyPatch(typeof(CareerGameModeManager), nameof(CareerGameModeManager.Update))]

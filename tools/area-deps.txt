@@ -118,6 +118,7 @@ Missions SharedChoice
 Missions Ux
 Missions Worlds
 Onboarding Chains
+Onboarding Content  # the New Jobs page counts content mission offers
 Onboarding Contracts
 Onboarding Events
 Onboarding Hunters
