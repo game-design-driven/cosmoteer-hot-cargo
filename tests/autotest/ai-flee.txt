@@ -3,8 +3,6 @@ newgame
 wait 8
 ev_set Enabled false
 godmode on
-# The players do not shoot: their fire kills a hunter at 15% health before its flee decision, and which designs come depends on the draws.
-playerweapons off
 tacticlog on
 aiset CallEnabled false
 aiset RegroupEnabled false
@@ -41,5 +39,9 @@ wait 2
 damagehunters 0.15
 wait 3
 hunters chance1
-expect ai_flee >= 3
+# Every live hunter runs. Some designs break into a wreck at 15% part health (on the PC more than in the sim), and which designs
+# come depends on the draws, so the test counts the live ones.
+expect hunters >= 1
+expect hunters_staying == 0
+expect ai_flee >= 2
 quit
