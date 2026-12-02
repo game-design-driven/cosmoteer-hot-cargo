@@ -10,4 +10,7 @@ content_fixture ThenCycle | a step runs once
 content_fixture Gamble | needs Gamble = true
 content_fixture Binding | the binding failed
 content_fixture Typo | is not in the loaded rules
+content_fixture PageTokenInMission | the page token MemShip cannot show in a mission
+content_fixture MissionTokenOnPage | the mission token MissionSystem cannot show on a page
+content_fixture TokenSubjectKind | needs a subject of the kind Stay
 quit

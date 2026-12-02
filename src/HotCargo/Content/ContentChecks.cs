@@ -1,3 +1,4 @@
+using System.Reflection;
 using HotCargo.Core;
 
 namespace HotCargo.Content;
@@ -111,6 +112,7 @@ internal static class ContentChecks
         var problems = ContentCheckModel.Check(facts, missions, unbound);
         problems.AddRange(direct);
         problems.AddRange(GameIdProblems(handles, knownIds));
+        problems.AddRange(TokenProblems(handles));
         // Spec 2632: a defeat targets ships, and its area is a marker.
         foreach (var step in handles.OfType<Step>())
             if (step.Definition is DefeatStep d)
@@ -126,6 +128,80 @@ internal static class ContentChecks
                     problems.Add(new CheckProblem(CheckSeverity.Error, $"{page.Name} choice {i + 1}",
                         "its outcomes differ in more than their text: a gamble in a dialog needs Gamble = true and the user's yes (pillar 2206, spec 2622)"));
         return problems;
+    }
+
+    /// <summary>
+    /// Spec 2618: a page shows only page tokens, a mission only mission tokens, and a mission token reads a handle of its own mission, of
+    /// the kind that the token names. The texts and handles of a mission are what its definition reaches.
+    /// </summary>
+    internal static List<CheckProblem> TokenProblems(IReadOnlyList<Handle> handles)
+    {
+        var problems = new List<CheckProblem>();
+        foreach (var page in handles.OfType<Page>())
+            foreach (var token in Reach(page).Texts.SelectMany(t => t.Tokens).Where(t => t.Use == TokenUse.Mission))
+                problems.Add(new CheckProblem(CheckSeverity.Error, page.Name, $"the mission token {token.Key} cannot show on a page"));
+        foreach (var mission in handles.OfType<Mission>())
+        {
+            var (texts, reached) = Reach(mission);
+            foreach (var token in texts.SelectMany(t => t.Tokens))
+            {
+                if (token.Use == TokenUse.Page)
+                    problems.Add(new CheckProblem(CheckSeverity.Error, mission.Name, $"the page token {token.Key} cannot show in a mission"));
+                else if (token.Subject is { } subject && !reached.Contains(subject))
+                    problems.Add(new CheckProblem(CheckSeverity.Error, mission.Name, $"the token {token.Key} reads {subject.Name}, which is not part of this mission"));
+                else if (!SubjectFits(token.SubjectKind, token.Subject))
+                    problems.Add(new CheckProblem(CheckSeverity.Error, mission.Name,
+                        $"the token {token.Key} needs a subject of the kind {token.SubjectKind}; {token.Subject?.Name ?? "none"} is not"));
+            }
+        }
+        return problems;
+    }
+
+    static bool SubjectFits(TokenSubject kind, Handle? subject) => kind switch
+    {
+        TokenSubject.None => subject is null,
+        TokenSubject.Roll => subject is Roll,
+        TokenSubject.Ships => subject is Spawn { Definition: ShipsSpawn or WaveSpawn or ExistingSpawn or LegacySpawn },
+        TokenSubject.Objects => subject is Spawn { Definition: not null and not GroupSpawn },
+        TokenSubject.WatchedMarker => subject is Spawn { Definition: MarkerSpawn { OnRoute: WatchedRoute } },
+        TokenSubject.Stay => subject is Step { Definition: StayStep },
+        TokenSubject.StayWithLoss => subject is Step { Definition: StayStep { LostSeconds: not null } },
+        TokenSubject.TimeLimit => subject is Step { Definition.TimeLimitSeconds: not null },
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no subject rule"),
+    };
+
+    /// <summary>
+    /// The texts and handles that a handle's definition reaches: its records, lists and the definitions of the handles that they name.
+    /// Reflection, so a new text field or effect needs no second list.
+    /// </summary>
+    static (List<Text> Texts, HashSet<Handle> Handles) Reach(Handle root)
+    {
+        var texts = new List<Text>();
+        var handles = new HashSet<Handle>(ReferenceEqualityComparer.Instance);
+        var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        var todo = new Stack<object>([root]);
+        while (todo.TryPop(out var o))
+        {
+            if (!seen.Add(o)) continue;
+            switch (o)
+            {
+                case Text text: texts.Add(text); break;
+                case Handle h:
+                    handles.Add(h);
+                    if (h.DefinitionObject is { } d) todo.Push(d);
+                    break;
+                case string or Delegate: break;
+                case System.Collections.IEnumerable list:
+                    foreach (var x in list) if (x is not null) todo.Push(x);
+                    break;
+                default:
+                    if (o.GetType().Namespace != typeof(Handle).Namespace) break;
+                    foreach (var p in o.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+                        if (p.GetIndexParameters().Length == 0 && p.Name != "EqualityContract" && p.GetValue(o) is { } v) todo.Push(v);
+                    break;
+            }
+        }
+        return (texts, handles);
     }
 
     /// <summary>What an outcome does, without its text and weight: two outcomes with the same key differ only in what the players read.</summary>

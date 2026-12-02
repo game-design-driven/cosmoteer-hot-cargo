@@ -76,3 +76,43 @@ sealed class Typo : Story
     readonly Spawn site = new();
     public override void Define() => site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_areaa"), size: 100, hidden: false));
 }
+
+/// <summary>A page token in a mission line: only a page fills it (spec 2618).</summary>
+sealed class PageTokenInMission : Story
+{
+    readonly Mission job = new();
+    readonly Spawn site = new();
+    readonly Step go = new();
+    public override void Define()
+    {
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, hidden: false));
+        go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line($"Find {Token.MemShip}"));
+        job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
+    }
+}
+
+/// <summary>A mission token on a page: a page has no mission to fill it from (spec 2618).</summary>
+sealed class MissionTokenOnPage : Story
+{
+    readonly Page beacon = new();
+    public override void Define() => beacon.Is(new()
+    {
+        Title = "Beacon",
+        Text = $"A beacon in {Token.MissionSystem}.",
+        Choices = [new("Leave.") { Outcomes = [new() { Text = "You leave." }] }],
+    });
+}
+
+/// <summary>A Stay token on a step that is no Stay (spec 2618).</summary>
+sealed class TokenSubjectKind : Story
+{
+    readonly Mission job = new();
+    readonly Spawn site = new();
+    readonly Step go = new();
+    public override void Define()
+    {
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, hidden: false));
+        go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line($"Go ({Token.Left(go)})"));
+        job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
+    }
+}

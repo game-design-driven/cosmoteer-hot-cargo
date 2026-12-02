@@ -210,7 +210,8 @@ internal static class ContentPages
 
     static string Id(Handle h, bool own) => (own ? h.Id : h.FullId) ?? throw new InvalidOperationException($"a {h.Kind} has no ID: it is not a field of a story");
 
-    static string Str(Text? t) => t?.Render(token => "{" + token.Key + "}") ?? "";
+    static string Str(Text? t) => t?.Render(token => token.Use != TokenUse.Mission ? "{" + token.PageKey + "}"
+        : throw new InvalidOperationException($"the mission token {token.Key} cannot show on a page (spec 2618)")) ?? "";
 
     static string SpawnName(Spawn s) => s.Required switch
     {

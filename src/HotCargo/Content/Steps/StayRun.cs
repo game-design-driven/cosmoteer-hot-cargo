@@ -126,12 +126,12 @@ internal sealed class StayRun : StepRun<StayStep>
         float held = i < 0 ? need : HeldAt(i);
         return token.Key switch
         {
-            "held" => Whole(held),
-            "need" => Whole(need),
-            "held_percent" => Whole(100f * held / need),
-            "left" => Clock(need - held),
-            "done" => string.Create(CultureInfo.InvariantCulture, $"{Held.Count(h => h >= need)}/{Points(c).Count}"),
-            "empty_left" => Clock((d.LostSeconds?.Invoke(c.T) ?? 0f) - EmptySeconds),
+            TokenKey.Held => Whole(held),
+            TokenKey.Need => Whole(need),
+            TokenKey.HeldPercent => Whole(100f * held / need),
+            TokenKey.Left => Clock(need - held),
+            TokenKey.Done => string.Create(CultureInfo.InvariantCulture, $"{Held.Count(h => h >= need)}/{Points(c).Count}"),
+            TokenKey.EmptyLeft => Clock((d.LostSeconds ?? throw new InvalidOperationException($"{c.Step.Name}: empty_left needs a Stay with LostSeconds"))(c.T) - EmptySeconds),
             _ => null,
         };
     }

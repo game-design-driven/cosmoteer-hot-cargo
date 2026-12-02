@@ -360,25 +360,34 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         lines.Add(new DisplayLine { Text = new LiveText(() => text.Render(t => Fill(t, game))), State = state });
     }
 
-    /// <summary>Spec 2618: the value of a token for this mission now.</summary>
+    /// <summary>Spec 2618: the value of a token for this mission now. The content check holds the token's place and subject kind.</summary>
     string Fill(Token token, GameRoot game) => token.Key switch
     {
-        "mission_system" => game.Map.Nodes[NodeId]?.Name ?? "",
-        "chance" when token.Subject is Roll roll => ContentRuntimeModel.Percent(ChanceNow(roll, game)).ToString(CultureInfo.InvariantCulture) + "%",
-        "defeated" when token.Subject is Spawn spawn && this.Spawn(spawn) is { } s =>
-            string.Create(CultureInfo.InvariantCulture, $"{s.Ships.Count(a => !a.IsAlive)}/{s.Ships.Count}"),
-        "defeated" => "0/0",
-        "ship" when token.Subject is Spawn spawn && this.Spawn(spawn) is { Ships: [var first, ..] } => first.GetXmlTargetName(game.Sim),
-        "route_hint" when token.Subject is Spawn spawn => LeadRoute.Hint(this.Spawn(spawn)?.Danger ?? throw new InvalidOperationException($"{Content}: route_hint reads {spawn.Name}, which has no watched route")),
-        "time_limit_minutes" when token.Subject is Step limited => (((int?)limited.Required.TimeLimitSeconds ?? throw new InvalidOperationException($"{Content}: the step {limited.Name} has no time limit")) / 60).ToString(CultureInfo.InvariantCulture),
-        "count" when token.Subject is Spawn spawn => this.Spawn(spawn) is { } counted
-            ? (counted.Ships.Count > 0 ? counted.Ships.Count : counted.Places.Count).ToString(CultureInfo.InvariantCulture) : "0",
-        "heat_depth" when token.Subject is Spawn spawn => game.Sim?.MapNode?.UniqueID == NodeId && this.Spawn(spawn) is { } s
-            ? StepRun.Whole(100f * (ContentEffects.HeatDepth ?? throw new InvalidOperationException("the Worlds area set no HeatDepth"))(game.Sim, s.Location)) : "0",
+        TokenKey.MissionSystem => game.Map.Nodes[NodeId]?.Name ?? throw new InvalidOperationException($"{Content}: the map has no node {NodeId}"),
+        TokenKey.Crates => (Run.Current ?? throw new InvalidOperationException($"{Content}: the crates token needs a run")).State.FleetTech.ToString(CultureInfo.InvariantCulture),
+        TokenKey.Chance => ContentRuntimeModel.Percent(ChanceNow(Subject<Roll>(token), game)).ToString(CultureInfo.InvariantCulture) + "%",
+        TokenKey.Defeated => Defeated(SpawnOf(Subject<Spawn>(token))),
+        TokenKey.Ship => SpawnOf(Subject<Spawn>(token)).Ships is [var first, ..] ? first.GetXmlTargetName(game.Sim)
+            : throw new InvalidOperationException($"{Content}: the ship token reads {token.Subject!.Name}, which has no ships"),
+        TokenKey.RouteHint => LeadRoute.Hint(SpawnOf(Subject<Spawn>(token)).Danger
+            ?? throw new InvalidOperationException($"{Content}: route_hint reads {token.Subject!.Name}, which has no watched route")),
+        TokenKey.Count => Count(SpawnOf(Subject<Spawn>(token))).ToString(CultureInfo.InvariantCulture),
+        TokenKey.TimeLimitMinutes => ((int)(Subject<Step>(token).Required.TimeLimitSeconds
+            ?? throw new InvalidOperationException($"{Content}: the step {token.Subject!.Name} has no time limit")) / 60).ToString(CultureInfo.InvariantCulture),
+        // The depth needs the players' sim: in another system the line shows "?", not a made-up number.
+        TokenKey.HeatDepth => game.Sim?.MapNode?.UniqueID != NodeId ? "?"
+            : StepRun.Whole(100f * (ContentEffects.HeatDepth ?? throw new InvalidOperationException("the Worlds area set no HeatDepth"))(game.Sim, SpawnOf(Subject<Spawn>(token)).Location)),
         _ when token.Subject is Step step => StepToken(step, token, game),
-        "crates" => Run.Current is { } run ? run.State.FleetTech.ToString(CultureInfo.InvariantCulture) : "",
-        _ => throw new InvalidOperationException($"content token {token.Key} has no value here ({Content})"),
+        _ => throw new InvalidOperationException($"{Content}: the token {token.Key} has no value in a mission"),
     };
+
+    static string Defeated(SpawnState s) => string.Create(CultureInfo.InvariantCulture, $"{s.Ships.Count(a => !a.IsAlive)}/{s.Ships.Count}");
+
+    static int Count(SpawnState s) => s.Ships.Count > 0 ? s.Ships.Count : s.Places.Count;
+
+    /// <summary>The subject of a token, of the kind that the content check made sure of.</summary>
+    T Subject<T>(Token token) where T : Handle =>
+        token.Subject as T ?? throw new InvalidOperationException($"{Content}: the token {token.Key} needs a {typeof(T).Name} subject, not {token.Subject?.GetType().Name ?? "none"}");
 
     internal float ChanceNow(Roll roll, GameRoot game)
     {
@@ -406,7 +415,6 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
 
     internal SpawnState? Spawn(Spawn spawn) => Spawns.FirstOrDefault(s => s.Spawn == spawn.Name);
 
-    /// <summary>The state of a spawn that a step reads; a loud error when the mission has none (the checks make sure it has).</summary>
     /// <summary>
     /// The first ship of the spawn is gone. With hull, only a hull that is no longer in the mission's system, live or in stasis, is gone
     /// (it is checked only while that system is the open one). False when the spawn has no ship yet.
@@ -425,6 +433,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     internal SpawnState? RouteFrom(Spawn ship) =>
         Plan?.OfferSpawns.FirstOrDefault(s => s.Required is MarkerSpawn { OnRoute: { } route } && route.From == ship) is { } marker ? Spawn(marker) : null;
 
+    /// <summary>The state of a spawn that a step or a token reads; a loud error when the mission has none (the checks make sure it has).</summary>
     internal SpawnState SpawnOf(Spawn spawn) => Spawn(spawn) ?? throw new InvalidOperationException($"{Content}: the spawn {spawn.Name} has no state");
 
     /// <summary>A step token: from the run of the step when it runs, else from a fresh run (its start values).</summary>
