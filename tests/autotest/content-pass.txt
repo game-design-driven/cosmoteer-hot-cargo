@@ -60,5 +60,6 @@ expect ms_step == 0
 ms_step
 wait 3
 expect ms_step == 1
-expect ms_state == 1
+# Found: the vanilla defeat of the lair is the open step now.
+expect ms_state == 0
 quit

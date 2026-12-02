@@ -39,9 +39,11 @@ ms_line
 ms_step
 wait 3
 expect ms_paid == 1
-expect ms_state == 1
+# The vanilla defeat of the target is still open, so the steps are not done yet.
+expect ms_state == 0
 ms_defeat target
 wait 3
+expect ms_state == 1
 hc_mark
 ms_collect
 wait 3

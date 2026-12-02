@@ -42,6 +42,17 @@ public static class ContractsArea
     static Cosmoteer.Ships.Ship StationOf(Mission m) =>
         LiveStation(m) ?? throw new InvalidOperationException("the picked offer's station is not live; is the offer still there?");
 
+    /// <summary>contract_pick stores: the mission is a goods delivery, and the human ships have room for the minimum amount of each good.</summary>
+    static bool StoresGoods(SimRoot sim, Mission m)
+    {
+        var goods = new List<Events.HandOverObjective>();
+        m.GetObjectives(goods);
+        goods.RemoveAll(g => !g.Goods);
+        return goods.Count > 0 && goods.All(g => Vaults.HumanShips(sim).Sum(s => s.Resources.GetRemainingCapacity(
+            g.ResourceType ?? throw new InvalidOperationException("a goods delivery has no resource"), includeUntypedStorages: true, includeStored: true,
+            includeCarried: true, includeOffShipCarried: false, includeAnticipatedDeliveries: true)) >= g.MinAmount);
+    }
+
     static Cosmoteer.Ships.Ship? LiveStation(Mission m) =>
         SpaceStation.GetStations(Sim(), onlyOperating: false).FirstOrDefault(s => s.GetProvidedMissions()?.ContainsMission(m) == true).PhysicalShip;
 
@@ -57,7 +68,8 @@ public static class ContractsArea
 
     static void RegisterAutotest()
     {
-        // contract_pick <any|paid|free|flatheat|rival|informant|discreet> [metatype]: picks the first station offer that matches,
+        // contract_pick <any|paid|free|flatheat|rival|informant|discreet|stores> [metatype]: picks the first station offer that matches,
+        // (stores: a goods delivery whose minimum amount fits in the storage of the human ships),
         // saves its terms, and moves the players next to its station, so that the station ship is live for the accept input.
         Autotest.Commands["contract_pick"] = arg =>
         {
@@ -87,6 +99,7 @@ public static class ContractsArea
                         "rival" => ContractBook.RivalsOf(run, sim, m).Count > 0,
                         "informant" => t.InformantChance > 0,
                         "discreet" => t.InformantChance == 0 && t.RivalGroup.Length == 0,
+                        "stores" => StoresGoods(sim, m),
                         _ => throw new InvalidOperationException($"unknown filter '{filter}'"),
                     };
                     if (!match) continue;

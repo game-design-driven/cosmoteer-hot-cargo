@@ -8,7 +8,7 @@ closepanel
 wait 1
 ev_set Enabled false
 godmode on
-contract_pick any ResourceDelivery
+contract_pick stores ResourceDelivery
 comms contract
 wait 1
 commsmission

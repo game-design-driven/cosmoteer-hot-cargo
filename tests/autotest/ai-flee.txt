@@ -17,13 +17,16 @@ stageset Warning TierOffset 2
 spawnstage Warning
 wait 2
 hunters start
-expect hunters == 2
+# A hunter that spawns past the live range waits in stasis until it closes in.
+waitfor hunters == 2 30
 damagehunters 0.15
 wait 3
 expect ai_flee_stay >= 2
 expect ai_flee == 0
 # No offensive weapons: the hunter runs even at chance 0.
 # Both hunters: on some designs the weapons hold the control rooms on, and the disarmed ship breaks into a wreck.
+# Full part health first: a disarmed ship at 15 % part health breaks into a wreck and cannot flee.
+damagehunters 1
 disarmhunter 0
 disarmhunter 1
 wait 3
