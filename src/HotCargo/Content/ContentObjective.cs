@@ -504,7 +504,17 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     }
 
     /// <summary>Spec 2633: an offer goes away when a ship that one of its steps needs is gone.</summary>
-    public override bool CheckExpired(GameRoot game) => base.CheckExpired(game) || Plan is { } plan && plan.Tree.Flatten().Any(s => s.Step.Required.Gone(this, game) is not null);
+    /// <remarks>Only steps that have not ended count: a delivered ship that the contact took is gone, and the pay still waits.</remarks>
+    public override bool CheckExpired(GameRoot game) => base.CheckExpired(game) || Plan is { } plan && Ahead(plan).Any(s => s.Required.Gone(this, game) is not null);
+
+    /// <summary>The steps that have not ended: the running and later steps of each running track, and vanilla steps still in progress.</summary>
+    IEnumerable<Step> Ahead(ContentRuntime.MissionPlan plan) =>
+        _tracks.Where(t => t.Completion == CompletionState.InProgress).SelectMany(t => StepsOf(t).Skip(t.StepIndex))
+            .Concat(VanillaLeaves(plan).Where(x => x.Objective.Completion == CompletionState.InProgress).Select(x => x.Step));
+
+    /// <summary>The runtime of the running step with this definition, or null when no track runs it now.</summary>
+    internal StepRun? RunOf(StepDef def) =>
+        Running.FirstOrDefault(t => t.Run is not null && CurrentStep(t) == def)?.Run;
 
     /// <summary>Spec 2633: the marker whose route starts at a ship of this spawn (a convoy or watched route), or null.</summary>
     internal SpawnState? RouteFrom(Spawn ship) =>

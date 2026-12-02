@@ -349,6 +349,20 @@ public static class ContentArea
                     .DistanceTo(o.SpawnOf(x.Node.Defeat.Area!).Location))
                 .DefaultIfEmpty(-1).Max();
         };
+        // Spec 2292: the galaxy map marks the mission's system, the system map shows its area, and the players are in its system.
+        Autotest.Fields["ms_galaxy"] = () => Objective() is var o && o.GetFirstMapNode(Sim().RequireGame()) is { } node && o.IsMapNodeAssociated(node) ? 1 : 0;
+        Autotest.Fields["ms_area"] = () => Objective().GetAreaLocation(Sim().RequireGame()) is null ? 0 : 1;
+        Autotest.Fields["ms_here"] = () => Autotest.RequireRun().Game.CurrentMapNode.UniqueID == Objective().NodeId ? 1 : 0;
+        // ms_claim: single player. The running step's ship becomes a wreck, the game culls its crew (issue 350), and the first player's
+        // crew claim it (the capture path through crew, spec 135).
+        Autotest.Commands["ms_claim"] = _ =>
+        {
+            var ship = StepShip(live: true);
+            Sim().Mode.SetReducedShipAllegiance(ship, -3, -1);
+            SimQueries.CullHomeless(ship);
+            ship.Metadata.PlayerIndex = Autotest.RequireRun().Game.HumanPlayersIndexes[0];
+            Autotest.Wait(2);
+        };
         // ms_markers: live markers of the newest content mission (spec 2671).
         Autotest.Fields["ms_markers"] = () => Objective().Spawns.Sum(s => s.Markers.Count(id => Sim().Doodads[id] is not null));
         // ms_line: logs the objective line of the newest content mission.

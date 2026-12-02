@@ -7,14 +7,14 @@ wait 8
 ev_set Enabled false
 contract_set RivalsEnabled off
 godmode on
-mech_generate capture
-mech_accept capture
+ms_force repossession
 ms_offer drone_siege
 ms_accept drone_siege
 ms_force survey nonebula
-expect mech_capture_galaxy == 1
-expect mech_capture_area == 1
-expect mech_capture_focus >= 2
+ms_use repossession
+expect ms_galaxy == 1
+expect ms_area == 1
+expect ms_focus >= 2
 ms_use survey
 expect ms_focus == 3
 ms_use drone_siege
@@ -22,29 +22,32 @@ expect ms_focus >= 1
 # Another system: the click opens the galaxy map on the mission's system.
 jump
 # The jump runs in real time (no run tick, spec 1007): wait for the arrival, not a fixed time.
-waitfor mech_capture_here == 0 25
+ms_use repossession
+waitfor ms_here == 0 25
 wait 2
-expect mech_capture_focus == 1
-expect mech_capture_galaxy == 1
+expect ms_focus == 1
+expect ms_galaxy == 1
 ms_use survey
 expect ms_focus == 1
 ms_use drone_siege
 expect ms_focus == 1
 # Back in the system: the click shows the freighter when it is on radar, else the area marker (also with the freighter in stasis).
 jump back
-waitfor mech_capture_here == 1 25
+ms_use repossession
+waitfor ms_here == 1 25
 wait 2
-expect mech_capture_focus >= 2
-expect mech_capture_area == 1
+expect ms_focus >= 2
+expect ms_area == 1
 ms_use survey
 expect ms_focus == 3
 ms_use drone_siege
 expect ms_focus >= 1
 # Alongside the freighter: the click shows the ship, or the area marker while a nebula hides the ship from radar (vanilla IsHiddenToRadar;
 # in this world it does). chains-recover-marker checks the ship focus.
-mech_capture_goto
+ms_use repossession
+ms_goto
 pause off
 wait 4
-expect mech_capture_focus >= 2
-expect mech_capture_area == 1
+expect ms_focus >= 2
+expect ms_area == 1
 quit

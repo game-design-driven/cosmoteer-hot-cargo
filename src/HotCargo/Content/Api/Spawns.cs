@@ -42,6 +42,8 @@ public abstract record SpawnDef
     public IReadOnlyList<Tag> Tags { get; init; } = [];
     /// <summary>The ships of this spawn and its children share one faction (vanilla SynchronizeFactions).</summary>
     public bool SameFaction { get; init; }
+    /// <summary>The ships of this spawn and its children share one allegiance (vanilla SynchronizeAllegiance).</summary>
+    public bool SameAllegiance { get; init; }
 }
 
 /// <summary>
@@ -102,8 +104,6 @@ internal sealed record WatchedRoute(Spawn From) : Route(From);
 public sealed record ShipsSpawn : SpawnDef
 {
     public Allegiance Allegiance { get; init; } = Allegiance.Neutral;
-    /// <summary>Every ship of the spawn gets the same allegiance (vanilla SynchronizeAllegiance).</summary>
-    public bool SameAllegiance { get; init; }
     /// <summary>One design of <c>Game.Ships</c>, or null for a pick by <see cref="Criteria"/>.</summary>
     public ShipId? Design { get; init; }
     public ShipPick? Criteria { get; init; }
@@ -112,6 +112,8 @@ public sealed record ShipsSpawn : SpawnDef
     public IReadOnlyList<string> Names { get; init; } = [];
     /// <summary>The ships give a standard mission's kill fame (the vanilla tier tables).</summary>
     public bool StandardFame { get; init; }
+    /// <summary>The ships keep their damage in stasis (vanilla RememberPhysicalState). A derelict always does.</summary>
+    public bool KeepsDamage { get; init; }
     /// <summary>A derelict: no crew, not at full build, its health in this range (vanilla SpawnCrew, InitToMax, RandomHealthRange).</summary>
     public (float Min, float Max)? Derelict { get; init; }
 }

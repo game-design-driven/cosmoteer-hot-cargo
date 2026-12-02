@@ -38,7 +38,7 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] Listening Post (orders, 2637), then delete HoldOutObjective: Spawns.Base, SameFaction, Wave From, Steps orders (Confirm, Boost) through HotCargoStepOrder, Deliver Within, Stay Holds, Roles.Follow
 - [ ] 7 Items and capture: hand-overs, Prototype Retrieval, Repossession
   - [x] Sundive: Steps.HandOver runs the hand-over runtime as a step tree node (one runtime for content and rules missions until batch 9)
-  - [ ] Repossession: Steps.Take, Steps.HandOverShip
+  - [x] Repossession: Steps.Take, Steps.HandOverShip
   - [ ] Prototype Retrieval
   - [ ] The other hand-overs (courier, contacts, goods) move with their missions (batches 8, 9); then HandOverObjective becomes a step runtime (2699)
 - [ ] 8 Board and event missions: Joint Strike, Rivals, Siege, Event Bounty, Rescue Tow, Off the Books, Courier Job

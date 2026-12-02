@@ -67,7 +67,6 @@ internal static class ContentSpawnText
             case ShipsSpawn s:
                 Line("Type = Ships");
                 Line($"Allegiance = {s.Allegiance}");
-                if (s.SameAllegiance) Line("SynchronizeAllegiance = true");
                 if (s.Design is { } design) Line($"Ship = {design.Value}");
                 if (s.Criteria is { } c)
                 {
@@ -95,8 +94,8 @@ internal static class ContentSpawnText
                     Line("SpawnCrew = false");
                     Line("InitToMax = false");
                     Line($"RandomHealthRange = [{Num(derelict.Min)}, {Num(derelict.Max)}]");
-                    Line("RememberPhysicalState = true");
                 }
+                if (s.Derelict is not null || s.KeepsDamage) Line("RememberPhysicalState = true");
                 if (s.Names.Count > 0) Line($"NameGenerator = {{ Type = NameList; Names = [{string.Join(", ", s.Names.Select(Quote))}]; }}");
                 if (s.StandardFame)
                 {
@@ -109,6 +108,7 @@ internal static class ContentSpawnText
         }
         Line($"Tags = [{string.Join(", ", ownTags.Concat(d.Tags.Select(t => t.Value)).Prepend(tag(spawn)))}]");
         if (d.SameFaction) Line("SynchronizeFactions = true");
+        if (d.SameAllegiance) Line("SynchronizeAllegiance = true");
         if (d.Anchor == Anchor.Tag)
         {
             Line("RootLocation = Tag");

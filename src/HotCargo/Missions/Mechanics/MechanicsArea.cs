@@ -34,7 +34,6 @@ public static class MechanicsArea
     [
         new("prototype", "HotCargoPrototype", t => t.PrototypeChance),
         new("sunmining", "HotCargoSunMining", t => t.SunMiningChance),
-        new("capture", "HotCargoCapture", t => t.CaptureChance),
     ];
 
     static readonly ID<ResourceRules> OreId = new("yarden_zamir.helion_ore");
@@ -375,18 +374,6 @@ public static class MechanicsArea
 
         // Tow (spec 134).
 
-        // Capture (spec 135).
-        Autotest.Commands["mech_capture_goto"] = _ => MissionArea.TeleportPlayers(Capture().Target.Location(RequireSim()) ?? throw new InvalidOperationException("capture target is not in this system"));
-        Autotest.Commands["mech_capture_surrender"] = _ => ((CareerSimModeManager)RequireSim().Mode).SurrenderedAIs.Add(Capture().Target.ShipId);
-        Autotest.Commands["mech_capture_claim"] = _ => TestClaim();
-        Autotest.Commands["mech_capture_remove"] = _ => RemoveShip(Capture().Target.Live(RequireSim()) ?? throw new InvalidOperationException("capture target is not live"));
-        Autotest.Fields["mech_capture_hostile"] = () => Capture().Target.Live(RequireSim()) is { } s && RequireSim().Mode.AreEnemies(s.Metadata.PlayerIndex, RequireRun().Game.HumanPlayersIndexes[0]) ? 1 : 0;
-        // Spec 2292: what a click on the objective line shows (the FocusStep value), and the galaxy map and system map markers.
-        Autotest.Fields["mech_capture_focus"] = () => (int)MissionFocus.Step(RequireRun().Game, Capture().Where(RequireRun().Game));
-        Autotest.Fields["mech_capture_galaxy"] = () => Capture().GetFirstMapNode(RequireRun().Game) is { } n && Capture().IsMapNodeAssociated(n) ? 1 : 0;
-        Autotest.Fields["mech_capture_area"] = () => Capture().GetAreaLocation(RequireRun().Game) is null ? 0 : 1;
-        Autotest.Fields["mech_capture_here"] = () => RequireRun().Game.CurrentMapNode.UniqueID == Capture().Target.NodeId ? 1 : 0;
-
         Autotest.Fields["mech_sensor"] = () => SimQueries.FirstHumanShip(RequireSim()) is { } s && s.Parts.Any(p => p.Components.Any(c => c is Cosmoteer.Ships.Parts.Sensors.Sensor)) ? 1 : 0;
 
         // Sun mining (spec 138): helion ore deposits on live asteroids, and their distance to the nearest sun.
@@ -495,7 +482,7 @@ public static class MechanicsArea
     {
         var all = new List<Objective>();
         foreach (var o in m.Objectives) o.GetObjectives(all);
-        return all.FirstOrDefault(o => o is PrototypeObjective or CaptureObjective or Events.HandOverObjective { Goods: true })
+        return all.FirstOrDefault(o => o is PrototypeObjective or Events.HandOverObjective { Goods: true })
             ?? throw new InvalidOperationException($"{m.MetatypeID} has no mechanics objective");
     }
 
@@ -556,7 +543,6 @@ public static class MechanicsArea
 
     static int _markedOre;
     static int _maxFoam;
-    static CaptureObjective Capture() => Require<CaptureObjective>();
     /// <summary>Spec 2384: the sun mining delivery, a goods hand-over.</summary>
     static Events.HandOverObjective Deliver() => Require<Events.HandOverObjective>() is { Goods: true } h ? h : throw new InvalidOperationException("the latest hand-over is no goods delivery");
 
@@ -616,20 +602,6 @@ public static class MechanicsArea
     {
         holder = Proto().Holder.Live(RequireSim()) ?? throw new InvalidOperationException("carrier is not live; run mech_proto_goto and wait");
         return TryCore() ?? throw new InvalidOperationException("the core is not on the carrier");
-    }
-
-    /// <summary>
-    /// The capture path through crew: the target becomes a wreck, the game culls its crew (issue 350), then the first player's crew
-    /// claim it.
-    /// </summary>
-    static void TestClaim()
-    {
-        var sim = RequireSim();
-        Ship ship = Capture().Target.Live(sim) ?? throw new InvalidOperationException("capture target is not live");
-        Wreck(ship);
-        SimQueries.CullHomeless(ship);
-        ship.Metadata.PlayerIndex = RequireRun().Game.HumanPlayersIndexes[0];
-        Autotest.Wait(2);
     }
 
     static IEnumerable<Ship> SunOreShips()

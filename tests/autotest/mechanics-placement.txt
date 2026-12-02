@@ -36,7 +36,7 @@ expect ms_offers_drone_siege >= 1
 expect mech_offers_prototype >= 1
 expect mech_offers_sunmining >= 1
 expect ms_offers_salvage_rights >= 1
-expect mech_offers_capture >= 1
+expect ms_offers_repossession >= 1
 expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0
 worlds jumpto basic
@@ -45,7 +45,7 @@ expect ms_offers_drone_siege >= 1
 expect mech_offers_prototype >= 1
 expect mech_offers_sunmining >= 1
 expect ms_offers_salvage_rights >= 1
-expect mech_offers_capture >= 1
+expect ms_offers_repossession >= 1
 expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0
 worlds jumpto basic
@@ -54,7 +54,7 @@ expect ms_offers_drone_siege >= 1
 expect mech_offers_prototype >= 1
 expect mech_offers_sunmining >= 1
 expect ms_offers_salvage_rights >= 1
-expect mech_offers_capture >= 1
+expect ms_offers_repossession >= 1
 expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0
 quit

@@ -82,7 +82,7 @@ public abstract record StepDef
 
     /// <summary>
     /// Spec 2633: why a ship that the step needs is gone, or null. It works before the step runs, so a dead courier, a lost hulk or a dead
-    /// station also removes the offer (ContentObjective.CheckExpired). A spawn that does not exist yet is not gone.
+    /// station also removes the offer (ContentObjective.CheckExpired). It stops after the step ends. A spawn that does not exist yet is not gone.
     /// </summary>
     internal virtual string? Gone(ContentObjective mission, GameRoot game) => null;
 }
@@ -373,6 +373,26 @@ public sealed record ProtectStep(Spawn Target) : StepDef
 }
 
 /// <summary>
+/// Spec 135, 2632: the players take the ship of the spawn intact. It completes when the ship surrenders to them (they accept in comms) or
+/// becomes a player ship (their crew claim the wreck). A wreck that nobody claims yet is no loss.
+/// </summary>
+public sealed record TakeStep(Spawn Target) : StepDef
+{
+    /// <summary>A marker spawn around the ship: the step reveals it when it starts, and the line's click shows it while the ship is off radar.</summary>
+    public Spawn? Area { get; init; }
+
+    internal override IEnumerable<Spawn> Reads => Area is { } area ? [Target, area] : [Target];
+    internal override StepRun NewRun() => new TakeRun();
+
+    /// <summary>
+    /// The hull is gone from its system (destroyed or salvaged away). While the step runs, its run knows the ship: vanilla clears the
+    /// spawn's ship ID when the players claim the wreck.
+    /// </summary>
+    internal override string? Gone(ContentObjective mission, GameRoot game) =>
+        (mission.RunOf(this) is TakeRun run ? run.Gone(mission, game) : mission.ShipGone(game, Target, hull: true)) ? "target_lost" : null;
+}
+
+/// <summary>
 /// Spec 2632, 1100 to 1103, 2380: an exchange with the contact ship (the hand-over runtime, rules type HotCargoHandOver). With an item,
 /// the contact's comms page takes one unit; the players recover it first unless the accept gives it. With a ship, the players bring that
 /// ship to the contact, which takes it once no player crew is aboard. The step fails when the contact dies or the item is lost.
@@ -455,6 +475,9 @@ public static class Steps
 
     /// <summary>A ship of the fleet takes the item out of every heat zone.</summary>
     public static EscapeStep Escape(ResourceId item) => new(item);
+
+    /// <summary>The ship surrenders to the players or becomes theirs.</summary>
+    public static TakeStep Take(Spawn target) => new(target);
 
     /// <summary>The contact's comms page takes one unit of the item, which the players hold or recover first.</summary>
     public static HandOverStep HandOver(ResourceId item, Spawn contact, Page page) => new(contact) { Item = item, Page = page };

@@ -75,11 +75,5 @@
 			DescriptionKey = "HotCargoMechanics/SunMiningDesc"
 			CategoryID = deliveries
 		}
-		HotCargoCapture
-		{
-			NameKey = "HotCargoMechanics/Capture"
-			DescriptionKey = "HotCargoMechanics/CaptureDesc"
-			CategoryID = bounties
-		}
 	}
 }
