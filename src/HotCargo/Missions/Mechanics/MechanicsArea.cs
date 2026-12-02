@@ -138,8 +138,7 @@ public static class MechanicsArea
                 if (hostile is not null) sim.Ships.Remove(hostile, dispose: true, handleLostShip: false);
             }
         };
-        // mech_mine_set <MiningEscortTunables field> <value>, mech_claim_set <ClaimJumpersTunables field> <value>: changes a tunable for this run. Test only.
-        Autotest.Commands["mech_mine_set"] = arg => Autotest.SetField(RequireRun().T.Mechanics.MiningEscort, arg);
+        // mech_claim_set <ClaimJumpersTunables field> <value>: changes a tunable for this run. Test only.
         Autotest.Commands["mech_claim_set"] = arg => Autotest.SetField(RequireRun().T.Mechanics.ClaimJumpers, arg);
         Autotest.Commands["mech_mine_dock"] = _ =>
         {
@@ -164,15 +163,6 @@ public static class MechanicsArea
         Autotest.Fields["mech_mine_ore"] = () => MinerOre();
         Autotest.Commands["mech_mine_mark"] = _ => _markedOre = MinerOre();
         Autotest.Fields["mech_mine_gain"] = () => MinerOre() - _markedOre;
-        // Loose ore of the miner's ore in the system.
-        Autotest.Fields["mech_mine_loose"] = () =>
-        {
-            var sim = RequireSim();
-            var ore = Content.ContentArea.Miner().Ore;
-            int n = 0;
-            for (int i = 0; i < sim.Nuggets.Count; i++) if (sim.Nuggets[i].ResourceType == ore) n += sim.Nuggets[i].Quantity;
-            return n;
-        };
 
         // Claim Jumpers (spec 137). mech_claim_away <distance>: the players this far from the barge's hull. mech_claim_clear: removes the
         // live raiders, as the guards kill them.
@@ -290,10 +280,6 @@ public static class MechanicsArea
             foreach (var part in Cosmoteer.GameApp.Rules.Ships.SelectMany(s => s.Parts).Where(r => r.ID.ToString() == p[0])) part.IsBuildable = p[1] == "on";
         };
         Autotest.Commands["part_check"] = _ => Dev.Invariants.MissionPartsNotBuildable(force: true);
-
-        // Tow (spec 134).
-
-        Autotest.Fields["mech_sensor"] = () => SimQueries.FirstHumanShip(RequireSim()) is { } s && s.Parts.Any(p => p.Components.Any(c => c is Cosmoteer.Ships.Parts.Sensors.Sensor)) ? 1 : 0;
 
         // Sun mining (spec 138): helion ore deposits on live asteroids, and their distance to the nearest sun.
         Autotest.Commands["mech_sun_goto"] = _ => MissionArea.TeleportPlayers(SunOreShips().FirstOrDefault()?.DetWorldCenter ?? SunOreStasis().First());

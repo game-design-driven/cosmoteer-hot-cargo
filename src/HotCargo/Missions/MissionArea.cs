@@ -84,11 +84,6 @@ public static partial class MissionArea
             return sim.Doodads.OfType<Cosmoteer.Simulation.Doodads.POIDoodad>()
                 .Count(p => p.Rules.ID == MissionMarkers.TargetArea && p.Tags is { } t && t.Overlaps(tags) && !owned.Contains(p.UniqueID));
         };
-        Autotest.Commands["hc_abandon"] = arg =>
-        {
-            RequireRun().Game.NetManager.EnqueueInput(new Cosmoteer.Modes.Career.Missions.MissionLogTab.MPAbandonMissionInput(LatestOfType(arg.Trim())));
-            Autotest.Wait(2);
-        };
         // Spec 2251: a vanilla Visit mission through the real inputs. hc_visit_accept: the galaxy offer for the neighbor that "jump" takes.
         // hc_visit_collect: the receive payment button of the nearest station. Field hc_visit: 0 none, 1 on the way, 2 arrived and the
         // reward waits at the stations of the system, 3 paid and out of the log, 4 other.
