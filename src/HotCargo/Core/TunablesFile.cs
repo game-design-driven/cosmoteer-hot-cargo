@@ -12,8 +12,12 @@ public static class TunablesFile
 {
     static DateTime _lastWrite;
     static DateTime _nextPoll;
+    static bool _useUserPath;
 
-    public static string FilePath => Path.Combine(Mod.ModRoot, "tunables.rules");
+    static string ModFilePath => Path.Combine(Mod.ModRoot, "tunables.rules");
+    static string UserFilePath => Path.Combine((string)Cosmoteer.Paths.RootSavePath, "HotCargo", "tunables.rules");
+
+    public static string FilePath => _useUserPath || File.Exists(UserFilePath) ? UserFilePath : ModFilePath;
 
     /// <summary>Error text of the last failed read, or null after a good read.</summary>
     public static string? LastError { get; private set; }
@@ -51,12 +55,31 @@ public static class TunablesFile
         }
     }
 
-    /// <summary>Writes the file and records its time, so that the change watcher does not read the same values back.</summary>
+    /// <summary>Writes the file atomically and records its time, falling back to the writable save folder if Mod.ModRoot is read-only.</summary>
     public static void Write(byte[] bytes)
     {
-        File.WriteAllBytes(FilePath, bytes);
-        _lastWrite = File.GetLastWriteTimeUtc(FilePath);
+        string path = FilePath;
+        try
+        {
+            WriteAtomic(path, bytes);
+        }
+        catch (UnauthorizedAccessException) when (path != UserFilePath)
+        {
+            _useUserPath = true;
+            path = UserFilePath;
+            WriteAtomic(path, bytes);
+            Log.Info($"tunables: mod folder is read-only; wrote overrides to {path}");
+        }
+        _lastWrite = File.GetLastWriteTimeUtc(path);
         LastError = null;
+    }
+
+    static void WriteAtomic(string path, byte[] bytes)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        string tmp = $"{path}.{Environment.ProcessId}.tmp";
+        File.WriteAllBytes(tmp, bytes);
+        File.Move(tmp, path, overwrite: true);
     }
 
     /// <summary>Parses and validates the content of a tunables file. Throws when it is invalid.</summary>
