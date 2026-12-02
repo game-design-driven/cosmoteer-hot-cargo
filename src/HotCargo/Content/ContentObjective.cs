@@ -173,9 +173,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     defeat.POIDoodadID = place.World.Concat(place.Markers).LastOrDefault() is { } id && id != default
                         ? id : throw new InvalidOperationException($"{area.Name}: the defeat area has no object");
                 }
-            // The tier of the mission: the highest tier of its places (spec 139), at least 1.
+            // The tier of the mission: the highest tier of its places (spec 139) plus the mission's offset, at least 1.
             var tiers = ((CareerSimModeManager)sim.Mode).TierFields;
-            objective.Tier = Math.Max(1, objective.Spawns.SelectMany(s => s.Places).Select(tiers.GetTier).DefaultIfEmpty(tiers.GetTier(loc)).Max());
+            objective.Tier = Math.Max(1, objective.Spawns.SelectMany(s => s.Places).Select(tiers.GetTier).DefaultIfEmpty(tiers.GetTier(loc)).Max() + plan.Definition.TierOffset);
             var t = ContentRuntime.TunablesFor(game);
             for (int i = 0; i < plan.Pays.Count; i++)
                 foreach (var pay in plan.Pays[i].Effect.Pay)

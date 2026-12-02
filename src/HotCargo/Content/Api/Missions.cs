@@ -25,6 +25,8 @@ public sealed record MissionDef
     public IReadOnlyList<PayDef> Pay { get; init; } = [];
     /// <summary>Spec 38: a roll of this mission whose chance the mission list shows as the offer's risk, for example a trap.</summary>
     public Roll? Risk { get; init; }
+    /// <summary>The mission's tier, for its danger and its pay, is the highest tier of its places plus this (at least 1).</summary>
+    public int TierOffset { get; init; }
 }
 
 /// <summary>Spec 2626: where a mission comes from.</summary>
