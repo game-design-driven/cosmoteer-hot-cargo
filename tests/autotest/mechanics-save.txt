@@ -22,8 +22,8 @@ mech_accept capture
 ms_force survey nonebula
 mech_generate sunmining
 mech_accept sunmining
-mech_generate listening nonebula
-mech_accept listening
+ms_offer listening_post nonebula
+ms_accept listening_post
 # Mining Escort (spec 1860): saved while it mines, with its goal and ore count.
 ms_use mining_escort
 ms_goto
@@ -42,7 +42,6 @@ ms_use drone_siege
 ms_goto
 wait 3
 ms_clock 100
-mech_order intensive
 save mech
 load mech
 wait 3
@@ -52,7 +51,7 @@ expect ms_active_salvage_rights == 1
 expect mech_active_capture == 1
 expect ms_active_survey == 1
 expect mech_active_sunmining == 1
-expect mech_active_listening == 1
+expect ms_active_listening_post == 1
 ms_use drone_siege
 expect ms_active_drone_siege == 1
 expect ms_m_held_total >= 100

@@ -40,6 +40,8 @@ public abstract record SpawnDef
     public IReadOnlyList<Spawn> Children { get; init; } = [];
     /// <summary>Extra tags that other code searches (for example the convoy freighter tag of requirement 1885).</summary>
     public IReadOnlyList<Tag> Tags { get; init; } = [];
+    /// <summary>The ships of this spawn and its children share one faction (vanilla SynchronizeFactions).</summary>
+    public bool SameFaction { get; init; }
 }
 
 /// <summary>
@@ -63,6 +65,13 @@ public sealed record ExistingSpawn(Tag Tag) : SpawnDef;
 
 /// <summary>A group: a placement with no object of its own; its children place from it (vanilla Type = None).</summary>
 public sealed record GroupSpawn : SpawnDef;
+
+/// <summary>
+/// A hostile base: the vanilla military station spawner (sysgen_military_stations.rules, BaseMilitaryStation: the station, its defense
+/// platforms, its asteroids and its POI) on a unique hostile side, a landmark that shows when discovered. It carries the vanilla tags
+/// station and military_station. Its ships are the station.
+/// </summary>
+public sealed record BaseSpawn : SpawnDef;
 
 /// <summary>A doodad marker, for example a target area.</summary>
 public sealed record MarkerSpawn(DoodadId Doodad, int Size, bool Hidden) : SpawnDef
@@ -118,6 +127,8 @@ public sealed record WaveSpawn(Tuned<Wave> Size) : SpawnDef
     public WaveFocus? Wants { get; init; }
     /// <summary>How the wave ships fly.</summary>
     public WaveAi Ai { get; init; } = WaveAi.Raid;
+    /// <summary>The waves come from the side of this spawn's place (the Listening Post base). Null: the heading of the effect, else a side from the mission's stream.</summary>
+    public Spawn? From { get; init; }
 }
 
 /// <summary>
@@ -257,6 +268,9 @@ public static class Spawns
     public static ShipsSpawn Ships(Allegiance allegiance) => new() { Allegiance = allegiance };
 
     public static GroupSpawn Group() => new();
+
+    /// <summary>A hostile base of the vanilla military station shape.</summary>
+    public static BaseSpawn Base() => new();
 
     /// <summary>A wave of the mission's raiders that C# picks and places (spec 1882).</summary>
     public static WaveSpawn Wave(Tuned<Wave> size) => new(size);

@@ -28,8 +28,8 @@ expect mech_sun_ore_mindist >= 1500
 expect mech_sun_ore_maxdist <= 3750
 ms_offer survey nonebula
 expect ms_offers_survey >= 1
-mech_generate listening nonebula
-expect mech_offers_listening >= 1
+ms_offer listening_post nonebula
+expect ms_offers_listening_post >= 1
 worlds jumpto basic
 mech_census
 expect ms_offers_drone_siege >= 1

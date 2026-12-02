@@ -131,10 +131,10 @@ internal static class ContentRuntime
                 Plans[m.FullId!] = new MissionPlan(m, OwnMod, ContentRuntimeModel.MetatypeId(OwnMod, m.Id!, own: true), Version);
             foreach (var plan in Plans.Values)
                 try { Bind(plan); }
-                catch (Exception ex) { problems.Add($"error {plan.Handle.Name}: the binding failed: {ex.Message}"); }
+                catch (Exception ex) { problems.Add($"error {plan.Handle.Name}: the binding failed: {Messages(ex)}"); }
             foreach (var s in loaded.Handles.OfType<Spawn>().Where(WritesRules))
                 try { Generator(s); }
-                catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {ex.Message}"); }
+                catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {Messages(ex)}"); }
         }
         if (problems.Any(IsError)) Plans.Clear();
         Hash = ContentRuntimeModel.StableHash(Version);
@@ -184,10 +184,10 @@ internal static class ContentRuntime
                     Prepare(plan);
                     ReadGenerator(Safe(m.FullId!), BoardGroup(plan));
                 }
-                catch (Exception ex) { problems.Add($"error {m.Name}: the binding failed: {ex.Message}"); }
+                catch (Exception ex) { problems.Add($"error {m.Name}: the binding failed: {Messages(ex)}"); }
             foreach (var s in spawns.Where(WritesRules))
                 try { ReadGenerator(Safe(s.FullId!), ContentSpawnText.Write(s, SpawnTag, "\t\t")); }
-                catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {ex.Message}"); }
+                catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {Messages(ex)}"); }
         }
         finally { foreach (var s in spawns) SpawnTags.Remove(s); }
         return problems;
@@ -273,9 +273,17 @@ internal static class ContentRuntime
         };
     }
 
+    /// <summary>The message of the exception and of each inner exception: the rules reader puts the cause in an inner one.</summary>
+    static string Messages(Exception ex) => ex.InnerException is { } inner ? $"{ex.Message} <- {Messages(inner)}" : ex.Message;
+
     /// <summary>Reads a generator with these spawners from rules text in memory, with the vanilla reader.</summary>
+    /// <remarks>
+    /// The document root has TIER_TABLES, as the vanilla root (cosmoteer.rules) has: vanilla spawners that content inherits (the military
+    /// station of <see cref="BaseSpawn"/>) read their fame through &amp;/TIER_TABLES.
+    /// </remarks>
     static SimulationGenerator ReadGenerator(string node, string spawners) =>
-        App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(new StringReader($"{node}\n{{\n\tSpawners\n\t[\n{spawners}\t]\n}}\n")), node)
+        App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(
+            new OTFile(new StringReader($"TIER_TABLES = &<./Data/modes/career/tier_tables.rules>\n{node}\n{{\n\tSpawners\n\t[\n{spawners}\t]\n}}\n")), node)
             ?? throw new InvalidDataException($"generated rules text: no {node}");
 
     /// <summary>The pay effects of these steps in a fixed order: step by step, in the order in which the effects and rolls name them.</summary>

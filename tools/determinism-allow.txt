@@ -9,7 +9,6 @@ src/HotCargo/Balance/BalanceCensus.cs local 2            # AUTOTEST BALANCE log 
 src/HotCargo/Contracts/ContractsArea.cs local 6          # money marks and fields of contract tests
 src/HotCargo/Events/EventsArea.cs local 12               # event test commands, fields and log lines
 src/HotCargo/Friendly/FriendlyArea.cs local 3            # friendly test fields
-src/HotCargo/Missions/Mechanics/MechanicsArea.cs local 1 # hold-out order test command
 src/HotCargo/Pursuit/PursuitArea.cs local 2              # pursuit money test fields
 src/HotCargo/SharedChoice/SharedChoiceArea.cs local 1    # AUTOTEST LISTEN log line
 src/HotCargo/ShipAi/ShipAiArea.cs local 2                # tactics_ally test command, single player only

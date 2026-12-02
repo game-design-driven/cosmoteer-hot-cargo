@@ -173,12 +173,18 @@ internal sealed class LeadRun : GuardedRoleRun
 {
     internal override void Move(StepContext c, DeliverRun deliver, Ship ship)
     {
-        var t = c.T.Missions;
         if (!GuardState.Guarded)
         {
-            if (GuardState.HoldAt is { } hold) MoveOrder.To(ship, hold, t.LeadFollowSlack);
+            if (GuardState.HoldAt is { } hold) MoveOrder.To(ship, hold, c.T.Missions.LeadFollowSlack);
             return;
         }
+        Follow(c, ship);
+    }
+
+    /// <summary>The ship flies to the follow spot behind the nearest player ship (the lead gap and slack of requirement 2639).</summary>
+    internal static void Follow(StepContext c, Ship ship)
+    {
+        var t = c.T.Missions;
         Vector2 at = ship.DetWorldCenter;
         var leader = c.Sim.Ships.HumanPlayerSignificantShips.OrderBy(h => h.DetWorldCenter.DistanceSquaredTo(at)).ThenBy(h => h.UniqueID).FirstOrDefault();
         if (leader is null) return;
@@ -186,6 +192,16 @@ internal sealed class LeadRun : GuardedRoleRun
             new(at.X, at.Y), ship.DetWorldBoundingCircle.Radius, t.LeadFollowGap);
         MoveOrder.To(ship, new Vector2(spot.X, spot.Y), t.LeadFollowSlack);
     }
+}
+
+/// <summary>Spec 2639: the ship follows the nearest player ship, with no guard rule; it can arrive at any time.</summary>
+[ReflectiveSerialization(Explicit = true)]
+[SerialDerivedType(TypeName = "HotCargoFollowRole")]
+internal sealed class FollowRun : RoleRun
+{
+    internal override bool Tick(StepContext c, DeliverRun deliver, ObjectiveTargetShip target) => true;
+
+    internal override void Move(StepContext c, DeliverRun deliver, Ship ship) => LeadRun.Follow(c, ship);
 }
 
 /// <summary>Spec 2631: no AI; the hulk counts while its hull exists, live or in stasis. The map marks the hulk.</summary>

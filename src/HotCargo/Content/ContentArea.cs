@@ -239,6 +239,26 @@ public static class ContentArea
             meet.PickReady(o.Context(o.CurrentTrack, Sim().RequireGame()));
             Autotest.Wait(2);
         };
+        // Spec 2637. ms_order <n>: order n of the running step of the newest content mission, as a click sends it. ms_orders: its enabled orders.
+        Autotest.Commands["ms_order"] = arg =>
+        {
+            var o = Objective();
+            ContentOrderInput.Send(Autotest.RequireRun().Game, o.Mission ?? throw new InvalidOperationException("no content mission"), o.CurrentTrack,
+                int.Parse(arg, CultureInfo.InvariantCulture));
+            Autotest.Wait(1);
+        };
+        Autotest.Fields["ms_orders"] = () =>
+        {
+            var o = Objective();
+            if (o.CurrentRun(Sim()) is not { } run) return 0;
+            var c = o.Context(o.CurrentTrack, Sim().RequireGame());
+            return c.Def.Orders.Count(row => run.Enabled(c, row.Order));
+        };
+        // Spec 141, 2637. ms_money_mark: keeps the money rewards of the newest content mission. ms_money_share: the money rewards now ÷ the kept ones.
+        Autotest.Commands["ms_money_mark"] = _ => _markedMoney = RewardMoney();
+        Autotest.Fields["ms_money_share"] = () => _markedMoney > 0 ? RewardMoney() / (double)_markedMoney : throw new InvalidOperationException("no money marked; run ms_money_mark first");
+        // ms_within: the ship of the running Deliver step 500 inside its Within distance, the players next to it.
+        Autotest.Commands["ms_within"] = _ => Deliver(out var c).PlaceWithin(c, 500f);
         // ms_lead <gap>: every player ship this far ahead of the ship of the running Deliver step, toward its destination.
         Autotest.Commands["ms_lead"] = arg => Deliver(out var c).LeadPlayers(c, float.Parse(arg, CultureInfo.InvariantCulture));
         // ms_advance <share>: the ship of the running Deliver step at this share of its route, the players next to it.
@@ -401,6 +421,11 @@ public static class ContentArea
     static Cosmoteer.Modes.Career.Missions.Mission? _lastMission;
 
     static double _markedDist;
+    static int _markedMoney;
+
+    /// <summary>The money rewards of the newest content mission (vanilla MoneyReward only, no contract bonus).</summary>
+    static int RewardMoney() => (Objective().Mission ?? throw new InvalidOperationException("no content mission"))
+        .Rewards.OfType<Cosmoteer.Modes.Career.Missions.Rewards.MoneyReward>().Sum(r => r.Money);
     static EventHandler<SimRoot>? _shadow;
     static Cosmoteer.Modes.Career.Missions.Mission? _defeatedOffer;
 

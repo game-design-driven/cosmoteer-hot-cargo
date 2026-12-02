@@ -37,6 +37,16 @@ internal static class ContentTelemetry
             w.WriteNumber("ships", x.ships);
         });
 
+    /// <summary>Spec 2637: a player ran an order of a step.</summary>
+    internal static void Order(ContentObjective o, string step, int order, int player) =>
+        Tele.Emit(Cat.Missions, "content.order", (o, step, order, player), static (w, x) =>
+        {
+            Common(w, x.o);
+            w.WriteString("step", x.step);
+            w.WriteNumber("order", x.order);
+            w.WriteNumber("player", x.player);
+        });
+
     /// <param name="result">"completed", "no_pay" (ended without pay) or "failed".</param>
     internal static void End(ContentObjective o, string result, string why) =>
         Tele.Emit(Cat.Missions, "content.end", (o, result, why), static (w, x) =>

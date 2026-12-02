@@ -344,7 +344,7 @@
 {
 	Action = Add
 	AddTo = "<gui/text_sprites.rules>"
-	Name = hc_mission_HotCargoListeningPost
+	Name = hc_mission_hc_c_listening_post
 	ToAdd
 	{
 		Texture

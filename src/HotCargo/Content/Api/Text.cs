@@ -44,7 +44,7 @@ internal enum TokenKey
     MissionSystem, Crates,
     MemShip, MemSystem, JoinDeal, OfferTechs, OfferUnits, OfferWorth, OfferValue, OfferPrice, ObPrice, ObRisk, ObQuote, ObQuoteRisk, ObSting,
     Chance, Defeated, Count, RouteHint, HeatDepth, Ship,
-    Held, Need, NeedMinutes, HeldPercent, Left, Done, EmptyLeft, TimeLimitMinutes, Alive, DeadlineLeft, Ore, Mined, Goal,
+    Held, Need, NeedMinutes, HeldPercent, Left, Done, EmptyLeft, TimeLimitMinutes, Alive, DeadlineLeft, Ore, Mined, Goal, WithinKm, PayFactor, BoostPercent,
 }
 
 /// <summary>Spec 2618: where a token can show. The content check refuses a token in the other place.</summary>
@@ -73,6 +73,10 @@ internal enum TokenSubject
     Field,
     /// <summary>A <see cref="Steps.Mine"/> step.</summary>
     Mine,
+    /// <summary>A <see cref="Steps.Deliver"/> step with <see cref="DeliverStep.Within"/>.</summary>
+    Within,
+    /// <summary>A step with one <see cref="Orders.Boost"/> order.</summary>
+    Boost,
 }
 
 /// <summary>Spec 2618: a placeholder in a <see cref="Text"/> that the runtime fills where the text shows.</summary>
@@ -183,4 +187,10 @@ public sealed class Token
     public static Token Mined(Step mine) => Of(TokenKey.Mined, 3, TokenSubject.Mine, mine);
     /// <summary>The ore goal of a Mine; "?" until the miner was first live.</summary>
     public static Token Goal(Step mine) => Of(TokenKey.Goal, 3, TokenSubject.Mine, mine);
+    /// <summary>The Within distance of a Deliver in km, with one decimal ("3.5").</summary>
+    public static Token WithinKm(Step deliver) => Of(TokenKey.WithinKm, 5, TokenSubject.Within, deliver);
+    /// <summary>The money factor of a step with a Boost order now, with two decimals ("1.25").</summary>
+    public static Token PayFactor(Step step) => Of(TokenKey.PayFactor, 5, TokenSubject.Boost, step);
+    /// <summary>The pay that one click of the step's Boost order adds, as a whole percent.</summary>
+    public static Token BoostPercent(Step step) => Of(TokenKey.BoostPercent, 4, TokenSubject.Boost, step);
 }

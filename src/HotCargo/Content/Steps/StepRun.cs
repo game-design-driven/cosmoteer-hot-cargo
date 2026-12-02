@@ -19,6 +19,12 @@ internal abstract class StepRun
 {
     /// <summary>Spec 2635: for each trigger row of the step, how often it fired. The content objective runs the rows.</summary>
     [Serialize(Optional = true)] public List<int> Fired = [];
+    /// <summary>Spec 2637: the money factor that Boost orders added (the factor is 1 + this).</summary>
+    [Serialize(Optional = true)] public float PayBonus;
+    /// <summary>Spec 141, 2637: the mission's rewards are set to their share (a leave, or a done step with a pay factor). Once only.</summary>
+    [Serialize(Optional = true)] public bool Settled;
+    /// <summary>Spec 2637: a player clicked the Confirm order; the step completes in its next tick.</summary>
+    [Serialize(Optional = true)] public bool Confirmed;
 
     /// <summary>Spec 2635: the clock of the step for Every rows (a Stay: the held time), or null for a step without a clock.</summary>
     internal virtual double? Clock(StepContext c) => null;
@@ -45,8 +51,14 @@ internal abstract class StepRun
     /// <summary>The guard state of a role with the guard rule (requirements 1881 to 1885), or null.</summary>
     internal virtual Missions.EscortGuardState? Guard => null;
 
-    /// <summary>Tests (ms_m_&lt;name&gt;): a measure of the running step; "fired" counts its trigger rows.</summary>
-    internal double? MeasureOf(StepContext c, string name) => name == "fired" ? Fired.Sum() : Measure(c, name);
+    /// <summary>Tests (ms_m_&lt;name&gt;): a measure of the running step; "fired" counts its trigger rows, "pay_factor" and "confirmed" read its orders.</summary>
+    internal double? MeasureOf(StepContext c, string name) => name switch
+    {
+        "fired" => Fired.Sum(),
+        "pay_factor" => PayFactor(c),
+        "confirmed" => Confirmed ? 1 : 0,
+        _ => Measure(c, name),
+    };
 
     /// <summary>Once, in the step's system, before the first tick.</summary>
     internal virtual void Start(StepContext c) { }
@@ -55,7 +67,63 @@ internal abstract class StepRun
     /// C4: once, when the step stops running: done, skipped, or its track or mission ended. Default: its markers go (also in another system,
     /// at the next arrival there). A mission that leaves the log loses them through its track, which names them (IMissionMarkers).
     /// </summary>
-    internal virtual void End(StepContext c, StepEnd why) => Missions.MissionMarkers.Drop(c.Game, c.Mission.NodeId, Markers);
+    internal virtual void End(StepContext c, StepEnd why)
+    {
+        Missions.MissionMarkers.Drop(c.Game, c.Mission.NodeId, Markers);
+        // Spec 2637: a done step with a pay factor pays the whole share with it, unless an early leave settled a share before.
+        if (why == StepEnd.Done && PayBonus > 0f && !Settled) SettlePay(c, 1f);
+    }
+
+    /// <summary>
+    /// Spec 141, 2637: sets the mission's money rewards to the share × the pay factor and its fame rewards to the share. Once only; the
+    /// rewards pay later through ReceiveRewards.
+    /// </summary>
+    internal void SettlePay(StepContext c, float share)
+    {
+        if (Settled) throw new InvalidOperationException($"{c.Step.Name}: the pay is settled already");
+        var m = c.Mission.Mission ?? throw new InvalidOperationException($"{c.Step.Name}: the pay settles outside a mission");
+        Settled = true;
+        Missions.Mechanics.LeaveEarly.Settle(m, share, PayFactor(c));
+        Log.Info($"content step {c.Step.Name}: pay settled at {share:0.000} of the pay, money x{PayFactor(c):0.00}");
+    }
+
+    /// <summary>Spec 2637: the Confirm order can complete the step now: its own rule is met. Only a step kind with such a rule says yes.</summary>
+    internal virtual bool Ready(StepContext c) => false;
+
+    /// <summary>Spec 2637: the order of the row is enabled now.</summary>
+    internal bool Enabled(StepContext c, OrderDef order) => order switch
+    {
+        ConfirmOrder => !Confirmed && Ready(c),
+        BoostOrder boost => (c.Mission.Spawn(boost.Wave)?.Boosts ?? 0) < boost.PerSpawn(c.T),
+        _ => throw new InvalidOperationException($"{c.Step.Name}: the order {order.GetType().Name} has no runtime"),
+    };
+
+    /// <summary>Spec 2637: runs an order (ContentOrderInput), on every machine. An order that is not enabled now does nothing.</summary>
+    internal void RunOrder(StepContext c, int index, int playerIndex)
+    {
+        var order = c.Def.Orders[index].Order;
+        if (!Enabled(c, order))
+        {
+            Log.Info($"content step {c.Step.Name}: order {index} from player {playerIndex} does not apply now");
+            return;
+        }
+        switch (order)
+        {
+            case ConfirmOrder:
+                Confirmed = true;
+                break;
+            case BoostOrder boost:
+                var wave = c.Mission.StateOf(boost.Wave);
+                wave.Boosts++;
+                wave.BoostShips += boost.Ships(c.T);
+                wave.BoostTiers += boost.Tiers(c.T);
+                PayBonus += boost.Pay(c.T);
+                break;
+        }
+        Log.Info($"content step {c.Step.Name}: player {playerIndex} ran order {index} ({order.GetType().Name}); money x{PayFactor(c):0.00}");
+        ContentTelemetry.Order(c.Mission, c.Step.Name, index, playerIndex);
+        c.Track.Changed();
+    }
 
     /// <summary>The markers that the running step owns (the escort's alone ring).</summary>
     internal virtual IEnumerable<ObjectID> Markers => [];
@@ -102,8 +170,16 @@ internal abstract class StepRun
     /// <summary>Spec 141: the share of the pay that leaving now keeps; 0 while the players cannot leave early.</summary>
     internal virtual float Earned(StepContext c) => 0f;
 
-    /// <summary>Spec 141: the money factor on top of the share (intensive scans), else 1.</summary>
-    internal virtual float PayFactor(StepContext c) => 1f;
+    /// <summary>Spec 2618: a step token: the tokens of every step kind (the pay factor), then the tokens of the kind.</summary>
+    internal string? FillToken(StepContext c, Token token) => token.Key switch
+    {
+        TokenKey.PayFactor => PayFactor(c).ToString("0.00", CultureInfo.InvariantCulture),
+        TokenKey.BoostPercent => Whole(100.0 * c.Def.Orders.Select(o => o.Order).OfType<BoostOrder>().Single().Pay(c.T) + 0.5),
+        _ => Fill(c, token),
+    };
+
+    /// <summary>Spec 141, 2637: the money factor on top of the share: 1 plus what Boost orders added.</summary>
+    internal float PayFactor(StepContext c) => 1f + PayBonus;
 
     /// <summary>Spec 141: the confirmed leave (LeaveEarlyInput), on every machine. A step without an early leave does nothing.</summary>
     internal virtual void Leave(StepContext c, int playerIndex) =>

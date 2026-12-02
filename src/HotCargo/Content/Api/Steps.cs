@@ -21,6 +21,8 @@ public abstract record StepDef
     internal IReadOnlyList<TriggerRow> Rows { get; init; } = [];
     /// <summary>Spec 2630: the vanilla TimeLimit around the step, in seconds; null: none.</summary>
     internal float? TimeLimitSeconds { get; init; }
+    /// <summary>Spec 2637: the order lines, in order. A click sends the order; it runs only while it is enabled.</summary>
+    internal IReadOnlyList<OrderRow> Orders { get; init; } = [];
 
     /// <summary>The objective line.</summary>
     public StepDef Line(Text text) => this with { LineText = text };
@@ -54,6 +56,12 @@ public abstract record StepDef
     /// <summary>Spec 2630: the step fails when it runs longer than the seconds (vanilla TimeLimit; only it gives the result Timeout).</summary>
     public StepDef TimeLimit(float seconds) => this with { TimeLimitSeconds = seconds };
 
+    /// <summary>Spec 2637: a clickable order line, shown while the order is enabled. A click runs the order on every machine.</summary>
+    public StepDef Order(Text text, OrderDef order) => this with { Orders = [.. Orders, new OrderRow(text, order)] };
+
+    /// <summary>Spec 2637: the step has a rule that a <see cref="global::HotCargo.Content.Orders.Confirm"/> order can wait for.</summary>
+    internal virtual bool CanConfirm => false;
+
     /// <summary>The spawns that the step reads (spec 2661): they must exist before the step runs.</summary>
     internal abstract IEnumerable<Spawn> Reads { get; }
 
@@ -84,6 +92,34 @@ internal abstract record TriggerRow(IReadOnlyList<Effect> Effects);
 internal sealed record OnStartRow(IReadOnlyList<Effect> Effects) : TriggerRow(Effects);
 internal sealed record EveryRow(Tuned<float> Seconds, Tuned<float>? First, IReadOnlyList<Effect> Effects) : TriggerRow(Effects);
 internal sealed record AtShareRow(Tuned<float> Share, IReadOnlyList<Effect> Effects) : TriggerRow(Effects);
+
+/// <summary>Spec 2637: an order line of a step: its text and what the order does.</summary>
+internal sealed record OrderRow(Text Text, OrderDef Order);
+
+/// <summary>Spec 2637: what an order does. Make one with <see cref="Orders"/>.</summary>
+public abstract record OrderDef;
+
+/// <summary>
+/// Spec 2637: the step's own rule is met, but the step waits for this click to complete (Listening Post: the scout is in scan range, and
+/// the players start the scan). Enabled while the rule is met. Only a step kind with such a rule takes it (a Deliver).
+/// </summary>
+public sealed record ConfirmOrder : OrderDef;
+
+/// <summary>
+/// Spec 2637: each click adds Ships and Tiers to the next spawn of the wave and Pay to the money factor of the step (Listening Post
+/// intensive scans). At most PerSpawn clicks before each spawn of the wave. The factor applies when the step completes, also with an
+/// early leave (spec 141).
+/// </summary>
+public sealed record BoostOrder(Spawn Wave, Tuned<int> PerSpawn, Tuned<float> Ships, Tuned<float> Tiers, Tuned<float> Pay) : OrderDef;
+
+/// <summary>Spec 2637: order factories.</summary>
+public static class Orders
+{
+    public static OrderDef Confirm { get; } = new ConfirmOrder();
+
+    public static OrderDef Boost(Spawn wave, Tuned<int> perSpawn, Tuned<float> ships, Tuned<float> tiers, Tuned<float> pay) =>
+        new BoostOrder(wave, perSpawn, ships, tiers, pay);
+}
 
 /// <summary>
 /// Completes when a ship of the subject is within the radius of the place, center to center (spec 2632). A ship place moves with its
@@ -169,6 +205,8 @@ public sealed record StayStep(Fleet Who, Spawn Place, Tuned<float> Radius, Tuned
     /// all the intervals of the step. A line offers it once a share is earned; a confirm dialog sends it. Null: no early leave.
     /// </summary>
     public Tuned<float>? LeaveEarly { get; init; }
+    /// <summary>A ship place holds where it is when the step starts (the Listening Post scout at its scan spot). False: it keeps its orders.</summary>
+    public bool Holds { get; init; }
 
     internal override IEnumerable<Spawn> Reads => [Place];
     internal override StepRun NewRun() => new StayRun();
@@ -210,7 +248,15 @@ public sealed record MeetStep(Spawn Ship) : StepDef
 /// </summary>
 public sealed record DeliverStep(Spawn Ship, Spawn To, Role Role) : StepDef
 {
+    /// <summary>
+    /// The ship arrives when its center is within this distance of the destination's place, instead of the hull gap of requirement 1877
+    /// (Listening Post: the scan range of the base). Null: the hull gap.
+    /// </summary>
+    public Tuned<float>? Within { get; init; }
+
     internal override IEnumerable<Spawn> Reads => [Ship, To];
+    /// <summary>With a Confirm order, an arrived ship waits for the click.</summary>
+    internal override bool CanConfirm => true;
     internal override StepRun NewRun() => new DeliverRun();
     internal override Spawn? ShipSpawn => Ship;
     internal override bool HasShare => true;
@@ -253,6 +299,12 @@ public sealed record LeadRole(Tuned<float> LostSeconds) : GuardedRole(LostSecond
     internal override RoleRun NewRun() => new LeadRun();
 }
 
+/// <summary>Spec 2639: the ship follows the nearest player ship in its system, with no guard rule (the Listening Post scout).</summary>
+public sealed record FollowRole : Role
+{
+    internal override RoleRun NewRun() => new FollowRun();
+}
+
 /// <summary>Spec 2639: no AI: the ship moves only by tow or push, or with the players' crew aboard.</summary>
 public sealed record TowedRole : Role
 {
@@ -265,6 +317,7 @@ public static class Roles
 {
     public static EscortRole Escort(Tuned<float> lostSeconds) => new(lostSeconds);
     public static Role Lead(Tuned<float> lostSeconds) => new LeadRole(lostSeconds);
+    public static Role Follow { get; } = new FollowRole();
     public static Role Towed { get; } = new TowedRole();
 }
 
@@ -372,7 +425,7 @@ public static class Steps
     public static MeetStep Meet(Spawn ship) => new(ship);
 
     /// <summary>The ship arrives at the destination; the role moves it.</summary>
-    public static StepDef Deliver(Spawn ship, Spawn to, Role role) => new DeliverStep(ship, to, role);
+    public static DeliverStep Deliver(Spawn ship, Spawn to, Role role) => new(ship, to, role);
 
     /// <summary>The miner mines the field's ore while guarded until the goal is in its hold (spec 137, 1862).</summary>
     public static MineStep Mine(Spawn miner, Spawn field, Tuned<int> goal, MineGuard guard) => new(miner, field, goal, guard);

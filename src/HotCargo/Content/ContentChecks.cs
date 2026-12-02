@@ -92,6 +92,19 @@ internal static class ContentChecks
                     direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "an Every row needs a step with a clock (Stay)"));
                 if (sd is { HasShare: false } && sd.Rows.Any(r => r is AtShareRow))
                     direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "an AtShare row needs a step with a share (Deliver)"));
+                // Spec 2637: a Confirm order needs a step rule to wait for, once; a Boost order raises a wave of the mission.
+                int confirms = sd?.Orders.Count(o => o.Order is ConfirmOrder) ?? 0;
+                if (confirms > 0 && sd is { CanConfirm: false })
+                    direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a Confirm order needs a step with a rule to confirm (Deliver)"));
+                if (confirms > 1) direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a step has at most one Confirm order"));
+                foreach (var boost in sd?.Orders.Select(o => o.Order).OfType<BoostOrder>() ?? [])
+                {
+                    Use(boost.Wave, where);
+                    if (boost.Wave.Definition is not WaveSpawn)
+                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, $"a Boost order raises a wave; {boost.Wave.Name} is no wave spawn"));
+                }
+                if (sd is StayStep { Holds: true, Place.Definition: not ShipsSpawn })
+                    direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "only a ship place holds (Stay.Holds)"));
                 steps.Add(new StepFact(step.Name, sd is CollectPayStep, reads, spawns, sd?.LineText?.MaxLength ?? 0)
                     { Track = track, Ends = ends, VanillaOptions = vanilla });
             }
@@ -163,7 +176,7 @@ internal static class ContentChecks
     {
         TokenSubject.None => subject is null,
         TokenSubject.Roll => subject is Roll,
-        TokenSubject.Ships => subject is Spawn { Definition: ShipsSpawn or WaveSpawn or ExistingSpawn or LegacySpawn or MinerSpawn },
+        TokenSubject.Ships => subject is Spawn { Definition: ShipsSpawn or WaveSpawn or ExistingSpawn or LegacySpawn or MinerSpawn or BaseSpawn },
         TokenSubject.Objects => subject is Spawn { Definition: not null and not GroupSpawn },
         TokenSubject.WatchedMarker => subject is Spawn { Definition: MarkerSpawn { OnRoute: WatchedRoute } },
         TokenSubject.Stay => subject is Step { Definition: StayStep },
@@ -172,6 +185,8 @@ internal static class ContentChecks
         TokenSubject.Deadline => subject is Step { Definition: ReachStep { Deadline: not null } },
         TokenSubject.Field => subject is Spawn { Definition: FieldSpawn },
         TokenSubject.Mine => subject is Step { Definition: MineStep },
+        TokenSubject.Within => subject is Step { Definition: DeliverStep { Within: not null } },
+        TokenSubject.Boost => subject is Step { Definition: { } sd } && sd.Orders.Count(o => o.Order is BoostOrder) == 1,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no subject rule"),
     };
 

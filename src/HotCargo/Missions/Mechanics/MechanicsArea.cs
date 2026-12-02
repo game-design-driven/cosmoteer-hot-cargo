@@ -35,7 +35,6 @@ public static class MechanicsArea
         new("prototype", "HotCargoPrototype", t => t.PrototypeChance),
         new("sunmining", "HotCargoSunMining", t => t.SunMiningChance),
         new("capture", "HotCargoCapture", t => t.CaptureChance),
-        new("listening", "HotCargoListeningPost", t => t.ListeningPostChance),
     ];
 
     static readonly ID<ResourceRules> OreId = new("yarden_zamir.helion_ore");
@@ -57,20 +56,6 @@ public static class MechanicsArea
         Autotest.Commands["mech_generate"] = TestGenerate;
         // mech_set <MechanicsTunables field> <value>: changes a live tunable for this run (spawn chances apply from the next system). Test only.
         Autotest.Commands["mech_set"] = arg => Autotest.SetField(RequireRun().T.Mechanics, arg);
-        // mech_hold_set <Siege|Scan> <HoldOutTunables field> <value>: changes a hold-out profile tunable for this run. Test only.
-        Autotest.Commands["mech_hold_set"] = arg =>
-        {
-            var parts = arg.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length != 2) throw new InvalidOperationException("mech_hold_set needs: profile field value");
-            var t = RequireRun().T.Mechanics;
-            var profile = parts[0].ToLowerInvariant() switch
-            {
-                "siege" => t.Siege,
-                "scan" => t.Scan,
-                var other => throw new InvalidOperationException($"unknown hold-out profile {other}"),
-            };
-            Autotest.SetField(profile, parts[1]);
-        };
         // Placement census (spec 105 smaller systems): asteroid fields that Claim Jumpers can use, mission objects outside the
         // gate ring, and a log line per kind with its offers and object distances.
         Autotest.Fields["mech_asteroid_fields"] = () => Tagged(MissionArea.ExistingSpawnTags(RequireSim()), "asteroid_field_poi").Count;
@@ -90,66 +75,11 @@ public static class MechanicsArea
         };
         Autotest.Fields["mech_chance_prototype"] = () => MissionArea.FindGroup(RequireSim(), Find("prototype").GroupTag).SpawnChance;
 
-        // Hold-outs (spec 132, 137).
-        Autotest.Commands["mech_hold_goto"] = _ => MissionArea.TeleportPlayers(Hold().Target.DetLocation() ?? throw new InvalidOperationException("hold-out target is not in this system"));
-        Autotest.Commands["mech_hold_skip"] = arg => Hold().GuardedSeconds += double.Parse(arg, CultureInfo.InvariantCulture);
-        Autotest.Commands["mech_hold_kill"] = _ => RemoveShip(Hold().Target.TargetShip ?? throw new InvalidOperationException("hold-out target is not live"));
-        // Spec 141. mech_leave <kind>: a click on the leave line of the latest mission of the kind, as a player clicks it (it opens the
-        // confirm dialog; "jw_answer yes|no" presses its buttons). mech_leave_dialogs counts the dialogs it opened. mech_leave_now: the
-        // confirmed leave as the MP input, without the dialog.
-        Autotest.Commands["mech_leave"] = arg => LeaveLine(Find(arg.Trim())).OnFocused!(RequireRun().Game);
+        // Spec 141: the leave dialog of content steps (ms_leave opens it). mech_leave_dialogs counts the dialogs that opened.
         Autotest.Fields["mech_leave_dialogs"] = () => LeaveEarly.DialogsShown;
         Autotest.Fields["mech_leave_open"] = () => LeaveEarly.OpenDialogText is null ? 0 : 1;
         // mech_leave_lines: missions in progress in the log that show a leave line now.
         Autotest.Fields["mech_leave_lines"] = () => RequireRun().Mode.Missions.Count(m => m.Completion == CompletionState.InProgress && LeaveLines(m).Count > 0);
-        Autotest.Commands["mech_leave_now"] = arg =>
-        {
-            RequireRun().Game.NetManager.EnqueueInput(new LeaveEarlyInput(Accepted(Find(arg.Trim())).MissionID));
-            Autotest.Wait(1);
-        };
-        Autotest.Commands["mech_order"] = arg =>
-        {
-            var o = Hold();
-            o.Order(RequireSim(), Enum.Parse<HoldOutOrder>(arg, ignoreCase: true), RequireRun().Game.LocalPlayerIndex);
-            Autotest.Wait(1);
-        };
-        Autotest.Commands["mech_scan_range"] = _ =>
-        {
-            var o = Hold();
-            Vector2 b = o.BaseLocation ?? throw new InvalidOperationException("hold-out has no base");
-            Ship scout = o.Target.TargetShip ?? throw new InvalidOperationException("scout is not live; run mech_hold_goto and wait");
-            Vector2 away = scout.DetWorldCenter - b;
-            Vector2 at = b + away / away.Length * (TunablesFor(RequireRun().Game).ScanRange - 500f);
-            Autotest.Teleport(scout, at);
-            MissionArea.TeleportPlayers(at);
-        };
-        Autotest.Fields["mech_hold_phase"] = () => (int)Hold().Phase;
-        Autotest.Fields["mech_hold_pay"] = () => Hold().PayFactor;
-        Autotest.Fields["mech_hold_earned"] = () => Hold().EarnedFraction(RequireRun().Game);
-        Autotest.Fields["mech_hold_settled"] = () => Hold().Settled ?? -1f;
-        Autotest.Fields["mech_reward_money"] = () => Hold().Mission?.Rewards.OfType<Cosmoteer.Modes.Career.Missions.Rewards.MoneyReward>().Sum(m => m.Money) ?? -1;
-        Autotest.Fields["mech_hold_seconds"] = () => Hold().GuardedSeconds;
-        Autotest.Fields["mech_hold_guarded"] = () => Hold().Guarded ? 1 : 0;
-        Autotest.Fields["mech_hold_tier"] = () => Hold().Tier;
-        Autotest.Fields["mech_hold_focus"] = () => MissionFocus.CanFocus(RequireRun().Game, Hold().Target) ? 1 : 0;
-        Autotest.Fields["mech_wave_ships"] = () => Hold() is var o && o.WaveAllegiance != 0
-            ? SimQueries.TaggedShips(RequireSim(), o.WaveTag).Count(s => s.PlayerIndex == o.WaveAllegiance) : 0;
-        // Spec 137: live wave ships whose attack command targets the hold-out target, and the target's health in percent.
-        Autotest.Fields["mech_wave_on_target"] = () =>
-        {
-            var o = Hold();
-            Ship? target = o.Target.TargetShip;
-            return target is null ? 0 : SimQueries.TaggedShips(RequireSim(), o.WaveTag)
-                .Count(t => t.Live?.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.AttackCommand a && a.Target == target);
-        };
-        Autotest.Fields["mech_hold_health"] = () =>
-            100f * Hunters.HunterOrders.HealthFraction(Hold().Target.TargetShip ?? throw new InvalidOperationException("hold-out target is not live"));
-        Autotest.Fields["mech_waves_vs_player"] = () =>
-        {
-            var o = Hold();
-            var sim = RequireSim();
-            return SimQueries.TaggedShips(sim, o.WaveTag).Count(s => sim.RequireGame().HumanPlayersIndexes.All(h => sim.Mode.AreEnemies(s.PlayerIndex, h)));
-        };
 
         // Mining Escort and Claim Jumpers (spec 137, 1860 to 1867): the miner of the newest content mission (ContentArea.Miner).
         // mech_mine_field: the miner and the players at the field. mech_mine_drop <n>: n units of the miner's ore loose next to the miner,
@@ -557,9 +487,6 @@ public static class MechanicsArea
         return found.OfType<ILeaveEarly>().Select(o => LeaveEarly.Line(o, game)).OfType<Objective.DisplayLine>().ToList();
     }
 
-    static Objective.DisplayLine LeaveLine(Kind kind) => LeaveLines(Accepted(kind)) is [var line] ? line
-        : throw new InvalidOperationException($"the {kind.Name} mission shows no single leave line now");
-
     static Mission Accepted(Kind kind) =>
         _accepted.LastOrDefault(a => a.Kind == kind).Mission ?? throw new InvalidOperationException($"no {kind.Name} mission accepted in this test");
 
@@ -568,7 +495,7 @@ public static class MechanicsArea
     {
         var all = new List<Objective>();
         foreach (var o in m.Objectives) o.GetObjectives(all);
-        return all.FirstOrDefault(o => o is HoldOutObjective or PrototypeObjective or CaptureObjective or Events.HandOverObjective { Goods: true })
+        return all.FirstOrDefault(o => o is PrototypeObjective or CaptureObjective or Events.HandOverObjective { Goods: true })
             ?? throw new InvalidOperationException($"{m.MetatypeID} has no mechanics objective");
     }
 
@@ -588,7 +515,6 @@ public static class MechanicsArea
         throw new InvalidOperationException($"no accepted mission has a {typeof(T).Name}");
     }
 
-    static HoldOutObjective Hold() => Require<HoldOutObjective>();
     static PrototypeObjective Proto() => Require<PrototypeObjective>();
     static Ship MinerLive() => Content.ContentArea.Miner().Ship.TargetShip ?? throw new InvalidOperationException("miner is not live");
 

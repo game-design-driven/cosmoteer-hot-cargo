@@ -81,11 +81,5 @@
 			DescriptionKey = "HotCargoMechanics/CaptureDesc"
 			CategoryID = bounties
 		}
-		HotCargoListeningPost
-		{
-			NameKey = "HotCargoMechanics/ListeningPost"
-			DescriptionKey = "HotCargoMechanics/ListeningPostDesc"
-			CategoryID = faction_wars
-		}
 	}
 }

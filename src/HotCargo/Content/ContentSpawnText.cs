@@ -38,11 +38,19 @@ internal static class ContentSpawnText
         if (d is ExistingSpawn or FieldSpawn or MinerSpawn) return "";
         var sb = new StringBuilder();
         void Line(string s) => sb.Append(indent).Append('\t').Append(s).Append('\n');
+        // A base inherits the vanilla military station spawner and changes its side, its tags and its placement.
+        if (d is BaseSpawn) sb.Append(indent).Append(": <./Data/modes/career/sectors/sysgen_military_stations.rules>/BaseMilitaryStation\n");
         sb.Append(indent).Append("{\n");
+        IEnumerable<string> ownTags = [];
         switch (d)
         {
             case GroupSpawn:
                 Line("Type = None");
+                break;
+            case BaseSpawn:
+                Line("Allegiance = Unique");
+                Line("Features = [Landmark, HideUntilDiscovered]");
+                ownTags = ["station", "military_station"];
                 break;
             case MarkerSpawn m:
                 Line("Type = Doodads");
@@ -99,7 +107,8 @@ internal static class ContentSpawnText
             default:
                 throw new InvalidOperationException($"{spawn.Name}: the spawn kind {d.GetType().Name} cannot be written as rules");
         }
-        Line($"Tags = [{string.Join(", ", d.Tags.Select(t => t.Value).Prepend(tag(spawn)))}]");
+        Line($"Tags = [{string.Join(", ", ownTags.Concat(d.Tags.Select(t => t.Value)).Prepend(tag(spawn)))}]");
+        if (d.SameFaction) Line("SynchronizeFactions = true");
         if (d.Anchor == Anchor.Tag)
         {
             Line("RootLocation = Tag");
@@ -111,7 +120,8 @@ internal static class ContentSpawnText
         Line(d.CountMax > d.Count ? $"Count = [{d.Count}, {d.CountMax}]" : $"Count = {d.Count}");
         if (d.Chance is { } chance) Line($"SpawnChance = {Num(chance)}");
         string Of(TagOrSpawn p) => p.Tag?.Value ?? tag(p.Spawn ?? throw new InvalidOperationException($"{spawn.Name}: a place with no tag and no spawn"));
-        if (d.AwayFrom.Count > 0) Line($"MinDistanceFromTags = [{string.Join(", ", d.AwayFrom.Select(a => $"[{Of(a.Of)}, {Dist(a.Distance)}]"))}]");
+        // A base has vanilla distance rules of its own; content replaces them, also with none.
+        if (d.AwayFrom.Count > 0 || d is BaseSpawn) Line($"MinDistanceFromTags = [{string.Join(", ", d.AwayFrom.Select(a => $"[{Of(a.Of)}, {Dist(a.Distance)}]"))}]");
         if (d.NearTo.Count > 0) Line($"MaxDistanceFromTags = [{string.Join(", ", d.NearTo.Select(a => $"[{Of(a.Of)}, {Dist(a.Distance)}]"))}]");
         if (d.AwayFromNebulas.Count > 0) Line($"MinDistanceFromNebulas = [{string.Join(", ", d.AwayFromNebulas.Select(a => $"[{a.Nebula.Value}, {Dist(a.Distance)}]"))}]");
         // Vanilla checks MaxDistanceFromNebulas as an OR: inside any one of the types counts.

@@ -118,7 +118,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     return null;
                 }
                 state.Location = list[^1].Location.Center;
-                if (spawn.Required is ShipsSpawn)
+                if (spawn.Required is ShipsSpawn or BaseSpawn)
                     state.Ships.AddRange(list.Select(o => new ObjectiveTargetShip(game, sim.NodeId(), o.UniqueID ?? throw new InvalidOperationException($"{spawn.Name}: a ship without an ID"))));
                 else
                     foreach (var o in list)
@@ -214,6 +214,10 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         [Serialize(Optional = true)] public float Radius;
         /// <summary>Spec 1860: the ore of a field spawn (a resource ID); null for any other spawn.</summary>
         [Serialize(Optional = true)] public string? Ore;
+        /// <summary>Spec 2637: Boost order clicks since the last spawn of this wave, and the ships and tiers that they add to the next one.</summary>
+        [Serialize(Optional = true)] public int Boosts;
+        [Serialize(Optional = true)] public float BoostShips;
+        [Serialize(Optional = true)] public float BoostTiers;
 
         /// <summary>Each object of the spawn as a place: the points of a marker spawn, else its one place.</summary>
         internal IReadOnlyList<Vector2> Places => Points.Count > 0 ? Points : [Location];
@@ -378,7 +382,11 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         if (steps.Count == 0) return;
         if (track.Completion == CompletionState.InProgress && track.StepIndex < steps.Count && track.Run is { } run)
         {
-            run.Lines(Context(track, game), lines);
+            var c = Context(track, game);
+            run.Lines(c, lines);
+            // Spec 2637: the enabled orders, under the step's lines. The state is sim state, so every machine shows the same lines.
+            for (int i = 0; i < c.Def.Orders.Count; i++)
+                if (run.Enabled(c, c.Def.Orders[i].Order)) AddOrder(c, lines, c.Def.Orders[i].Text, i);
             return;
         }
         int index = Math.Min(track.StepIndex, steps.Count - 1);
@@ -393,6 +401,37 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         if (text is null) return;
         var game = c.Game;
         lines.Add(new DisplayLine { Text = new LiveText(() => text.Render(t => Fill(t, game))), State = state });
+    }
+
+    /// <summary>
+    /// Spec 2637: a clickable order line. A click is UI: it sends one ContentOrderInput with the track, its step index and the order, and
+    /// the input runs the order on every machine.
+    /// </summary>
+    void AddOrder(StepContext c, List<DisplayLine> lines, Text text, int order)
+    {
+        var game = c.Game;
+        var track = c.Track;
+        lines.Add(new DisplayLine
+        {
+            Text = new LiveText(() => text.Render(t => Fill(t, game))),
+            State = CompletionState.InProgress,
+            CanFocus = _ => true,
+            OnFocused = g => { if (Mission is { } m) ContentOrderInput.Send(g, m, track, order); },
+        });
+    }
+
+    /// <summary>Spec 2637: runs an order from ContentOrderInput. Only while the mission, the track and the same step run.</summary>
+    internal void RunOrder(SimRoot sim, int trackId, int stepIndex, int order, int playerIndex)
+    {
+        var track = Running.FirstOrDefault(t => t.Track == trackId);
+        if (Completion != CompletionState.InProgress || track?.Run is not { } run || track.StepIndex != stepIndex || !sim.NodeId().Equals(NodeId))
+        {
+            Log.Info($"content mission {Content}: order {order} of track {trackId} step {stepIndex} from player {playerIndex} does not apply now");
+            return;
+        }
+        var c = Context(track, sim.RequireGame());
+        if (order < 0 || order >= c.Def.Orders.Count) throw new InvalidOperationException($"{Content}: the step {c.Step.Name} has no order {order}");
+        run.RunOrder(c, order, playerIndex);
     }
 
     /// <summary>Spec 2618: the value of a token for this mission now. The content check holds the token's place and subject kind.</summary>
@@ -474,12 +513,21 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     /// <summary>The state of a spawn that a step or a token reads; a loud error when the mission has none (the checks make sure it has).</summary>
     internal SpawnState SpawnOf(Spawn spawn) => Spawn(spawn) ?? throw new InvalidOperationException($"{Content}: the spawn {spawn.Name} has no state");
 
+    /// <summary>The state of the spawn; a new one, with no objects and no place yet, when the spawn did not spawn yet (a Boost order before the first wave).</summary>
+    internal SpawnState StateOf(Spawn spawn)
+    {
+        if (Spawn(spawn) is { } state) return state;
+        state = new SpawnState { Spawn = spawn.Name };
+        Spawns.Add(state);
+        return state;
+    }
+
     /// <summary>A step token: from the run of the step when it runs, else from a fresh run (its start values).</summary>
     string StepToken(Step step, Token token, GameRoot game)
     {
         var track = _tracks.FirstOrDefault(t => StepsOf(t).Contains(step)) ?? throw new InvalidOperationException($"{Content}: the token {token.Key} names the step {step.Name}, which no track runs");
         var run = track.StepIndex < StepsOf(track).Count && StepsOf(track)[track.StepIndex] == step && track.Run is { } r ? r : step.Required.NewRun();
-        return run?.Fill(new StepContext(this, track, step, game), token) ?? throw new InvalidOperationException($"{Content}: the step {step.Name} has no token {token.Key}");
+        return run?.FillToken(new StepContext(this, track, step, game), token) ?? throw new InvalidOperationException($"{Content}: the step {step.Name} has no token {token.Key}");
     }
 
     /// <summary>A random stream of this mission for a name: its own seed and a count that the state saves (spec 2635).</summary>
@@ -560,7 +608,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             if (track.Run is null)
             {
                 // Spec 2661, C6: a step that reads a spawn without its objects (a spawn that failed) fails the mission with an error report.
-                if (def.Reads.FirstOrDefault(r => Spawn(r) is not { } s || r.Required is ShipsSpawn && s.Ships.Count == 0) is { } empty)
+                if (def.Reads.FirstOrDefault(r => Spawn(r) is not { } s || r.Required is ShipsSpawn or BaseSpawn && s.Ships.Count == 0) is { } empty)
                 {
                     Errors.Report("content step", $"{Content}: the step {step.Name} reads the spawn {empty.Name}, which has no objects, so the mission fails");
                     FailMission("spawn missing");
@@ -839,8 +887,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     void TrySpawn(SimRoot sim, Spawn spawn, EffectPlace place)
     {
         var near = place.At;
-        var state = Spawn(spawn) ?? new SpawnState { Spawn = spawn.Name, Location = near };
-        if (!Spawns.Contains(state)) Spawns.Add(state);
+        var state = StateOf(spawn);
+        // A state with no objects yet (new, or made by a Boost order) takes the place of this spawn.
+        if (state.Ships.Count == 0 && state.Markers.Count == 0) state.Location = near;
         var rand = Stream(spawn.Name);
         var before = ShipIds(sim).ToHashSet();
         var root = spawn.Required.Anchor == Anchor.Fleet
@@ -873,13 +922,18 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     int SpawnWave(SimRoot sim, Spawn spawn, SpawnState state, WaveSpawn wave, EffectPlace place)
     {
         var w = wave.Size(ContentRuntime.TunablesFor(sim.RequireGame()));
-        float heading = place.Heading ?? Stream(spawn.Name + "/heading").Direction();
+        float heading = wave.From is { } from ? place.At.DirectionTo(SpawnOf(from).Location) : place.Heading ?? Stream(spawn.Name + "/heading").Direction();
+        // Spec 2637: Boost orders since the last wave add ships, live room and tiers to this one.
+        float boostShips = state.BoostShips, boostTiers = state.BoostTiers;
+        (state.Boosts, state.BoostShips, state.BoostTiers) = (0, 0f, 0f);
         var tags = wave.Tags.Select(t => new ID<SimObjectSpawner>(t.Value)).Prepend(new ID<SimObjectSpawner>(ContentRuntime.SpawnTag(spawn)))
             .Concat(wave.Wants is null ? [] : [Missions.IWaveFocus.Tag]).ToArray();
-        int ships = Missions.Mechanics.MechanicsModel.WaveShipCount(w.ShipsBase, w.ShipsPerTier, Tier, 0, int.MaxValue);
-        int shipTier = Missions.Mechanics.MechanicsModel.WaveShipTier(w.TierBase, w.TierPerTier, Tier, w.TierMax);
+        int ships = Missions.Mechanics.MechanicsModel.WaveShipCount(w.ShipsBase + boostShips, w.ShipsPerTier, Tier, 0, int.MaxValue);
+        int shipTier = Missions.Mechanics.MechanicsModel.WaveShipTier(w.TierBase + boostTiers, w.TierPerTier, Tier, w.TierMax);
+        int maxLive = w.MaxLive + (int)MathF.Ceiling(boostShips);
+        if (boostShips > 0f || boostTiers > 0f) Log.Info($"content mission {Content}: {spawn.Name} boosted by {boostShips:0.##} ships and {boostTiers:0.##} tiers");
         var picked = new List<BuiltinShipRules>();
-        int count = Missions.Mechanics.WaveSpawns.SpawnCapped(sim, place.At, heading, ships, w.MaxLive, shipTier, [.. w.ShipTags], Raiders(sim), tags, w.Min, w.Max,
+        int count = Missions.Mechanics.WaveSpawns.SpawnCapped(sim, place.At, heading, ships, maxLive, shipTier, [.. w.ShipTags], Raiders(sim), tags, w.Min, w.Max,
             w.NearTier ? Missions.Mechanics.TierPick.Near : Missions.Mechanics.TierPick.Lower, runner: wave.Ai == WaveAi.Runner, picked);
         state.HullsAboveTier = Math.Max(state.HullsAboveTier, picked.Select(b => (b.Tier ?? shipTier) - shipTier).DefaultIfEmpty(0).Max());
         return count;

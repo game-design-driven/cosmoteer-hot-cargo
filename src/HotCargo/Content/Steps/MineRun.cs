@@ -185,7 +185,7 @@ internal sealed class MineRun : StepRun<MineStep>
             return;
         }
         Log.Info($"content mine {c.Step.Name}: player {playerIndex} left early with {Mined}/{Goal} ore, keeping {earned:0.000} of the pay");
-        LeaveEarly.Settle(m, earned, PayFactor(c));
+        SettlePay(c, earned);
         LeftEarly = true;
         c.Track.Changed();
     }

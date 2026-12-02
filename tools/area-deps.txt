@@ -239,7 +239,7 @@ Worlds Missions
 Worlds Tech
 Worlds Ux
 Content Missions  # spec 2697 batch 1: the offer, accept and marker helpers of MissionArea; they move to Content as the missions move (batch 11)
-Content Telemetry  # spec 2674: content.step, content.roll, content.spawn and content.end for every content mission
+Content Telemetry  # spec 2674: content.step, content.roll, content.spawn, content.order and content.end for every content mission
 Content Ux  # chat lines and the center text of outcomes (UxKit), like every area that talks to the players
 Telemetry Content  # spec 2674: the event content.loaded reads the content load summary
 Content Events  # spec 2610: the binding builds the EventRules of content pages; the page API names the event enums; spec 2678: a loot hull is a hulk

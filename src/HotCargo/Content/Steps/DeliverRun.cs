@@ -38,6 +38,8 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
     Circle? Destination(StepContext c)
     {
         var to = c.Mission.SpawnOf(Def(c).To);
+        // Within: the ship's center must come within the distance of the destination's place (also in stasis).
+        if (Def(c).Within is { } within) return new Circle(DestinationPoint(c), within(c.T));
         // A station is a live ship of the sim only while the players are near; in stasis its hull is unknown, so the step waits.
         // A live station can carry another object ID than its spawner, so a station is also found by its place (ShipDelivery.StationAt).
         if (to.Ships.FirstOrDefault() is { } ship) return (c.Sim.Ships[ship.ShipID] ?? ShipDelivery.StationAt(c.Sim, to.Location))?.DetWorldBoundingCircle;
@@ -73,19 +75,24 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
         bool mayArrive = role.Tick(c, this, target);
         // A junk hull (a towed derelict) is no vanilla target ship, so the sim's ship by ID.
         if (c.Mission.Completion != CompletionState.InProgress || c.Sim.Ships[target.ShipID] is not { } ship) return null;
-        if (mayArrive && Arrived(c, ship) is { } done) return done;
+        // Spec 2637: with a Confirm order, the step completes on the click, which only an arrived ship enables.
+        bool confirm = d.Orders.Any(o => o.Order is ConfirmOrder);
+        if (confirm ? Confirmed : mayArrive && IsArrived(c, ship))
+        {
+            Log.Info($"content deliver {c.Step.Name}: {ship.Metadata.PlainShipName} arrived{(confirm ? ", and a player confirmed" : "")}");
+            c.Mission.RemoveMarkers(c.Sim, c.Mission.SpawnOf(d.To));
+            return ship.DetWorldCenter;
+        }
         role.Move(c, this, ship);
         return null;
     }
 
-    /// <summary>Spec 1877: the shared arrival rule.</summary>
-    Vector2? Arrived(StepContext c, Ship ship)
-    {
-        if (Destination(c) is not { } dest || !ShipDelivery.Arrived(c.Game, ship.DetWorldBoundingCircle, dest)) return null;
-        Log.Info($"content deliver {c.Step.Name}: {ship.Metadata.PlainShipName} arrived");
-        c.Mission.RemoveMarkers(c.Sim, c.Mission.SpawnOf(Def(c).To));
-        return ship.DetWorldCenter;
-    }
+    /// <summary>Spec 1877: the shared arrival rule; with Within, the ship's center within the distance of the destination's place.</summary>
+    bool IsArrived(StepContext c, Ship ship) => Destination(c) is { } dest
+        && (Def(c).Within is null ? ShipDelivery.Arrived(c.Game, ship.DetWorldBoundingCircle, dest) : ship.DetWorldCenter.DistanceTo(dest.Center) <= dest.Radius);
+
+    /// <summary>Spec 2637: a Confirm order is enabled while the live ship has arrived.</summary>
+    internal override bool Ready(StepContext c) => c.Sim.Ships[Ship(c).ShipID] is { } ship && IsArrived(c, ship);
 
     /// <summary>The share of the route that the live ship made, or null while it is not live.</summary>
     float? Progress(StepContext c) => c.Sim.Ships[Ship(c).ShipID] is { } ship
@@ -115,7 +122,8 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
     }
 
     /// <summary>Spec 1854, 1895: the map ring of the destination that the hull must reach; a tow marks the hulk.</summary>
-    internal override Circle? Area(StepContext c) => RoleOf(c).Area(c, this) ?? (Destination(c) is { } dest ? ShipDelivery.Area(c.Game, dest) : null);
+    internal override Circle? Area(StepContext c) =>
+        RoleOf(c).Area(c, this) ?? (Destination(c) is not { } dest ? null : Def(c).Within is null ? ShipDelivery.Area(c.Game, dest) : dest);
 
     internal override (Vector2 From, Vector2 To)? Route(StepContext c) => (Origin, DestinationPoint(c));
 
@@ -130,6 +138,13 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
     internal static FocusTarget FocusOn(StepContext c, ObjectiveTargetShip ship) => new(c.Mission.NodeId, ship.TargetShip, null, ship.DetLocation());
 
     internal override bool Guards(StepContext c) => true;
+
+    internal override string? Fill(StepContext c, Token token) => token.Key switch
+    {
+        TokenKey.WithinKm => ((Def(c).Within ?? throw new InvalidOperationException($"{c.Step.Name}: within_km needs a Deliver with Within"))(c.T) / 1000f)
+            .ToString("0.#", System.Globalization.CultureInfo.InvariantCulture),
+        _ => null,
+    };
 
     internal override double? Measure(StepContext c, string name)
     {
@@ -192,6 +207,17 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
             s.Commands.Clear();
             Dev.Autotest.Teleport(s, ship.DetWorldCenter + Vector2.FromAngle(angle) * (ship.WorldBoundingRadius + gap + s.WorldBoundingRadius));
         }
+    }
+
+    /// <summary>Tests (ms_within): the live ship this far inside the Within distance of the destination, on its side, the players next to it.</summary>
+    internal void PlaceWithin(StepContext c, float inside)
+    {
+        var ship = c.Sim.Ships[Ship(c).ShipID] ?? throw new InvalidOperationException($"{c.Step.Name}: the ship is not live; bring a player near it first");
+        float within = (Def(c).Within ?? throw new InvalidOperationException($"{c.Step.Name}: the Deliver has no Within"))(c.T);
+        var dest = DestinationPoint(c);
+        var at = dest + (ship.DetWorldCenter - dest).Normalize() * (within - inside);
+        Dev.Autotest.Teleport(ship, at);
+        Missions.MissionArea.TeleportPlayers(at, clear: true);
     }
 
     /// <summary>Tests (ms_advance): the live ship at this share of its route, the players next to it on the destination side.</summary>

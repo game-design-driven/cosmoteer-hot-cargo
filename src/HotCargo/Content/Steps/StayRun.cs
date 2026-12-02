@@ -26,6 +26,8 @@ internal sealed class StayRun : StepRun<StayStep>
     [Serialize(Optional = true)] public bool Started;
     /// <summary>Spec 141: the players left early; the pay is settled, and the step completes in its next tick.</summary>
     [Serialize(Optional = true)] public bool LeftEarly;
+    /// <summary>With Holds: where the ship of the place holds, its place at the step start.</summary>
+    [Serialize(Optional = true)] public Vector2? HoldAt;
 
     /// <summary>The clock is full, but the ship has no room for the item. UI only, not saved.</summary>
     bool _noRoom;
@@ -38,6 +40,12 @@ internal sealed class StayRun : StepRun<StayStep>
         var place = c.Mission.SpawnOf(Def(c).Place);
         foreach (var id in place.Markers.Concat(place.World))
             if (c.Sim.Doodads[id] is POIDoodad poi) poi.IsUndiscovered = false;
+        if (Def(c).Holds)
+        {
+            if (Def(c).Place.Definition is not ShipsSpawn) throw new InvalidOperationException($"{c.Step.Name}: only a ship place holds");
+            HoldAt = place.Ships.FirstOrDefault()?.DetLocation() ?? place.Location;
+            Log.Info($"content stay {c.Step.Name}: the ship holds at {HoldAt}");
+        }
     }
 
     /// <summary>The objects of the place: the live hulls of a ship place (they move), else the points of the place.</summary>
@@ -77,6 +85,8 @@ internal sealed class StayRun : StepRun<StayStep>
         }
         var points = Points(c);
         if (LeftEarly) return points[^1].Center;
+        // A slack of 1: the ship flies back to its spot when a hit pushes it off.
+        if (HoldAt is { } hold && c.Mission.SpawnOf(d.Place).Ships.FirstOrDefault()?.TargetShip is { } holder) Escorts.MoveOrder.To(holder, hold, 1f);
         while (Held.Count < points.Count) Held.Add(0f);
         float need = d.Seconds(t), radius = d.Radius(t);
         bool inside = false;
@@ -219,7 +229,7 @@ internal sealed class StayRun : StepRun<StayStep>
             return;
         }
         Log.Info($"content stay {c.Step.Name}: player {playerIndex} left early at {Held.Sum():0} s, keeping {earned:0.000} of the pay");
-        Missions.Mechanics.LeaveEarly.Settle(m, earned, PayFactor(c));
+        SettlePay(c, earned);
         LeftEarly = true;
         c.Track.Changed();
     }
