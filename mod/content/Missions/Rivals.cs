@@ -21,7 +21,7 @@ sealed class Rivals : Story
     {
         // From 1,600 to 2,200 of the fleet. Spec 1972: the target area shows the mission on the map.
         site.Is(Spawns.Group() with { Anchor = Anchor.Fleet, Distance = 1600, DistanceMax = 2200, Children = [crew, area] });
-        area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, hidden: true));
+        area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, MarkerVisibility.Hidden));
         // Hunter AI, so they go for the vault. The tier follows the players' fleet.
         crew.Is(Spawns.Ships(Allegiance.Unique) with
         {

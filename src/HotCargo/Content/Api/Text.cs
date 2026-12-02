@@ -44,7 +44,7 @@ internal enum TokenKey
     MissionSystem, Crates,
     MemShip, MemSystem, JoinDeal, OfferTechs, OfferUnits, OfferWorth, OfferValue, OfferPrice, ObPrice, ObRisk, ObQuote, ObQuoteRisk, ObSting,
     Chance, Defeated, Count, RouteHint, HeatDepth, Ship,
-    Held, Need, NeedMinutes, HeldPercent, Left, Done, EmptyLeft, TimeLimitMinutes, Alive, DeadlineLeft, Ore, Mined, Goal, WithinKm, PayFactor, BoostPercent,
+    Held, Need, NeedMinutes, HeldPercent, Left, Done, EmptyLeft, TimeLimitMinutes, Alive, DeadlineLeft, Ore, Mined, Goal, WithinKm, PayFactor, BoostPercent, Waves, ThroughShip,
 }
 
 /// <summary>Spec 2618: where a token can show. The content check refuses a token in the other place.</summary>
@@ -75,6 +75,10 @@ internal enum TokenSubject
     Mine,
     /// <summary>A <see cref="Steps.Deliver"/> step with <see cref="DeliverStep.Within"/>.</summary>
     Within,
+    /// <summary>A step with AtShare rows, or a <see cref="Steps.Stay"/> step with Every rows.</summary>
+    Waves,
+    /// <summary>A <see cref="Steps.Intercept"/> step.</summary>
+    Intercept,
     /// <summary>A step with one <see cref="Orders.Boost"/> order.</summary>
     Boost,
 }
@@ -193,4 +197,8 @@ public sealed class Token
     public static Token PayFactor(Step step) => Of(TokenKey.PayFactor, 5, TokenSubject.Boost, step);
     /// <summary>The pay that one click of the step's Boost order adds, as a whole percent.</summary>
     public static Token BoostPercent(Step step) => Of(TokenKey.BoostPercent, 4, TokenSubject.Boost, step);
+    /// <summary>How many waves the step sends: one for each AtShare row, and for each Every row of a Stay its intervals in the held time.</summary>
+    public static Token Waves(Step step) => Of(TokenKey.Waves, 3, TokenSubject.Waves, step);
+    /// <summary>The name of the convoy ship that got through an Intercept. Only its <see cref="InterceptStep.Through"/> line has it.</summary>
+    public static Token ThroughShip(Step intercept) => Of(TokenKey.ThroughShip, 30, TokenSubject.Intercept, intercept);
 }

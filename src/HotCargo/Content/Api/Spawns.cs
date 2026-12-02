@@ -81,15 +81,28 @@ public sealed record BaseSpawn : SpawnDef;
 /// <summary>World doodads of weighted types, for example asteroids (vanilla Type = Doodads with DoodadTypes). Each object is a marker of the spawn.</summary>
 public sealed record DoodadsSpawn(IReadOnlyList<(DoodadId Type, int Weight)> Types) : SpawnDef;
 
+/// <summary>When the map and the HUD show a marker (the vanilla POI parameters).</summary>
+public enum MarkerVisibility
+{
+    /// <summary>Always.</summary>
+    Shown,
+    /// <summary>Only while no ship of the local player sees its place (vanilla ShowOnlyInFog).</summary>
+    FogOnly,
+    /// <summary>Not before the players explore its place, then as undiscovered until they see it (vanilla Undiscovered, HideIfUnexplored).</summary>
+    Undiscovered,
+    /// <summary><see cref="Undiscovered"/>, and only in fog after that (all three vanilla flags). The target areas.</summary>
+    Hidden,
+    /// <summary>A "?" place: only where the players have not explored, and it goes when they find it (HideIfUnexplored, AutoRemoveWhenDiscovered).</summary>
+    Unknown,
+}
+
 /// <summary>A doodad marker, for example a target area.</summary>
-public sealed record MarkerSpawn(DoodadId Doodad, int Size, bool Hidden) : SpawnDef
+public sealed record MarkerSpawn(DoodadId Doodad, int Size, MarkerVisibility Visibility) : SpawnDef
 {
     /// <summary>The marker moves onto a route from a ship of the offer when the offer spawns (spec 2633); without one the offer drops.</summary>
     public Route? OnRoute { get; init; }
     /// <summary>The marker goes away when every ship of this spawn is gone (vanilla AutoRemoveWhenTagDestroyed).</summary>
     public Spawn? RemoveWith { get; init; }
-    /// <summary>A "?" place: it shows only where the players have not explored, and goes when they find it (the relic's unknown POI).</summary>
-    public bool Unknown { get; init; }
 }
 
 /// <summary>Spec 2633: a destination on a route from a ship of the offer, computed when the offer spawns.</summary>
@@ -192,19 +205,19 @@ public sealed record WaveFocus(Spawn Target, Tuned<float> Factor);
 /// The size of a <see cref="WaveSpawn"/> (spec 132). Ships = ShipsBase + ShipsPerTier × mission tier, rounded; the ship tier =
 /// TierBase + TierPerTier × mission tier, rounded, in 1..TierMax. Co-op scales the ships and MaxLive (spec 334).
 /// </summary>
-public sealed record Wave(float ShipsBase, float ShipsPerTier, int MaxLive, float TierBase, float TierPerTier, int TierMax, IReadOnlyList<string> ShipTags,
+public sealed record Wave(float ShipsBase, float ShipsPerTier, int MaxLive, float TierBase, float TierPerTier, int TierMax, IReadOnlyList<ShipTag> ShipTags,
     float Min, float Max)
 {
     /// <summary>A tier without a ship of the tags picks the nearest tier, lower first, then higher (trade hulls start above tier 1). False: lower tiers only.</summary>
     public bool NearTier { get; init; }
 
-    /// <summary>A fixed count of ships at the mission tier plus an offset (the escort raids).</summary>
+    /// <summary>A fixed count of ships at the mission tier plus an offset (the escort raids). The ship tags come from tunables.</summary>
     public static Wave Fixed(int ships, int maxLive, int tierOffset, IReadOnlyList<string> shipTags, float min, float max) =>
-        new(ships, 0f, maxLive, tierOffset, 1f, int.MaxValue, shipTags, min, max);
+        new(ships, 0f, maxLive, tierOffset, 1f, int.MaxValue, Game.ShipTags(shipTags), min, max);
 
     /// <summary>The wave of a hold-out profile (spec 132, 140), 1800 to 2400 from its place.</summary>
     public static Wave HoldOut(Missions.Mechanics.HoldOutTunables p) =>
-        new(p.ShipsBase, p.ShipsPerTier, p.MaxLiveShips, p.ShipTierBase, p.ShipTierPerTier, p.ShipTierMax, p.ShipTags, 1800f, 2400f);
+        new(p.ShipsBase, p.ShipsPerTier, p.MaxLiveShips, p.ShipTierBase, p.ShipTierPerTier, p.ShipTierMax, Game.ShipTags(p.ShipTags), 1800f, 2400f);
 }
 
 /// <summary>How a ship spawn picks its built-in ships (vanilla ShipCriteria).</summary>
@@ -288,8 +301,8 @@ public enum DistKind { Fixed, Scaled, SunGap, Tuned }
 /// <summary>Spec 2624: spawn factories.</summary>
 public static class Spawns
 {
-    /// <summary>A doodad marker of a size. Hidden: shows only in fog and only after the players explore it.</summary>
-    public static MarkerSpawn Marker(DoodadId doodad, int size, bool hidden) => new(doodad, size, hidden);
+    /// <summary>A doodad marker of a size that the map and the HUD show as the visibility says.</summary>
+    public static MarkerSpawn Marker(DoodadId doodad, int size, MarkerVisibility visibility) => new(doodad, size, visibility);
 
     public static ShipsSpawn Ships(Allegiance allegiance) => new() { Allegiance = allegiance };
 

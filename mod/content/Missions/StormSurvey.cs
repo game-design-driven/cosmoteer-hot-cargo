@@ -13,7 +13,7 @@ sealed class StormSurvey : Story
     public override void Define()
     {
         // Three markers inside clouds or storms (any vanilla nebula type). A system with fewer than two places drops the offer.
-        markers.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 400, hidden: true) with
+        markers.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 400, MarkerVisibility.Hidden) with
         {
             Anchor = Anchor.Tag,
             AnchorTag = Game.Tag("trade_station"),

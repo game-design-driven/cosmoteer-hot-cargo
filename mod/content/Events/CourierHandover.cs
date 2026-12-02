@@ -9,8 +9,8 @@ using HotCargo.Events;
 sealed class CourierHandover : Story
 {
 	[Id("courier")] readonly Mission courier = new();
-	readonly Spawn contact = new(), area = new();
-	readonly Step handOver = new();
+	readonly Spawn contact = new(), area = new(), station = new();
+	readonly Step handOver = new(), pay = new();
 	[Id("courier_handover")] readonly Page courierHandover = new();
 
 	static readonly ResourceId Case = Game.Resource("yarden_zamir.sealed_case");
@@ -32,9 +32,12 @@ sealed class CourierHandover : Story
 			Children = [area],
 		});
 		// The map marks the contact's area until a human ship has the contact on radar.
-		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 2250, hidden: true) with { DistanceMax = 1500, RemoveWith = contact });
+		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 2250, MarkerVisibility.Hidden) with { DistanceMax = 1500, RemoveWith = contact });
 		// The accept loads the case. One step, so the lost-case check runs from the accept.
 		handOver.Is((Steps.HandOver(Case, contact, courierHandover) with { GiveOnAccept = true, Area = area }).TimeLimit(420));
+		// Only the offering station pays: the pay expires when it dies.
+		station.Is(Spawns.Existing(Game.Tag("trade_station")));
+		pay.Is(Steps.CollectPayAt(station));
 		courier.Is(new()
 		{
 			Offer = Offers.StationVisit(Board.Deliveries, t => t.Events.CourierChance),
@@ -43,8 +46,8 @@ sealed class CourierHandover : Story
 			Faction = Faction.OfferStation,
 			// A quiet job: free to take, little heat and trail, but the client may talk (spec 100).
 			Terms = new() { AcceptFee = 0, FlatHeat = 3, TrailWeight = 0.5f, InformantChance = 0.15f },
-			Spawns = [contact],
-			Steps = [handOver, Steps.CollectPay],
+			Spawns = [contact, station],
+			Steps = [handOver, pay],
 			// Good pay and a standard mission's fame, like a vanilla exploration (BALANCE.md, finding 10).
 			Pay = [Pay.StandardMoney(_ => 1.25f, round: 500), Pay.StandardFame(1)],
 		});

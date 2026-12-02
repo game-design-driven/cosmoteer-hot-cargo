@@ -35,9 +35,11 @@ public static class ContentRuntimeModel
         return h;
     }
 
+    public const string MetatypePrefix = "hc_c_";
+
     /// <summary>The metatype ID of a content mission (spec 2619): <c>hc_c_&lt;id&gt;</c> for Hot Cargo's own content, else with the mod ID.</summary>
     public static string MetatypeId(string mod, string id, bool own) =>
-        "hc_c_" + string.Concat((own ? id : mod + "_" + id).Select(c => char.IsAsciiLetterOrDigit(c) ? char.ToLowerInvariant(c) : '_'));
+        MetatypePrefix + string.Concat((own ? id : mod + "_" + id).Select(c => char.IsAsciiLetterOrDigit(c) ? char.ToLowerInvariant(c) : '_'));
 
     /// <summary>
     /// Spec 2442: where a convoy enters and leaves a pass of the belt: <paramref name="runLength"/> from the pass center, entry on the far side

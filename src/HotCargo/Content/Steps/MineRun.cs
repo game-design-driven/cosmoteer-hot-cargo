@@ -126,13 +126,15 @@ internal sealed class MineRun : StepRun<MineStep>
         if (Mined != before) c.Track.Changed();
     }
 
-    /// <summary>Every AtShare row of the step fired.</summary>
-    bool SharesFired(StepContext c) => c.Def.Rows.Select((row, i) => row is not AtShareRow || i < Fired.Count && Fired[i] > 0).All(x => x);
+    /// <summary>Every AtShare row of the step fired, or the field is dry and skips the rows that did not fire.</summary>
+    bool SharesFired(StepContext c) =>
+        Dry && !Def(c).DrySendsWaves || c.Def.Rows.Select((row, i) => row is not AtShareRow || i < Fired.Count && Fired[i] > 0).All(x => x);
 
     /// <summary>The share of the goal in the hold; the whole goal when the field is dry.</summary>
     float OreShare => Dry ? 1f : MechanicsModel.OreShare(Mined, Goal);
 
-    internal override float? Share(StepContext c) => Guarded && Goal > 0 ? OreShare : null;
+    /// <summary>The share for the AtShare rows: a dry field reaches the whole goal only when it sends the waves that are left.</summary>
+    internal override float? Share(StepContext c) => Guarded && Goal > 0 ? Dry && !Def(c).DrySendsWaves ? MechanicsModel.OreShare(Mined, Goal) : OreShare : null;
 
     /// <summary>The waves come around the miner.</summary>
     internal override EffectPlace TriggerPlace(StepContext c) => new(Where(c) ?? throw new InvalidOperationException($"{c.Step.Name}: the miner has no place"));

@@ -78,8 +78,8 @@ static class OffBooks
     // ---- Effects
 
     /// <summary>
-    /// Spec 1804, effect "off_books_meet" (the station page): fixes the quote. The same outcome starts the content mission off_books, which
-    /// spawns the fence (tag hc_ob_fence) before the effect runs; the fence is the newest one that is not leaving.
+    /// Spec 1804, effect "off_books_meet" (the station page): fixes the quote and starts the meet mission (Slots.OffBooks.Meet) 3,000 to
+    /// 4,000 from the chooser's ship. The fence is the one ship tagged hc_ob_fence that the start added.
     /// </summary>
     static void SetUp(Run run, SimRoot sim, int player, PendingEvent p, List<string> lines)
     {
@@ -89,8 +89,13 @@ static class OffBooks
             Station = p.Carrier ?? throw new InvalidOperationException("off_books_meet needs the station as the page's carrier"),
             PricePerCrate = Price(run, sim, station), RiskPerCrate = Risk(run, station), Until = run.State.GameSeconds + T(run).OffBooksMeetSeconds,
         };
-        var fences = SimQueries.TaggedShips(sim, FenceTag).Select(x => x.Id).Where(id => !run.State.Diplomacy.Leaving.Any(l => l.Ship == id)).ToList();
-        run.State.Events.OffBooks.Fence = fences.Count > 0 ? fences.Max() : throw new InvalidOperationException("off_books_meet: no fence; the page outcome needs Mission = off_books");
+        var before = SimQueries.TaggedShips(sim, FenceTag).Select(x => x.Id).ToHashSet();
+        var at = SimQueries.AnchorShip(sim, s => s.Metadata.PlayerIndex == player ? 1f : 0f)?.DetWorldCenter
+            ?? throw new InvalidOperationException("off_books_meet: no player ship");
+        if (!Slots.OffBooks.Meet.Start(sim, new FastRand(p.Seed, 0x4D45_4554UL), at)) throw new InvalidOperationException("off_books_meet: the meet mission found no place");
+        var fence = SimQueries.TaggedShips(sim, FenceTag).Select(x => x.Id).Where(id => !before.Contains(id)).ToList();
+        if (fence.Count != 1) throw new InvalidOperationException($"{Slots.OffBooks.Meet.Name} made {fence.Count} ships tagged {FenceTag}, not 1");
+        run.State.Events.OffBooks.Fence = fence[0];
         lines.Add(Text("MeetLineFmt", (int)Math.Ceiling(T(run).OffBooksMeetSeconds / 60.0)));
         Log.Info($"off the books: meet set up, {run.State.Events.OffBooks.PricePerCrate} per crate, risk {run.State.Events.OffBooks.RiskPerCrate:0.000} per crate");
     }

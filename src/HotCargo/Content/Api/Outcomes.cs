@@ -47,10 +47,13 @@ public static class Outcomes
     public static Effect SpawnAhead(Spawn spawn, Tuned<float> distance) => new SpawnAheadEffect(spawn, distance);
 
     /// <summary>A line that the players see in the center of the screen and in the chat.</summary>
-    public static Effect Say(Text text) => new SayEffect(text);
+    public static Effect Say(Text text) => new SayEffect(text, SayKind.Center);
 
     /// <summary>A line in the chat only.</summary>
-    public static Effect Chat(Text text) => new SayEffect(text) { ChatOnly = true };
+    public static Effect Chat(Text text) => new SayEffect(text, SayKind.Chat);
+
+    /// <summary>A warning: a line in the chat and a red banner at the top of the screen.</summary>
+    public static Effect Alert(Text text) => new SayEffect(text, SayKind.Alert);
 
     /// <summary>The wanted alert sound: the players read what follows as a setup, not as chance (spec 40). Sound only, on each machine.</summary>
     public static Effect Alarm() => new AlarmEffect();
@@ -68,10 +71,10 @@ internal sealed record TechCrateEffect(Tuned<int> Units) : Effect;
 internal sealed record AlarmEffect : Effect;
 internal sealed record SpawnAroundEffect(Spawn Spawn, Tuned<float> Distance) : SpawnsEffect(Spawn);
 internal sealed record SpawnAheadEffect(Spawn Spawn, Tuned<float> Distance) : SpawnsEffect(Spawn);
-internal sealed record SayEffect(Text Text) : Effect
-{
-    internal bool ChatOnly { get; init; }
-}
+/// <summary>Where a <see cref="SayEffect"/> shows its line.</summary>
+internal enum SayKind { Center, Chat, Alert }
+
+internal sealed record SayEffect(Text Text, SayKind Kind) : Effect;
 
 /// <summary>Spec 2627: pay from the vanilla tier tables with the mod's reward factors.</summary>
 public abstract record PayDef;

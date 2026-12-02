@@ -74,6 +74,8 @@ public static class Slots
 
     public static class OffBooks
     {
+        /// <summary>Spec 1804: the meet with the fence. C# starts it from the chooser's ship and finds the new fence by its tag.</summary>
+        public static readonly MissionSlot Meet = new();
         /// <summary>Spec 1100: the corporate patrol of the fence's sting, at the fence.</summary>
         public static readonly SpawnSlot Sting = new();
     }

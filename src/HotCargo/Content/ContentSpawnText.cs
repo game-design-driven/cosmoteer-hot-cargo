@@ -56,19 +56,12 @@ internal static class ContentSpawnText
                 Line("Type = Doodads");
                 Line($"DoodadType = {m.Doodad.Value}");
                 if (m.Size > 0) Line($"ScaleFactor = {Num(m.Size)}");
-                if (m.Hidden)
-                {
-                    Line("ShowOnlyInFog = true");
-                    Line("Undiscovered = true");
-                    Line("HideIfUnexplored = true");
-                }
+                if (m.Visibility is MarkerVisibility.FogOnly or MarkerVisibility.Hidden) Line("ShowOnlyInFog = true");
+                if (m.Visibility is MarkerVisibility.Undiscovered or MarkerVisibility.Hidden) Line("Undiscovered = true");
+                if (m.Visibility is MarkerVisibility.Undiscovered or MarkerVisibility.Hidden or MarkerVisibility.Unknown) Line("HideIfUnexplored = true");
+                if (m.Visibility == MarkerVisibility.Unknown) Line("AutoRemoveWhenDiscovered = true");
+                if (!Enum.IsDefined(m.Visibility)) throw new InvalidOperationException($"{spawn.Name}: unknown marker visibility {m.Visibility}");
                 if (m.RemoveWith is { } with) Line($"AutoRemoveWhenTagDestroyed = {tag(with)}");
-                if (m.Unknown)
-                {
-                    if (m.Hidden) throw new InvalidOperationException($"{spawn.Name}: a marker is Hidden or Unknown, not both");
-                    Line("HideIfUnexplored = true");
-                    Line("AutoRemoveWhenDiscovered = true");
-                }
                 break;
             case DoodadsSpawn ds:
                 if (ds.Types.Count == 0 || ds.Types.Any(x => x.Weight < 1)) throw new InvalidOperationException($"{spawn.Name}: a doodads spawn needs types, each with a weight of 1 or more");

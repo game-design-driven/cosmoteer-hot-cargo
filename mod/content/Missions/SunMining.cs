@@ -23,7 +23,7 @@ sealed class SunMining : Story
             AwayFrom = [(Game.Tag("hc_sun_ore"), 350), (Game.Tag("rare_asteroid"), 250)],
             Tags = [Game.Tag("hc_sun_ore")],
         });
-        area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 900, hidden: true));
+        area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 900, MarkerVisibility.Hidden));
 
         bring.Is((Steps.Bring(Game.Resource("yarden_zamir.helion_ore"), 30, 45, station) with { Area = area }).TimeLimit(30 * 60));
         mining.Is(new()

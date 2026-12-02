@@ -146,6 +146,7 @@ internal static class ContentRuntime
             foreach (var s in loaded.Handles.OfType<Spawn>().Where(WritesRules))
                 try { Generator(s); }
                 catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {Messages(ex)}"); }
+            problems.AddRange(IconProblems(GameApp.Rules.TextSprites.Keys));
         }
         BindSlots(problems, loaded.Handles);
         Core.ContentOffers.StationVisited = StationVisit;
@@ -314,12 +315,7 @@ internal static class ContentRuntime
                 case Core.MissionSlot m:
                     var plan = Plans[fills[0].FullId!];
                     m.Metatype = new ID<MissionMetatype>(plan.Metatype);
-                    m.Bound = (sim, rand, at) =>
-                    {
-                        ContentObjective.LastCreated = null;
-                        SpawnOffer(sim, plan, rand, at);
-                        return ContentObjective.LastCreated?.Content == plan.Handle.FullId;
-                    };
+                    m.Bound = (sim, rand, at) => SpawnOffer(sim, plan, rand, at) is not null;
                     break;
                 case Core.PageSlot p:
                     p.Bound = ContentPages.PageId((Page)fills[0], own: true);
@@ -339,6 +335,22 @@ internal static class ContentRuntime
         var plan = Plan(m.FullId ?? throw new InvalidOperationException($"{m.Name}: a mission without an ID"));
         if (plan.Definition.Offer is not StageOffer) throw new InvalidOperationException($"{m.Name}: a chain stage names only a mission with Offers.Stage");
         return (where == Chains.StageWhere.Station ? plan.Generator : plan.LogGenerator) ?? throw new InvalidOperationException($"{m.Name}: the stage mission is not bound");
+    }
+
+    /// <summary>
+    /// The mission list shows a content mission with the text sprite of its metatype (Ux/MissionSelect.Badge, mod/ux/actions.rules) and
+    /// shows nothing for a missing sprite. So the load checks both ways: each mission has its sprite, and each such sprite has its mission.
+    /// A chain stage shows the chain icon.
+    /// </summary>
+    static IEnumerable<string> IconProblems(IEnumerable<string> sprites)
+    {
+        const string prefix = Ux.MissionSelect.IconPrefix + ContentRuntimeModel.MetatypePrefix;
+        var missions = Plans.Values.Where(p => p.Definition.Offer is not StageOffer).Select(p => p.Metatype).ToHashSet(StringComparer.Ordinal);
+        var icons = sprites.Where(s => s.StartsWith(prefix, StringComparison.Ordinal)).Select(s => s[Ux.MissionSelect.IconPrefix.Length..]).ToHashSet(StringComparer.Ordinal);
+        foreach (string m in missions.Except(icons).Order(StringComparer.Ordinal))
+            yield return $"error mission {m}: no text sprite {Ux.MissionSelect.IconPrefix}{m} in mod/ux/actions.rules";
+        foreach (string i in icons.Except(missions).Order(StringComparer.Ordinal))
+            yield return $"error text sprite {Ux.MissionSelect.IconPrefix}{i}: no content mission has the metatype {i}";
     }
 
     /// <summary>Spec 2626: the spawn name of a mission that a page outcome starts (its metatype; Bind adds its start to the events).</summary>
@@ -409,8 +421,11 @@ internal static class ContentRuntime
         bool stageStation = def.Offer is StageOffer && !stageLog;
         var sb = new StringBuilder();
         sb.Append("\t\t{\n\t\t\tType = None\n\t\t\tTags = [hc_group_content]\n\t\t\tSuppressLocationAssertions = true\n");
-        if (board?.Sector is { } flag) sb.Append("\t\t\tConditions { RequireSpawnFlags = [").Append(flag.Value).Append("] }\n");
-        if (board?.NotIn is { Count: > 0 } notIn) sb.Append("\t\t\tConditions { ProhibitSpawnFlags = [").Append(string.Join(", ", notIn.Select(f => f.Value))).Append("] }\n");
+        // One Conditions block: two blocks would write the same key twice.
+        var conditions = new List<string>();
+        if (board?.Sector is { } flag) conditions.Add($"RequireSpawnFlags = [{flag.Value}]");
+        if (board?.NotIn is { Count: > 0 } notIn) conditions.Add($"ProhibitSpawnFlags = [{string.Join(", ", notIn.Select(f => f.Value))}]");
+        if (conditions.Count > 0) sb.Append("\t\t\tConditions { ").Append(string.Join("; ", conditions)).Append(" }\n");
         sb.Append("\t\t\tSubSpawners\n\t\t\t[\n");
         foreach (var spawn in def.Spawns) sb.Append(ContentSpawnText.Write(spawn, SpawnTag, "\t\t\t\t", anyNebula));
         sb.Append("\t\t\t\t{\n\t\t\t\t\tType = Mission\n")
@@ -452,7 +467,7 @@ internal static class ContentRuntime
     {
         SequenceNode q => $"{{ Type = Sequential; SubObjectives = [{string.Join(", ", q.Items.Select(i => Objective(plan, i)))}] }}",
         AnyOrderNode a => $"{{ Type = AnyOrder; SubObjectives = [{string.Join(", ", a.Branches.Select(b => Objective(plan, b)))}] }}",
-        CollectPayNode => "{ Type = ReceiveRewards }",
+        CollectPayNode c => ((CollectPayStep)c.Step.Required).Contact is { } contact ? $"{{ Type = ReceiveRewards; ContactShipTag = {Search(contact)} }}" : "{ Type = ReceiveRewards }",
         TrackNode t => $"{{ Type = HotCargoContentSteps; Track = {t.Index} }}",
         VanillaDefeatNode v => DefeatShips(v.Defeat),
         VanillaHandOverNode h => HandOver(plan, h.HandOver),
@@ -601,11 +616,12 @@ internal static class ContentRuntime
     internal static bool AlwaysOffer;
 
     /// <summary>
-    /// Spawns a mission's offer group at a root location. Sim.Rand gets its state back after (spec 2626). Tests: with anyNebula, the
-    /// spawns ignore their nebula rules (a start system has no storm).
+    /// Spawns a mission's offer group at a root location and returns the objective of its mission; null when the offer dropped. Sim.Rand
+    /// gets its state back after (spec 2626). Tests: with anyNebula, the spawns ignore their nebula rules (a start system has no storm).
     /// </summary>
-    internal static void SpawnOffer(SimRoot sim, MissionPlan plan, Rand rand, Vector2 root, bool anyNebula = false)
+    internal static ContentObjective? SpawnOffer(SimRoot sim, MissionPlan plan, Rand rand, Vector2 root, bool anyNebula = false)
     {
+        ContentObjective.LastCreated = null;
         var generator = anyNebula ? ReadGenerator(Safe(plan.Handle.FullId!) + "_any_nebula", OfferGroup(plan, anyNebula: true)) : plan.Generator!;
         var mode = (CareerSimModeManager)sim.Mode;
         sim.Rand.GetState(out ulong a, out ulong b);
@@ -620,6 +636,7 @@ internal static class ContentRuntime
         {
             sim.Rand.SetState(a, b);
         }
+        return ContentObjective.LastCreated is { } objective && objective.Content == plan.Handle.FullId ? objective : null;
     }
 
     /// <summary>Spec 2657: the content hash goes into the vanilla rules hash, so the join check refuses a client whose content differs.</summary>

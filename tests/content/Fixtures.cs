@@ -17,7 +17,7 @@ sealed class ThenTwice : Story
     readonly Step go = new(), next = new();
     public override void Define()
     {
-        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, hidden: false));
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, MarkerVisibility.Shown));
         next.Is(Steps.Reach(Fleet.Any, site, radius: 100).Line("Next"));
         go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line("Go").OnEnd(Outcomes.Then(next)));
         job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go, next] });
@@ -32,7 +32,7 @@ sealed class ThenCycle : Story
     readonly Step go = new(), back = new(), again = new();
     public override void Define()
     {
-        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, hidden: false));
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, MarkerVisibility.Shown));
         back.Is(Steps.Reach(Fleet.Any, site, radius: 100).Line("Back").OnEnd(Outcomes.Then(again)));
         again.Is(Steps.Reach(Fleet.Any, site, radius: 100).Line("Again").OnEnd(Outcomes.Then(back)));
         go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line("Go").OnEnd(Outcomes.Then(back)));
@@ -74,7 +74,7 @@ sealed class Binding : Story
 sealed class Typo : Story
 {
     readonly Spawn site = new();
-    public override void Define() => site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_areaa"), size: 100, hidden: false));
+    public override void Define() => site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_areaa"), size: 100, MarkerVisibility.Shown));
 }
 
 /// <summary>A page token in a mission line: only a page fills it (spec 2618).</summary>
@@ -85,7 +85,7 @@ sealed class PageTokenInMission : Story
     readonly Step go = new();
     public override void Define()
     {
-        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, hidden: false));
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, MarkerVisibility.Shown));
         go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line($"Find {Token.MemShip}"));
         job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
     }
@@ -111,7 +111,7 @@ sealed class TokenSubjectKind : Story
     readonly Step go = new();
     public override void Define()
     {
-        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, hidden: false));
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, MarkerVisibility.Shown));
         go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line($"Go ({Token.Left(go)})"));
         job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
     }
@@ -126,7 +126,7 @@ sealed class OutcomeStartsBoardMission : Story
     readonly Page beacon = new();
     public override void Define()
     {
-        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, hidden: false));
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, MarkerVisibility.Shown));
         go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line("Go"));
         job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
         beacon.Is(new() { Title = "Beacon", Text = "A beacon.", Choices = [new("Answer.") { Outcomes = [new() { Text = "A job.", Mission = job }] }] });
@@ -141,7 +141,7 @@ sealed class OutcomeSpawnNoFleet : Story
     readonly Step go = new();
     public override void Define()
     {
-        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, hidden: false));
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, MarkerVisibility.Shown));
         go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line("Go"));
         job.Is(new() { Offer = Offers.FromOutcome(Board.Encounter), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
     }

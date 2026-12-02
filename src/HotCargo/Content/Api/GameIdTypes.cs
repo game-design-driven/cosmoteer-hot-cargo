@@ -40,6 +40,9 @@ public static class Game
     public static NebulaId Nebula(string id) => new(id);
     public static PageEffect Effect(string id) => new(id);
     public static ShipTag ShipTag(string id) => new(id);
+
+    /// <summary>Ship tags from a tunable (a string list in tunables.rules).</summary>
+    public static IReadOnlyList<ShipTag> ShipTags(IEnumerable<string> ids) => [.. ids.Select(ShipTag)];
     public static ShipAiId ShipAi(string id) => new(id);
     public static HulkId Hulk(string id) => new(id);
     public static SpawnFlag SpawnFlag(string id) => new(id);

@@ -29,6 +29,7 @@ sealed class ClaimJumpers : Story
             CollectRadius = t => t.Mechanics.ClaimJumpers.CollectRadius,
             WorkSeconds = t => t.Mechanics.ClaimJumpers.StepSeconds,
             Clear = raiders,
+            DrySendsWaves = true,
             LeaveEarly = true,
             Waits = $"{Token.Ship(barge)} waits for a guard: no ship of yours near",
             Clearing = $"{Token.Ship(barge)} has its ore. Drive off the raiders: {Token.Alive(raiders)} left",
@@ -48,7 +49,7 @@ sealed class ClaimJumpers : Story
         {
             Offer = Offers.Board(Board.Stations, at: Station.Trade, chance: t => t.Mechanics.MiningGuardChance),
             Title = "Claim Jumpers",
-            Text = $"Guard the ore barge <b>{Token.Ship(barge)}</b> while it mines {Token.Ore(field)} at its claim. It works only while a ship of yours is near.\nRaiders come in waves and go for the barge: kill them first. The pay follows the ore in its hold.",
+            Text = $"Guard the ore barge <b>{Token.Ship(barge)}</b> while it mines {Token.Ore(field)} at its claim. It works only while a ship of yours is near.\nRaiders come in {Token.Waves(mine)} waves and go for the barge: kill them first. The pay follows the ore in its hold.",
             Faction = Faction.OfferStation,
             // Rival of Sun Mining: two mining outfits, one claim.
             Terms = new() { AcceptFee = 0, FlatHeat = 0, TrailWeight = 1, RivalGroup = "ore_claims", InformantChance = 0.05f },
@@ -60,5 +61,5 @@ sealed class ClaimJumpers : Story
     }
 
     static Wave Waves(ClaimJumpersTunables c) =>
-        new(c.ShipsBase, c.ShipsPerTier, c.MaxLiveShips, c.ShipTierBase, c.ShipTierPerTier, c.ShipTierMax, c.ShipTags, c.SpawnDistanceMin, c.SpawnDistanceMax);
+        new(c.ShipsBase, c.ShipsPerTier, c.MaxLiveShips, c.ShipTierBase, c.ShipTierPerTier, c.ShipTierMax, Game.ShipTags(c.ShipTags), c.SpawnDistanceMin, c.SpawnDistanceMax);
 }

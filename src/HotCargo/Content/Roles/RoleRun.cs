@@ -63,7 +63,7 @@ internal abstract class GuardedRoleRun : RoleRun
     [Serialize(Optional = true)] public EscortGuardState GuardState = new();
 
     /// <summary>Spec 1893: guard raids carry the convoy raider tag, so they want the ship (ConvoyTargetPatch).</summary>
-    internal static readonly ID<SimObjectSpawner> RaiderTag = new("hc_escort_raider");
+    internal static readonly ID<SimObjectSpawner> RaiderTag = EscortRaiders.Tag;
 
     internal override void Start(StepContext c, DeliverRun deliver)
     {

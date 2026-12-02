@@ -96,12 +96,12 @@ public static partial class MissionArea
         Autotest.Commands["hc_mark"] = _ => _markedMoney = RequireRun().Game.LocalPlayerState.Money;
 
         Autotest.Fields["hc_money_gain"] = () => RequireRun().Game.LocalPlayerState.Money - _markedMoney;
-        Autotest.Fields["hc_escort_raiders"] = () => TaggedShips(RequireSim(), "hc_escort_raider").Count;
+        Autotest.Fields["hc_escort_raiders"] = () => TaggedShips(RequireSim(), EscortRaiders.TagName).Count;
         // Live raiders whose attack command targets the escort.
         Autotest.Fields["hc_raiders_on_escort"] = () =>
         {
             Ship? escort = RequireGuarded().Escort?.TargetShip;
-            return escort is null ? 0 : TaggedShips(RequireSim(), "hc_escort_raider").Count(t => t.Live?.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.AttackCommand a && a.Target == escort);
+            return escort is null ? 0 : TaggedShips(RequireSim(), EscortRaiders.TagName).Count(t => t.Live?.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.AttackCommand a && a.Target == escort);
         };
         // Spec 1881 to 1884, for every escort that meets the players (Convoy Duty, the chain escorts, the Mining Escort): the newest one.
         Autotest.Fields["hc_guard_alone"] = () => RequireGuarded().Guard.Guarded ? 0 : 1;
@@ -245,8 +245,8 @@ public static partial class MissionArea
         Autotest.Fields["hc_allies_vs_player"] = () => EnemiesOfPlayer("hc_assault_ally");
         Autotest.Fields["hc_allies_vs_target"] = () => EnemiesOf("hc_assault_ally", "hc_assault_station");
         Autotest.Fields["hc_escort_vs_player"] = () => EnemiesOfPlayer("hc_escort_ship");
-        Autotest.Fields["hc_raiders_vs_escort"] = () => EnemiesOf("hc_escort_raider", "hc_escort_ship");
-        Autotest.Fields["hc_raiders_vs_player"] = () => EnemiesOfPlayer("hc_escort_raider");
+        Autotest.Fields["hc_raiders_vs_escort"] = () => EnemiesOf(EscortRaiders.TagName, "hc_escort_ship");
+        Autotest.Fields["hc_raiders_vs_player"] = () => EnemiesOfPlayer(EscortRaiders.TagName);
     }
 
     /// <summary>

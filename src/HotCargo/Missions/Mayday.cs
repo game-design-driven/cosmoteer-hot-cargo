@@ -41,7 +41,7 @@ internal static class Mayday
     internal static readonly ID<MissionMetatype> Metatype = new("HotCargoMayday");
     /// <summary>The victim has the convoy freighter tag and the attackers the convoy raider tag, so the attackers want the victim (spec 36, 1885).</summary>
     static readonly ID<ShipAIRules> MissionShipAi = new("HotCargoMissionShip");
-    static readonly ID<SimObjectSpawner> FreighterTag = new("hc_escort_ship"), RaiderTag = new("hc_escort_raider"), VictimTag = new("hc_mayday_victim");
+    static readonly ID<SimObjectSpawner> FreighterTag = new("hc_escort_ship"), RaiderTag = EscortRaiders.Tag, VictimTag = new("hc_mayday_victim");
 
     internal static void Register()
     {

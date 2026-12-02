@@ -28,7 +28,7 @@ sealed class DiscreetBounty : Story
 			Children = [area],
 		});
 		// The target area: the target patrols inside it, so the area center stays within its radius less the patrol radius.
-		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: AreaSize, hidden: true) with
+		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: AreaSize, MarkerVisibility.Hidden) with
 		{
 			DistanceMax = AreaSize - PatrolRadius,
 			RemoveWith = Target,

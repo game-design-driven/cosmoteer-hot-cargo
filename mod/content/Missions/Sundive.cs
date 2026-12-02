@@ -18,7 +18,7 @@ sealed class Sundive : Story
     {
         // Depth 0.15 to 0.25 of the heat zone. The vanilla heat is harsh on an unshielded ship: at depth 0.5 a Tech Vault loses all its tech
         // in about 2 s; at depth 0.33 the starting ship loses its control room in about 8 s. Shields take a tenth of the heat.
-        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 300, hidden: true) with
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 300, MarkerVisibility.Undiscovered) with
         {
             Anchor = Anchor.Tag,
             AnchorTag = Game.Tag("sun"),

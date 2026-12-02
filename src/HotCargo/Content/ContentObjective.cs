@@ -173,9 +173,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     defeat.POIDoodadID = place.World.Concat(place.Markers).LastOrDefault() is { } id && id != default
                         ? id : throw new InvalidOperationException($"{area.Name}: the defeat area has no object");
                 }
-            // The tier of the mission: the highest tier of its places (spec 139), at least 1.
+            // The tier of the mission: the highest tier of its places (spec 139) plus the mission's offset, at least 1.
             var tiers = ((CareerSimModeManager)sim.Mode).TierFields;
-            objective.Tier = Math.Max(1, objective.Spawns.SelectMany(s => s.Places).Select(tiers.GetTier).DefaultIfEmpty(tiers.GetTier(loc)).Max());
+            objective.Tier = Math.Max(1, objective.Spawns.SelectMany(s => s.Places).Select(tiers.GetTier).DefaultIfEmpty(tiers.GetTier(loc)).Max() + plan.Definition.TierOffset);
             var t = ContentRuntime.TunablesFor(game);
             for (int i = 0; i < plan.Pays.Count; i++)
                 foreach (var pay in plan.Pays[i].Effect.Pay)
@@ -189,8 +189,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     }
 
     /// <summary>
-    /// The objective that the spawner made last, in sim logic. The mission spawner adds the mission to the log a step later
-    /// (SimRoot.EnqueueDeterministic), so a slot start (spec 2613) reads its result here, at once.
+    /// The objective that the spawner made last, in sim logic. Only ContentRuntime.SpawnOffer reads it. Limit: the vanilla MissionSpawner
+    /// creates the objective inside DoSpawn, which returns nothing, and adds the mission to the log a step later
+    /// (SimRoot.EnqueueDeterministic), so no return path exists. Revisit if Hot Cargo replaces the vanilla mission spawner.
     /// </summary>
     internal static ContentObjective? LastCreated;
 
@@ -469,9 +470,18 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         // The depth needs the players' sim: in another system the line shows "?", not a made-up number.
         TokenKey.HeatDepth => game.Sim?.MapNode?.UniqueID != NodeId ? "?"
             : StepRun.Whole(100f * (ContentEffects.HeatDepth ?? throw new InvalidOperationException("the Worlds area set no HeatDepth"))(game.Sim, SpawnOf(Subject<Spawn>(token)).Location)),
+        TokenKey.Waves => Waves(Subject<Step>(token).Required, ContentRuntime.TunablesFor(game)).ToString(CultureInfo.InvariantCulture),
         _ when token.Subject is Step step => StepToken(step, token, game),
         _ => throw new InvalidOperationException($"{Content}: the token {token.Key} has no value in a mission"),
     };
+
+    /// <summary>Spec 137, 140: one wave for each AtShare row, and for each Every row of a Stay the intervals of its held time.</summary>
+    static int Waves(StepDef d, Tunables t) => d.Rows.Sum(row => row switch
+    {
+        AtShareRow => 1,
+        EveryRow every => HotCargo.Missions.Mechanics.MechanicsModel.Intervals(((StayStep)d).Seconds(t), every.Seconds(t)),
+        _ => 0,
+    });
 
     static string Defeated(SpawnState s) => string.Create(CultureInfo.InvariantCulture, $"{s.Ships.Count(a => !a.IsAlive)}/{s.Ships.Count}");
 
@@ -908,8 +918,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     float heading = at.Heading ?? throw new InvalidOperationException($"{Content}: SpawnAhead of {ahead.Spawn.Name} has no heading");
                     SpawnNow(sim, ahead.Spawn, at with { At = at.At + Vector2.FromAngle(heading) * Math.Min(ahead.Distance(t), at.Reach) });
                     break;
-                case SayEffect { ChatOnly: true } chat: ChatLine(game, chat.Text); break;
-                case SayEffect say: Say(game, say.Text.Render(tok => Fill(tok, game))); break;
+                case SayEffect { Kind: SayKind.Chat } chat: ChatLine(game, chat.Text); break;
+                case SayEffect { Kind: SayKind.Center } say: Say(game, say.Text.Render(tok => Fill(tok, game))); break;
+                case SayEffect { Kind: SayKind.Alert } alert: Alert(game, alert.Text.Render(tok => Fill(tok, game))); break;
                 // UI and audio only, like a hunter wave alert.
                 case AlarmEffect: Run.OnNextFrame(() => App.Audio.Play(GameApp.Rules.CareerMode.Wanted.WantedAlertSound, AudioGroups.Interface)); break;
                 default: throw new InvalidOperationException($"{Content}: the effect {effect.GetType().Name} has no runtime");
@@ -998,7 +1009,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         int maxLive = w.MaxLive + (int)MathF.Ceiling(boostShips);
         if (boostShips > 0f || boostTiers > 0f) Log.Info($"content mission {Content}: {spawn.Name} boosted by {boostShips:0.##} ships and {boostTiers:0.##} tiers");
         var picked = new List<BuiltinShipRules>();
-        int count = Missions.Mechanics.WaveSpawns.SpawnCapped(sim, place.At, heading, ships, maxLive, shipTier, [.. w.ShipTags], Raiders(sim), tags, w.Min, w.Max,
+        int count = Missions.Mechanics.WaveSpawns.SpawnCapped(sim, place.At, heading, ships, maxLive, shipTier, [.. w.ShipTags.Select(x => x.Value)], Raiders(sim), tags, w.Min, w.Max,
             w.NearTier ? Missions.Mechanics.TierPick.Near : Missions.Mechanics.TierPick.Lower, runner: wave.Ai == WaveAi.Runner, picked);
         state.HullsAboveTier = Math.Max(state.HullsAboveTier, picked.Select(b => (b.Tier ?? shipTier) - shipTier).DefaultIfEmpty(0).Max());
         return count;
@@ -1122,4 +1133,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
 
     static void Say(GameRoot game, string line) =>
         Run.OnNextFrame(() => UxKit.Guard("content line", () => { game.Gui.ShowAreaName(line); UxKit.ChatLine(game, line); }));
+
+    static void Alert(GameRoot game, string line) =>
+        Run.OnNextFrame(() => UxKit.Guard("content alert", () => { UxKit.ChatLine(game, line); ShipAlerts.Banner(game, line, Cosmoteer.Gui.WidgetRules.Instance.BadTextColor); }));
 }

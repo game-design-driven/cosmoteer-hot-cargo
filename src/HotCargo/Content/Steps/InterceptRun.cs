@@ -25,6 +25,9 @@ internal sealed class InterceptRun : StepRun<InterceptStep>
     /// <summary>The red ring on the exit point.</summary>
     [Serialize(Optional = true)] public ObjectID? ExitRingId;
 
+    /// <summary>The name of the convoy ship that reached the exit, for the Through line. UI text only: the mission fails right after the line.</summary>
+    string? _throughName;
+
     Vector2 PassCenter(StepContext c) => c.Mission.SpawnOf(Def(c).Pass).Location;
 
     internal override void Start(StepContext c)
@@ -36,6 +39,12 @@ internal sealed class InterceptRun : StepRun<InterceptStep>
         ExitRingId = EscortGuard.WarningRing(c.Sim, null, Exit);
         Log.Info($"content intercept {c.Step.Name}: entry {Entry}, exit {Exit}");
     }
+
+    internal override string? Fill(StepContext c, Token token) => token.Key switch
+    {
+        TokenKey.ThroughShip => _throughName ?? throw new InvalidOperationException($"{c.Step.Name}: no convoy ship got through yet; only the Through line has the ship"),
+        _ => null,
+    };
 
     /// <summary>The trigger rows (the convoy spawn) run at the entry.</summary>
     internal override EffectPlace TriggerPlace(StepContext c) => new(Entry);
@@ -63,6 +72,7 @@ internal sealed class InterceptRun : StepRun<InterceptStep>
             if (ShipDelivery.Arrived(c.Game, ship.DetWorldBoundingCircle, new Circle(Exit, 0f)))
             {
                 Log.Info($"content intercept {c.Step.Name}: {ship.Metadata.PlainShipName} reached the exit");
+                _throughName = ship.Metadata.XmlShipName;
                 if (d.Through is { } through) c.Mission.ChatLine(c.Game, through);
                 c.Mission.Fail(c.Game, "through", null, targetLost: false);
                 return null;

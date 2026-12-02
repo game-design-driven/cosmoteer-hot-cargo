@@ -173,7 +173,7 @@ The signal spawns a dead corporate hunter (hulk kind `hunter_wreck`, spec 2353 t
 Debris only: sweep it for a little steel, or move on. A signal always shows something.
 
 #### 17. Wanted Broadcast (Arrival, sector 2+, heat 60+; weight 6 + 0.1 × heat)
-Every buoy plays your hull number and a reward. Local bounty hunters: 2 ships with local faction designs, named "Bounty Hunter ...", tag `hc_ev_bounty` (never `hc_hunter`), with a bounty mission that pays 1 × a standard mission's money (BALANCE.md, finding 10).
+Every buoy plays your hull number and a reward. Local bounty hunters: 2 ships with local faction designs, named "Bounty Hunter ...", their own content tag (never `hc_hunter`), with a bounty mission that pays 1 × a standard mission's money (BALANCE.md, finding 10).
 | Choice | Cost / Need | Outcomes |
 |---|---|---|
 | Pay the broadcaster | 1 money | Heat −10. |

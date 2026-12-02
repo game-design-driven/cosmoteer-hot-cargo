@@ -1,4 +1,5 @@
 using HotCargo.Content;
+using HotCargo.Core;
 using HotCargo.Missions.Mechanics;
 
 /// <summary>
@@ -22,7 +23,7 @@ sealed class MiningEscort : Story
         field.Is(Spawns.Field(Game.Tag("asteroid_field_poi"), Game.Doodad("cosmoteer.poi_asteroid_field")));
         miner.Is(Spawns.Miner(field, MinerStart.NearStation(t => t.Mechanics.MiningEscort.SpawnDistanceMin, t => t.Mechanics.MiningEscort.SpawnDistanceMax)));
         // Spec 1863, 1893: the waves carry the escort raider tag, so they want the miner.
-        raiders.Is(Spawns.Wave(t => Waves(t.Mechanics.MiningEscort)) with { Tags = [Game.Tag("hc_escort_raider")] });
+        raiders.Is(Spawns.Wave(t => Waves(t.Mechanics.MiningEscort)) with { Tags = [Game.Tag(EscortRaiders.TagName)] });
 
         meet.Is((Steps.Meet(miner) with { Answer = $"Answer the hail of {Token.Ship(miner)} when you are ready" })
             .Line($"Meet {Token.Ship(miner)}. It comes to you"));
@@ -62,5 +63,5 @@ sealed class MiningEscort : Story
 
     /// <summary>Spec 1863: the waves come 1,800 to 2,400 from the miner.</summary>
     static Wave Waves(MiningEscortTunables m) =>
-        new(m.ShipsBase, m.ShipsPerTier, m.MaxLiveShips, m.ShipTierBase, m.ShipTierPerTier, m.ShipTierMax, m.ShipTags, 1800f, 2400f);
+        new(m.ShipsBase, m.ShipsPerTier, m.MaxLiveShips, m.ShipTierBase, m.ShipTierPerTier, m.ShipTierMax, Game.ShipTags(m.ShipTags), 1800f, 2400f);
 }

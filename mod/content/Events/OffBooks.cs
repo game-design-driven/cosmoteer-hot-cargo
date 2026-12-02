@@ -1,5 +1,6 @@
 using HotCargo.Chains;
 using HotCargo.Content;
+using HotCargo.Core;
 using HotCargo.Events;
 
 sealed class OffBooks : Story
@@ -13,7 +14,7 @@ sealed class OffBooks : Story
 	public override void Define()
 	{
 		// Spec 1804: the fence waits 3,000 to 4,000 from the players' ship, away from the station's logs. C# finds it by the tag
-		// hc_ob_fence (the effect off_books_meet).
+		// hc_ob_fence (the effect off_books_meet starts the mission through its slot).
 		fence.Is(Spawns.Ships(Allegiance.Neutral) with
 		{
 			Anchor = Anchor.Fleet,
@@ -28,7 +29,7 @@ sealed class OffBooks : Story
 		handOver.Is(Steps.HandOver(fence, meetPage).Line($"Hand the crates to {Token.Ship(fence)}: hail it"));
 		meet.Is(new()
 		{
-			Offer = Offers.FromOutcome(Board.Deliveries),
+			Offer = Offers.Slot(Slots.OffBooks.Meet, Board.Deliveries),
 			Title = "Off the Books",
 			Text = "Fly your tech crates to the fence and hand them over in its comms. He does not wait long.",
 			Faction = Faction.None,
@@ -55,8 +56,8 @@ sealed class OffBooks : Story
 					Need = new() { Tech = 1 },
 					Outcomes =
 					[
-						// The mission spawns the fence before the effect runs; the effect fixes the quote and finds the fence.
-						new() { Text = "\"He'll wait for you. Bring the crates yourself.\"", Mission = meet, Effect = Game.Effect("off_books_meet") },
+						// The effect fixes the quote and starts the meet mission, which spawns the fence.
+						new() { Text = "\"He'll wait for you. Bring the crates yourself.\"", Effect = Game.Effect("off_books_meet") },
 					],
 				},
 				new("Changed my mind.")

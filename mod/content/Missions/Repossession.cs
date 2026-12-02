@@ -41,7 +41,7 @@ sealed class Repossession : Story
             Ai = new(Game.ShipAi("Normal")) { PatrolRadius = 600, AcquireRange = 2500, UnacquireRange = 3500 },
             StandardFame = true,
         });
-        area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, hidden: true) with { DistanceMax = 800 });
+        area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, MarkerVisibility.Hidden) with { DistanceMax = 800, Tags = [Game.Tag("poi_unknown")] });
         bank.Is(Spawns.Existing(Game.Tag("trade_station")));
 
         take.Is((Steps.Take(freighter) with { Area = area }).Line($"Capture {Token.Ship(freighter)} intact"));
@@ -58,8 +58,10 @@ sealed class Repossession : Story
             Terms = new() { AcceptFee = 0.4f, FlatHeat = 4, TrailWeight = 1, RivalGroup = "salvage_rights", InformantChance = 0.1f },
             Spawns = [site, bank],
             Steps = [take, deliver, Steps.CollectPay],
-            // A fight with restraint: 2x money and fame, like a vanilla pirate hunt. The escorts pay kill fame on top.
+            // A fight with restraint: 2x money and fame, like a vanilla pirate hunt, one tier above the freighter's place. The escorts pay
+            // kill fame on top.
             Pay = [Pay.StandardMoney(_ => 2), Pay.StandardFame(2)],
+            TierOffset = 1,
         });
     }
 }

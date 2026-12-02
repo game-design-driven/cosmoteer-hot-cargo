@@ -11,14 +11,16 @@ sealed class WantedBroadcast : Story
 
 	public override void Define()
 	{
-		// Two local hunters from 2,000 to 2,600 of the fleet, at the system tier. Their own tag, never the corporate hunter tag: the Hunters
-		// area does not count them. Spec 1972: the target area shows the mission on the map.
-		site.Is(Spawns.Group() with { Anchor = Anchor.Fleet, Distance = 2000, DistanceMax = 2600, Children = [hunters, area] });
-		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, hidden: true));
+		// Two local hunters, each on its own place from 2,000 to 2,600 of the fleet, at the system tier. Their own tag, never the corporate
+		// hunter tag: the Hunters area does not count them. Spec 1972: the target area shows the mission on the map.
+		site.Is(Spawns.Group() with { Anchor = Anchor.Fleet, Distance = 2000, DistanceMax = 2600, Children = [area] });
+		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, MarkerVisibility.Hidden));
 		hunters.Is(Spawns.Ships(Allegiance.Unique) with
 		{
+			Anchor = Anchor.Fleet,
 			Count = 2,
-			DistanceMax = 300,
+			Distance = 2000,
+			DistanceMax = 2600,
 			SameAllegiance = true,
 			Names = ["Bounty Hunter Kessa", "Bounty Hunter Varn", "Bounty Hunter Ostrova", "Bounty Hunter Mbeki", "Bounty Hunter Lisle", "Bounty Hunter Crane"],
 			Criteria = new() { Tags = [Game.ShipTag("combat")] },
@@ -34,7 +36,7 @@ sealed class WantedBroadcast : Story
 			Faction = Faction.None,
 			// Straight into the log, not offered: no contract fee, heat, trail or informant (spec 100).
 			Terms = new() { AcceptFee = 0, FlatHeat = 0, TrailWeight = 0, InformantChance = 0 },
-			Spawns = [site],
+			Spawns = [site, hunters],
 			// Spec 2252: the pay waits at a station.
 			Steps = [defeat, Steps.CollectPay],
 			Pay = [Pay.StandardMoney(_ => 1)],

@@ -90,6 +90,6 @@ public static partial class MissionArea
         Autotest.Fields["hc_walk_max_gap"] = () => _walkMaxGap;
         Autotest.Fields["hc_walk_alone"] = () => _walkAloneSeconds;
         // Spec 1889: convoy raiders that the game holds frozen far from the players (stasis). They never shoot.
-        Autotest.Fields["hc_escort_raiders_frozen"] = () => TaggedShips(RequireSim(), "hc_escort_raider").Count(t => t.Live is null);
+        Autotest.Fields["hc_escort_raiders_frozen"] = () => TaggedShips(RequireSim(), EscortRaiders.TagName).Count(t => t.Live is null);
     }
 }

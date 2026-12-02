@@ -20,7 +20,7 @@ namespace HotCargo.Missions;
 [HarmonyPatch(typeof(CareerSimModeManager), nameof(CareerSimModeManager.ModifyAIAttackValue))]
 static class ConvoyTargetPatch
 {
-    static readonly ID<SimObjectSpawner> RaiderTag = new("hc_escort_raider"), FreighterTag = new("hc_escort_ship");
+    static readonly ID<SimObjectSpawner> RaiderTag = EscortRaiders.Tag, FreighterTag = new("hc_escort_ship");
 
     static void Postfix(Ship sourceShip, Ship targetShip, ref float value)
     {
@@ -66,7 +66,7 @@ internal interface IWaveFocus
 [HarmonyPatch(typeof(CareerSimModeManager), nameof(CareerSimModeManager.AllowAIToAttack))]
 static class EscortRaiderAttackPatch
 {
-    static readonly ID<SimObjectSpawner> RaiderTag = new("hc_escort_raider");
+    static readonly ID<SimObjectSpawner> RaiderTag = EscortRaiders.Tag;
     static readonly ID<SimObjectSpawner> FreighterTag = new("hc_escort_ship");
 
     static void Postfix(Ship sourceShip, Ship targetShip, ref bool __result)
