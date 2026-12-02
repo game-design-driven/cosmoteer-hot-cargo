@@ -103,6 +103,18 @@ internal static class ContentChecks
                     if (boost.Wave.Definition is not WaveSpawn)
                         direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, $"a Boost order raises a wave; {boost.Wave.Name} is no wave spawn"));
                 }
+                // Spec 2632: a hand-over takes an item through a page, or a ship on arrival; without an item, the step line names it.
+                if (sd is HandOverStep h)
+                {
+                    if (h.Item is null == h.Ship is null)
+                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a hand-over takes an item or a ship, not both and not none"));
+                    if (h.Item is not null && h.Page is null)
+                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "an item hand-over needs the contact's page"));
+                    if (h.Item is null && sd.LineText is null)
+                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a hand-over without an item needs a line that names the exchange"));
+                    if (h.Contact.Definition is not (ShipsSpawn or ExistingSpawn))
+                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "the hand-over contact is a ship spawn or an existing station"));
+                }
                 if (sd is StayStep { Holds: true, Place.Definition: not ShipsSpawn })
                     direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "only a ship place holds (Stay.Holds)"));
                 steps.Add(new StepFact(step.Name, sd is CollectPayStep, reads, spawns, sd?.LineText?.MaxLength ?? 0)

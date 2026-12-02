@@ -67,7 +67,7 @@ Pay is in standard mission units at the system tier, before `RewardScale`. Every
 ## Hooks for other areas
 
 - Spawn flags `hc_trade_hub`, `hc_mining_belt`, `hc_solar_zone`, `hc_deep_space`: put `Conditions { RequireSpawnFlags = [hc_solar_zone] }` on a spawner to place it only in that archetype.
-- Tags: `hc_pass` (pass rings), `hc_belt_rock`, `hc_hub_planet`, `hc_lair`, `hc_sundive_site`, `hc_current`.
+- Tags: `hc_pass` (pass rings), `hc_belt_rock`, `hc_hub_planet`, `hc_lair`, `hc_current`.
 - The Sunside Ore seams (gameplay area) sit on any single sun, so they appear in Solar Zones without a Worlds change.
 
 ## Tests

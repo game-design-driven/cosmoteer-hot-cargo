@@ -545,10 +545,10 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     {
         game.EventHub.Tick += _tick ??= Errors.Guarded<SimRoot>("content mission tick", OnTick);
         game.SwitchedSimulation += _switched ??= Errors.Guarded<EventArgs>("content mission system switch", OnSwitchedSimulation);
-        // Spec 2630: a vanilla defeat with a content line shows that line.
+        // Spec 2630: a vanilla defeat or a hand-over with a content line shows that line.
         if (Plan is { } plan)
-            foreach (var (node, defeat) in VanillaDefeats(plan))
-                if (node.Defeat.LineText is { } text) ContentVanillaLines.Set(defeat, game => text.Render(t => Fill(t, game)));
+            foreach (var (step, vanilla) in VanillaLeaves(plan))
+                if (step.Definition?.LineText is { } text) ContentVanillaLines.Set(vanilla, game => text.Render(t => Fill(t, game)));
         // Vanilla Sequential registers the children whose turn came.
         base.RegisterEvents(game, isLoading);
         if (Plan is null && Completion == CompletionState.InProgress)
@@ -558,20 +558,31 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         }
     }
 
-    /// <summary>Each vanilla defeat of the step tree with its objective. The step tree and the objective tree have the same shape.</summary>
+    /// <summary>Each vanilla defeat of the step tree with its objective.</summary>
     internal IEnumerable<(VanillaDefeatNode Node, DefeatShipsObjective Objective)> VanillaDefeats(ContentRuntime.MissionPlan plan) =>
-        VanillaDefeats(plan.Tree.Root is SequenceNode root ? root.Items : [plan.Tree.Root], SubObjectives);
+        Leaves(plan).Where(x => x.Node is VanillaDefeatNode).Select(x => ((VanillaDefeatNode)x.Node, (DefeatShipsObjective)x.Objective));
 
-    IEnumerable<(VanillaDefeatNode, DefeatShipsObjective)> VanillaDefeats(IReadOnlyList<StepNode> nodes, IReadOnlyList<Objective> objectives)
+    /// <summary>Each step that runs as a vanilla objective (a defeat, a hand-over), with that objective.</summary>
+    IEnumerable<(Step Step, Objective Objective)> VanillaLeaves(ContentRuntime.MissionPlan plan) => Leaves(plan).Select(x => x.Node switch
+    {
+        VanillaDefeatNode v => (v.Step, x.Objective),
+        VanillaHandOverNode h => (h.Step, x.Objective),
+        _ => default,
+    }).Where(x => x.Step is not null);
+
+    IEnumerable<(StepNode Node, Objective Objective)> Leaves(ContentRuntime.MissionPlan plan) =>
+        Leaves(plan.Tree.Root is SequenceNode root ? root.Items : [plan.Tree.Root], SubObjectives);
+
+    /// <summary>The leaves of the step tree with their objectives. The step tree and the objective tree have the same shape.</summary>
+    IEnumerable<(StepNode, Objective)> Leaves(IReadOnlyList<StepNode> nodes, IReadOnlyList<Objective> objectives)
     {
         if (nodes.Count != objectives.Count) throw new InvalidOperationException($"{Content}: the objective tree does not match the step tree");
         return nodes.Zip(objectives).SelectMany(x => x.First switch
         {
-            SequenceNode q => VanillaDefeats(q.Items, ((SequentialObjective)x.Second).SubObjectives),
-            AnyOrderNode a => VanillaDefeats(a.Branches, ((AnyOrderObjective)x.Second).SubObjectives),
-            TimeLimitNode l => VanillaDefeats([l.Inner], ((TimeLimitObjective)x.Second).SubObjectives),
-            VanillaDefeatNode v => [(v, (DefeatShipsObjective)x.Second)],
-            _ => [],
+            SequenceNode q => Leaves(q.Items, ((SequentialObjective)x.Second).SubObjectives),
+            AnyOrderNode a => Leaves(a.Branches, ((AnyOrderObjective)x.Second).SubObjectives),
+            TimeLimitNode l => Leaves([l.Inner], ((TimeLimitObjective)x.Second).SubObjectives),
+            var leaf => [(leaf, x.Second)],
         });
     }
 

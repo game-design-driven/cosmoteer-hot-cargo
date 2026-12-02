@@ -25,7 +25,7 @@ expect ms_offers_lair_raid >= 1
 worlds clearance
 worlds jumpto hc_solar_zone
 pause off
-expect worlds_offers_sundive >= 1
+expect ms_offers_sundive >= 1
 worlds clearance
 worlds jumpto hc_trade_hub
 pause off

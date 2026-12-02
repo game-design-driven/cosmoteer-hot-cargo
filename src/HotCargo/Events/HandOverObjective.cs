@@ -455,7 +455,9 @@ internal sealed class HandOverObjective : Objective, Missions.IMissionMarkers, I
     public override void GetDisplayLinesImpl(List<DisplayLine> lines, GameRoot game, CompletionState parentState)
     {
         string contact = Contact.GetXmlTargetName(game.Sim);
-        var text = ResourceType?.GetResourceRules() is { } r
+        // Spec 2630: a content step's line names the exchange.
+        Halfling.Gui.Components.Text.ITextProvider text = Content.ContentVanillaLines.Line(this, game) is { } line ? new Halfling.Gui.Components.Text.SimpleTextProvider(line, null)
+            : ResourceType?.GetResourceRules() is { } r
             ? Goods ? Strings.KeyStringFmt(Delivered > 0 ? "HotCargoEventMissions/GoodsPartFmt" : "HotCargoEventMissions/GoodsFmt",
                 AmountText, r.TextIconXml, r.NameKey, contact, Delivered)
             : Held ? Strings.KeyStringFmt("HotCargoEventMissions/HandOverFmt", r.TextIconXml, r.NameKey, contact)

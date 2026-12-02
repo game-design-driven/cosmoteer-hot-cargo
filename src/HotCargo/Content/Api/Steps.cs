@@ -372,6 +372,26 @@ public sealed record ProtectStep(Spawn Target) : StepDef
     internal override StepRun? NewRun() => null;
 }
 
+/// <summary>
+/// Spec 2632, 1100 to 1103, 2380: an exchange with the contact ship (the hand-over runtime, rules type HotCargoHandOver). With an item,
+/// the contact's comms page takes one unit; the players recover it first unless the accept gives it. With a ship, the players bring that
+/// ship to the contact, which takes it once no player crew is aboard. The step fails when the contact dies or the item is lost.
+/// </summary>
+public sealed record HandOverStep(Spawn Contact) : StepDef
+{
+    /// <summary>The item that the contact takes. Null: the step line names the exchange.</summary>
+    public ResourceId? Item { get; init; }
+    /// <summary>The Hail page (HailTarget = Contact) that the contact shows; its outcome with HandOver = true completes the step.</summary>
+    public Page? Page { get; init; }
+    /// <summary>The accept loads the item into a ship of the accepting player. False: the players recover it first.</summary>
+    public bool GiveOnAccept { get; init; }
+    /// <summary>The ship that the players bring to the contact. It needs no page.</summary>
+    public Spawn? Ship { get; init; }
+
+    internal override IEnumerable<Spawn> Reads => Ship is { } ship ? [Contact, ship] : [Contact];
+    internal override StepRun? NewRun() => null;
+}
+
 /// <summary>Spec 2633: branches that run at the same time (vanilla AnyOrder). Each branch runs its steps in order.</summary>
 public sealed record AllStep(IReadOnlyList<IReadOnlyList<Step>> Branches) : StepDef
 {
@@ -435,6 +455,12 @@ public static class Steps
 
     /// <summary>A ship of the fleet takes the item out of every heat zone.</summary>
     public static EscapeStep Escape(ResourceId item) => new(item);
+
+    /// <summary>The contact's comms page takes one unit of the item, which the players hold or recover first.</summary>
+    public static HandOverStep HandOver(ResourceId item, Spawn contact, Page page) => new(contact) { Item = item, Page = page };
+
+    /// <summary>The players bring the ship to the contact, which takes it. The step needs a line.</summary>
+    public static HandOverStep HandOverShip(Spawn ship, Spawn contact) => new(contact) { Ship = ship };
 
     /// <summary>The branches run at the same time; the step completes when every branch completes.</summary>
     public static StepDef All(params IReadOnlyList<Step>[] branches) => new AllStep(branches);

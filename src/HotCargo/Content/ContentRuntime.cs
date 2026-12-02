@@ -360,10 +360,31 @@ internal static class ContentRuntime
         CollectPayNode => "{ Type = ReceiveRewards }",
         TrackNode t => $"{{ Type = HotCargoContentSteps; Track = {t.Index} }}",
         VanillaDefeatNode v => DefeatShips(v.Defeat),
+        VanillaHandOverNode h => HandOver(plan, h.HandOver),
         VanillaProtectNode p => $"{{ Type = ProtectShips; TargetsTag = {{ Tag = {SpawnTag(p.Protect.Target)}; Max = {Math.Max(p.Protect.Target.Required.Count, p.Protect.Target.Required.CountMax)}; LimitToBatch = true }} }}",
         TimeLimitNode l => string.Create(CultureInfo.InvariantCulture, $"{{ Type = TimeLimit; TimeLimit = {(int)l.Seconds / 60}:{(int)l.Seconds % 60:00}; SubObjectives = [{Objective(plan, l.Inner)}] }}"),
         _ => throw new InvalidOperationException($"{plan.Handle.Name}: unknown step node {node.GetType().Name}"),
     };
+
+    /// <summary>
+    /// Spec 2632: the hand-over runtime of a content step. Without an item, the content line names the exchange (ContentVanillaLines); the
+    /// rules type still asks for a line key.
+    /// </summary>
+    static string HandOver(MissionPlan plan, HandOverStep h)
+    {
+        var sb = new StringBuilder("{ Type = HotCargoHandOver; ContactShipTag = ").Append(Search(h.Contact));
+        if (h.Item is { } item) sb.Append("; ResourceType = ").Append(item.Value);
+        sb.Append("; GiveOnAccept = ").Append(h.GiveOnAccept ? "true" : "false");
+        if (h.Page is { } page) sb.Append("; Page = \"").Append(ContentPages.PageId(page, own: plan.Mod == OwnMod)).Append('"');
+        if (h.Ship is { } ship) sb.Append("; ShipTag = ").Append(Search(ship));
+        if (h.Item is null) sb.Append("; LineKey = \"").Append(ContentVanillaLines.Key).Append('"');
+        return sb.Append(" }").ToString();
+    }
+
+    /// <summary>The rules search for a spawn's object: the world's nearest object with an existing spawn's tag, else the offer's latest.</summary>
+    static string Search(Spawn spawn) => spawn.Required is ExistingSpawn e
+        ? $"{{ Mode=Nearest; Tag={e.Tag.Value}; }}"
+        : $"{{ Mode=Latest; Tag={SpawnTag(spawn)}; }}";
 
     /// <summary>A vanilla DefeatShips of an offer spawn. Hot Cargo targets do not surrender (vanilla bounties allow it).</summary>
     static string DefeatShips(DefeatStep d)

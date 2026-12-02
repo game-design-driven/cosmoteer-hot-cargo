@@ -19,6 +19,9 @@ internal static class ContentVanillaLines
 
     internal static void Set(Objective vanilla, Func<GameRoot, string> line) => Lines.AddOrUpdate(vanilla, line);
 
+    /// <summary>The content line of a vanilla child, or null when it has none (the hand-over runtime asks for its own line).</summary>
+    internal static string? Line(Objective vanilla, GameRoot game) => Lines.TryGetValue(vanilla, out var line) ? line(game) : null;
+
     [HarmonyPatch(typeof(DefeatShipsObjective), nameof(DefeatShipsObjective.GetStringArgs))]
     static class ArgsPatch
     {

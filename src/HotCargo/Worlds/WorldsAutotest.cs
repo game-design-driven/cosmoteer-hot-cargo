@@ -22,18 +22,9 @@ namespace HotCargo.Worlds;
 /// <summary>Autotest commands and fields of the Worlds area. Test only, single player: they move ships from a GUI frame.</summary>
 static class WorldsAutotest
 {
-    /// <summary>Worlds missions by the short name that the commands use. The group tag is hc_group_&lt;name&gt;.</summary>
-    static readonly Dictionary<string, string> Metatypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["sundive"] = "HotCargoSundive",
-    };
-
     static readonly ID<SimObjectSpawner> BeltRock = new("hc_belt_rock"), Pass = new("hc_pass"), Lair = new("hc_lair");
 
     static float _markedHeat, _keptGain;
-    /// <summary>The mission that "worlds accept" accepted last. Objective fields read it.</summary>
-    static Mission? _accepted;
-
     internal static void Register()
     {
         Autotest.Commands["worlds"] = Command;
@@ -95,11 +86,6 @@ static class WorldsAutotest
         Autotest.Fields["worlds_hc_sector"] = () => SectorId().StartsWith("hc_", StringComparison.Ordinal) ? 1 : 0;
         // worlds_tagged_<tag>: live ships and ships in stasis with the spawn tag.
         Autotest.FieldPrefixes["worlds_tagged_"] = tag => SimQueries.TaggedShips(Sim(), new ID<SimObjectSpawner>(tag)).Count;
-        // Objective states of the latest accepted mission: 1 completed, -1 failed, 0 in progress. A completed mission still waits
-        // for its reward at the station (ReceiveRewards), so these read the Worlds objective, not the mission.
-        Autotest.Fields["worlds_sundive_done"] = () => State(Objective<SundiveObjective>());
-        Autotest.Fields["worlds_sundive_salvage"] = () => Objective<SundiveObjective>().SalvageSeconds;
-        Autotest.Fields["worlds_sundive_held"] = () => Objective<SundiveObjective>().Held ? 1 : 0;
         // Ring radii of the smaller systems (spec 105), from the system center. The trade station ring lies inside the gate ring,
         // and no station is in a sun's heat zone.
         Autotest.Fields["worlds_gate_min"] = () => Radii(Gate).Min();
@@ -113,13 +99,6 @@ static class WorldsAutotest
             if (suns.Count == 0) return double.MaxValue;
             return At(Station).Min(p => suns.Min(sun => p.DistanceTo(sun.Center) - sun.EdgeRadius));
         };
-        foreach (var (name, metatype) in Metatypes)
-        {
-            var id = new ID<MissionMetatype>(metatype);
-            Autotest.Fields[$"worlds_offers_{name}"] = () => MissionArea.Offers(Sim()).Count(m => m.MetatypeID.Equals(id));
-            // The mission that "worlds accept" accepted last, if it is of this kind: 1 completed, -1 failed, 0 in progress, -2 none.
-            Autotest.Fields[$"worlds_state_{name}"] = () => _accepted is { } m && m.MetatypeID.Equals(id) ? State(m.Completion) : -2;
-        }
     }
 
     static void Command(string arg)
@@ -194,20 +173,6 @@ static class WorldsAutotest
             case ["clearance"]:
                 Clearance();
                 break;
-            case ["generate", var kind]:
-                MissionArea.GenerateGroups(Sim(), [$"hc_group_{Kind(kind)}"]);
-                break;
-            case ["accept", var kind]:
-                _accepted = MissionArea.AcceptOffer(Metatypes[Kind(kind)]);
-                break;
-            // reselect <kind>: after a load, the newest accepted mission of that kind becomes the one that the fields read.
-            case ["reselect", var kind]:
-            {
-                var id = new ID<MissionMetatype>(Metatypes[Kind(kind)]);
-                _accepted = Autotest.RequireRun().Mode.Missions.LastOrDefault(m => m.MetatypeID.Equals(id))
-                    ?? throw new InvalidOperationException($"no {kind} mission in the log");
-                break;
-            }
             case ["mark"]:
                 _markedHeat = Heat(Ship());
                 break;
@@ -258,10 +223,6 @@ static class WorldsAutotest
                 Teleport(sun.Center + new Vector2(sun.EdgeRadius - depth * (sun.EdgeRadius - sun.KillRadius), 0f));
                 break;
             }
-            // collect: the receive payment button of the station that pays the accepted mission.
-            case ["collect"]:
-                MissionArea.CollectAt(_accepted ?? throw new InvalidOperationException("no mission accepted with worlds accept"));
-                break;
             // pass_here: a pass ring of the belt (tag hc_pass) 3,000 from the first player ship, away from the system center (and its sun). For
             // co-op sessions, which do not jump to a Mining Belt ("mp" there): then "ms_offer close_pass" finds it.
             case ["pass_here"]:
@@ -283,9 +244,6 @@ static class WorldsAutotest
                 Autotest.Commands["camera"](string.Create(CultureInfo.InvariantCulture, $"{c.X} {c.Y} {size}"));
                 break;
             }
-            case ["goto", "sundive"]:
-                Teleport(Objective<SundiveObjective>().Site);
-                break;
             // goto outside: just outside the heat zone of the first sun.
             case ["goto", "outside"]:
             {
@@ -308,8 +266,8 @@ static class WorldsAutotest
                 break;
             }
             default:
-                throw new InvalidOperationException("worlds needs: set F V | jumpto TYPE | paint | type TYPE | map | hazard | always | clearance | generate K | accept K | reselect K | mark | cool | keep | "
-                    + "goto current|sun D|sundive|outside | kill TAG");
+                throw new InvalidOperationException("worlds needs: set F V | jumpto TYPE | paint | type TYPE | map | hazard | always | clearance | mark | cool | keep | "
+                    + "goto current|sun D|outside | kill TAG");
         }
     }
 
@@ -356,11 +314,7 @@ static class WorldsAutotest
         CheckMin("lair to gate center", At(Gate), lairs.Select(p => (p, 0f)), 1500f);
     }
 
-    static int State(CompletionState c) => c switch { CompletionState.Completed => 1, CompletionState.Failed => -1, _ => 0 };
 
-    static int State(Cosmoteer.Modes.Career.Missions.Objectives.Objective o) => State(o.Completion);
-
-    static string Kind(string kind) => Metatypes.ContainsKey(kind) ? kind : throw new InvalidOperationException($"unknown Worlds mission '{kind}'");
 
     static SimRoot Sim() => Autotest.RequireRun().Game.Sim ?? throw new InvalidOperationException("no sim");
 
@@ -406,13 +360,6 @@ static class WorldsAutotest
     /// <summary>Locations of the objects with a spawn tag: ships (live or in stasis) and doodads (live or in stasis).</summary>
     static List<Vector2> Tagged(SimRoot sim, ID<SimObjectSpawner> tag) =>
         [.. SimQueries.TaggedShips(sim, tag).Select(t => t.Location), .. Doodads(sim, tag).Select(c => c.Center)];
-
-    static T Objective<T>() where T : Cosmoteer.Modes.Career.Missions.Objectives.Objective
-    {
-        var found = new List<T>();
-        foreach (var o in (_accepted ?? throw new InvalidOperationException("no mission accepted with worlds accept")).Objectives) o.GetObjectives(found);
-        return found.SingleOrDefault() ?? throw new InvalidOperationException($"the accepted mission has no {typeof(T).Name}");
-    }
 
     /// <summary>The doodads with a spawn tag, live or in stasis. The radius is the scale, which is the ring radius of a ring POI.</summary>
     static List<Circle> Doodads(SimRoot sim, ID<SimObjectSpawner> tag) =>

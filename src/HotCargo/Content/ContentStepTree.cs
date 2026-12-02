@@ -18,6 +18,9 @@ internal sealed record VanillaDefeatNode(Step Step, DefeatStep Defeat) : StepNod
 /// <summary>Vanilla ProtectShips: the mission fails when a ship of an offer spawn dies.</summary>
 internal sealed record VanillaProtectNode(Step Step, ProtectStep Protect) : StepNode;
 
+/// <summary>The hand-over runtime (rules type HotCargoHandOver), shared with the rules missions that are not content yet.</summary>
+internal sealed record VanillaHandOverNode(Step Step, HandOverStep HandOver) : StepNode;
+
 /// <summary>Vanilla TimeLimit around a node: it fails when the time runs out (spec 2630).</summary>
 internal sealed record TimeLimitNode(float Seconds, StepNode Inner) : StepNode;
 
@@ -60,6 +63,7 @@ internal sealed class StepTree
         AnyOrderNode a => a.Branches.SelectMany(Flatten),
         VanillaDefeatNode v => [(v.Step, -1)],
         VanillaProtectNode p => [(p.Step, -1)],
+        VanillaHandOverNode h => [(h.Step, -1)],
         TimeLimitNode l => Flatten(l.Inner),
         CollectPayNode c => [(c.Step, -1)],
         TrackNode t => t.Steps.Select(s => (s, t.Index)),
@@ -84,6 +88,7 @@ internal sealed class StepTree
                 CollectPayStep => new CollectPayNode(step),
                 DefeatStep d when _offerSpawns.Contains(d.Target) => new VanillaDefeatNode(step, d),
                 ProtectStep p => new VanillaProtectNode(step, p),
+                HandOverStep h => new VanillaHandOverNode(step, h),
                 AllStep a => new AnyOrderNode([.. a.Branches.Select(Sequence)]),
                 _ => null,
             };
@@ -123,9 +128,9 @@ internal sealed class StepTree
                 _problems.Add((then, "two outcomes start the step (or it starts itself): a step runs once, so give each outcome its own step"));
                 continue;
             }
-            if (then.Definition is CollectPayStep or AllStep or ProtectStep || then.Definition is DefeatStep d && _offerSpawns.Contains(d.Target) || then.Definition?.TimeLimitSeconds is not null)
+            if (then.Definition is CollectPayStep or AllStep or ProtectStep or HandOverStep || then.Definition is DefeatStep d && _offerSpawns.Contains(d.Target) || then.Definition?.TimeLimitSeconds is not null)
             {
-                _problems.Add((then, "an outcome starts only a content step: not CollectPay, All, Protect, a defeat of an offer spawn, or a step with a time limit"));
+                _problems.Add((then, "an outcome starts only a content step: not CollectPay, All, Protect, HandOver, a defeat of an offer spawn, or a step with a time limit"));
                 continue;
             }
             run.Add(then);

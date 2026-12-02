@@ -14,17 +14,19 @@ ms_goto
 wait 4
 expect ms_m_held_total > 2
 # The sun of the belt system. The heat cooks the vault, so the save happens early in the salvage.
-worlds generate sundive
-worlds accept sundive
-worlds goto sundive
-expect worlds_sundive_salvage > 1
+ms_force sundive
+ms_use sundive
+# The first player ship on the wreck: the salvage radius is 300.
+ms_goto -400
+wait 2
+expect ms_m_held_total > 1
 save worlds
 load worlds
 wait 3
 pause off
-worlds reselect sundive
-expect worlds_sundive_salvage > 1
-expect worlds_sundive_done == 0
+ms_use sundive
+expect ms_m_held_total > 1
+expect ms_state == 0
 ms_use hold_pass
 expect ms_m_held_total > 2
 expect ms_state == 0

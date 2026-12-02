@@ -29,7 +29,7 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] Simplicity (with D1, D2): Route.From on the base; typed route danger; one tunables read in DeliverRun; StayRun.Fired goes to the trigger layer
   - [x] Simplicity: one pattern for state lines (the track hashes its rendered lines; no Shown counters)
   - [x] C5 the waiting changes are in the PR body (Waiting for the user)
-  - [ ] D6 Sundive API used or deleted in batch 7
+  - [x] D6 Sundive API used or deleted in batch 7: used (Stay.Gives, Escape, HandOver)
   - [x] D7 not cheap: a stage names only a LegacyMission; the chain escort is the first item of batch 9
 - [x] 6 Holds, waves, orders (WIP parked: scratch patch and git stash "batch 6 wip"): Drone Siege, Claim Jumpers, Listening Post, Close the Pass, Mining Escort
   - [x] Drone Siege: Stay with ToHull, LeaveEarly, Every with a first time, Spawns.Wave with the hold-out formula and Wants (wave focus); a lost ship place fails a Stay
@@ -37,6 +37,10 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] Claim Jumpers and Mining Escort: one Steps.Mine (MineGuard.Near, MineGuard.Escort, Clear, LeaveEarly) instead of a Miner role, Spawns.Field, Spawns.Miner, EscortRole.Collects, tokens Ore, Mined, Goal; the hc_guard_* commands work through the content track
   - [x] Listening Post (orders, 2637), then delete HoldOutObjective: Spawns.Base, SameFaction, Wave From, Steps orders (Confirm, Boost) through HotCargoStepOrder, Deliver Within, Stay Holds, Roles.Follow
 - [ ] 7 Items and capture: hand-overs, Prototype Retrieval, Repossession
+  - [x] Sundive: Steps.HandOver runs the hand-over runtime as a step tree node (one runtime for content and rules missions until batch 9)
+  - [ ] Repossession: Steps.Take, Steps.HandOverShip
+  - [ ] Prototype Retrieval
+  - [ ] The other hand-overs (courier, contacts, goods) move with their missions (batches 8, 9); then HandOverObjective becomes a step runtime (2699)
 - [ ] 8 Board and event missions: Joint Strike, Rivals, Siege, Event Bounty, Rescue Tow, Off the Books, Courier Job
 - [ ] 9 Chain stage missions, debt collection, the Buyer
 - [ ] 10 Beats: Mayday, relic, station attack, Pay It Forward, callbacks

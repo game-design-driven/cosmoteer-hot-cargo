@@ -234,7 +234,6 @@ Ux Weld
 Weld Cut
 Weld Events
 Weld Ux
-Worlds Events
 Worlds Missions
 Worlds Tech
 Worlds Ux

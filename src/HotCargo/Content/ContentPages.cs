@@ -208,6 +208,9 @@ internal static class ContentPages
         return id[(id.LastIndexOf('.') + 1)..];
     }
 
+    /// <summary>The event ID of a page, which the hand-over runtime names (spec 1100).</summary>
+    internal static string PageId(Page page, bool own) => Id(page, own);
+
     static string Id(Handle h, bool own) => (own ? h.Id : h.FullId) ?? throw new InvalidOperationException($"a {h.Kind} has no ID: it is not a field of a story");
 
     static string Str(Text? t) => t?.Render(token => token.Use != TokenUse.Mission ? "{" + token.PageKey + "}"
