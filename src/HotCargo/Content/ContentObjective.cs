@@ -221,6 +221,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
 
     IEnumerable<ObjectID> Missions.IMissionMarkers.MarkerIds => Spawns.SelectMany(s => s.Markers);
 
+    /// <summary>Objects of the world that the offer found (a belt pass ring that a vanilla defeat shows); the marker sweep never removes them.</summary>
+    IEnumerable<ObjectID> Missions.IMissionMarkers.WorldIds => Spawns.SelectMany(s => s.World);
+
     /// <summary>Spec 1101, 1144: the items that the running steps hold for the mission, for the take-back when it leaves the log.</summary>
     public IReadOnlyList<ID<ResourceRules>> CargoToTakeBack =>
         Completion == CompletionState.InProgress && Mission is { } m
@@ -502,7 +505,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             var def = step.Required;
             if (IsThen(step) && !Started.Contains(step.Name))
             {
-                NextStep(track);
+                NextStep(track, StepEnd.Skipped);
                 continue;
             }
             var c = new StepContext(this, track, step, game);
@@ -524,17 +527,28 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             Log.Info($"content mission {Content}: step {step.Name} done");
             ContentTelemetry.Step(this, track.Track, step.Name, "done");
             // The step is done before its effects run, so an effect that throws never runs twice.
-            NextStep(track);
+            NextStep(track, StepEnd.Done);
             Apply(sim, def.OnEndEffects, at);
         }
         if (track.Completion == CompletionState.InProgress && Completion == CompletionState.InProgress) EndTrack(track, pay: true);
     }
 
-    static void NextStep(ContentSteps track)
+    void NextStep(ContentSteps track, StepEnd why)
     {
+        StopStep(track, why);
         track.StepIndex++;
-        track.Run = null;
         track.Changed();
+    }
+
+    /// <summary>C4: the running step of the track stops. Its runtime ends once, and the track forgets it.</summary>
+    void StopStep(ContentSteps track, StepEnd why)
+    {
+        if (track.Run is not { } run) return;
+        track.Run = null;
+        var game = Mission?.Game ?? throw new InvalidOperationException($"{Content}: a step stops outside a mission");
+        // Content that is gone or changed has no step to give the runtime (spec 2672): only its markers go.
+        if (Plan is null) Missions.MissionMarkers.Drop(game, NodeId, run.Markers);
+        else run.End(Context(track, game), why);
     }
 
     /// <summary>
@@ -558,6 +572,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     reward.GiveReward(m.Game);
                     PayGiven.Add(effect);
                 }
+        StopStep(track, StepEnd.TrackEnded);
         track.End();
     }
 
@@ -775,7 +790,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     var steps = StepsOf(track);
                     Log.Info($"content mission {Content}: step {steps[track.StepIndex].Name} skipped, the players left");
                     ContentTelemetry.Step(this, track.Track, steps[track.StepIndex].Name, "skipped");
-                    NextStep(track);
+                    NextStep(track, StepEnd.Skipped);
                     // The players are away, so the tick does not run: when no started step is left, the track ends now.
                     if (steps.Skip(track.StepIndex).All(s => IsThen(s) && !Started.Contains(s.Name))) EndTrack(track, pay: true);
                     break;
@@ -815,6 +830,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     /// <summary>Vanilla Sequential calls this when a child fails; the content calls it through <see cref="FailMission"/>.</summary>
     public override void Fail()
     {
+        foreach (var track in _tracks.Where(t => t.Completion == CompletionState.InProgress)) StopStep(track, StepEnd.Failed);
         base.Fail();
         ContentTelemetry.End(this, "failed", _why.Length > 0 ? _why : "objective");
     }

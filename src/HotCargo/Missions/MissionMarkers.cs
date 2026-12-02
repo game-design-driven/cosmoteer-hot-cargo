@@ -23,7 +23,11 @@ internal interface IGuardJob
 /// <summary>A Hot Cargo objective that owns target area markers: they exist for this objective and go with its mission.</summary>
 internal interface IMissionMarkers
 {
+    /// <summary>Markers that the objective owns, of any kind (a target area, the escort's alone ring).</summary>
     IEnumerable<ObjectID> MarkerIds { get; }
+
+    /// <summary>Objects of the world that the mission names but does not own (a belt pass ring that a vanilla defeat shows). They never go.</summary>
+    IEnumerable<ObjectID> WorldIds => [];
 }
 
 /// <summary>
@@ -55,11 +59,15 @@ internal static class MissionMarkers
     /// The markers that the objectives of a mission own: the POIs that vanilla objectives name (<see cref="VanillaPois"/>) and the markers
     /// of Hot Cargo objectives. A map ring that a mission only uses (a belt pass for Hold the Pass) is not in the list.
     /// </summary>
-    internal static IEnumerable<ObjectID> Of(Mission m) => Objectives(m).SelectMany(OwnedBy).Concat(RingOf(m));
+    internal static IEnumerable<ObjectID> Of(Mission m) => Objectives(m).SelectMany(OwnedBy).Concat(RingOf(m)).Except(WorldOf(m));
 
     /// <summary>The markers that the objectives still in progress own. An ended objective's markers go (spec 996).</summary>
     internal static IEnumerable<ObjectID> LiveOf(Mission m) =>
-        m.Completion == CompletionState.InProgress ? Objectives(m).Where(o => o.Completion == CompletionState.InProgress).SelectMany(OwnedBy).Concat(RingOf(m)) : [];
+        m.Completion == CompletionState.InProgress
+            ? Objectives(m).Where(o => o.Completion == CompletionState.InProgress).SelectMany(OwnedBy).Concat(RingOf(m)).Except(WorldOf(m)) : [];
+
+    /// <summary>The objects of the world that the mission names (<see cref="IMissionMarkers.WorldIds"/>).</summary>
+    static HashSet<ObjectID> WorldOf(Mission m) => [.. Objectives(m).OfType<IMissionMarkers>().SelectMany(o => o.WorldIds)];
 
     /// <summary>
     /// Spec 2293: the shared map ring of the mission, when it has one. Only a mission in the log has a ring. An offer never owns one,
@@ -75,12 +83,40 @@ internal static class MissionMarkers
         return objectives;
     }
 
-    internal static IEnumerable<ObjectID> OwnedBy(Objective o)
+    internal static IEnumerable<ObjectID> OwnedBy(Objective o) => Named(o).Select(n => n.Id);
+
+    /// <summary>
+    /// The markers that an objective names. Own: a Hot Cargo objective owns it, so it goes with its owner whatever its kind. Else a vanilla
+    /// objective names it, and only a target area marker goes: a vanilla objective can also name an object of the world (the Fleet Assault
+    /// names a poi_unknown). Limit: revisit when no rules mission is left (spec 2697 batch 11), so every mission says what it owns.
+    /// </summary>
+    static IEnumerable<(ObjectID Id, bool Own)> Named(Objective o)
     {
         foreach (var get in VanillaPois(o.GetType()))
-            if (get(o) is { } id) yield return id;
+            if (get(o) is { } id) yield return (id, false);
         if (o is IMissionMarkers own)
-            foreach (var marker in own.MarkerIds) yield return marker;
+            foreach (var marker in own.MarkerIds) yield return (marker, true);
+    }
+
+    static bool Removable(POIDoodad poi, bool own) => own || poi.Rules.ID == TargetArea;
+
+    /// <summary>
+    /// C4: removes markers that their Hot Cargo owner drops now (a step that ended). Markers of another system wait for the next arrival
+    /// there (spec 2250). Sim code only.
+    /// </summary>
+    internal static void Drop(GameRoot game, ObjectID node, IEnumerable<ObjectID> ids)
+    {
+        var list = ids.ToList();
+        if (list.Count == 0) return;
+        var run = Run.Current is { } r && r.Game == game ? r : throw new InvalidOperationException("markers drop only in a run");
+        if (game.Sim is { } sim && sim.NodeId().Equals(node))
+        {
+            foreach (var id in list)
+                if (sim.Doodads[id] is POIDoodad poi) sim.Doodads.Remove(poi, dispose: true);
+            return;
+        }
+        if (!run.State.DroppedMarkers.TryGetValue(node, out var set)) run.State.DroppedMarkers[node] = set = [];
+        set.UnionWith(list);
     }
 
     static readonly Dictionary<Type, Func<Objective, ObjectID?>[]> PoiGetters = [];
@@ -117,13 +153,14 @@ internal static class MissionMarkers
         foreach (Mission m in run.Mode.Missions)
         {
             bool missionEnded = m.Completion != CompletionState.InProgress;
+            HashSet<ObjectID>? world = null;
             foreach (var o in Objectives(m))
             {
                 if (!missionEnded && o.Completion == CompletionState.InProgress) continue;
                 // Object IDs belong to one system: an objective of another system has no marker here.
                 if (o.GetFirstMapNode(run.Game) is { } node && !node.UniqueID.Equals(here)) continue;
-                foreach (var id in OwnedBy(o))
-                    if (sim.Doodads[id] is POIDoodad poi && poi.Rules.ID == TargetArea) (ended ??= []).Add((m, id));
+                foreach (var (id, own) in Named(o))
+                    if (sim.Doodads[id] is POIDoodad poi && Removable(poi, own) && !(world ??= WorldOf(m)).Contains(id)) (ended ??= []).Add((m, id));
             }
         }
         if (ended is null) return;
@@ -191,13 +228,18 @@ internal static class MissionMarkers
     static void Remember(Run run, SimRoot sim, Mission m)
     {
         ObjectID here = sim.NodeId();
+        var world = WorldOf(m);
         foreach (var o in Objectives(m))
         {
-            var ids = OwnedBy(o).ToList();
-            if (ids.Count == 0 || o.GetFirstMapNode(run.Game)?.UniqueID is not { } node || node.Equals(here)) continue;
-            if (!run.State.EndedMarkers.TryGetValue(node, out var set)) run.State.EndedMarkers[node] = set = [];
-            set.UnionWith(ids);
-            Log.Info($"mission {m.MetatypeID} {m.MissionID} left the log in another system: {ids.Count} markers wait for the next arrival there");
+            var named = Named(o).Where(n => !world.Contains(n.Id)).ToList();
+            if (named.Count == 0 || o.GetFirstMapNode(run.Game)?.UniqueID is not { } node || node.Equals(here)) continue;
+            // Own markers go whatever their kind (DroppedMarkers); a marker that a vanilla objective names goes only as a target area.
+            foreach (var (markers, own) in new[] { (run.State.EndedMarkers, false), (run.State.DroppedMarkers, true) })
+            {
+                if (!markers.TryGetValue(node, out var set)) markers[node] = set = [];
+                set.UnionWith(named.Where(n => n.Own == own).Select(n => n.Id));
+            }
+            Log.Info($"mission {m.MetatypeID} {m.MissionID} left the log in another system: {named.Count} markers wait for the next arrival there");
         }
     }
 
@@ -216,12 +258,13 @@ internal static class MissionMarkers
         }
         run.State.AreaRings.Clear();
         run.State.AreaRingsNext = 0;
-        if (!run.State.EndedMarkers.Remove(sim.NodeId(), out var ids)) return;
+        bool ended = run.State.EndedMarkers.Remove(sim.NodeId(), out var vanilla), dropped = run.State.DroppedMarkers.Remove(sim.NodeId(), out var own);
+        if (!ended && !dropped) return;
         var owned = run.Mode.Missions.Where(o => o.Completion == CompletionState.InProgress)
             .Concat(Contracts.ContractBook.Offers(sim).Select(o => o.Mission)).SelectMany(Of).ToHashSet();
-        foreach (var id in ids.OrderBy(i => i))
+        foreach (var (id, isOwn) in (vanilla ?? []).Select(id => (id, false)).Concat((own ?? []).Select(id => (id, true))).OrderBy(x => x.id))
         {
-            if (owned.Contains(id) || sim.Doodads[id] is not POIDoodad poi || poi.Rules.ID != TargetArea) continue;
+            if (owned.Contains(id) || sim.Doodads[id] is not POIDoodad poi || !Removable(poi, isOwn)) continue;
             sim.Doodads.Remove(poi, dispose: true);
             Log.Info($"arrival: marker {id} of an ended mission removed");
         }
@@ -237,9 +280,10 @@ internal static class MissionMarkers
         var others = run.Mode.Missions.Where(o => o.MissionID != m.MissionID && o.Completion == CompletionState.InProgress)
             .Concat(Contracts.ContractBook.Offers(sim).Select(o => o.Mission).Where(o => o.MissionID != m.MissionID))
             .SelectMany(Of).ToHashSet();
-        foreach (var id in Of(m).Distinct())
+        var world = WorldOf(m);
+        foreach (var (id, own) in Objectives(m).SelectMany(Named).Concat(RingOf(m).Select(r => (r, false))).OrderByDescending(n => n.Item2).DistinctBy(n => n.Item1))
         {
-            if (others.Contains(id) || sim.Doodads[id] is not POIDoodad poi || poi.Rules.ID != TargetArea) continue;
+            if (world.Contains(id) || others.Contains(id) || sim.Doodads[id] is not POIDoodad poi || !Removable(poi, own)) continue;
             sim.Doodads.Remove(poi, dispose: true);
             Log.Info($"mission {m.MetatypeID} {m.MissionID} {why}: marker {id} removed");
         }

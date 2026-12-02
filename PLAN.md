@@ -20,7 +20,7 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] C3 Hold the Pass: the vanilla defeat area is the resolved pass place; test it
   - [x] C2 an expired rule on step definitions before a run exists (dead courier, hulk, station removes the offer)
   - [x] C6 failed spawns: report and continue, count only this call's ships; a step that reads an empty spawn fails loudly
-  - [ ] C4 StepRun.End(why) from every end path; StepRun.Markers in IMissionMarkers; the alone ring never leaks
+  - [x] C4 StepRun.End(why) from every end path; StepRun.Markers in IMissionMarkers; the alone ring never leaks
   - [ ] D2 RoleRun with its own state; virtuals replace the step-kind switches; no MeetRun look-ahead
   - [ ] D1 trigger layer (OnStart, Every, AtShare) in RunTrack after Tick; escort ambush and courier raid are content
   - [ ] D3 helpers that content uses move to Content/Roles; EscapeRun does not call HandOverObjective

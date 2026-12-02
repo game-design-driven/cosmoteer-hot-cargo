@@ -32,7 +32,7 @@ namespace HotCargo.Content;
 /// </summary>
 [ReflectiveSerialization(Explicit = true)]
 [SerialDerivedType(TypeName = "HotCargoContentSteps")]
-internal sealed class ContentSteps : Objective, Missions.IGuardJob, Missions.IMeetingEscort
+internal sealed class ContentSteps : Objective, Missions.IGuardJob, Missions.IMeetingEscort, Missions.IMissionMarkers
 {
     [ReflectiveSerialization(Explicit = true)]
     [SerialDerivedType(TypeName = "HotCargoContentSteps")]
@@ -140,6 +140,9 @@ internal sealed class ContentSteps : Objective, Missions.IGuardJob, Missions.IMe
 
     /// <summary>Spec 2677: the running step keeps a ship or a place alive.</summary>
     public bool Guards => Completion == CompletionState.InProgress && Mission is { } m && Run is { } run && run.Guards(RequireOwner.Context(this, m.Game));
+
+    /// <summary>C4: the markers of the running step go with the track, also when the mission leaves the log.</summary>
+    public IEnumerable<ObjectID> MarkerIds => Run?.Markers ?? [];
 
     internal void Changed() => OnDisplayLinesChanged();
 

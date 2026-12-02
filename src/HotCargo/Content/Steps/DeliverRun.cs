@@ -162,6 +162,8 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
         if (Def(c).Role is EscortRole or LeadRole && EscortGuard.AloneLine(Guard, Ship(c).GetXmlTargetName(c.Game.Sim), c.Game) is { } alone) lines.Add(alone);
     }
 
+    internal override IEnumerable<ObjectID> Markers => Guard.MarkerId is { } id ? [id] : [];
+
     internal override int Shown(StepContext c) => Def(c).Role is TowedRole ? 0 : EscortGuard.ShownSeconds(Guard, c.Game);
 
     /// <summary>Spec 1854, 1895: the map ring of the destination that the hull must reach; a tow marks the hulk.</summary>

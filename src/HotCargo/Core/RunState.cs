@@ -28,6 +28,11 @@ public sealed partial class RunState
     /// The next arrival there removes them.
     /// </summary>
     [Serialize(Optional = true)] public Dictionary<ObjectID, HashSet<ObjectID>> EndedMarkers = new();
+    /// <summary>
+    /// Spec 2250: markers of any kind that their Hot Cargo owner dropped while the players were in another system (the escort's alone ring
+    /// of a step that ended there), by the system that holds them. The next arrival there removes them.
+    /// </summary>
+    [Serialize(Optional = true)] public Dictionary<ObjectID, HashSet<ObjectID>> DroppedMarkers = new();
     /// <summary>Spec 2293: the shared map ring of each mission in progress that needs one (Missions/MissionMarkers), by mission ID.</summary>
     [Serialize(Optional = true)] public Dictionary<ObjectID, AreaRingState> AreaRings = new();
     /// <summary>Spec 2293: the game second (GameSeconds) of the next area ring update.</summary>

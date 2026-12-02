@@ -57,8 +57,11 @@ expect hc_guard_failed == 0
 hc_guard_expose 179
 wait 2
 expect hc_guard_left <= 60
+expect hc_guard_marked_ring == 1
 hc_guard_expose 239
 wait 2
 expect ms_active_convoy == 0
 expect hc_guard_marked_taken == 1
+# C4: the alone ring goes with the failed step.
+expect hc_guard_marked_ring == 0
 quit

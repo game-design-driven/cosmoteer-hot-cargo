@@ -20,6 +20,15 @@ internal abstract class StepRun
     /// <summary>Once, in the step's system, before the first tick.</summary>
     internal virtual void Start(StepContext c) { }
 
+    /// <summary>
+    /// C4: once, when the step stops running: done, skipped, or its track or mission ended. Default: its markers go (also in another system,
+    /// at the next arrival there). A mission that leaves the log loses them through its track, which names them (IMissionMarkers).
+    /// </summary>
+    internal virtual void End(StepContext c, StepEnd why) => Missions.MissionMarkers.Drop(c.Game, c.Mission.NodeId, Markers);
+
+    /// <summary>The markers that the running step owns (the escort's alone ring).</summary>
+    internal virtual IEnumerable<ObjectID> Markers => [];
+
     /// <summary>Each sim tick in the mission's system while the step runs. Returns where the step completed, or null while it runs.</summary>
     internal abstract Vector2? Tick(StepContext c);
 
@@ -67,6 +76,18 @@ internal abstract class StepRun
     }
 
     internal static string Whole(double value) => ((int)Math.Floor(value)).ToString(CultureInfo.InvariantCulture);
+}
+
+/// <summary>C4: why a step stops running.</summary>
+internal enum StepEnd
+{
+    Done,
+    /// <summary>The players left with <see cref="Leave.Skip"/>.</summary>
+    Skipped,
+    /// <summary>Its track ended before the step did (End, <see cref="Leave.EndWithoutPay"/>).</summary>
+    TrackEnded,
+    /// <summary>The mission failed.</summary>
+    Failed,
 }
 
 /// <summary>A step runtime that knows its definition type.</summary>

@@ -241,7 +241,13 @@ public static partial class MissionArea
         Autotest.Fields["hc_guard_left"] = () => EscortGuard.ShownSeconds(RequireGuarded().Guard, RequireRun().Game);
         Autotest.Fields["hc_guard_lost_after"] = () => RequireGuarded().Guard.LostAfter(MissionArea.TunablesFor(RequireRun().Game));
         // hc_guard_mark: remembers the newest escort's ship. Field hc_guard_marked_taken: 1 when that ship (live or in stasis) is hostile to the players.
-        Autotest.Commands["hc_guard_mark"] = _ => _markedGuardShip = RequireGuarded().Escort.ShipID;
+        Autotest.Commands["hc_guard_mark"] = _ =>
+        {
+            _markedGuardShip = RequireGuarded().Escort.ShipID;
+            _markedGuardRing = RequireGuarded().Guard.MarkerId;
+        };
+        // hc_guard_marked_ring: 1 while the alone ring that hc_guard_mark saw is still in the sim (C4: it goes with its step).
+        Autotest.Fields["hc_guard_marked_ring"] = () => _markedGuardRing is { } ring && RequireSim().Doodads[ring] is not null ? 1 : 0;
         Autotest.Fields["hc_guard_marked_taken"] = () =>
         {
             var sim = RequireSim();
@@ -369,6 +375,7 @@ public static partial class MissionArea
 
     static int _markedMoney;
     static Cosmoteer.Game.ObjectID _markedGuardShip;
+    static Cosmoteer.Game.ObjectID? _markedGuardRing;
     static float _markedEscortDist;
 
     static HeatReward EscortCover()
