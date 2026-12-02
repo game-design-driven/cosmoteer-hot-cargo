@@ -39,6 +39,7 @@ public static class FactionsArea
         Run.Hooks.JumpHeatKept = run => Lockdown.ArrivalClosed(run) ? 1f : HeatKept(run, Jumps.PendingKind(run));
         Run.Hooks.SystemEntered += OnSystemEntered;
         Run.Hooks.StageStarted += OnStageStarted;
+        Jumps.Register();
         AllyPeace.Register();
         FactionsAutotest.Register();
     }

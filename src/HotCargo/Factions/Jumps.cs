@@ -1,18 +1,10 @@
+using System.Runtime.CompilerServices;
 using Cosmoteer.Game;
 using Cosmoteer.Game.Gui;
-using Cosmoteer.Game.Multiplayer;
 using Cosmoteer.GalaxyMap;
-using Cosmoteer.Gui;
-using Cosmoteer.Modes.Career;
 using Cosmoteer.Ships;
-using Cosmoteer.Ships.Parts.Ftl;
 using Cosmoteer.Ships.Special;
 using Cosmoteer.Simulation;
-using Halfling.Graphics.Text;
-using Halfling.Gui;
-using Halfling.Network;
-using Halfling.Random;
-using Halfling.Serialization;
 using HarmonyLib;
 using HotCargo.Core;
 using HotCargo.Hunters;
@@ -27,22 +19,34 @@ namespace HotCargo.Factions;
 /// </summary>
 static class Jumps
 {
-    /// <summary>
-    /// The jump that the next system switch completes: its kind and the ships that jump. Set in the JumpToNode prefix, which runs from
-    /// MP input execution behind the jump barriers on every machine. Not saved: a save never holds a jump in flight.
-    /// </summary>
-    static (Run Run, JumpKind Kind, ObjectID[] Ships)? _pending;
+    /// <summary>Per-run transient jump state (pending switch kind, charged kind, save-block wait, test override and start count).</summary>
+    static readonly ConditionalWeakTable<Run, JumpState> States = new();
 
-    /// <summary>The kind fixed when DoHumanPlayersFtlJump charges the fuel. JumpToNode runs later, after a barrier, and must not see a newer switch.</summary>
-    static JumpKind? _charged;
+    static JumpState StateFor(Run run) => States.GetOrCreateValue(run);
 
-    /// <summary>A jump waits for the vanilla save block to clear (spec 653). One waiter at a time.</summary>
-    static bool _waiting;
+    internal static void Register()
+    {
+        Run.Hooks.GameStarted += OnGameStarted;
+        Run.Hooks.Tick += OnTick;
+    }
 
-    /// <summary>Tests: the kind of the next JumpToNode call, for jumps without the FTL animation.</summary>
-    internal static JumpKind? TestOverride;
+    static void OnGameStarted(Run run) => StateFor(run).Reset();
 
-    internal static JumpKind PendingKind(Run run) => _pending is { } p && p.Run == run ? p.Kind : JumpKind.View;
+    static void OnTick(Run run, SimRoot sim, double dt)
+    {
+        if (!States.TryGetValue(run, out var state)) return;
+        var game = run.Game;
+        if (!state.Tick(game.DestinationMapNode.Confirmed is not null, game.IsDoingNodeJump, game.IsGameSavingBlocked)) return;
+        Errors.Guard("jump after save block", game.DoHumanPlayersFtlJump);
+    }
+
+    internal static JumpKind PendingKind(Run run) => States.TryGetValue(run, out var state) ? state.PendingKind : JumpKind.View;
+
+    /// <summary>Tests: the kind of the next JumpToNode call for this run, for jumps without the FTL animation.</summary>
+    internal static void SetTestOverride(Run run, JumpKind kind) => StateFor(run).TestOverride = kind;
+
+    /// <summary>Jumps that started (the vanilla jump ran past its save check) in this run. For tests.</summary>
+    internal static int JumpStarts(Run run) => States.TryGetValue(run, out var state) ? state.JumpStarts : 0;
 
     /// <summary>Spec 650: hunters (live or in stasis) within RelayWatchRadius of the relay that leads toward the destination.</summary>
     internal static int HuntersNearRelay(Run run, SimRoot sim, MapNode destination)
@@ -60,45 +64,29 @@ static class Jumps
 
     /// <summary>
     /// Spec 653: vanilla drops a jump while game saving is blocked (multi-step explosions, self-destructing parts, jump-in invulnerability),
-    /// and greys out ENGAGE. In a fight that is most of the time. Here the jump waits until the block clears, like the vanilla
-    /// MPJumpToNodeInput, and the fight goes on meanwhile. The jump kind is fixed when the jump really starts.
+    /// and greys out ENGAGE. In a fight that is most of the time. Here the jump waits in Run.Hooks.Tick until the block clears,
+    /// and the fight goes on meanwhile. The jump kind is fixed when the jump really starts.
     /// </summary>
     [HarmonyPatch(typeof(GameRoot), nameof(GameRoot.DoHumanPlayersFtlJump))]
     static class ChargePatch
     {
         static bool Prefix(GameRoot __instance)
         {
-            if (Run.Current is not { } run || run.Game != __instance || __instance.DestinationMapNode.Confirmed is not { } dest || __instance.IsDoingNodeJump) return true;
-            if (__instance.IsGameSavingBlocked)
+            if (Run.Current is not { } run || run.Game != __instance || run.State.Result != RunResult.Running
+                || __instance.DestinationMapNode.Confirmed is not { } dest || __instance.IsDoingNodeJump) return true;
+            var state = StateFor(run);
+            switch (state.OnCharge(__instance.IsGameSavingBlocked, () => KindNow(run, __instance.Sim, dest)))
             {
-                if (!_waiting) WaitThenJump(run);
-                return false;
-            }
-            _charged = KindNow(run, __instance.Sim, dest);
-            JumpStarts++;
-            Log.Info($"jump starts to {dest.Name}: {_charged}");
-            return true;
-        }
-    }
-
-    /// <summary>Jumps that started (the vanilla jump ran past its save check). For tests.</summary>
-    internal static int JumpStarts;
-
-    static async void WaitThenJump(Run run)
-    {
-        _waiting = true;
-        var game = run.Game;
-        Log.Info("jump waits for the save block to clear (combat effects)");
-        try
-        {
-            while (game.IsGameSavingBlocked)
-            {
-                await game.NetManager.UntilTick();
-                if (Run.Current != run || game.DestinationMapNode.Confirmed is null || game.IsDoingNodeJump) return;
+                case JumpChargeResult.WaitStarted:
+                    Log.Info("jump waits for the save block to clear (combat effects)");
+                    return false;
+                case JumpChargeResult.AlreadyWaiting:
+                    return false;
+                default:
+                    Log.Info($"jump starts to {dest.Name}: {state.Charged}");
+                    return true;
             }
         }
-        finally { _waiting = false; }
-        Errors.Guard("jump after save block", game.DoHumanPlayersFtlJump);
     }
 
     /// <summary>Only DoHumanPlayersFtlJump passes doFtlAnimation = true. A false call is a view switch (MPJumpToNodeInput) or a test jump.</summary>
@@ -108,12 +96,9 @@ static class Jumps
         static void Prefix(GameRoot __instance, MapNode node, bool doFtlAnimation, List<Ship>? shipsToJump)
         {
             if (Run.Current is not { } run || run.Game != __instance || node == __instance.CurrentMapNode) return;
-            var kind = TestOverride ?? (doFtlAnimation ? _charged ?? KindNow(run, __instance.Sim, node) : JumpKind.View);
-            TestOverride = null;
-            _charged = null;
-            _pending = (run, kind, shipsToJump?.Select(s => s.UniqueID).ToArray() ?? []);
+            var kind = StateFor(run).OnSwitch(doFtlAnimation, () => KindNow(run, __instance.Sim, node));
             Journey.Lockdown.OnSwitch(run, node);
-            Log.Info($"jump to {node.Name}: {kind}, {_pending.Value.Ships.Length} ships");
+            Log.Info($"jump to {node.Name}: {kind}, {shipsToJump?.Count ?? 0} ships");
         }
     }
 
@@ -122,7 +107,7 @@ static class Jumps
     {
         static void Postfix(FtlJumpGui __instance)
         {
-            if (!__instance.SelfActive || Run.Current is not { } run || run.Game != __instance.Game) return;
+            if (!__instance.SelfActive || Run.Current is not { } run || run.Game != __instance.Game || run.State.Result != RunResult.Running) return;
             UxKit.Guard("jump window", () =>
             {
                 var game = __instance.Game;
