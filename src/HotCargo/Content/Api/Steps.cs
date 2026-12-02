@@ -383,6 +383,7 @@ public sealed record TakeStep(Spawn Target) : StepDef
 
     internal override IEnumerable<Spawn> Reads => Area is { } area ? [Target, area] : [Target];
     internal override StepRun NewRun() => new TakeRun();
+    internal override Spawn? ShipSpawn => Target;
 
     /// <summary>
     /// The hull is gone from its system (destroyed or salvaged away). While the step runs, its run knows the ship: vanilla clears the
@@ -390,6 +391,30 @@ public sealed record TakeStep(Spawn Target) : StepDef
     /// </summary>
     internal override string? Gone(ContentObjective mission, GameRoot game) =>
         (mission.RunOf(this) is TakeRun run ? run.Gone(mission, game) : mission.ShipGone(game, Target, hull: true)) ? "target_lost" : null;
+}
+
+/// <summary>
+/// Spec 133, 1108, 2632: a mission part on the spawn's ship; the players recover it intact as one unit of the item. The part goes onto
+/// the ship's hull when the ship is first live, and it moves with a split. Cut off, it floats as debris; salvaged, or jettisoned when the
+/// ship surrenders, one unit of the item drops loose. The step completes when a ship of the players picks the unit up. It fails when the
+/// part is destroyed, the ship that holds it is gone, or the loose unit is gone.
+/// </summary>
+public sealed record RecoverStep(Spawn From, ResourceId Item, PartId Part) : StepDef
+{
+    /// <summary>A marker spawn around the ship: the step reveals it when it starts.</summary>
+    public Spawn? Area { get; init; }
+    /// <summary>The line while the unit floats loose.</summary>
+    public Text? LooseText { get; init; }
+    /// <summary>The line that the players see when the part or the unit is lost.</summary>
+    public Text? LostText { get; init; }
+
+    internal override IEnumerable<Spawn> Reads => Area is { } area ? [From, area] : [From];
+    internal override StepRun NewRun() => new RecoverRun();
+    internal override Spawn? ShipSpawn => From;
+
+    /// <summary>The ship is gone before the part is loose. While the step runs, its run knows the ship that holds the part (after a split).</summary>
+    internal override string? Gone(ContentObjective mission, GameRoot game) =>
+        (mission.RunOf(this) is RecoverRun run ? run.Gone(mission, game) : mission.ShipGone(game, From, hull: true)) ? "target_lost" : null;
 }
 
 /// <summary>
@@ -478,6 +503,9 @@ public static class Steps
 
     /// <summary>The ship surrenders to the players or becomes theirs.</summary>
     public static TakeStep Take(Spawn target) => new(target);
+
+    /// <summary>The players recover the mission part on the ship intact, as one unit of the item.</summary>
+    public static RecoverStep Recover(ResourceId item, Spawn from, PartId part) => new(from, item, part);
 
     /// <summary>The contact's comms page takes one unit of the item, which the players hold or recover first.</summary>
     public static HandOverStep HandOver(ResourceId item, Spawn contact, Page page) => new(contact) { Item = item, Page = page };

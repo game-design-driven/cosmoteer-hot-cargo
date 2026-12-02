@@ -10,12 +10,12 @@ godmode on
 # The Mining Escort first: its field must be free of hostile ships (spec 1860), and the listening post below puts its base in a field.
 ms_offer mining_escort
 ms_accept mining_escort
-mech_generate prototype
-mech_accept prototype
-mech_proto_goto
+ms_force prototype
+# 1000 away: point-blank explosive shots of the carrier can splash its own core.
+ms_goto 1000
 pause off
 wait 4
-expect mech_proto_core == 1
+expect ms_m_installed == 1
 ms_force salvage_rights
 ms_offer repossession
 ms_accept repossession
@@ -46,7 +46,7 @@ save mech
 load mech
 wait 3
 pause off
-expect mech_active_prototype == 1
+expect ms_active_prototype == 1
 expect ms_active_salvage_rights == 1
 expect ms_active_repossession == 1
 expect ms_active_survey == 1

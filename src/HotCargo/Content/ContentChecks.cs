@@ -115,6 +115,11 @@ internal static class ContentChecks
                     if (h.Contact.Definition is not (ShipsSpawn or ExistingSpawn))
                         direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "the hand-over contact is a ship spawn or an existing station"));
                 }
+                // Spec 2632: the mission part goes on the hull of one spawned ship, and the step names it while it waits.
+                if (sd is RecoverStep { From.Definition: not ShipsSpawn })
+                    direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a recover step takes its part from a ship spawn"));
+                if (sd is RecoverStep && sd.LineText is null)
+                    direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a recover step needs a line that names the part"));
                 if (sd is StayStep { Holds: true, Place.Definition: not ShipsSpawn })
                     direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "only a ship place holds (Stay.Holds)"));
                 steps.Add(new StepFact(step.Name, sd is CollectPayStep, reads, spawns, sd?.LineText?.MaxLength ?? 0)

@@ -7,27 +7,26 @@ closepanel
 wait 1
 ev_set Enabled false
 godmode on
-mech_generate prototype
-mech_accept prototype
-mech_proto_goto
+ms_force prototype
+ms_goto 1000
 pause off
 wait 4
 pause on
-mech_proto_camera 120
+ms_camera 120
 wait 2
 screenshot proto-1-on-carrier
 pause off
-mech_proto_cut
+ms_part_cut
 wait 3
 pause on
-mech_proto_camera 120
+ms_camera 120
 wait 2
 screenshot proto-2-cut-off
 pause off
-mech_proto_salvage
+ms_part_salvage
 wait 2
 pause on
-mech_proto_camera 80
+ms_camera 80
 wait 2
 screenshot proto-3-loose-item
 quit

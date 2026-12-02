@@ -336,10 +336,14 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     public override Range<int>? GetTierRange(SimRoot curSim) =>
         base.GetTierRange(curSim) is { } r ? new Range<int>(Math.Min(r.Min, Tier), Math.Max(r.Max, Tier)) : new Range<int>(Tier, Tier);
 
-    /// <summary>The ships that the running step names: the targets of a defeat, the ship of a meet or a delivery (telemetry, the map).</summary>
+    /// <summary>
+    /// The ships that the running step names: the targets of a defeat, the ship of a meet or a delivery, and the step's own ship (the piece
+    /// that holds a recover part after a split). Telemetry, the map, and the debris decay (spec 1241).
+    /// </summary>
     internal bool IsShipAssociated(ContentSteps track, MetaShip ship) =>
-        track.Completion == CompletionState.InProgress && CurrentStep(track)?.ShipSpawn is { } spawn && Spawn(spawn) is { } named
-            && named.Ships.Any(a => a.TargetMetaShip == ship);
+        track.Completion == CompletionState.InProgress && (CurrentStep(track)?.ShipSpawn is { } spawn && Spawn(spawn) is { } named
+            && named.Ships.Any(a => a.TargetMetaShip == ship)
+            || track.Run is { } run && Mission?.Game is { } game && run.StepShip(Context(track, game))?.ShipID == ship.UniqueID);
 
     public override bool IsPOIAssociated(POIDoodad poi) =>
         base.IsPOIAssociated(poi) || Completion == CompletionState.InProgress && Spawns.Any(s => s.Markers.Contains(poi.UniqueID) || s.World.Contains(poi.UniqueID));
@@ -511,6 +515,16 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     IEnumerable<Step> Ahead(ContentRuntime.MissionPlan plan) =>
         _tracks.Where(t => t.Completion == CompletionState.InProgress).SelectMany(t => StepsOf(t).Skip(t.StepIndex))
             .Concat(VanillaLeaves(plan).Where(x => x.Objective.Completion == CompletionState.InProgress).Select(x => x.Step));
+
+    /// <summary>The running step runtimes of every running content mission, each with its context (sim hooks such as a salvaged part).</summary>
+    internal static IEnumerable<(StepRun Run, StepContext Context)> RunningSteps(CareerGameModeManager mode, GameRoot game)
+    {
+        var found = new List<Objective>();
+        foreach (VanillaMission m in mode.Missions)
+            if (m.Completion == CompletionState.InProgress) m.GetObjectives(found);
+        return found.OfType<ContentObjective>().Where(o => o.Completion == CompletionState.InProgress)
+            .SelectMany(o => o.Running.Where(t => t.Run is not null).Select(t => (t.Run!, o.Context(t, game))));
+    }
 
     /// <summary>The runtime of the running step with this definition, or null when no track runs it now.</summary>
     internal StepRun? RunOf(StepDef def) =>

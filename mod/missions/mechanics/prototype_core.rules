@@ -1,4 +1,4 @@
-// Prototype Core (spec 133). The special part that a Prototype Retrieval carrier holds. C# (Missions/Mechanics/PrototypeObjective.cs)
+// Prototype Core (spec 133). The special part that a Prototype Retrieval carrier holds. C# (Content/Steps/RecoverRun.cs)
 // puts it on the carrier's hull. It has no function: it only needs to survive the fight.
 // Own art in sprites/prototype_core (spec 2005). It stays buildable, because a part that is not buildable cannot go on a blueprint.
 Part : <./Data/ships/terran/base_part_terran.rules>/Part

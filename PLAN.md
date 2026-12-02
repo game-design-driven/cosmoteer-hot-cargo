@@ -39,7 +39,7 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
 - [ ] 7 Items and capture: hand-overs, Prototype Retrieval, Repossession
   - [x] Sundive: Steps.HandOver runs the hand-over runtime as a step tree node (one runtime for content and rules missions until batch 9)
   - [x] Repossession: Steps.Take, Steps.HandOverShip
-  - [ ] Prototype Retrieval
+  - [x] Prototype Retrieval
   - [ ] The other hand-overs (courier, contacts, goods) move with their missions (batches 8, 9); then HandOverObjective becomes a step runtime (2699)
 - [ ] 8 Board and event missions: Joint Strike, Rivals, Siege, Event Bounty, Rescue Tow, Off the Books, Courier Job
 - [ ] 9 Chain stage missions, debt collection, the Buyer

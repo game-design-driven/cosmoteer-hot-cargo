@@ -363,6 +363,38 @@ public static class ContentArea
             ship.Metadata.PlayerIndex = Autotest.RequireRun().Game.HumanPlayersIndexes[0];
             Autotest.Wait(2);
         };
+        // ms_surrender: the running step's ship surrenders to the players (they accepted in comms).
+        Autotest.Commands["ms_surrender"] = _ =>
+        {
+            ((Cosmoteer.Modes.Career.CareerSimModeManager)Sim().Mode).SurrenderedAIs.Add(StepShip(live: true).UniqueID);
+            Autotest.Wait(1);
+        };
+        // Spec 1108, the mission part of the running step (a Recover). ms_part_break: the part breaks. ms_part_cut: every part next to it
+        // breaks, so it floats off as its own piece, like a cut. ms_part_salvage: salvage damage until it goes, like a salvage beam
+        // (vanilla DamageType.Salvage).
+        Autotest.Commands["ms_part_break"] = _ => { var part = StepPart(); part.OnHit(part.Health); };
+        Autotest.Commands["ms_part_cut"] = _ =>
+        {
+            var part = StepPart();
+            var cells = part.PhysicalRect.ToHashSet();
+            bool Next(Halfling.Geometry.IntVector2 c) => cells.Contains(c + new Halfling.Geometry.IntVector2(1, 0)) || cells.Contains(c - new Halfling.Geometry.IntVector2(1, 0))
+                || cells.Contains(c + new Halfling.Geometry.IntVector2(0, 1)) || cells.Contains(c - new Halfling.Geometry.IntVector2(0, 1));
+            var around = part.Ship.Parts.Where(p => p != part && p.PhysicalRect.Any(Next)).ToList();
+            foreach (var p in around) p.Health = 0;
+            Log.Info($"AUTOTEST content part cut off: {around.Count} parts around it broke");
+        };
+        Autotest.Commands["ms_part_salvage"] = _ =>
+        {
+            var part = StepPart();
+            for (int i = 0; i < 20 && part.Health > 0; i++) part.OnHit(part.Health, DamageType.Salvage);
+        };
+        // ms_camera <size>: the camera on the place of the running step (ms_goto's place), for screenshots. UI only.
+        Autotest.Commands["ms_camera"] = arg =>
+        {
+            var o = Objective();
+            var at = o.CurrentRun(Sim())?.Where(o.Context(o.CurrentTrack, Sim().RequireGame())) ?? throw new InvalidOperationException($"{o.Content}: the running step has no place");
+            Autotest.Commands["camera"](string.Create(CultureInfo.InvariantCulture, $"{at.X} {at.Y} {arg.Trim()}"));
+        };
         // ms_markers: live markers of the newest content mission (spec 2671).
         Autotest.Fields["ms_markers"] = () => Objective().Spawns.Sum(s => s.Markers.Count(id => Sim().Doodads[id] is not null));
         // ms_line: logs the objective line of the newest content mission.
@@ -389,6 +421,13 @@ public static class ContentArea
         var o = Objective();
         var target = o.CurrentRun(Sim())?.StepShip(o.Context(o.CurrentTrack, Sim().RequireGame())) ?? throw new InvalidOperationException($"{o.Content}: the running step has no ship");
         return Sim().Ships[target.ShipID] ?? throw new InvalidOperationException($"{o.Content}: the step's ship is not live; bring a player near it first");
+    }
+
+    static Cosmoteer.Ships.Parts.Part StepPart()
+    {
+        var o = Objective();
+        return o.CurrentRun(Sim())?.StepPart(o.Context(o.CurrentTrack, Sim().RequireGame()))
+            ?? throw new InvalidOperationException($"{o.Content}: the running step has no part on a live hull; bring a player near it first");
     }
 
     /// <summary>The acting player's ship nearest a ship that takes crew orders: its comms must reach the ship.</summary>

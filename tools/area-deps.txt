@@ -56,6 +56,7 @@ Debt Telemetry
 Debt Ux
 Dev Ai
 Dev Chains
+Dev Content  # ShipCheckAutotest puts the Prototype Core on a hull with RecoverRun.PutPart
 Dev Contracts
 Dev Events
 Dev Hunters
@@ -114,7 +115,6 @@ Missions Pursuit
 Missions Scaling
 Missions Scavenge
 Missions SharedChoice
-Missions Tech
 Missions Ux
 Missions Worlds
 Onboarding Chains
@@ -244,5 +244,6 @@ Telemetry Content  # spec 2674: the event content.loaded reads the content load 
 Content Events  # spec 2610: the binding builds the EventRules of content pages; the page API names the event enums; spec 2678: a loot hull is a hulk
 Content Contracts  # spec 2628: the binding builds the contract terms of chain stages
 Content Chains  # spec 2628: the binding builds the ChainRules of content chains; the chain API names the stage enums
+Content Tech  # spec 133: RecoverRun puts a mission part on a hull with Tech.StartingVault.PlaceOutside (the edge was Missions Tech)
 Events Content  # review D3: the tow, the rescue beacon and the hand-over use the arrival rule of Content/Escorts (ShipDelivery); the edge goes when they move (batches 7, 8, 10)
 Missions Content  # review D3: the escort, Mining Escort, Hold Out and Mayday objectives and the hc_guard commands use the guard, meeting and move helpers of Content/Escorts; the edge goes when they move (batches 6, 9, 10, 11)

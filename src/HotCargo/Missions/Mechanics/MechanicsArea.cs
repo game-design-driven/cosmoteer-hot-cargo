@@ -32,7 +32,6 @@ public static class MechanicsArea
 
     public static readonly Kind[] Kinds =
     [
-        new("prototype", "HotCargoPrototype", t => t.PrototypeChance),
         new("sunmining", "HotCargoSunMining", t => t.SunMiningChance),
     ];
 
@@ -313,51 +312,6 @@ public static class MechanicsArea
             Log.Info($"AUTOTEST TRADE census: {without} of {ships} trade ships have no fire extinguisher");
         };
 
-        // Prototype (spec 133).
-        Autotest.Commands["mech_proto_goto"] = _ => MissionArea.TeleportPlayers(Proto().Holder.Location(RequireSim()) ?? throw new InvalidOperationException("carrier is not in this system"));
-        Autotest.Commands["mech_proto_break"] = arg => { var core = Core(out var holder); core.OnHit(core.Health); };
-        // mech_proto_wreck: moves the players out of recover range of the core, then wrecks the carrier. So a wreck alone does not
-        // complete the objective: the players must come alongside again (mech_proto_near). Without the move, the result depends on
-        // whether the carrier's AI flew away from the players in the seconds before.
-        Autotest.Commands["mech_proto_wreck"] = arg =>
-        {
-            var core = Core(out var holder);
-            var sim = RequireSim();
-            var ship = SimQueries.FirstHumanShip(sim) ?? throw new InvalidOperationException("no human ship");
-            MissionArea.TeleportPlayers(Autotest.ClearSpotNear(sim, holder.DetTransformPointToWorld(core.LocalCenter), 3000f, ship.DetWorldBoundingCircle.Radius));
-            Wreck(holder);
-        };
-        Autotest.Commands["mech_proto_surrender"] = arg => { Core(out var holder); ((CareerSimModeManager)RequireSim().Mode).SurrenderedAIs.Add(holder.UniqueID); Autotest.Wait(1); };
-        Autotest.Commands["mech_proto_near"] = _ => MissionArea.TeleportPlayers(Proto().LastCoreLocation ?? throw new InvalidOperationException("core is not installed"));
-        Autotest.Fields["mech_proto_core"] = () => Proto() is { CoreCell: not null } && TryCore() is not null ? 1 : 0;
-        // Spec 1108. mech_proto_cut: breaks every part next to the core, so the core floats off as its own piece, like a cut. Field
-        // mech_proto_piece is 1 while the core sits on a junk piece of at most 4 parts. mech_proto_salvage: salvage damage on the core until
-        // it goes, like a salvage beam (vanilla DamageType.Salvage). mech_proto_loose: 1 while the core is loose cargo (a test
-        // picks it up with ev_collect, as for every loose mission item).
-        Autotest.Commands["mech_proto_cut"] = _ =>
-        {
-            var core = Core(out var holder);
-            var cells = core.PhysicalRect.ToHashSet();
-            bool Next(IntVector2 c) => cells.Contains(c + new IntVector2(1, 0)) || cells.Contains(c - new IntVector2(1, 0)) || cells.Contains(c + new IntVector2(0, 1)) || cells.Contains(c - new IntVector2(0, 1));
-            var around = holder.Parts.Where(p => p != core && p.PhysicalRect.Any(Next)).ToList();
-            foreach (var p in around) p.Health = 0;
-            Log.Info($"AUTOTEST prototype core cut off: {around.Count} parts around it broke");
-        };
-        Autotest.Fields["mech_proto_piece"] = () => TryCore() is not null && Proto().Holder.Live(RequireSim()) is { IsJunk: true } piece && piece.Parts.Count <= 4 ? 1 : 0;
-        Autotest.Commands["mech_proto_salvage"] = _ =>
-        {
-            var core = Core(out Ship _);
-            for (int i = 0; i < 20 && core.Health > 0; i++) core.OnHit(core.Health, Cosmoteer.DamageType.Salvage);
-        };
-        Autotest.Fields["mech_proto_loose"] = () => Proto().Loose ? 1 : 0;
-        // mech_proto_camera <size>: the camera on the core, or on the loose core item (screenshots, UI only).
-        Autotest.Commands["mech_proto_camera"] = arg =>
-        {
-            var o = Proto();
-            var at = o.Loose ? o.GetAreaLocation(RequireRun().Game)?.Center : o.LastCoreLocation;
-            var c = at ?? throw new InvalidOperationException("the core has no place here");
-            Autotest.Commands["camera"](string.Create(CultureInfo.InvariantCulture, $"{c.X} {c.Y} {arg.Trim()}"));
-        };
         // Spec 1973. mission_parts: parts with the tag hc_mission_only; mission_parts_buildable: those of them that the build menu offers
         // (vanilla IsBuildable). part_buildable_set <part ID> on|off and part_check: break the rule on purpose, then run the check again
         // (test only; it changes shared rules objects).
@@ -482,7 +436,7 @@ public static class MechanicsArea
     {
         var all = new List<Objective>();
         foreach (var o in m.Objectives) o.GetObjectives(all);
-        return all.FirstOrDefault(o => o is PrototypeObjective or Events.HandOverObjective { Goods: true })
+        return all.FirstOrDefault(o => o is Events.HandOverObjective { Goods: true })
             ?? throw new InvalidOperationException($"{m.MetatypeID} has no mechanics objective");
     }
 
@@ -502,7 +456,6 @@ public static class MechanicsArea
         throw new InvalidOperationException($"no accepted mission has a {typeof(T).Name}");
     }
 
-    static PrototypeObjective Proto() => Require<PrototypeObjective>();
     static Ship MinerLive() => Content.ContentArea.Miner().Ship.TargetShip ?? throw new InvalidOperationException("miner is not live");
 
     static int MinerOre()
@@ -589,20 +542,6 @@ public static class MechanicsArea
         Autotest.Wait(2);
     }
 
-    /// <summary>Makes a ship a wreck the way the game does when its crew or key parts are gone.</summary>
-    static void Wreck(Ship ship) => RequireSim().Mode.SetReducedShipAllegiance(ship, -3, -1);
-
-    static Part? TryCore()
-    {
-        var o = Proto();
-        return o.Holder.Live(RequireSim()) is { } holder && o.CoreCell is { } cell && holder.Parts[cell] is { } p && p.Rules.ID == PrototypeObjective.CoreId ? p : null;
-    }
-
-    static Part Core(out Ship holder)
-    {
-        holder = Proto().Holder.Live(RequireSim()) ?? throw new InvalidOperationException("carrier is not live; run mech_proto_goto and wait");
-        return TryCore() ?? throw new InvalidOperationException("the core is not on the carrier");
-    }
 
     static IEnumerable<Ship> SunOreShips()
     {

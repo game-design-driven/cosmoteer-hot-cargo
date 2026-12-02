@@ -140,6 +140,9 @@ internal abstract class StepRun
     /// <summary>The ship that the step moves or waits for (a Meet, a Deliver), or null.</summary>
     internal virtual ObjectiveTargetShip? StepShip(StepContext c) => null;
 
+    /// <summary>The mission part that the step watches on a live hull (a Recover), or null. Tests act on it.</summary>
+    internal virtual Cosmoteer.Ships.Parts.Part? StepPart(StepContext c) => null;
+
     /// <summary>Screenshots: the straight route of the step's ship (from, to), or null.</summary>
     internal virtual (Vector2 From, Vector2 To)? Route(StepContext c) => null;
 
