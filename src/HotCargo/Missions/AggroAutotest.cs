@@ -18,18 +18,24 @@ namespace HotCargo.Missions;
 /// </summary>
 internal static class AggroAutotest
 {
-    static string? _tag;
+    static ObjectID? _tracked;
     static Vector2 _markedAt;
     static float _markedGap;
 
     public static void Register()
     {
-        // hc_track <spawn tag>: the ship that the hc_track_* fields read, the live ship with the tag and the lowest ID.
+        // hc_track <spawn tag>: the ship that the hc_track_* fields read: the live ship with the tag nearest to the fleet now (an offer
+        // elsewhere can spawn a ship with the same tag), then that ship by ID.
         Autotest.Commands["hc_track"] = arg =>
         {
-            _tag = arg.Trim();
-            var ship = Tracked();
-            Log.Info($"AUTOTEST track {_tag}: {ship.Metadata.PlainShipName} id={ship.UniqueID} ai={ship.AI?.Rules.ID}");
+            string tag = arg.Trim();
+            var sim = Sim();
+            var fleet = SimQueries.FleetCenter(sim) ?? throw new InvalidOperationException("no player ships");
+            var ship = SimQueries.TaggedShips(sim, new ID<SimObjectSpawner>(tag)).Select(t => t.Live).OfType<Ship>()
+                .OrderBy(s => s.DetWorldCenter.DistanceSquaredTo(fleet)).ThenBy(s => s.UniqueID).FirstOrDefault()
+                ?? throw new InvalidOperationException($"no live ship tagged {tag}");
+            _tracked = ship.UniqueID;
+            Log.Info($"AUTOTEST track {tag}: {ship.Metadata.PlainShipName} id={ship.UniqueID} ai={ship.AI?.Rules.ID}");
         };
         // Remembers the tracked ship's place and its gap to the nearest player ship, for hc_track_moved and hc_track_closed.
         Autotest.Commands["hc_track_mark"] = _ =>
@@ -56,9 +62,8 @@ internal static class AggroAutotest
 
     static Ship Tracked()
     {
-        string tag = _tag ?? throw new InvalidOperationException("run hc_track <spawn tag> first");
-        return SimQueries.TaggedShips(Sim(), new ID<SimObjectSpawner>(tag)).Select(t => t.Live).OfType<Ship>().MinBy(s => s.UniqueID)
-            ?? throw new InvalidOperationException($"no live ship tagged {tag}");
+        var id = _tracked ?? throw new InvalidOperationException("run hc_track <spawn tag> first");
+        return Sim().Ships[id] ?? throw new InvalidOperationException($"the tracked ship {id} is not live");
     }
 
     static Ship Nearest(Ship ship) => SimQueries.NearestHumanShip(ship.Sim, ship.DetWorldCenter) ?? throw new InvalidOperationException("no player ship");
