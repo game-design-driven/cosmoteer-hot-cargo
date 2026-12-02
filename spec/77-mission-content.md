@@ -234,10 +234,13 @@ sealed class FenceLedger : Story
   - Board offers draw from their own stream (2626), so systems generate differently from today.
   - Sundive gets its contract terms when its category allows them, or its terms go away.
   - Batches 6 to 10: every moved board offer and outcome mission spawns from its own stream (the Courier Job, Collect a Debt, Off the Books, Sunside Ore after system generation), so it no longer shifts the world's later random draws.
+  - Batch 6: the Mining Escort raiders carry the escort raider tag, so they want the miner (requirement 1893, spec 64 requirement 1863).
   - Batch 8: the Rescue Tow tug ends its tow on arrival or when the ship is gone; a mission dropped from the log no longer stops it.
+  - Batch 8: Rival Crew, Bounty Hunters and Freighter Under Fire show a hidden target area (1,800), so the map shows them.
   - Batch 9: the Corporate Raid and Ambush stages spawn together inside a hidden target area, so the map shows them; the Supply Depot shows two defeat lines; a chain stage reports "lost" when a content step loses its ship, target or item; Collect a Debt rounds its money once.
   - Batch 9: the Buyer's log mission completes when a human ship comes within 1,500 of the Buyer (a content `Reach`, was vanilla `GotoShip`).
   - Batch 10: the derelict wrecks of the event spawns keep their damage in stasis (`RememberPhysicalState`); Sunside Ore's briefing names the ore and the time limit, not the unit count.
+  - Batch 10: the spawn flag `hc_no_sun_mining` is gone, because no sector type sets it.
   - Batch 11: seven objective lines are shorter, so they fit 70 characters (2662).
 2699. **Done.** The migration is done when these hold: no `HotCargo*` objective class except the step objective exists; no mission rules file exists; no per-mission test command exists; and every mission, page, chain and beat is content.
 
