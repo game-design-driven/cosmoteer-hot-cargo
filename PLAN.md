@@ -54,5 +54,8 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] The Buyer (Slots.Journey.Buyer: the log mission is content; the station stays in journey/buyer.rules)
 - [ ] World shift tests (after batch 11, the world shifts again): mechanics-prototype (the cut core breaks at once on the carrier Flicker Flare), missions-escort-ambush (ms_step finishes nothing), coop-core. Fixed so far: ai-flee, shipai-basic, worlds-current
 - [ ] 10 Beats: Mayday, relic, station attack, Pay It Forward, callbacks
+  - [x] Sunside Ore is content (Spawns.Doodads, Offers.Board notIn); sysgen_mechanics.rules, the MechanicsArea chance patch and the TestWorld group patch are gone
+  - [ ] Page and spawn slots (PageSlot, SpawnSlot) for the string links from C# to content
+  - Set aside: Mayday (needs a pay station and faction that C# picks, and a victim of that faction); the Beat trigger API (2650) is not built
 - [ ] 11 Cleanup: Legacy, metatype and sysgen rules, MechanicsArea chances, per-mission commands, missions-inventory
 - [ ] PC full suite green; delete PLAN.md

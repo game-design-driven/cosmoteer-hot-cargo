@@ -1,9 +1,4 @@
-// Hot Cargo mechanics missions (spec 130 to 139): prototype retrieval, sun mining, tow, capture, storm survey, listening post.
-{
-	Action = Add
-	AddTo = "<modes/career/sectors/sector_basic/sector_basic.rules>/Sector/SystemGenerator/Spawners"
-	ToAdd = &<missions/mechanics/sysgen_mechanics.rules>
-}
+// Hot Cargo mechanics missions (spec 130 to 139): the parts, resources, asteroids and AI that the content missions use (mod/content/Missions).
 // Issue #364, spec 137: the vanilla ship graveyard POI no longer carries asteroid_field_poi, so no field pick (Claim Jumpers,
 // Mining Escort) sees a graveyard, which can lie past the relays. The pick also skips other POI types (spec 1860). The tag
 // change draws no random number, so the rest of system generation does not shift.
@@ -57,17 +52,4 @@
 		&<missions/mechanics/helion_asteroids.rules>/AsteroidM
 		&<missions/mechanics/helion_asteroids.rules>/AsteroidL
 	]
-}
-{
-	Action = Overrides
-	OverrideIn = "<modes/career/mission_metatypes.rules>"
-	Overrides
-	{
-		HotCargoSunMining
-		{
-			NameKey = "HotCargoMechanics/SunMining"
-			DescriptionKey = "HotCargoMechanics/SunMiningDesc"
-			CategoryID = deliveries
-		}
-	}
 }

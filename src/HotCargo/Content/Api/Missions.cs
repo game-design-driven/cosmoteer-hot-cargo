@@ -35,9 +35,11 @@ public static class Offers
 {
     /// <summary>
     /// A board offer at the nearest station of a kind, rolled once when a system generates, in its own random stream. The mission's
-    /// spawns are placed from the system center. With a sector flag, only systems of a sector type with that spawn flag roll it.
+    /// spawns are placed from the system center. With a sector flag, only systems of a sector type with that spawn flag roll it. A system
+    /// with a spawn flag of <paramref name="notIn"/> never rolls it.
     /// </summary>
-    public static Offer Board(Board list, Station at, Tuned<float> chance, SpawnFlag? sector = null) => new BoardOffer(list, at, chance, sector);
+    public static Offer Board(Board list, Station at, Tuned<float> chance, SpawnFlag? sector = null, IReadOnlyList<SpawnFlag>? notIn = null) =>
+        new BoardOffer(list, at, chance, sector) { NotIn = notIn ?? [] };
 
     /// <summary>
     /// Spec 85: a board offer at a trade station that a visit rolls. Once per system for the run, the first trade station that a human ship
@@ -74,6 +76,8 @@ public static class Offers
 internal sealed record BoardOffer(Board List, Station At, Tuned<float> Chance, SpawnFlag? Sector) : Offer
 {
     internal BoardRoll Roll { get; init; } = BoardRoll.SystemGenerate;
+    /// <summary>Spawn flags of systems that never roll the offer (vanilla ProhibitSpawnFlags).</summary>
+    internal IReadOnlyList<SpawnFlag> NotIn { get; init; } = [];
     /// <summary>The slot of a <see cref="BoardRoll.Slot"/> offer.</summary>
     internal Core.MissionSlot? Slot { get; init; }
 }

@@ -1,4 +1,4 @@
-# Sun mining (spec 138). The storm survey is content: content-survey.
+# Sun mining (spec 138, content sun_mining). The storm survey: content-survey.
 newgame
 wait 8
 ev_set Enabled false
@@ -9,8 +9,8 @@ contract_set RivalsEnabled off
 godmode full
 # Sun mining: ore deposits sit on the seam asteroids. Spec 2384: the ore goes over on the shared delivery page at the station, in trips
 # (a small hold carries less than 30): 20, then 10. The job completes at the rules' minimum of 30 of 45, and the pay follows the total.
-mech_generate sunmining
-mech_accept sunmining
+ms_offer sun_mining
+ms_accept sun_mining
 mech_sun_goto
 wait 5
 expect mech_sun_ore_units >= 30
@@ -28,17 +28,18 @@ expectevent deliver_goods
 pick 1 20
 choose 1
 wait 1
-expect mech_goal_sunmining == 0
+expect ms_state == 0
 expect ev_res_yarden_zamir.helion_ore_gain == -20
 ev_res_add yarden_zamir.helion_ore 10
 ev_goods_open
 pick 1 10
 choose 1
 wait 1
-expect mech_goal_sunmining == 1
+expect ms_state == 1
 expect ev_goods_reward > 0
-mech_generate sunmining
-mech_accept sunmining
-mech_expire sunmining
-expect mech_state_sunmining == 2
+# A second job: its time limit runs out, and it fails.
+ms_offer sun_mining
+ms_accept sun_mining
+ms_expire
+expect ms_state == 2
 quit

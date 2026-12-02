@@ -378,6 +378,7 @@ internal static class ContentRuntime
         var sb = new StringBuilder();
         sb.Append("\t\t{\n\t\t\tType = None\n\t\t\tTags = [hc_group_content]\n\t\t\tSuppressLocationAssertions = true\n");
         if (board?.Sector is { } flag) sb.Append("\t\t\tConditions { RequireSpawnFlags = [").Append(flag.Value).Append("] }\n");
+        if (board?.NotIn is { Count: > 0 } notIn) sb.Append("\t\t\tConditions { ProhibitSpawnFlags = [").Append(string.Join(", ", notIn.Select(f => f.Value))).Append("] }\n");
         sb.Append("\t\t\tSubSpawners\n\t\t\t[\n");
         foreach (var spawn in def.Spawns) sb.Append(ContentSpawnText.Write(spawn, SpawnTag, "\t\t\t\t", anyNebula));
         sb.Append("\t\t\t\t{\n\t\t\t\t\tType = Mission\n")
@@ -535,6 +536,7 @@ internal static class ContentRuntime
                 if (plan.Definition.Offer is not BoardOffer { Roll: BoardRoll.SystemGenerate } board || plan.Generator is null) continue;
                 // Spec 2626: a sector flag limits the offer to sector types with that spawn flag; the draw only happens there.
                 if (board.Sector is { } flag && !__instance.GetSpawnFlags().Contains(new ID<SimSpawner.SpawnFlag>(flag.Value))) continue;
+                if (board.NotIn.Any(f => __instance.GetSpawnFlags().Contains(new ID<SimSpawner.SpawnFlag>(f.Value)))) continue;
                 var rand = new FastRand(__instance.MapNodeData.RandomSeed ^ ContentRuntimeModel.StableHash(plan.Handle.FullId!));
                 if (rand.Single() >= (AlwaysOffer ? 1f : board.Chance(t))) continue;
                 SpawnOffer(sim, plan, rand, default);

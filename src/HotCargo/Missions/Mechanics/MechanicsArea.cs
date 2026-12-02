@@ -19,39 +19,17 @@ using HotCargo.Dev;
 namespace HotCargo.Missions.Mechanics;
 
 /// <summary>
-/// Entry point of the mechanics missions (spec 130 to 139). Mission content is rules in mod/missions/mechanics;
-/// the C# part is the objective types, the spawn chances from the tunables and the autotest commands.
+/// Entry point of the mechanics missions (spec 130 to 139). The missions are content (mod/content/Missions); this area keeps the
+/// mechanics tunables, the leave dialog (spec 141), the miner (spec 1860) and the autotest commands.
 /// </summary>
 public static class MechanicsArea
 {
-    /// <summary>One mission kind: the autotest name, the metatype, the spawner group tag and its spawn chance tunable.</summary>
-    public sealed record Kind(string Name, string Metatype, Func<MechanicsTunables, float> Chance)
-    {
-        public string GroupTag => $"hc_mech_{Name}";
-    }
-
-    public static readonly Kind[] Kinds =
-    [
-        new("sunmining", "HotCargoSunMining", t => t.SunMiningChance),
-    ];
-
     static readonly ID<ResourceRules> OreId = new("yarden_zamir.helion_ore");
     static readonly ID<SimObjectSpawner> SunOreTag = new("hc_sun_ore");
     static readonly ID<SimObjectSpawner> SunTag = new("sun");
 
     public static void Register()
     {
-        foreach (var kind in Kinds)
-        {
-            var id = new ID<MissionMetatype>(kind.Metatype);
-            Autotest.Fields[$"mech_offers_{kind.Name}"] = () => MissionArea.Offers(RequireSim()).Count(m => m.MetatypeID.Equals(id));
-            Autotest.Fields[$"mech_active_{kind.Name}"] = () => RequireRun().Mode.Missions.Count(m => m.MetatypeID.Equals(id) && m.Completion == CompletionState.InProgress);
-            // Completion of the last accepted mission of the kind: 0 in progress, 1 completed, 2 failed. The game drops failed missions from the log,
-            // so the test keeps the mission object. A mission waits in progress for its rewards after the main goal completes.
-            Autotest.Fields[$"mech_state_{kind.Name}"] = () => (int)Accepted(kind).Completion;
-            Autotest.Fields[$"mech_goal_{kind.Name}"] = () => (int)Goal(Accepted(kind)).Completion;
-        }
-        Autotest.Commands["mech_generate"] = TestGenerate;
         // mech_set <MechanicsTunables field> <value>: changes a live tunable for this run (spawn chances apply from the next system). Test only.
         Autotest.Commands["mech_set"] = arg => Autotest.SetField(RequireRun().T.Mechanics, arg);
         // Placement census (spec 105 smaller systems): asteroid fields that Claim Jumpers can use, mission objects outside the
@@ -59,19 +37,6 @@ public static class MechanicsArea
         Autotest.Fields["mech_asteroid_fields"] = () => Tagged(MissionArea.ExistingSpawnTags(RequireSim()), "asteroid_field_poi").Count;
         Autotest.Fields["mech_beyond_gates"] = () => Census(log: false);
         Autotest.Commands["mech_census"] = _ => Census(log: true);
-        Autotest.Commands["mech_accept"] = arg => _accepted.Add((Find(arg), MissionArea.AcceptOffer(Find(arg).Metatype)));
-        Autotest.Commands["mech_expire"] = TestExpire;
-        // mech_offer_goto <kind>: the players next to the station that offers that kind (then "comms open" opens it). Screenshots.
-        Autotest.Commands["mech_offer_goto"] = arg =>
-        {
-            var id = new ID<MissionMetatype>(Find(arg.Trim()).Metatype);
-            var sim = RequireSim();
-            var station = Cosmoteer.Ships.Special.SpaceStation.GetStations(sim, onlyOperating: false)
-                .Where(st => (st.GetProvidedMissions() ?? []).Any(m => m.MetatypeID.Equals(id))).Select(st => (Cosmoteer.Ships.Special.MetaSpaceStation?)st).FirstOrDefault()
-                ?? throw new InvalidOperationException($"no station offers {arg.Trim()}");
-            MissionArea.TeleportPlayers(Autotest.ClearSpotNear(sim, station.DetWorldCenter, 1000f, 200f));
-        };
-        Autotest.Fields["mech_chance_sunmining"] = () => MissionArea.FindGroup(RequireSim(), Find("sunmining").GroupTag).SpawnChance;
 
         // Spec 141: the leave dialog of content steps (ms_leave opens it). mech_leave_dialogs counts the dialogs that opened.
         Autotest.Fields["mech_leave_dialogs"] = () => LeaveEarly.DialogsShown;
@@ -351,34 +316,13 @@ public static class MechanicsArea
 
     static readonly MechanicsTunables Defaults = new();
 
-    /// <summary>
-    /// Spec 131: sets the spawn chance of each mechanics group from the tunables before a system generates.
-    /// The groups are rules objects shared by all systems of a sector type, so the value applies to every new system.
-    /// </summary>
-    [HarmonyPatch(typeof(CareerSimModeManager), nameof(CareerSimModeManager.InitSimRoot))]
-    static class ChancePatch
-    {
-        static void Prefix(CareerSimModeManager __instance) => Errors.Guard("mechanics spawn chances", () =>
-        {
-            if (!Activation.IsModEnabled()) return;
-            var t = TunablesFor(__instance.Sim.Game);
-            var groups = MissionArea.AllSpawners(__instance.SectorType.SystemGenerator.Spawners).OfType<SimObjectSpawner>().ToList();
-            foreach (var kind in Kinds)
-            {
-                var tag = new ID<SimObjectSpawner>(kind.GroupTag);
-                var group = groups.FirstOrDefault(g => g.Tags?.Contains(tag) == true)
-                    ?? throw new InvalidOperationException($"spawner group {kind.GroupTag} is missing in sector {__instance.SectorType.ID}");
-                group.SpawnChance = kind.Chance(t);
-            }
-        });
-    }
-
     static List<Vector2> Tagged(SpawnedObjectCollection objects, string tag) =>
         objects.TryGetValue(new ID<SimObjectSpawner>(tag), out var list) ? [.. list.Select(so => so.Location.Center)] : [];
 
     /// <summary>
-    /// Counts the mechanics mission objects (objects with an hc_ tag of a mechanics group) that lie farther from the system center
-    /// than the farthest FTL gate. With log, it also writes one line per kind: offers, and each object's distance from the center and the nearest gate.
+    /// Counts the objects of the content board offers (spec 2626: objects with the spawn tag of a board mission's spawn) that lie farther
+    /// from the system center than the farthest FTL gate. With log, it also writes one line: the offers, and each object's distance from
+    /// the center and the nearest gate.
     /// </summary>
     static int Census(bool log)
     {
@@ -387,37 +331,28 @@ public static class MechanicsArea
         var gates = Tagged(objects, "ftl_gate");
         if (gates.Count == 0) throw new InvalidOperationException("no FTL gate in this system");
         float gateRing = gates.Max(g => g.Length);
+        var board = Content.ContentRuntime.All.Where(p => p.Definition.Offer is Content.BoardOffer).ToList();
+        var tags = board.SelectMany(p => p.OfferSpawns).Select(Content.ContentRuntime.SpawnTag).Distinct().Order(StringComparer.Ordinal);
         int beyond = 0;
-        foreach (var kind in Kinds)
+        var parts = new List<string>();
+        foreach (string tag in tags)
         {
-            var group = MissionArea.FindGroup(sim, kind.GroupTag);
-            var tags = MissionArea.AllSpawners([group]).OfType<SimObjectSpawner>().SelectMany(sp => sp.Tags ?? [])
-                .Select(t => t.ToString()).Where(t => t.StartsWith("hc_", StringComparison.Ordinal) && t != kind.GroupTag).Distinct().Order(StringComparer.Ordinal);
-            var parts = new List<string>();
-            foreach (string tag in tags)
-            {
-                var at = Tagged(objects, tag);
-                beyond += at.Count(p => p.Length > gateRing);
-                if (at.Count > 0) parts.Add($"{tag}=[{string.Join(" ", at.Select(p => $"{p.Length:0}/{gates.Min(g => g.DistanceTo(p)):0}"))}]");
-            }
-            if (log)
-            {
-                var id = new ID<MissionMetatype>(kind.Metatype);
-                Log.Info($"AUTOTEST CENSUS {RequireRun().Mode.CurrentSectorType.ID} {kind.Name}: offers={MissionArea.Offers(sim).Count(m => m.MetatypeID.Equals(id))} "
-                    + $"objects (center/gate): {string.Join(" ", parts)}");
-            }
+            var at = Tagged(objects, tag);
+            beyond += at.Count(p => p.Length > gateRing);
+            if (at.Count > 0) parts.Add($"{tag}=[{string.Join(" ", at.Select(p => $"{p.Length:0}/{gates.Min(g => g.DistanceTo(p)):0}"))}]");
         }
-        if (log) Log.Info($"AUTOTEST CENSUS gates at {string.Join(" ", gates.Select(g => $"{g.Length:0}"))}; asteroid fields={Tagged(objects, "asteroid_field_poi").Count}; military stations={Tagged(objects, "military_station").Count}; mission objects past the farthest gate={beyond}");
+        if (log)
+        {
+            var metatypes = board.Select(p => p.Metatype).ToHashSet();
+            Log.Info($"AUTOTEST CENSUS {RequireRun().Mode.CurrentSectorType.ID}: offers={MissionArea.Offers(sim).Count(m => metatypes.Contains(m.MetatypeID.ToString()))} "
+                + $"objects (center/gate): {string.Join(" ", parts)}");
+            Log.Info($"AUTOTEST CENSUS gates at {string.Join(" ", gates.Select(g => $"{g.Length:0}"))}; asteroid fields={Tagged(objects, "asteroid_field_poi").Count}; military stations={Tagged(objects, "military_station").Count}; mission objects past the farthest gate={beyond}");
+        }
         return beyond;
     }
 
-    static Kind Find(string name) => Kinds.FirstOrDefault(k => k.Name == name) ?? throw new InvalidOperationException($"unknown mechanics mission '{name}'");
-
     static Run RequireRun() => Autotest.RequireRun();
     static SimRoot RequireSim() => RequireRun().Game.Sim ?? throw new InvalidOperationException("no sim");
-
-    /// <summary>Missions that mech_accept accepted, in order. Test state only.</summary>
-    static readonly List<(Kind Kind, Mission Mission)> _accepted = [];
 
     /// <summary>The leave lines (spec 141) that the mission's objectives show now.</summary>
     static List<Objective.DisplayLine> LeaveLines(Mission m)
@@ -426,34 +361,6 @@ public static class MechanicsArea
         var found = new List<Objective>();
         m.GetObjectives(found);
         return found.OfType<ILeaveEarly>().Select(o => LeaveEarly.Line(o, game)).OfType<Objective.DisplayLine>().ToList();
-    }
-
-    static Mission Accepted(Kind kind) =>
-        _accepted.LastOrDefault(a => a.Kind == kind).Mission ?? throw new InvalidOperationException($"no {kind.Name} mission accepted in this test");
-
-    /// <summary>The objective that holds the mission's real work (not the Sequential, TimeLimit or ReceiveRewards around it).</summary>
-    static Objective Goal(Mission m)
-    {
-        var all = new List<Objective>();
-        foreach (var o in m.Objectives) o.GetObjectives(all);
-        return all.FirstOrDefault(o => o is Events.HandOverObjective { Goods: true })
-            ?? throw new InvalidOperationException($"{m.MetatypeID} has no mechanics objective");
-    }
-
-    /// <summary>
-    /// The objective of the type in the latest mission in the log that has one (this also works after a load), else in the last mission
-    /// that mech_accept accepted (the game drops failed missions from the log).
-    /// </summary>
-    static T Require<T>() where T : Objective
-    {
-        if (MissionArea.FindObjective<T>() is { } inLog) return inLog;
-        for (int i = _accepted.Count - 1; i >= 0; i--)
-        {
-            var found = new List<T>();
-            foreach (var o in _accepted[i].Mission.Objectives) o.GetObjectives(found);
-            if (found.Count > 0) return found[0];
-        }
-        throw new InvalidOperationException($"no accepted mission has a {typeof(T).Name}");
     }
 
     static Ship MinerLive() => Content.ContentArea.Miner().Ship.TargetShip ?? throw new InvalidOperationException("miner is not live");
@@ -497,44 +404,8 @@ public static class MechanicsArea
     static int _markedOre;
     static int _maxFoam;
     /// <summary>Spec 2384: the sun mining delivery, a goods hand-over.</summary>
-    static Events.HandOverObjective Deliver() => Require<Events.HandOverObjective>() is { Goods: true } h ? h : throw new InvalidOperationException("the latest hand-over is no goods delivery");
-
-    /// <summary>
-    /// Runs one mechanics group with SpawnChance 1. Arg: kind name, then "nonebula" to lift the in-nebula rules of the group for this one run
-    /// (the start system has no ion storm, and its gas cloud may not reach a free spot).
-    /// </summary>
-    static void TestGenerate(string arg)
-    {
-        var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (parts is ["all", ..])
-        {
-            foreach (var each in Kinds) TestGenerate(string.Join(' ', [each.Name, .. parts[1..]]));
-            return;
-        }
-        var kind = Find(parts.Length > 0 ? parts[0] : "");
-        var sim = RequireSim();
-        var lifted = new List<(SimObjectSpawner Spawner, List<(ID<Cosmoteer.Nebulas.NebulaTypeRules>, float)>? Old)>();
-        if (parts.Contains("nonebula"))
-            foreach (var s in MissionArea.AllSpawners([MissionArea.FindGroup(sim, kind.GroupTag)]).OfType<SimObjectSpawner>().Where(s => s.MaxDistanceFromNebulas is not null))
-            {
-                lifted.Add((s, s.MaxDistanceFromNebulas));
-                s.MaxDistanceFromNebulas = null;
-            }
-        // Real placement: the groups with a Distance of their own are placed from the system center, as in system generation.
-        try { MissionArea.GenerateGroups(sim, [kind.GroupTag], Vector2.Zero); }
-        finally { foreach (var (s, old) in lifted) s.MaxDistanceFromNebulas = old; }
-    }
-
-    /// <summary>Moves the start of the time limit of the latest mission of the kind into the past, so it expires on the next tick.</summary>
-    static void TestExpire(string arg)
-    {
-        var mission = Accepted(Find(arg));
-        var limits = new List<TimeLimitObjective>();
-        foreach (var o in mission.Objectives) o.GetObjectives(limits);
-        var limit = limits.FirstOrDefault() ?? throw new InvalidOperationException($"{arg} has no time limit");
-        limit.StartTime = RequireSim().LogicalTime - limit.Duration - 1.0;
-        Autotest.Wait(2);
-    }
+    static Events.HandOverObjective Deliver() =>
+        MissionArea.FindObjective<Events.HandOverObjective>() is { Goods: true } h ? h : throw new InvalidOperationException("the latest hand-over in the log is no goods delivery");
 
     static void RemoveShip(Ship ship)
     {

@@ -64,6 +64,11 @@ internal static class ContentSpawnText
                 }
                 if (m.RemoveWith is { } with) Line($"AutoRemoveWhenTagDestroyed = {tag(with)}");
                 break;
+            case DoodadsSpawn ds:
+                if (ds.Types.Count == 0 || ds.Types.Any(x => x.Weight < 1)) throw new InvalidOperationException($"{spawn.Name}: a doodads spawn needs types, each with a weight of 1 or more");
+                Line("Type = Doodads");
+                Line($"DoodadTypes [ {string.Join(" ", ds.Types.Select(x => $"{{ Type = {x.Type.Value}; ChanceWeight = {x.Weight}; }}"))} ]");
+                break;
             case ShipsSpawn s:
                 Line("Type = Ships");
                 Line($"Allegiance = {s.Allegiance}");

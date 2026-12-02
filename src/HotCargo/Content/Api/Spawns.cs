@@ -76,6 +76,9 @@ public sealed record GroupSpawn : SpawnDef;
 /// </summary>
 public sealed record BaseSpawn : SpawnDef;
 
+/// <summary>World doodads of weighted types, for example asteroids (vanilla Type = Doodads with DoodadTypes). Each object is a marker of the spawn.</summary>
+public sealed record DoodadsSpawn(IReadOnlyList<(DoodadId Type, int Weight)> Types) : SpawnDef;
+
 /// <summary>A doodad marker, for example a target area.</summary>
 public sealed record MarkerSpawn(DoodadId Doodad, int Size, bool Hidden) : SpawnDef
 {
@@ -280,6 +283,9 @@ public static class Spawns
     public static MarkerSpawn Marker(DoodadId doodad, int size, bool hidden) => new(doodad, size, hidden);
 
     public static ShipsSpawn Ships(Allegiance allegiance) => new() { Allegiance = allegiance };
+
+    /// <summary>World doodads, each of a type picked by weight (the Helion Ore asteroids of Sun Mining).</summary>
+    public static DoodadsSpawn Doodads(params (DoodadId Type, int Weight)[] types) => new(types);
 
     public static GroupSpawn Group() => new();
 

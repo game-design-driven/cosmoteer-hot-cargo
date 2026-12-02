@@ -9,7 +9,7 @@ ev_set Enabled false
 contract_set RivalsEnabled off
 godmode on
 ms_offer joint_strike
-mech_generate all nonebula
+ms_offer sun_mining
 chain_force black_box
 wait 2
 hc_accept_all

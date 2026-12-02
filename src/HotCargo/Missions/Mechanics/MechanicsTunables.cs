@@ -58,8 +58,9 @@ public sealed class MechanicsTunables
     public static void Validate(MechanicsTunables t)
     {
         static void Require(bool ok, string what) { if (!ok) throw new InvalidDataException($"Mechanics.{what}"); }
-        foreach (var (name, chance) in MechanicsArea.Kinds.Select(k => (k.Name, k.Chance(t))))
-            Require(chance is >= 0f and <= 1f, $"chance of '{name}' must be 0 to 1");
+        // The offer chances of the content board missions: every float field whose name ends in Chance.
+        foreach (var f in typeof(MechanicsTunables).GetFields().Where(f => f.FieldType == typeof(float) && f.Name.EndsWith("Chance", StringComparison.Ordinal)))
+            Require((float)f.GetValue(t)! is >= 0f and <= 1f, $"{f.Name} must be 0 to 1");
         foreach (var (name, h) in new[] { ("Siege", t.Siege), ("Scan", t.Scan) })
         {
             Require(h.Seconds > 0f && h.GuardRadius > 0f && h.WaveSeconds > 0f && h.FirstWaveSeconds >= 0f, $"{name}: Seconds, GuardRadius and WaveSeconds must be above 0");

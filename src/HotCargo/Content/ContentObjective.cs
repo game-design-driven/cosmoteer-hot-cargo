@@ -769,8 +769,14 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         track.End();
     }
 
-    /// <summary>Tests (ms_state): Completed when every track ended (a CollectPay can still wait), Failed when the mission failed.</summary>
-    internal CompletionState StepsState => Completion == CompletionState.Failed ? CompletionState.Failed : Ended ? CompletionState.Completed : CompletionState.InProgress;
+    /// <summary>
+    /// Tests (ms_state): Completed when every track ended and every vanilla step of the root sequence ended (a CollectPay can still wait),
+    /// Failed when the mission failed. A mission of vanilla steps only (Sunside Ore) has no track.
+    /// </summary>
+    internal CompletionState StepsState =>
+        Completion == CompletionState.Failed ? CompletionState.Failed
+        : Ended && SubObjectives.All(o => o is ReceiveRewardsObjective || o.Completion != CompletionState.InProgress) ? CompletionState.Completed
+        : CompletionState.InProgress;
 
     /// <summary>
     /// One rule for the lines of every step kind: the track rebuilds its lines when their text or state changes (a token value, a line that

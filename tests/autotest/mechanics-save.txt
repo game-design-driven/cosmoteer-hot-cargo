@@ -20,8 +20,8 @@ ms_force salvage_rights
 ms_offer repossession
 ms_accept repossession
 ms_force survey nonebula
-mech_generate sunmining
-mech_accept sunmining
+ms_offer sun_mining
+ms_accept sun_mining
 ms_offer listening_post nonebula
 ms_accept listening_post
 # Mining Escort (spec 1860): saved while it mines, with its goal and ore count.
@@ -50,7 +50,7 @@ expect ms_active_prototype == 1
 expect ms_active_salvage_rights == 1
 expect ms_active_repossession == 1
 expect ms_active_survey == 1
-expect mech_active_sunmining == 1
+expect ms_active_sun_mining == 1
 expect ms_active_listening_post == 1
 ms_use drone_siege
 expect ms_active_drone_siege == 1

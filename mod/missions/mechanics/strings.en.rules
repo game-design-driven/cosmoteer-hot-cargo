@@ -1,7 +1,5 @@
 HotCargoMechanics
 {
-	SunMining = "Sunside Ore"
-	SunMiningDesc = "Mine {target_count} {resource_icon} {resource_type_plural} near the sun for {to_ship} within {time_limit_minutes} min.\nThe heat damages parts: keep moving."
 	Survey = "Storm Survey"
 	SurveyDesc = "Hold a ship with a sensor array at each of {marker_count} storm markers for {scan_seconds} s.\nStorms hit hard: send a scout or bring shields."
 	MinerName = "Ore Tender"
