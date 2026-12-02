@@ -529,7 +529,8 @@ public static class EventRunner
             Tech = vaults.Sum(g => g.Resources),
             VaultSpace = vaults.Sum(g => g.MaxResources - g.Resources),
             Crew = run.Game.HumanPlayersIndexes.Sum(sim.Crew.CountCrewForPlayer),
-            Bunks = ships.Sum(sh => sh.Crew.RemainingCrewCapacity),
+            // A ship can hold more crew than its bunks (it lost crew quarters): it has no free bunk, not a negative count.
+            Bunks = ships.Sum(sh => Math.Max(0, sh.Crew.RemainingCrewCapacity)),
             Heat = run.State.Heat,
             Sector = run.State.SectorIndex,
             Resources = resources,
@@ -794,7 +795,7 @@ public static class EventRunner
             foreach (var ship in ships)
             {
                 if (done == amount) break;
-                done += ship.Crew.CreateCrewsAtRandomParts(Math.Min(amount - done, ship.Crew.RemainingCrewCapacity));
+                done += ship.Crew.CreateCrewsAtRandomParts(Math.Min(amount - done, Math.Max(0, ship.Crew.RemainingCrewCapacity)));
             }
         }
         else
