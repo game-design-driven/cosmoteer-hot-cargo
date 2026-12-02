@@ -57,6 +57,8 @@ expect ev_recall_kind == 0
 expect ev_pending == 0
 # User rule 2026-11-26: up to 4 callbacks per run, each of another kind. Without the gaps, three more kinds come back, and a fifth
 # callback does not open.
+# Enemies of the system fight the fleet here and wreck its vaults; the test is about callbacks, not damage.
+fr_kill_enemies all
 pu_pace Callback 4 0
 pu_set MinEventGapSeconds 0
 ev_arrive
@@ -70,6 +72,8 @@ ev_remember Bluffed
 ev_arrive
 waitfor ev_recall_kind == 4 20
 choose last
+# The last choice calls in a corporate patrol.
+fr_kill_enemies all
 ev_remember Rescued
 ev_arrive
 wait 8
