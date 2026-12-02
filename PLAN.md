@@ -52,7 +52,7 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] The 10 chain stage missions are content (Offers.Stage, mod/content/Chains/StageMissions.cs); EscortObjective, AmbushFile and chains/missions.rules are gone
   - [x] Debt collection (Slots.Debt.Collect, Offers.BoardSlot, Defeat Surrender)
   - [x] The Buyer (Slots.Journey.Buyer: the log mission is content; the station stays in journey/buyer.rules)
-- [ ] World shift tests (after batch 11, the world shifts again): mechanics-prototype (the cut core breaks at once on the carrier Flicker Flare), missions-escort-ambush (ms_step finishes nothing), coop-core, breach-hulk, content-stash, events-callbacks (fail on 709f2296 too). Fixed so far: ai-flee, shipai-basic, worlds-current
+- [x] World shift tests. Removing the Sunside Ore rules group (709f2296) changed the draws of system generation; board offers add ships. Fixed: ai-flee, shipai-basic, worlds-current, content-stash, content-shady, content-pass, events-callbacks (and the bunks bug), events-goods, mechanics-listening-follow, missions-lead, ai-counterkite, tunablesmenu-live, worlds-fit, coop-core, coop-economy. Set aside: breach-hulk (the breach editor reports no door access at the new hulk; a breach area bug). ai-flee-station fails on the PC only (#336 history)
 - [ ] 10 Beats: Mayday, relic, station attack, Pay It Forward, callbacks
   - [x] Sunside Ore is content (Spawns.Doodads, Offers.Board notIn); sysgen_mechanics.rules, the MechanicsArea chance patch and the TestWorld group patch are gone
   - [x] Page and spawn slots (PageSlot, SpawnSlot) for the string links from C# to content; events/spawns.rules is content (EventSpawns), Legacy is gone
