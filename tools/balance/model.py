@@ -84,10 +84,12 @@ systems = {m[0]: dict(sector=int(m[1]), tier=int(m[2]), type=m[3]) for m in
 fuel_lines = {m[0]: [int(x) for x in m[1].split(",") if x] for m in re.findall(r"BALANCE (s\d) fuel stationStock=\[([-\d,]*)\]", CENSUS)}
 distances = [float(d) for m in re.findall(r"mapDistances=\[([\d.,]*)\]", CENSUS) for d in m.split(",") if d]
 GALAXY = {"VisitSystem", "Explore"}
+# Hot Cargo metatypes: rules metatypes (HotCargo*) and content metatypes (hc_c_*, ContentRuntimeModel.MetatypeId).
+HOT_CARGO = ("HotCargo", "hc_c_")
 board = {}
 for s in systems:
     mine = [o for o in offers if o[0] == s and o[1] not in GALAXY]
-    board[s] = dict(total=len(mine), hotcargo=sum(o[1].startswith("HotCargo") for o in mine),
+    board[s] = dict(total=len(mine), hotcargo=sum(o[1].startswith(HOT_CARGO) for o in mine),
                     chains=sum(o[1] == "HotCargoChain" for o in mine))
 by_type = {}
 for o in offers:
@@ -111,7 +113,7 @@ for s_, t_ in offers_after:
         continue
     b = board_after.setdefault(s_, dict(total=0, hotcargo=0, chains=0))
     b["total"] += 1
-    b["hotcargo"] += t_.startswith("HotCargo")
+    b["hotcargo"] += t_.startswith(HOT_CARGO)
     b["chains"] += t_ == "HotCargoChain"
 fuel_after = {m[0]: [int(x) for x in m[1].split(",") if x] for m in re.findall(r"BALANCE (s\d) fuel stationStock=\[([-\d,]*)\]", CENSUS_AFTER)}
 

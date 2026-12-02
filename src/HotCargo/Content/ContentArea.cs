@@ -30,6 +30,15 @@ public static class ContentArea
             foreach (string p in ContentRuntime.Problems) Log.Info($"AUTOTEST content problem: {p}");
         };
 
+        // content_list: logs one line for each content mission (spec 2697 item 11): its ID, metatype, offer, and pay factors at the default
+        // tunables. tools/balance/missions.py reads the lines from the log of the game test content-check.
+        Autotest.Commands["content_list"] = _ =>
+        {
+            var t = new Tunables();
+            foreach (var plan in ContentRuntime.All.OrderBy(p => p.Handle.FullId, StringComparer.Ordinal))
+                Log.Info($"AUTOTEST CONTENT mission id={plan.Handle.Id} metatype={plan.Metatype} {ListOffer(plan.Definition.Offer, t)} {ListPay(plan.Definition.Pay, t)}");
+        };
+
         // content_fixture <name> | <error text>: checks one bad story of tests/content (spec 2667); the check must report an error with the text.
         Autotest.Commands["content_fixture"] = arg =>
         {
@@ -406,6 +415,22 @@ public static class ContentArea
     }
 
     static SimRoot Sim() => Autotest.RequireRun().Game.Sim;
+
+    /// <summary>content_list: the offer kind, its list, and for a board offer its roll, chance and sector gates. "-" is none.</summary>
+    static string ListOffer(Offer offer, Tunables t) => offer switch
+    {
+        BoardOffer b => string.Create(CultureInfo.InvariantCulture,
+            $"offer=board roll={b.Roll} list={b.List} chance={b.Chance(t):0.###} needs={b.Sector?.Value ?? "-"} notIn={(b.NotIn.Count == 0 ? "-" : string.Join(",", b.NotIn.Select(f => f.Value)))}"),
+        FromOutcomeOffer { Slot: null } o => $"offer=outcome list={o.List}",
+        FromOutcomeOffer o => $"offer=slot list={o.List}",
+        StageOffer => "offer=stage",
+        _ => throw new InvalidOperationException($"content_list: no text for the offer {offer.GetType().Name}"),
+    };
+
+    /// <summary>content_list: the summed money, fame and reputation factors of the mission's pay, and 1 when it pays convoy cover.</summary>
+    static string ListPay(IReadOnlyList<PayDef> pay, Tunables t) => string.Create(CultureInfo.InvariantCulture,
+        $"money={pay.OfType<MoneyPay>().Sum(p => p.Factor(t)):0.###} fame={pay.OfType<FamePay>().Sum(p => p.Factor(t)):0.###} " +
+        $"rep={pay.OfType<ReputationPay>().Sum(p => p.Factor):0.###} cover={pay.OfType<EscortCoverPay>().Count()}");
 
     static (Halfling.Geometry.Vector2 From, Halfling.Geometry.Vector2 To) RouteNow()
     {

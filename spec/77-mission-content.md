@@ -8,7 +8,7 @@ User decisions, 2026-11-30: content is C# (not rules, YAML or a script language)
 
 ### Why
 
-`tools/missions-inventory.py` lists what exists, from the code and the rules (run it; do not copy its output into docs). On `main` at `26d8fd81` it found 41 mission blocks in rules, 4 missions made in code, 74 events and pages, 6 chains with 28 stages, 17 C# objective classes, 14 C# outcome effects, and 256 test commands in the mission areas.
+Before the migration, `tools/missions-inventory.py` (deleted in batch 11) listed what existed, from the code and the rules. On `main` at `26d8fd81` it found 41 mission blocks in rules, 4 missions made in code, 74 events and pages, 6 chains with 28 stages, 17 C# objective classes, 14 C# outcome effects, and 256 test commands in the mission areas.
 
 - Each new mission behavior is a new C# objective. 16 of the 17 classes repeat 5 patterns: a ship arrives, a human ship stays near a place, a roll when the players arrive, an item moves, a ship is taken.
 - One story is spread over up to 5 files in 3 formats. References between them are strings that only a load check finds. Tags are strings that nothing checks. C# areas open 14 pages and spawns by string.
@@ -224,7 +224,7 @@ sealed class FenceLedger : Story
   8. *Board and event missions*: Joint Strike, Rivals, Siege, Event Bounty, Rescue Tow, Off the Books, Courier Job.
   9. *Chain stages and slot missions*: the chain stage missions, the debt collection job, the Buyer.
   10. *Beats*: Mayday, the relic, the station attack, Pay It Forward, the callbacks.
-  11. *Cleanup*: `Legacy`, the metatype and sysgen rules, the `MechanicsArea` chances, the per-mission test commands, `tools/missions-inventory.py` (replaced by `tools/content-check --list`). From this batch on, warnings and the coverage gate fail CI.
+  11. *Cleanup*: `Legacy`, the metatype and sysgen rules, the `MechanicsArea` chances, the per-mission test commands, `tools/missions-inventory.py` (replaced by the command `content_list`, which the game test `content-check` runs: each content mission with its offer and its pay at the default tunables). From this batch on, warnings and the coverage gate fail CI.
 2698. **Behavior changes.** The migration keeps behavior, except for these fixes. Each batch PR names the fixes that it makes:
   - Every escort role completes and draws its ambush only while guarded. This is Lead's rule today; Escort today arrives and draws the ambush alone.
   - Rings never leak (2671), and every step has one integrity hash (2630).
