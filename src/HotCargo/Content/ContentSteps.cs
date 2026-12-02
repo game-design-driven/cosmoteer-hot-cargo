@@ -75,7 +75,9 @@ internal sealed class ContentSteps : Objective, Missions.IGuardJob, Missions.IMe
         base.GetIntegrityHash(iHash);
         Track.GetIntegrityHash(iHash);
         StepIndex.GetIntegrityHash(iHash);
-        RunHash.Of(Run).GetIntegrityHash(iHash);
+        // The kind of the running step and its saved state (a run kind can have no state, so not through RunHash, which refuses that).
+        ((int)ContentRuntimeModel.StableHash(Run?.GetType().Name ?? "")).GetIntegrityHash(iHash);
+        if (Run is not null) ContentIntegrity.Add(iHash, Run);
     }
 
     public override int GetTypeIntegrityHash() => 0x4843_5354; // "HCST"

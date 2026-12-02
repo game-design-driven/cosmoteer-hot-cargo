@@ -166,7 +166,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         [Serialize(Optional = true)] public List<Vector2> Points = [];
         /// <summary>Doodads of the world that an existing spawn found. The mission never removes them.</summary>
         [Serialize(Optional = true)] public List<ObjectID> World = [];
-        [Serialize(Optional = true)] public List<ObjectiveTargetShip> Ships = [];
+        [Serialize(Optional = true)]
+        [NotInRunHash("ContentObjective.GetIntegrityHash hashes each ship by the vanilla rule (its node and ID): ObjectiveTargetShip also saves name and tier caches that the UI fills on one machine")]
+        public List<ObjectiveTargetShip> Ships = [];
         /// <summary>A word about the spawn that a token shows: the main danger of a watched route (spec 1890).</summary>
         [Serialize(Optional = true)] public string Note = "";
 
@@ -265,6 +267,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         base.GetIntegrityHash(iHash);
         // Spec 2672: every saved value of this objective (base Sequential hashes the children), so a new field can never be missing here.
         ContentIntegrity.Add(iHash, this);
+        foreach (var spawn in Spawns)
+            foreach (var ship in spawn.Ships) ship.GetIntegrityHash(iHash);
     }
 
     public override int GetTypeIntegrityHash() => 0x4843_434E; // "HCCN"
@@ -533,19 +537,23 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         track.Changed();
     }
 
-    /// <summary>Tests (ms_defeat): removes the ships of a spawn of this mission, live and in stasis, by the spawn's full ID or the last part of its ID.</summary>
+    /// <summary>
+    /// Tests (ms_defeat): removes the loaded ships of a spawn of this mission, by the spawn's full ID or the last part of its ID. Single
+    /// player only: ships in stasis go too. In co-op a ship can still load on one machine, so only loaded ships go, as before.
+    /// </summary>
     internal void TestDefeat(SimRoot sim, string spawn)
     {
         var state = Spawns.SingleOrDefault(s => s.Spawn == spawn || s.Spawn.EndsWith("." + spawn, StringComparison.Ordinal))
             ?? throw new InvalidOperationException($"{Content}: no spawn '{spawn}' (spawns: {string.Join(", ", Spawns.Select(s => s.Spawn))})");
+        bool single = !(Run.Current is { } run && run.IsMultiplayer);
         int removed = 0;
         foreach (var a in state.Ships)
         {
             // By ID: a junk hull (a towed derelict) is no vanilla target ship.
-            if (sim.Ships[a.ShipID] is { } ship) { sim.Ships.Remove(ship, dispose: true, handleLostShip: false); removed++; }
-            else if (sim.Stasis.FirstOrDefault(s => s.ReservedObjectID == a.ShipID) is { } stasis) { sim.Stasis.RemoveStasisSpawner(stasis); removed++; }
+            if ((single ? sim.Ships[a.ShipID] : a.TargetShip) is { } ship) { sim.Ships.Remove(ship, dispose: true, handleLostShip: false); removed++; }
+            else if (single && sim.Stasis.FirstOrDefault(s => s.ReservedObjectID == a.ShipID) is { } stasis) { sim.Stasis.RemoveStasisSpawner(stasis); removed++; }
         }
-        if (removed == 0) throw new InvalidOperationException($"{Content}: the spawn {state.Spawn} has no ship left in this system");
+        if (removed == 0) throw new InvalidOperationException($"{Content}: the spawn {state.Spawn} has no loaded ship; bring a player near it first");
     }
 
     /// <summary>Tests: the first chance token of the running step's line, as a whole percent; -1 when it has none.</summary>
@@ -557,17 +565,19 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
 
     /// <summary>Tests (ms_step): finishes the running step the way a player would. Single player.</summary>
     internal void TestStep(SimRoot sim) =>
-        (CurrentRun(sim) ?? throw new InvalidOperationException($"{Content}: no running content step to finish")).Finish(Context(CurrentTrack, sim.RequireGame()));
+        (CurrentRun(sim, start: true) ?? throw new InvalidOperationException($"{Content}: no running content step to finish")).Finish(Context(CurrentTrack, sim.RequireGame()));
 
-    /// <summary>Tests: the runtime of the first running track; it starts the run when the track has not ticked yet.</summary>
-    internal StepRun? CurrentRun(SimRoot sim)
+    /// <summary>
+    /// Tests: the runtime of the first running track. Before its first tick a field reads a fresh runtime that it does not keep, so a test
+    /// field never changes the sim (co-op: one machine reads it); with start, a single-player command starts the runtime now.
+    /// </summary>
+    internal StepRun? CurrentRun(SimRoot sim, bool start = false)
     {
         var track = CurrentTrack;
         if (track.Completion != CompletionState.InProgress || track.StepIndex >= StepsOf(track).Count) return null;
         if (track.Run is not null) return track.Run;
         var run = StepsOf(track)[track.StepIndex].Required.NewRun();
-        // Away from the mission's system the run reads only its start values; the first tick there starts it.
-        if (run is null || !sim.NodeId().Equals(NodeId)) return run;
+        if (run is null || !start || !sim.NodeId().Equals(NodeId)) return run;
         track.Run = run;
         run.Start(Context(track, sim.RequireGame()));
         return run;

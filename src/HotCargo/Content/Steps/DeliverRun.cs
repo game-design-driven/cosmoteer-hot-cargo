@@ -70,6 +70,7 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
             }
         }
         else if (d.Role is LeadRole lead) Guard.LostSeconds = EscortGuard.CheckLostSeconds(c.Sim, lead.LostSeconds(t));
+        Log.Info($"content deliver {c.Step.Name}: from {Origin} to {DestinationPoint(c, d)}{(Via is { } v ? $" via {v}" : "")}");
         foreach (var id in c.Mission.SpawnOf(d.To).Markers)
             if (c.Sim.Doodads[id] is Cosmoteer.Simulation.Doodads.POIDoodad poi) poi.IsUndiscovered = false;
     }
