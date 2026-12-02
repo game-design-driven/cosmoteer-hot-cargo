@@ -1,7 +1,5 @@
 HotCargoEventMissions
 {
-	Tow = "Tow Job"
-	TowDesc = "Tow the dead freighter to the nearest station.\nKeep it in one piece."
 	TowFmt = "Tow {0} to the nearest station"
 	HandOverFmt = "Hand the {0} {1} to {2}: hail it"
 	HandOverLostFmt = "The {0} is lost. The job failed."

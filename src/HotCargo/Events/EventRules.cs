@@ -3,8 +3,11 @@ using Cosmoteer.Data;
 using Cosmoteer.Generators.Simulation;
 using Cosmoteer.Resources;
 using Cosmoteer.Ships.Parts;
+using Cosmoteer.Simulation;
 using Halfling;
+using Halfling.Geometry;
 using Halfling.ObjectText;
+using Halfling.Random;
 using Halfling.Serialization;
 
 namespace HotCargo.Events;
@@ -409,10 +412,21 @@ public static class EventLibrary
     }
 
     /// <summary>
-    /// Spec 2626: the generator of a content mission that a page outcome starts, under its metatype name (hc_c_*, never a name of
-    /// spawns.rules). A content reload replaces it.
+    /// Spec 2626: how to start a content mission that a page outcome names, under its metatype name (hc_c_*, never a name of
+    /// spawns.rules): the sim, a random source and the place of the player who chose. A content reload replaces it.
     /// </summary>
-    internal static void AddSpawn(string name, SimulationGenerator generator) => Spawns[name] = generator;
+    internal static void AddMission(string name, Action<SimRoot, Rand, Vector2> start) => Missions[name] = start;
+
+    /// <summary>Validation: an outcome names a content mission, or a spawn of spawns.rules that reads clean.</summary>
+    internal static void CheckSpawn(string name)
+    {
+        if (Mission(name) is null) Spawn(name);
+    }
+
+    /// <summary>The start of a content mission with this name, or null for a spawn of spawns.rules.</summary>
+    internal static Action<SimRoot, Rand, Vector2>? Mission(string name) => Missions.GetValueOrDefault(name);
+
+    static readonly Dictionary<string, Action<SimRoot, Rand, Vector2>> Missions = new(StringComparer.Ordinal);
 
     /// <summary>Spec 2621: the pages of the mission content (mod/content), bound by the Content area. Null: no content loaded.</summary>
     internal static IReadOnlyList<EventRules>? FromContent;
@@ -508,7 +522,7 @@ public static class EventLibrary
                 if (outcome.OfferPrice && e.Offer != OfferKind.ResearchSale) throw new InvalidDataException($"{oat}: OfferPrice needs Offer = ResearchSale");
                 if (outcome.BuyerPrice is < 0 or > 1) throw new InvalidDataException($"{oat}: BuyerPrice must be 0 (no change) or above 0 and at most 1");
                 foreach (var r in outcome.Resources) ValidateResource(r.ID, oat);
-                if (outcome.Spawn.Length > 0) Spawn(outcome.Spawn);
+                if (outcome.Spawn.Length > 0) CheckSpawn(outcome.Spawn);
                 if (outcome.Effect.Length > 0 && !EventRunner.Effects.ContainsKey(outcome.Effect)) throw new InvalidDataException($"{oat}: no effect '{outcome.Effect}' (EventRunner.Effects)");
                 if (outcome.HandOverPay < 0 || outcome.HandOverPay > 0 && !outcome.HandOver) throw new InvalidDataException($"{oat}: HandOverPay needs HandOver and must not be negative");
                 if (outcome.ContactTurns != ContactReaction.None && (outcome.HandOver || e.HailTarget != HailTarget.Contact))

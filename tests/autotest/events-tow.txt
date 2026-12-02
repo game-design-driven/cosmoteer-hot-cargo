@@ -16,25 +16,25 @@ choose 3 1
 expect ev_res_steel_gain >= 30
 expect ev_heat_gain >= 9
 expect ev_rep_gain < 0
-# The Tow Job mission, spawned directly (the outcome needs a tractor beam).
-ev_spawn TowJob
-# Two freighters to tow: the Dead in Space carrier above, and this one.
-expecttagged hc_ev_towed == 2
-expect ev_tow_state == 0
-expect ev_tow_dist > 2500
+# The Tow Job mission of the Dead in Space carrier above, started directly (the outcome needs a tractor beam). The station is at least
+# 3,000 from the carrier.
+ms_force tow_job
+expect ms_active == 1
+expect ms_state == 0
+expect ms_m_dist > 2500
 ev_mark
 pause off
-ev_tow_arrive
-pause off
+ms_step
 wait 2
-expect ev_tow_state == 1
+expect ms_state == 1
 # Spec 1877: the pay waits at a station of the system.
 expect ev_money_gain == 0
-ev_tow_collect
+ms_collect
 expect ev_money_gain > 0
-# A second tow: the mission fails when the towed ship is destroyed.
-ev_spawn TowJob
-expect ev_tow_state == 0
-ev_tow_kill
-expect ev_tow_state == 2
+# A second tow of the same carrier: the mission fails when the towed ship is destroyed.
+ms_force tow_job
+expect ms_state == 0
+ms_defeat towed
+wait 2
+expect ms_state == 2
 quit

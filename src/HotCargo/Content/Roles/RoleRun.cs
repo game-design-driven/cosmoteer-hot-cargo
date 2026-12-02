@@ -204,7 +204,7 @@ internal sealed class FollowRun : RoleRun
     internal override void Move(StepContext c, DeliverRun deliver, Ship ship) => LeadRun.Follow(c, ship);
 }
 
-/// <summary>Spec 2631: no AI; the hulk counts while its hull exists, live or in stasis. The map marks the hulk.</summary>
+/// <summary>Spec 2631: no AI; a hulk counts while its hull exists, live or in stasis. The map marks the towed ship.</summary>
 [ReflectiveSerialization(Explicit = true)]
 [SerialDerivedType(TypeName = "HotCargoTowedRole")]
 internal sealed class TowedRun : RoleRun

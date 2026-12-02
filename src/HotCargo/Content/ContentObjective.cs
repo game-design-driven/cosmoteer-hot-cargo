@@ -79,8 +79,13 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     // Spec 2633: the nearest object of the world with the tag, to the parent's place or the offering station.
                     var near = parents.TryGetValue(spawn, out var parent) && objective.Spawns.FirstOrDefault(s => s.Spawn == parent.Name) is { } p ? p.Location : loc;
                     var tag = new ID<SimObjectSpawner>(existing.Tag.Value);
-                    // The first of the nearest objects in the collection's order, so every machine picks the same one.
-                    var found = objects.TryGetValue(tag, out var candidates) ? candidates.Where(o => o.UniqueID is not null).MinBy(o => o.Location.Center.DistanceTo(near)) : null;
+                    // Spec 2624: the nearest object that keeps the AwayFrom gaps; when none keeps them, the one that comes closest. The first
+                    // in the collection's order on a tie, so every machine picks the same one.
+                    float Short(SimSpawner.SpawnedObject o) => existing.AwayFrom.Select(a => Math.Max(0f, ContentSpawnText.Value(a.Distance) - Gap(a.Of, o.Location.Center))).DefaultIfEmpty(0f).Max();
+                    float Gap(TagOrSpawn of, Vector2 at) => of.Spawn is { } s
+                        ? (objective.Spawns.FirstOrDefault(x => x.Spawn == s.Name) ?? throw new InvalidOperationException($"{spawn.Name}: keeps away from {s.Name}, which is not placed before it")).Location.DistanceTo(at)
+                        : objects.TryGetValue(new ID<SimObjectSpawner>(of.Tag!.Value.Value), out var tagged) && tagged.Count > 0 ? tagged.Min(t => t.Location.Center.DistanceTo(at)) : float.MaxValue;
+                    var found = objects.TryGetValue(tag, out var candidates) ? candidates.Where(o => o.UniqueID is not null).MinBy(o => (Short(o), o.Location.Center.DistanceTo(near))) : null;
                     if (found?.UniqueID is not { } id)
                     {
                         invalid = true;

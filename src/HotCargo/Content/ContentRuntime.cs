@@ -259,11 +259,12 @@ internal static class ContentRuntime
             CategoryID = new ID<MissionCategory>(category),
         };
         plan.Generator = ReadGenerator(Safe(plan.Handle.FullId!), OfferGroup(plan));
-        // Spec 2626: a page outcome runs the generator by the metatype name, as it runs a spawn of spawns.rules.
-        if (plan.Definition.Offer is FromOutcomeOffer) Events.EventLibrary.AddSpawn(plan.Metatype, plan.Generator);
+        // Spec 2626: a page outcome names the mission by its metatype, as it names a spawn of spawns.rules, and spawns it as a board offer
+        // spawns (the same objects of the world), at the place of the player who chose.
+        if (plan.Definition.Offer is FromOutcomeOffer) Events.EventLibrary.AddMission(plan.Metatype, (sim, rand, at) => SpawnOffer(sim, plan, rand, at));
     }
 
-    /// <summary>Spec 2626: the spawn name of a mission that a page outcome starts (its metatype; Bind adds its generator to the events).</summary>
+    /// <summary>Spec 2626: the spawn name of a mission that a page outcome starts (its metatype; Bind adds its start to the events).</summary>
     internal static string OutcomeMission(Mission m)
     {
         var plan = Plan(m.FullId ?? throw new InvalidOperationException($"{m.Name}: a mission without an ID"));
@@ -341,7 +342,7 @@ internal static class ContentRuntime
               NoFaction => "\t\t\t\t\tFaction = None\n",
               // A required owner drops the offer in ContentObjective.Spawner: vanilla keeps a mission whose station has no faction.
               StationFaction when board is not null => "\t\t\t\t\tFaction = OwnerOfTag\n\t\t\t\t\tFactionTag = &SpawnAtTag\n\t\t\t\t\tOkayIfFactionTagNotFound = true\n",
-              SpawnFaction f => $"\t\t\t\t\tFaction = OwnerOfTag\n\t\t\t\t\tFactionTag = {{ Mode=Latest; Tag={SpawnTag(f.Spawn)}; }}\n\t\t\t\t\tOkayIfFactionTagNotFound = true\n",
+              SpawnFaction f => $"\t\t\t\t\tFaction = OwnerOfTag\n\t\t\t\t\tFactionTag = {Search(f.Spawn)}\n\t\t\t\t\tOkayIfFactionTagNotFound = true\n",
               _ => throw new InvalidOperationException($"{plan.Handle.Name}: no binding for the faction {def.Faction}"),
           })
           // Spec 2633: one content objective, a vanilla Sequential whose children are the items of the step tree's root sequence.

@@ -307,10 +307,13 @@ public sealed record FollowRole : Role
     internal override RoleRun NewRun() => new FollowRun();
 }
 
-/// <summary>Spec 2639: no AI: the ship moves only by tow or push, or with the players' crew aboard.</summary>
-public sealed record TowedRole : Role
+/// <summary>
+/// Spec 2639: no AI: the ship moves only by tow or push, or with the players' crew aboard. A hulk (junk) stays while its hull exists; a
+/// live ship is lost when it dies.
+/// </summary>
+public sealed record TowedRole(bool Hulk) : Role
 {
-    internal override bool ByHull => true;
+    internal override bool ByHull => Hulk;
     internal override RoleRun NewRun() => new TowedRun();
 }
 
@@ -320,7 +323,10 @@ public static class Roles
     public static EscortRole Escort(Tuned<float> lostSeconds) => new(lostSeconds);
     public static Role Lead(Tuned<float> lostSeconds) => new LeadRole(lostSeconds);
     public static Role Follow { get; } = new FollowRole();
-    public static Role Towed { get; } = new TowedRole();
+    /// <summary>A towed hulk (junk).</summary>
+    public static Role Towed { get; } = new TowedRole(Hulk: true);
+    /// <summary>A live ship with a dead drive (the Dead in Space freighter, spec 88).</summary>
+    public static Role DeadDrive { get; } = new TowedRole(Hulk: false);
 }
 
 /// <summary>

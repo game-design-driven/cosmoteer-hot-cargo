@@ -903,8 +903,8 @@ public static class EventRunner
     }
 
     /// <summary>
-    /// Runs a generator from spawns.rules around a ship of the player who chose (spec 2241). Existing tags (player_ship and others) are
-    /// visible to its spawners.
+    /// Runs a generator from spawns.rules around a ship of the player who chose (spec 2241), or starts a content mission there (spec 2626).
+    /// Existing tags (player_ship and others) are visible to its spawners.
     /// </summary>
     static void Spawn(Run run, SimRoot sim, string name, ulong seed, int playerIndex)
     {
@@ -914,7 +914,9 @@ public static class EventRunner
             Log.Info($"event spawn {name} skipped: no working player ship");
             return;
         }
-        EventLibrary.Spawn(name).Generate(sim, new FastRand(seed, 0x5350_4157UL), loadInstantly: true, rootLoc: at, addExistingSpawnTags: true);
+        var rand = new FastRand(seed, 0x5350_4157UL);
+        if (EventLibrary.Mission(name) is { } start) start(sim, rand, at);
+        else EventLibrary.Spawn(name).Generate(sim, rand, loadInstantly: true, rootLoc: at, addExistingSpawnTags: true);
         Log.Info($"event spawn {name} at {at}");
     }
 

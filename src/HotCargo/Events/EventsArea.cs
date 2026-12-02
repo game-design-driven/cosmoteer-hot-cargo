@@ -835,15 +835,6 @@ public static class EventsArea
             return RequireRun().Mode.GetFactionReputation(faction);
         };
         Autotest.Commands["ev_rep_mark"] = _ => { double at = Autotest.Fields["ev_rep"](); Autotest.Fields["ev_rep_gain"] = () => Autotest.Fields["ev_rep"]() - at; };
-        // Tow Job (spec 88): state of the latest tow (0 in progress, 1 done, 2 failed), and moves that skip the actual towing.
-        Autotest.Fields["ev_tow_state"] = () => RequireTow().Completion switch
-        {
-            CompletionState.InProgress => 0,
-            CompletionState.Completed => 1,
-            CompletionState.Failed => 2,
-            var c => throw new InvalidOperationException($"unexpected tow state {c}"),
-        };
-        Autotest.Fields["ev_tow_dist"] = () => RequireTow() is var o && o.Towed.DetLocation() is { } at ? at.DistanceTo(o.Destination) : -1;
         // ev_spawn <generator>: runs a generator from spawns.rules around the fleet, like a Spawn outcome. Test only.
         Autotest.Commands["ev_spawn"] = arg =>
         {
@@ -858,40 +849,6 @@ public static class EventsArea
             var page = CurrentView() ?? throw new InvalidOperationException("no event page");
             string plain = EventView.Plain(page.Body) + "\n" + string.Join("\n", page.Choices.Select(c => EventView.Plain(c.Text)));
             Autotest.Check(plain.Contains(arg, StringComparison.Ordinal), $"event page shows '{arg}'");
-        };
-        // ev_tow_arrive: puts the towed ship and the player ships next to the destination station.
-        Autotest.Commands["ev_tow_arrive"] = _ =>
-        {
-            var o = RequireTow();
-            var towed = o.Towed.TargetShip ?? throw new InvalidOperationException("the towed ship is not live");
-            var sim = RequireSim();
-            // The station must be live to measure its hull (spec 1877). The towed ship comes with the players (alone it would go into stasis),
-            // then goes alongside once the station is live.
-            Vector2 near = o.Destination + new Vector2(1500f, 0);
-            Autotest.Teleport(towed, near);
-            foreach (var s in sim.Ships.HumanPlayerSignificantShips.ToList()) Autotest.Teleport(s, near + new Vector2(towed.WorldBoundingRadius + s.WorldBoundingRadius + 100f, 0));
-            // Needs sim time: run it with the game unpaused.
-            Autotest.WaitFor(() => Content.Escorts.ShipDelivery.StationAt(sim, o.Destination) is not null, 15, "the tow station is live", () =>
-            {
-                var station = Content.Escorts.ShipDelivery.StationAt(sim, o.Destination)!.DetWorldBoundingCircle;
-                Autotest.Teleport(towed, station.Center + new Vector2(station.Radius + towed.WorldBoundingRadius + 200f, 0));
-                Autotest.Wait(2);
-            });
-        };
-        // ev_tow_collect: the receive payment button at the tow's destination station (spec 1877: a delivery pays at a station). Test only.
-        Autotest.Commands["ev_tow_collect"] = _ =>
-        {
-            var o = RequireTow();
-            var m = o.Mission ?? throw new InvalidOperationException("the tow has no mission");
-            var station = Content.Escorts.ShipDelivery.StationAt(RequireSim(), o.Destination) ?? throw new InvalidOperationException("the tow station is not live; run ev_tow_arrive first");
-            RequireRun().Game.NetManager.EnqueueInput(new Cosmoteer.Modes.Career.Comms.CommMissionsTab.MPMissionPaymentInput(station, m));
-            Autotest.Wait(2);
-        };
-        Autotest.Commands["ev_tow_kill"] = _ =>
-        {
-            var towed = RequireTow().Towed.TargetShip ?? throw new InvalidOperationException("the towed ship is not live");
-            RequireSim().Ships.Remove(towed, dispose: true, handleLostShip: false);
-            Autotest.Wait(2);
         };
         // Wanted (spec 470-472): vanilla wanted status in this system, and the saved warning state.
         Autotest.Fields["ev_wanted"] = () => ((CareerSimModeManager)RequireSim().Mode).Wanted.IsLocalPlayerWanted ? 1 : 0;
@@ -1290,18 +1247,6 @@ public static class EventsArea
         var found = new List<HandOverObjective>();
         foreach (Mission m in RequireRun().Mode.Missions) m.GetObjectives(found);
         return found.Where(o => o.Completion == CompletionState.InProgress);
-    }
-
-    static TowObjective? _lastTow;
-
-    /// <summary>The latest tow objective in the mission log, or the last one seen: a completed mission leaves the log when it pays.</summary>
-    static TowObjective RequireTow()
-    {
-        var found = new List<TowObjective>();
-        foreach (Mission m in RequireRun().Mode.Missions)
-            foreach (var o in m.Objectives) o.GetObjectives(found);
-        _lastTow = found.LastOrDefault() ?? _lastTow;
-        return _lastTow ?? throw new InvalidOperationException("no accepted mission has a HotCargoTow objective");
     }
 
     /// <summary>The pending page as either surface shows it (the event window, or a carrier's comms), or the last result.</summary>

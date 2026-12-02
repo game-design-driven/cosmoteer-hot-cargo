@@ -207,6 +207,6 @@ public static class ChainLibrary
         if (o.HullDamage is < 0 or > 1) throw new InvalidDataException($"{at}: HullDamage must be 0 to 1");
         foreach (var r in o.Resources)
             if (!GameApp.Rules.HasResourceRules(new ID<ResourceRules>(r.ID))) throw new InvalidDataException($"{at}: resource '{r.ID}' does not exist");
-        if (o.Spawn.Length > 0) EventLibrary.Spawn(o.Spawn);
+        if (o.Spawn.Length > 0) EventLibrary.CheckSpawn(o.Spawn);
     }
 }

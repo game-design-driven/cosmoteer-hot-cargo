@@ -531,17 +531,11 @@ public static class ContentArea
     {
         var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var plan = Find(parts[0]);
-        var rand = new FastRand(Sim().Rand.UInt64());
-        if (plan.Definition.Offer is not FromOutcomeOffer)
-        {
-            ContentRuntime.SpawnOffer(Sim(), plan, rand, default, anyNebula: parts is [_, "nonebula"]);
-            return plan;
-        }
-        if (parts is [_, "nonebula"]) throw new InvalidOperationException($"{parts[0]}: nonebula is for a board offer");
-        // As a page outcome runs it (EventRunner.Spawn): around the human ship.
-        var at = Core.SimQueries.AnchorShip(Sim())?.DetWorldCenter ?? throw new InvalidOperationException("no working human ship");
-        (plan.Generator ?? throw new InvalidOperationException($"{parts[0]}: no generator")).Generate(Sim(), rand, loadInstantly: true, rootLoc: at, addExistingSpawnTags: true);
-        return null;
+        bool outcome = plan.Definition.Offer is FromOutcomeOffer;
+        // As a page outcome runs it (EventRunner.Spawn): at the human ship.
+        var root = outcome ? Core.SimQueries.AnchorShip(Sim())?.DetWorldCenter ?? throw new InvalidOperationException("no working human ship") : default;
+        ContentRuntime.SpawnOffer(Sim(), plan, new FastRand(Sim().Rand.UInt64()), root, anyNebula: parts is [_, "nonebula"]);
+        return outcome ? null : plan;
     }
 
     /// <summary>A mission by its full ID or its short ID.</summary>

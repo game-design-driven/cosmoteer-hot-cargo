@@ -23,7 +23,6 @@ sealed class EventSpawns : Story
 	[Id("spawn_RookShip")] public static readonly Spawn RookShip = new();
 	[Id("spawn_TollGuards")] public static readonly Spawn TollGuards = new();
 	[Id("spawn_TollGunship")] public static readonly Spawn TollGunship = new();
-	[Id("spawn_TowMission")] public static readonly Spawn TowMission = new();
 	[Id("spawn_Trader")] public static readonly Spawn Trader = new();
 
 	public override void Define()
@@ -46,7 +45,6 @@ sealed class EventSpawns : Story
 		RookShip.Is(Legacy.Spawn("events/spawns.rules", "RookShip"));
 		TollGuards.Is(Legacy.Spawn("events/spawns.rules", "TollGuards"));
 		TollGunship.Is(Legacy.Spawn("events/spawns.rules", "TollGunship"));
-		TowMission.Is(Legacy.Spawn("events/spawns.rules", "TowMission"));
 		Trader.Is(Legacy.Spawn("events/spawns.rules", "Trader"));
 	}
 }

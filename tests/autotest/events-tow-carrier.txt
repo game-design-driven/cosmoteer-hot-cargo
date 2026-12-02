@@ -8,7 +8,7 @@ event distress_beacon
 choose 1 4
 expectevent broken_down
 eventview
-ev_spawn TowMission
+ms_force tow_job
 hc_track hc_ev_carrier
 hc_watcher 1000
 pause off

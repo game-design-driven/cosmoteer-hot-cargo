@@ -142,12 +142,15 @@ internal static class ContentSpawnText
     }
 
     /// <summary>A distance as a rules value: a number, or an expression of the system scale (spec 105).</summary>
-    internal static string Dist(Dist d) => d.Kind switch
+    internal static string Dist(Dist d) => Num(Value(d));
+
+    /// <summary>Spec 105: a distance in world units, with the system scale of its kind.</summary>
+    internal static float Value(Dist d) => d.Kind switch
     {
-        DistKind.Fixed => Num(d.Value),
-        DistKind.Scaled => Num(SystemScale.Value.Scale * d.Value),
-        DistKind.SunGap => Num(Math.Max(SystemScale.Value.Scale * d.Value, SystemScale.Value.SunClearance)),
-        DistKind.Tuned => Num((d.Selector ?? throw new InvalidOperationException("a tuned distance without its tunable"))(new Tunables())),
+        DistKind.Fixed => d.Value,
+        DistKind.Scaled => SystemScale.Value.Scale * d.Value,
+        DistKind.SunGap => Math.Max(SystemScale.Value.Scale * d.Value, SystemScale.Value.SunClearance),
+        DistKind.Tuned => (d.Selector ?? throw new InvalidOperationException("a tuned distance without its tunable"))(new Tunables()),
         _ => throw new ArgumentOutOfRangeException(nameof(d), d.Kind, null),
     };
 

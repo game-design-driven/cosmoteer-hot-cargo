@@ -6,9 +6,31 @@ sealed class DistressBeacon : Story
 {
 	[Id("distress_beacon")] readonly Page distressBeacon = new();
 	[Id("broken_down")] readonly Page brokenDown = new();
+	[Id("tow_job")] readonly Mission tow = new();
+	readonly Spawn towed = new(), station = new();
+	readonly Step pull = new();
 
 	public override void Define()
 	{
+		// Spec 88: the Tow Job. The Dead in Space carrier (the nearest ship with its tag) goes to the nearest trade station at least 3,000
+		// from it; when every station is closer, the farthest one. The carrier has no AI, so it moves only when the players pull or push it.
+		towed.Is(Spawns.Existing(Game.Tag("hc_ev_towed")) with { Children = [station] });
+		station.Is(Spawns.Existing(Game.Tag("trade_station")) with { AwayFrom = [(towed, 3000)] });
+		pull.Is(Steps.Deliver(towed, station, Roles.DeadDrive).Line($"Tow {Token.Ship(towed)} to the nearest station"));
+		tow.Is(new()
+		{
+			Offer = Offers.FromOutcome(Board.Encounter),
+			Title = "Tow Job",
+			Text = "Tow the dead freighter to the nearest station.\nKeep it in one piece.",
+			Faction = Faction.OwnerOf(towed),
+			// Straight into the log, not offered: no contract fee, heat, trail or informant (spec 100).
+			Terms = new() { AcceptFee = 0, FlatHeat = 0, TrailWeight = 0, InformantChance = 0 },
+			Spawns = [towed],
+			// Spec 88, 1877: the arrival completes the tow; the pay waits at a station of the system.
+			Steps = [pull, Steps.CollectPay],
+			Pay = [Pay.StandardMoney(_ => 1), Pay.StandardFame(1), Pay.StandardReputation(2)],
+		});
+
 		// Spec 1815: the tender itself sends the call and carries the page; Dead in Space (Next) stays on it.
 		distressBeacon.Is(new()
 		{
@@ -99,7 +121,7 @@ sealed class DistressBeacon : Story
 					Need = new() { Parts = [Game.Part("cosmoteer.tractor_beam_emitter")] },
 					Outcomes =
 					[
-						new() { Text = "You lock a tractor beam onto their hull. Pull them to the station and keep them in one piece; the crew pays on arrival.", Spawn = EventSpawns.TowMission },
+						new() { Text = "You lock a tractor beam onto their hull. Pull them to the station and keep them in one piece; the crew pays on arrival.", Mission = tow },
 					],
 				},
 				new("Strip their cargo while they cannot run.")

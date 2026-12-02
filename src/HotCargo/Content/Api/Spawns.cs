@@ -61,7 +61,8 @@ public readonly record struct TagOrSpawn
 
 /// <summary>
 /// An object that the world already has: the nearest object with the tag to the parent spawn (the offering station for a mission's own
-/// spawns), when the offer spawns. It belongs to the world, so the mission never removes it. The offer drops when none exists.
+/// spawns), when the offer spawns. With AwayFrom, the nearest that keeps the gaps; when none keeps them, the one that comes closest. It
+/// belongs to the world, so the mission never removes it. The offer drops when none exists.
 /// </summary>
 public sealed record ExistingSpawn(Tag Tag) : SpawnDef;
 
