@@ -40,6 +40,12 @@ public static class Offers
     public static Offer Board(Board list, Station at, Tuned<float> chance, SpawnFlag? sector = null) => new BoardOffer(list, at, chance, sector);
 
     /// <summary>
+    /// Spec 85: a board offer at a trade station that a visit rolls. Once per system for the run, the first trade station that a human ship
+    /// comes near rolls the chance, in the offer's own random stream, and offers the mission there. The spawns place from that station.
+    /// </summary>
+    public static Offer StationVisit(Board list, Tuned<float> chance) => new BoardOffer(list, Station.Trade, chance, null) { Roll = BoardRoll.StationVisit };
+
+    /// <summary>
     /// A page outcome starts the mission (<see cref="Outcome.Mission"/>). Its spawns place from the human ship of the player who chose
     /// (<see cref="Anchor.Fleet"/>), and it goes into the log at once, under the category of the list.
     /// </summary>
@@ -52,7 +58,13 @@ public static class Offers
     public static Offer Slot(Core.MissionSlot slot, Board list) => new FromOutcomeOffer(list, slot);
 }
 
-internal sealed record BoardOffer(Board List, Station At, Tuned<float> Chance, SpawnFlag? Sector) : Offer;
+internal sealed record BoardOffer(Board List, Station At, Tuned<float> Chance, SpawnFlag? Sector) : Offer
+{
+    internal BoardRoll Roll { get; init; } = BoardRoll.SystemGenerate;
+}
+
+/// <summary>When a board offer rolls: right after a system generates, or at the first station visit of the system.</summary>
+internal enum BoardRoll { SystemGenerate, StationVisit }
 /// <summary>Straight into the log: from a page outcome, or from C# through the slot.</summary>
 internal sealed record FromOutcomeOffer(Board List, Core.MissionSlot? Slot = null) : Offer;
 

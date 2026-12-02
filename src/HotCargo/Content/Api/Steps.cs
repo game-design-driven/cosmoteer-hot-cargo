@@ -440,8 +440,10 @@ public sealed record HandOverStep(Spawn Contact) : StepDef
     public bool GiveOnAccept { get; init; }
     /// <summary>The ship that the players bring to the contact. It needs no page.</summary>
     public Spawn? Ship { get; init; }
+    /// <summary>A marker spawn that the map shows for the contact until a human ship has the contact on radar.</summary>
+    public Spawn? Area { get; init; }
 
-    internal override IEnumerable<Spawn> Reads => Ship is { } ship ? [Contact, ship] : [Contact];
+    internal override IEnumerable<Spawn> Reads => new[] { Contact, Ship, Area }.OfType<Spawn>();
     internal override StepRun? NewRun() => null;
 }
 

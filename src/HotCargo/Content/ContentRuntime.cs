@@ -136,6 +136,7 @@ internal static class ContentRuntime
                 catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {Messages(ex)}"); }
         }
         BindSlots(problems);
+        Core.ContentOffers.StationVisited = StationVisit;
         if (problems.Any(IsError)) Plans.Clear();
         Hash = ContentRuntimeModel.StableHash(Version);
         Events.EventLibrary.FromContent = pages;
@@ -415,6 +416,7 @@ internal static class ContentRuntime
         sb.Append("; GiveOnAccept = ").Append(h.GiveOnAccept ? "true" : "false");
         if (h.Page is { } page) sb.Append("; Page = \"").Append(ContentPages.PageId(page, own: plan.Mod == OwnMod)).Append('"');
         if (h.Ship is { } ship) sb.Append("; ShipTag = ").Append(Search(ship));
+        if (h.Area is { } area) sb.Append("; ContactAreaTag = ").Append(Search(area));
         if (h.Item is null) sb.Append("; LineKey = \"").Append(ContentVanillaLines.Key).Append('"');
         return sb.Append(" }").ToString();
     }
@@ -504,7 +506,7 @@ internal static class ContentRuntime
             var t = sim.Game is { } game ? TunablesFor(game) : Defaults;
             foreach (var plan in Plans.Values.OrderBy(p => p.Handle.FullId, StringComparer.Ordinal))
             {
-                if (plan.Definition.Offer is not BoardOffer board || plan.Generator is null) continue;
+                if (plan.Definition.Offer is not BoardOffer { Roll: BoardRoll.SystemGenerate } board || plan.Generator is null) continue;
                 // Spec 2626: a sector flag limits the offer to sector types with that spawn flag; the draw only happens there.
                 if (board.Sector is { } flag && !__instance.GetSpawnFlags().Contains(new ID<SimSpawner.SpawnFlag>(flag.Value))) continue;
                 var rand = new FastRand(__instance.MapNodeData.RandomSeed ^ ContentRuntimeModel.StableHash(plan.Handle.FullId!));
@@ -514,6 +516,31 @@ internal static class ContentRuntime
             }
         });
     }
+
+    /// <summary>
+    /// Spec 85, 2626: Offers.StationVisit. Each station-visit offer rolls in its own stream from the system seed and the mission ID, and
+    /// spawns its offer group from the station. Sim.Rand does not move.
+    /// </summary>
+    static void StationVisit(Run run, SimRoot sim, Cosmoteer.Ships.Ship station, bool always)
+    {
+        var seed = ((CareerSimModeManager)sim.Mode).MapNodeData.RandomSeed;
+        foreach (var plan in Plans.Values.OrderBy(p => p.Handle.FullId, StringComparer.Ordinal))
+        {
+            if (plan.Definition.Offer is not BoardOffer { Roll: BoardRoll.StationVisit } board || plan.Generator is null) continue;
+            var rand = new FastRand(seed ^ ContentRuntimeModel.StableHash(plan.Handle.FullId!) ^ StationVisitSalt);
+            float roll = rand.Single(), chance = always || AlwaysOffer ? 1f : board.Chance(run.T);
+            if (roll >= chance)
+            {
+                Log.Info($"content offer {plan.Handle.FullId}: station visit roll {roll:0.00} >= chance {chance:0.00}, no offer");
+                continue;
+            }
+            SpawnOffer(sim, plan, rand, station.DetWorldCenter);
+            Log.Info($"content offer spawned at {station.Metadata.PlainShipName} (station visit): {plan.Handle.FullId}");
+        }
+    }
+
+    /// <summary>Salt of the station-visit stream, so it differs from the stream of a board offer with the same ID.</summary>
+    const ulong StationVisitSalt = 0x5649_5349_54UL;
 
     /// <summary>Tests (ms_always): every board offer spawns in each system that generates from now on, for the rest of the test.</summary>
     internal static bool AlwaysOffer;

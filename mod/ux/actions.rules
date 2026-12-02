@@ -208,7 +208,7 @@
 {
 	Action = Add
 	AddTo = "<gui/text_sprites.rules>"
-	Name = hc_mission_HotCargoCourier
+	Name = hc_mission_hc_c_courier
 	ToAdd
 	{
 		Texture

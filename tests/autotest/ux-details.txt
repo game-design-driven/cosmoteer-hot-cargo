@@ -13,7 +13,7 @@ ux_open_details HotCargoChain
 expect ux_details_shown == 1
 ev_courier_offer
 ev_courier_accept
-ux_highlight_mark HotCargoCourier
-ux_open_details HotCargoCourier
+ux_highlight_mark hc_c_courier
+ux_open_details hc_c_courier
 expect ux_details_shown == 1
 quit

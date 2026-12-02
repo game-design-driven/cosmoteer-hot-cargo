@@ -17,8 +17,6 @@ HotCargoEventMissions
 	GoodsFmt = "Bring {0} {1} {2} to {3}: hail it"
 	GoodsPartFmt = "Bring {0} {1} {2} to {3}: hail it ({4} delivered)"
 	GoodsSoFarFmt = "{0} of {1} delivered"
-	Courier = "Courier Job"
-	CourierDesc = "Carry a sealed case to the contact across the system and hail it, within {time_limit_minutes} min.\nThe case needs a free storage slot."
 }
 
 HotCargoEvents

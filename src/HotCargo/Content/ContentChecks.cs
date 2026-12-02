@@ -112,6 +112,8 @@ internal static class ContentChecks
                         direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a hand-over needs the contact's page, or a ship to deliver"));
                     if (h.Item is null && sd.LineText is null)
                         direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a hand-over without an item needs a line that names the exchange"));
+                    if (h.Area is { Definition: not MarkerSpawn })
+                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "the hand-over area is a marker spawn"));
                     if (h.Contact.Definition is not (ShipsSpawn or ExistingSpawn))
                         direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "the hand-over contact is a ship spawn or an existing station"));
                 }

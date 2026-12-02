@@ -438,7 +438,6 @@ public static class EventLibrary
         foreach (var e in ordered)
             if (!map.TryAdd(e.ID, e)) throw new InvalidDataException($"event ID '{e.ID}' is used twice in the content");
         foreach (var e in ordered) Validate(e, map);
-        Spawn(EventRunner.CourierSpawn);
         Spawn(Abandoned.RelicSpawn);
         _ordered = [.. ordered];
         Log.Info($"events loaded: {map.Count} events, {map.Values.Count(e => e.Trigger != EventTrigger.None)} with a trigger");

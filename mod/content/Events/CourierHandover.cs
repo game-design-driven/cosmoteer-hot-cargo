@@ -2,12 +2,53 @@ using HotCargo.Chains;
 using HotCargo.Content;
 using HotCargo.Events;
 
+/// <summary>
+/// Spec 85, 1100 to 1103: the Courier Job. The first trade station of a system offers it at a visit. The contact waits across the system;
+/// the accept loads a sealed case, and the players hand it over in the contact's comms within the time limit. The pay waits at the station.
+/// </summary>
 sealed class CourierHandover : Story
 {
+	[Id("courier")] readonly Mission courier = new();
+	readonly Spawn contact = new(), area = new();
+	readonly Step handOver = new();
 	[Id("courier_handover")] readonly Page courierHandover = new();
+
+	static readonly ResourceId Case = Game.Resource("yarden_zamir.sealed_case");
 
 	public override void Define()
 	{
+		// Far across the system from the station, away from the sun and the stations.
+		contact.Is(Spawns.Ships(Allegiance.Neutral) with
+		{
+			Distance = Dist.System(8000),
+			DistanceMax = Dist.System(12000),
+			AwayFrom = [(Game.Tag("sun"), Dist.SunGap(5000)), (Game.Tag("station"), Dist.Gap(4000))],
+			AwayFromNebulas = [(Game.Nebula("ion_storm"), 1000)],
+			Names = ["Quiet Contact", "The Night Ferry", "Dead Drop", "Grey Courier", "Silent Partner"],
+			Criteria = new() { Tags = [Game.ShipTag("trade")] },
+			Ai = new(Game.ShipAi("Normal")) { PatrolRadius = 100, AcquireRange = 200, UnacquireRange = 300 },
+			// Tests (ev_contact_goto, the courier contact) find the contact by this tag.
+			Tags = [Game.Tag("hc_courier_contact")],
+			Children = [area],
+		});
+		// The map marks the contact's area until a human ship has the contact on radar.
+		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 2250, hidden: true) with { DistanceMax = 1500, RemoveWith = contact });
+		// The accept loads the case. One step, so the lost-case check runs from the accept.
+		handOver.Is((Steps.HandOver(Case, contact, courierHandover) with { GiveOnAccept = true, Area = area }).TimeLimit(420));
+		courier.Is(new()
+		{
+			Offer = Offers.StationVisit(Board.Deliveries, t => t.Events.CourierChance),
+			Title = "Courier Job",
+			Text = $"Carry a sealed case to the contact across the system and hail it, within {Token.TimeLimitMinutes(handOver)} min.\nThe case needs a free storage slot.",
+			Faction = Faction.OfferStation,
+			// A quiet job: free to take, little heat and trail, but the client may talk (spec 100).
+			Terms = new() { AcceptFee = 0, FlatHeat = 3, TrailWeight = 0.5f, InformantChance = 0.15f },
+			Spawns = [contact],
+			Steps = [handOver, Steps.CollectPay],
+			// Good pay and a standard mission's fame, like a vanilla exploration (BALANCE.md, finding 10).
+			Pay = [Pay.StandardMoney(_ => 1.25f, round: 500), Pay.StandardFame(1)],
+		});
+
 		// The cost is the need: the choice hides while no sealed case is aboard.
 		courierHandover.Is(new()
 		{

@@ -50,16 +50,3 @@
 	AddTo = "<modes/career/sectors/sector_basic/sector_basic.rules>/Sector/TradeRoutes/StationResourceTradeDeltas"
 	ToAdd { ResourceType = yarden_zamir.rescue_beacon; PercentOfTypedTiles = [0%, 0%]; PercentOfUntypedTiles = [1%, 1.5%]; }
 }
-{
-	Action = Overrides
-	OverrideIn = "<modes/career/mission_metatypes.rules>"
-	Overrides
-	{
-		HotCargoCourier
-		{
-			NameKey = "HotCargoEventMissions/Courier"
-			DescriptionKey = "HotCargoEventMissions/CourierDesc"
-			CategoryID = deliveries
-		}
-	}
-}
