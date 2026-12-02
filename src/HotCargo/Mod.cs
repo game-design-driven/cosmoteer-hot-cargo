@@ -97,7 +97,7 @@ public static class Mod
             }
             catch (Exception ex) { TurnOff(harmony, ns, ex); }
         }
-        Core.TunablesDefaults.WriteFile();
+        Core.TunablesDefaults.Validate();
         var areas = Areas.Select(r => r.Method.DeclaringType?.Namespace ?? throw new InvalidOperationException($"area {r.Method.Name} has no namespace")).ToHashSet();
         foreach (string ns in harmony.GetPatchedMethods().SelectMany(PatchesOf).Select(p => p.PatchMethod.DeclaringType?.Namespace ?? "").Distinct())
             if (!BaseNamespaces.Contains(ns) && !areas.Contains(ns)) Core.Errors.Report($"boot {ns}", "has Harmony patches but no area in Mod.Areas");

@@ -45,8 +45,8 @@ internal static class ShipDesigns
     /// <summary>Adds a source of designs. Areas call it in Register; the source runs after the rules load, so it can read them.</summary>
     internal static void Add(Func<IEnumerable<Design>> source) => Sources.Add(source);
 
-    /// <summary>The folder for the ship files, in the mod's own C# folder, where the log and the tunables defaults are.</summary>
-    static string Folder => Path.Combine(Mod.ModRoot, "csharp", "designs");
+    /// <summary>The folder for the generated ship files, in the writable save folder so read-only mod installs and parallel processes stay safe.</summary>
+    static string Folder => Path.Combine((string)Paths.RootSavePath, "HotCargo", "designs");
 
     static readonly ID<BuiltinShipTag> TradeTag = new("trade");
     static readonly Dictionary<ID<FactionRules>, PaintScheme?> Paints = new();
@@ -75,14 +75,13 @@ internal static class ShipDesigns
             .Distinct().OrderBy(f => f.ToString(), StringComparer.Ordinal)];
 
     /// <summary>
-    /// Spec 2600, 2601: writes a ship file for each design (and faction copy) and adds it to the built-in ship database. The entries come from
-    /// a rules file next to the ship files, through the vanilla reader, which checks that each file exists. Every machine builds the same
-    /// files from the same rules, so co-op games and the rules hash match.
+    /// Spec 2600, 2601: writes a ship file for each design (and faction copy) into the writable user cache and adds it to the built-in ship
+    /// database through the vanilla reader in memory, which checks that each file exists. Every machine builds the same files from the same
+    /// rules, so co-op games and the rules hash match.
     /// </summary>
     internal static void Publish()
     {
         var db = GameApp.Rules.BuiltinShips;
-        if (Directory.Exists(Folder)) Directory.Delete(Folder, recursive: true);
         var entries = new List<string>();
         var designs = All();
         foreach (var d in designs)
@@ -95,27 +94,36 @@ internal static class ShipDesigns
                 // Vanilla takes the ship name from a file name that ends in .ship.png (Ship.GetNameFromFilename). The content is the plain design
                 // stream (Ship.SaveDesign, no picture): Ship.Load reads it by its header, so no renderer is needed.
                 string file = Path.Combine(Folder, id, d.Name + ".ship.png");
-                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
                 var paint = faction is { } f ? FactionPaint(f) : null;
-                File.WriteAllBytes(file, ShipBuilder.DesignBytes(layout, d.Name, d.Id, ship =>
+                byte[] bytes = ShipBuilder.DesignBytes(layout, d.Name, d.Id, ship =>
                 {
                     if (paint is not null) ship.Metadata.SetPaintScheme(paint);
                     d.Decorate?.Invoke(ship);
-                }));
-                entries.Add($"\t{{ File = \"{id}/{d.Name}.ship.png\"; ID = \"{id}\"; Tier = {tier.ToString(CultureInfo.InvariantCulture)}; Tags = [{d.Tag}]"
+                });
+                WriteIfChanged(file, bytes);
+                entries.Add($"\t{{ File = {TunablesDefaults.Scalar(file)}; ID = \"{id}\"; Tier = {tier.ToString(CultureInfo.InvariantCulture)}; Tags = [{d.Tag}]"
                             + (faction is { } fac ? $"; Faction = {fac}" : "") + " }");
             }
         }
-        string rules = Path.Combine(Folder, "ships.rules");
-        File.WriteAllText(rules, "Ships\n[\n" + string.Join("\n", entries) + "\n]\n");
-        var ships = App.ObjectTextSerializer.ReadFromPath<List<BuiltinShipRules>>(new OTFile(rules), "Ships")
-            ?? throw new InvalidDataException($"{rules}: no Ships list");
+        string rulesText = "Ships\n[\n" + string.Join("\n", entries) + "\n]\n";
+        var ships = App.ObjectTextSerializer.ReadFromPath<List<BuiltinShipRules>>(new OTFile(new StringReader(rulesText)), "Ships")
+            ?? throw new InvalidDataException("ship designs: no Ships list");
         foreach (var b in ships)
         {
             if (!db._shipsByID.TryAdd(b.ID, b)) throw new InvalidDataException($"built-in ship {b.ID} exists already");
             db._ships.Add(b);
         }
         Log.Info($"ship designs: {ships.Count} built-in ships from {designs.Count} designs ({string.Join(", ", designs.Select(d => d.Id))})");
+    }
+
+    /// <summary>Writes the file atomically only when missing or changed, so concurrent processes sharing a save root never collide or see partial files.</summary>
+    static void WriteIfChanged(string file, byte[] bytes)
+    {
+        if (File.Exists(file) && File.ReadAllBytes(file).AsSpan().SequenceEqual(bytes)) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        string tmp = $"{file}.{Environment.ProcessId}.tmp";
+        File.WriteAllBytes(tmp, bytes);
+        File.Move(tmp, file, overwrite: true);
     }
 
     /// <summary>Spec 2600: the built-in tier of a design: the first vanilla tier whose value maximum covers the vanilla cost of its parts.</summary>
@@ -176,9 +184,10 @@ internal static class ShipDesigns
     /// <summary>Spec 2602: checks every rules file of the mod and reports each problem in the log and the error overlay.</summary>
     internal static void CheckContent()
     {
+        string csharpDir = Path.Combine(Mod.ModRoot, "csharp");
         // determinism: a load check; it only reports, and the files are sorted.
         var problems = Directory.EnumerateFiles(Mod.ModRoot, "*.rules", SearchOption.AllDirectories)
-            .Where(p => !p.StartsWith(Folder, StringComparison.Ordinal)).Order(StringComparer.Ordinal)
+            .Where(p => !p.StartsWith(csharpDir, StringComparison.Ordinal)).Order(StringComparer.Ordinal)
             .SelectMany(p => Problems(new OTFile(p), Path.GetRelativePath(Mod.ModRoot, p))).ToList();
         foreach (var p in problems) Errors.Report("ship designs", p);
         Log.Info($"ship designs: content check, {problems.Count} problems");
