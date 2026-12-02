@@ -32,9 +32,9 @@ internal sealed class MeetRun : StepRun<MeetStep>
     internal override Vector2? Tick(StepContext c)
     {
         var target = Ship(c);
-        if (!target.IsAlive)
+        if (Def(c).Gone(c.Mission, c.Game) is { } why)
         {
-            c.Mission.Fail(c.Game, "ship_lost", null);
+            c.Mission.Fail(c.Game, why, null);
             return null;
         }
         if (Ready) return target.DetLocation() ?? c.Mission.SpawnOf(Def(c).Ship).Location;

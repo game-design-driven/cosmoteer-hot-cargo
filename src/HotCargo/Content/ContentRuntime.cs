@@ -332,7 +332,7 @@ internal static class ContentRuntime
         CollectPayNode => "{ Type = ReceiveRewards }",
         TrackNode t => $"{{ Type = HotCargoContentSteps; Track = {t.Index} }}",
         VanillaDefeatNode v => DefeatShips(v.Defeat),
-        VanillaProtectNode p => $"{{ Type = ProtectShips; TargetsTag = {{ Tag = {SpawnTag(p.Protect.Target)}; Max = {Math.Max(p.Protect.Target.Required.Count, p.Protect.Target.Required.CountMax)} }} }}",
+        VanillaProtectNode p => $"{{ Type = ProtectShips; TargetsTag = {{ Tag = {SpawnTag(p.Protect.Target)}; Max = {Math.Max(p.Protect.Target.Required.Count, p.Protect.Target.Required.CountMax)}; LimitToBatch = true }} }}",
         TimeLimitNode l => string.Create(CultureInfo.InvariantCulture, $"{{ Type = TimeLimit; TimeLimit = {(int)l.Seconds / 60}:{(int)l.Seconds % 60:00}; SubObjectives = [{Objective(plan, l.Inner)}] }}"),
         _ => throw new InvalidOperationException($"{plan.Handle.Name}: unknown step node {node.GetType().Name}"),
     };
@@ -344,17 +344,15 @@ internal static class ContentRuntime
         int max = Math.Max(target.Count, target.CountMax);
         // An existing target is the nearest object with its game tag (the lair station); an offer spawn has its own tag (spec 2617).
         string tag = target is ExistingSpawn e ? e.Tag.Value : SpawnTag(d.Target);
-        string area = d.Area switch
-        {
-            null => "",
-            { Required: ExistingSpawn ea } => $"; TargetAreaTag = {{ Mode = Nearest; Tag = {ea.Tag.Value} }}; AutoDiscoverTargetArea = true",
-            var a => $"; TargetAreaTag = {{ Mode = Latest; Tag = {SpawnTag(a)} }}; AutoDiscoverTargetArea = true",
-        };
+        // The content objective sets the area to the place that the offer resolved (ContentObjective.Spawner).
+        string area = d.Area is null ? "" : "; AutoDiscoverTargetArea = true";
         string tier = d.TierOffset != 0 ? $"; TierOffset = {d.TierOffset.ToString(CultureInfo.InvariantCulture)}" : "";
         // Spec 2630: a content line replaces the game's line text (ContentVanillaLines); the game keeps the count, the danger and the area.
         string line = d.LineText is not null ? $"; OverrideDisplayFormatKey = \"{ContentVanillaLines.Key}\"" : "";
         string mode = target is ExistingSpawn ? "Mode = Nearest; " : "";
-        return $"{{ Type = DefeatShips; TargetsTag = {{ {mode}Tag = {tag}; Max = {max} }}{area}{tier}{line}; AllowSurrender = false }}";
+        // Spec 2617: only the targets of this offer's spawn batch (an existing target is the world's nearest one).
+        string batch = target is ExistingSpawn ? "" : "; LimitToBatch = true";
+        return $"{{ Type = DefeatShips; TargetsTag = {{ {mode}Tag = {tag}; Max = {max}{batch} }}{area}{tier}{line}; AllowSurrender = false }}";
     }
 
     /// <summary>The generator of a spawn that an outcome runs.</summary>

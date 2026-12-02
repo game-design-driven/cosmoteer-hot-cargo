@@ -72,6 +72,20 @@ public static class ContentArea
             ContentRuntime.SpawnOffer(Sim(), Find(parts[0]), new FastRand(Sim().Rand.UInt64()), default, anyNebula: parts is [_, "nonebula"]);
             Autotest.Wait(2);
         };
+        // ms_offer_defeat <id> <spawn>: removes the ships of a spawn of the first offer of the content mission in this system (C2: a dead
+        // courier removes its offer).
+        Autotest.Commands["ms_offer_defeat"] = arg =>
+        {
+            var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2) throw new InvalidOperationException("usage: ms_offer_defeat <id> <spawn>");
+            var offer = Missions.MissionArea.Offers(Sim()).FirstOrDefault(m => m.MetatypeID.ToString() == Find(parts[0]).Metatype)
+                ?? throw new InvalidOperationException($"no offer of {parts[0]} in this system");
+            (ContentObjective.Of(offer) ?? throw new InvalidOperationException($"the offer {parts[0]} has no content objective")).TestDefeat(Sim(), parts[1]);
+            _defeatedOffer = offer;
+        };
+        // ms_offer_listed: 1 while the offer of the last ms_offer_defeat is still in an offer list of this system.
+        Autotest.Fields["ms_offer_listed"] = () =>
+            Missions.MissionArea.Offers(Sim()).Contains(_defeatedOffer ?? throw new InvalidOperationException("no ms_offer_defeat ran")) ? 1 : 0;
         // ms_accept <id>: accepts the first offer of the content mission in this system.
         Autotest.Commands["ms_accept"] = arg => Missions.MissionArea.AcceptOffer(Find(arg).Metatype);
         // ms_force <id> [nonebula]: ms_offer, then ms_accept.
@@ -230,6 +244,16 @@ public static class ContentArea
             var mid = (from + to) * 0.5f;
             Autotest.Commands["camera"](string.Create(CultureInfo.InvariantCulture, $"{mid.X} {mid.Y} {from.DistanceTo(to) * 1.35f}"));
         };
+        // ms_area_off: the largest distance from the area of a vanilla defeat to the place of its area spawn (C3: the same pass). 0: all match.
+        Autotest.Fields["ms_area_off"] = () =>
+        {
+            var o = Objective();
+            var plan = o.Plan ?? throw new InvalidOperationException($"{o.Content}: no plan");
+            return o.VanillaDefeats(plan).Where(x => x.Node.Defeat.Area is not null)
+                .Select(x => (x.Objective.POIDoodadID is { } id && Sim().Doodads[id] is { } poi ? poi.Location : throw new InvalidOperationException($"{o.Content}: a defeat without a live area"))
+                    .DistanceTo(o.SpawnOf(x.Node.Defeat.Area!).Location))
+                .DefaultIfEmpty(-1).Max();
+        };
         // ms_markers: live markers of the newest content mission (spec 2671).
         Autotest.Fields["ms_markers"] = () => Objective().Spawns.Sum(s => s.Markers.Count(id => Sim().Doodads[id] is not null));
         // ms_line: logs the objective line of the newest content mission.
@@ -286,6 +310,7 @@ public static class ContentArea
     static Cosmoteer.Modes.Career.Missions.Mission? _lastMission;
 
     static double _markedDist;
+    static Cosmoteer.Modes.Career.Missions.Mission? _defeatedOffer;
 
     static double Measure(string name)
     {

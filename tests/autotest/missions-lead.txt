@@ -5,6 +5,11 @@ newgame
 wait 8
 ev_set Enabled false
 godmode on
+# A dead courier removes its offer (LeadObjective.CheckExpired before).
+ms_offer blind_courier
+expect ms_offers_blind_courier >= 1
+ms_offer_defeat blind_courier courier
+waitfor ms_offer_listed == 0 30
 ms_force blind_courier
 expect ms_active_blind_courier == 1
 expect ms_markers == 1

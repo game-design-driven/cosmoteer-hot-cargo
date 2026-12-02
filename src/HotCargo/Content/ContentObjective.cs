@@ -131,6 +131,14 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                 marker.Location = to;
                 marker.Points = [to];
             }
+            // Spec 2633: a vanilla defeat shows the area that the offer resolved, so it is the same place as a step that reads that spawn.
+            foreach (var (node, defeat) in objective.VanillaDefeats(plan))
+                if (node.Defeat.Area is { } area)
+                {
+                    var place = objective.SpawnOf(area);
+                    defeat.POIDoodadID = place.World.Concat(place.Markers).LastOrDefault() is { } id && id != default
+                        ? id : throw new InvalidOperationException($"{area.Name}: the defeat area has no object");
+                }
             // The tier of the mission: the highest tier of its places (spec 139), at least 1.
             var tiers = ((CareerSimModeManager)sim.Mode).TierFields;
             objective.Tier = Math.Max(1, objective.Spawns.SelectMany(s => s.Places).Select(tiers.GetTier).DefaultIfEmpty(tiers.GetTier(loc)).Max());
@@ -245,7 +253,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     bool IsThen(Step step) => Plan?.Tree.ThenSteps.Contains(step) == true;
 
     /// <summary>The plan, or null when the content is gone or changed since this mission started (spec 2672).</summary>
-    ContentRuntime.MissionPlan? Plan => ContentRuntime.TryPlan(Content) is { } p && p.Hash == DefinitionHash ? p : null;
+    internal ContentRuntime.MissionPlan? Plan => ContentRuntime.TryPlan(Content) is { } p && p.Hash == DefinitionHash ? p : null;
 
     /// <summary>The steps of a track; empty when the content is gone or changed.</summary>
     internal IReadOnlyList<Step> StepsOf(ContentSteps track) => Plan is { } p ? p.Tree.Tracks[track.Track] : [];
@@ -386,16 +394,33 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     }
 
     /// <summary>Spec 38: the risk chance of a mission now, from its risk roll. Null: no risk roll, or no content mission.</summary>
-    internal static float? RiskOf(VanillaMission m)
+    internal static float? RiskOf(VanillaMission m) => Of(m) is { Plan.Definition.Risk: { } risk } content ? content.ChanceNow(risk, m.Game) : null;
+
+    /// <summary>The content objective of a mission, or null when it is no content mission.</summary>
+    internal static ContentObjective? Of(VanillaMission m)
     {
         var all = new List<ContentObjective>();
-        foreach (var o in m.Objectives) o.GetObjectives(all);
-        return all.FirstOrDefault() is { Plan.Definition.Risk: { } risk } content ? content.ChanceNow(risk, m.Game) : null;
+        m.GetObjectives(all);
+        return all.FirstOrDefault();
     }
 
-    SpawnState? Spawn(Spawn spawn) => Spawns.FirstOrDefault(s => s.Spawn == spawn.Name);
+    internal SpawnState? Spawn(Spawn spawn) => Spawns.FirstOrDefault(s => s.Spawn == spawn.Name);
 
     /// <summary>The state of a spawn that a step reads; a loud error when the mission has none (the checks make sure it has).</summary>
+    /// <summary>
+    /// The first ship of the spawn is gone. With hull, only a hull that is no longer in the mission's system, live or in stasis, is gone
+    /// (it is checked only while that system is the open one). False when the spawn has no ship yet.
+    /// </summary>
+    internal bool ShipGone(GameRoot game, Spawn spawn, bool hull)
+    {
+        if (Spawn(spawn)?.Ships.FirstOrDefault() is not { } ship) return false;
+        if (!hull) return !ship.IsAlive;
+        return game.Sim is { } sim && sim.NodeId().Equals(NodeId) && sim.Ships[ship.ShipID] is null && sim.Stasis[ship.ShipID] is null;
+    }
+
+    /// <summary>Spec 2633: an offer goes away when a ship that one of its steps needs is gone.</summary>
+    public override bool CheckExpired(GameRoot game) => base.CheckExpired(game) || Plan is { } plan && plan.Tree.Flatten().Any(s => s.Step.Required.Gone(this, game) is not null);
+
     internal SpawnState SpawnOf(Spawn spawn) => Spawn(spawn) ?? throw new InvalidOperationException($"{Content}: the spawn {spawn.Name} has no state");
 
     /// <summary>A step token: from the run of the step when it runs, else from a fresh run (its start values).</summary>
@@ -421,7 +446,10 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     {
         game.EventHub.Tick += _tick ??= Errors.Guarded<SimRoot>("content mission tick", OnTick);
         game.SwitchedSimulation += _switched ??= Errors.Guarded<EventArgs>("content mission system switch", OnSwitchedSimulation);
-        if (Plan is { } plan) LinkVanillaLines(plan.Tree.Root is SequenceNode root ? root.Items : [plan.Tree.Root], SubObjectives);
+        // Spec 2630: a vanilla defeat with a content line shows that line.
+        if (Plan is { } plan)
+            foreach (var (node, defeat) in VanillaDefeats(plan))
+                if (node.Defeat.LineText is { } text) ContentVanillaLines.Set(defeat, game => text.Render(t => Fill(t, game)));
         // Vanilla Sequential registers the children whose turn came.
         base.RegisterEvents(game, isLoading);
         if (Plan is null && Completion == CompletionState.InProgress)
@@ -431,20 +459,21 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         }
     }
 
-    /// <summary>Spec 2630: gives each vanilla defeat with a content line its line. The step tree and the objective tree have the same shape.</summary>
-    void LinkVanillaLines(IReadOnlyList<StepNode> nodes, IReadOnlyList<Objective> objectives)
+    /// <summary>Each vanilla defeat of the step tree with its objective. The step tree and the objective tree have the same shape.</summary>
+    internal IEnumerable<(VanillaDefeatNode Node, DefeatShipsObjective Objective)> VanillaDefeats(ContentRuntime.MissionPlan plan) =>
+        VanillaDefeats(plan.Tree.Root is SequenceNode root ? root.Items : [plan.Tree.Root], SubObjectives);
+
+    IEnumerable<(VanillaDefeatNode, DefeatShipsObjective)> VanillaDefeats(IReadOnlyList<StepNode> nodes, IReadOnlyList<Objective> objectives)
     {
         if (nodes.Count != objectives.Count) throw new InvalidOperationException($"{Content}: the objective tree does not match the step tree");
-        foreach (var (node, objective) in nodes.Zip(objectives))
-            switch (node)
-            {
-                case SequenceNode q: LinkVanillaLines(q.Items, ((SequentialObjective)objective).SubObjectives); break;
-                case AnyOrderNode a: LinkVanillaLines(a.Branches, ((AnyOrderObjective)objective).SubObjectives); break;
-                case TimeLimitNode l: LinkVanillaLines([l.Inner], ((TimeLimitObjective)objective).SubObjectives); break;
-                case VanillaDefeatNode { Defeat.LineText: { } text }:
-                    ContentVanillaLines.Set(objective, game => text.Render(t => Fill(t, game)));
-                    break;
-            }
+        return nodes.Zip(objectives).SelectMany(x => x.First switch
+        {
+            SequenceNode q => VanillaDefeats(q.Items, ((SequentialObjective)x.Second).SubObjectives),
+            AnyOrderNode a => VanillaDefeats(a.Branches, ((AnyOrderObjective)x.Second).SubObjectives),
+            TimeLimitNode l => VanillaDefeats([l.Inner], ((TimeLimitObjective)x.Second).SubObjectives),
+            VanillaDefeatNode v => [(v, (DefeatShipsObjective)x.Second)],
+            _ => [],
+        });
     }
 
     public override void UnregisterEvents(GameRoot game)
@@ -479,6 +508,13 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             var c = new StepContext(this, track, step, game);
             if (track.Run is null)
             {
+                // Spec 2661, C6: a step that reads a spawn without its objects (a spawn that failed) fails the mission with an error report.
+                if (def.Reads.FirstOrDefault(r => Spawn(r) is not { } s || r.Required is ShipsSpawn && s.Ships.Count == 0) is { } empty)
+                {
+                    Errors.Report("content step", $"{Content}: the step {step.Name} reads the spawn {empty.Name}, which has no objects, so the mission fails");
+                    FailMission("spawn missing");
+                    return;
+                }
                 track.Run = def.NewRun() ?? throw new InvalidOperationException($"{Content}: the step {step.Name} is a vanilla objective, not a content step");
                 track.Run.Start(c);
                 track.Changed();
@@ -682,17 +718,14 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     }
 
     /// <summary>
-    /// Spawns an outcome spawn. A spawn that throws or makes no ships fails the mission once, with an error report: a retry in the next
-    /// tick would run the roll and its effects again. Ships that it made before the error stay in its state.
+    /// C6: spawns an outcome spawn. A spawn that throws or makes no ships in this call gets an error report, and the mission goes on, as the
+    /// missions before content did. It is not tried again: a retry would run the roll and its effects again. Ships that it made before the
+    /// error stay in its state. A step that reads the spawn fails the mission when the spawn has no ships (RunTrack).
     /// </summary>
     void SpawnNow(SimRoot sim, Spawn spawn, Vector2 near)
     {
         try { TrySpawn(sim, spawn, near); }
-        catch (Exception ex)
-        {
-            Errors.Report("content spawn", $"{Content}: the spawn {spawn.Name} failed, so the mission fails: {ex.Message}", ex);
-            FailMission("spawn failed");
-        }
+        catch (Exception ex) { Errors.Report("content spawn", $"{Content}: the spawn {spawn.Name} failed: {ex.Message}", ex); }
     }
 
     void TrySpawn(SimRoot sim, Spawn spawn, Vector2 near)
@@ -704,15 +737,17 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         var root = spawn.Required.Anchor == Anchor.Fleet
             ? (SimQueries.NearestHumanShip(sim, near) ?? throw new InvalidOperationException($"{Content}: no human ship for the spawn {spawn.Name}")).DetWorldCenter
             : near;
+        int count = 0;
         try { ContentRuntime.Generator(spawn).Generate(sim, rand, loadInstantly: true, rootLoc: root); }
         finally
         {
             var spawned = ShipIds(sim).Where(id => !before.Contains(id)).Order().ToList();
+            count = spawned.Count;
             state.Ships.AddRange(spawned.Select(id => new ObjectiveTargetShip(sim.RequireGame(), sim.NodeId(), id)));
-            Log.Info($"content mission {Content}: spawned {spawn.Name}, {spawned.Count} ships");
-            ContentTelemetry.Spawn(this, spawn.Name, spawned.Count);
+            Log.Info($"content mission {Content}: spawned {spawn.Name}, {count} ships");
+            ContentTelemetry.Spawn(this, spawn.Name, count);
         }
-        if (state.Ships.Count == 0) throw new InvalidOperationException($"the spawn {spawn.Name} made no ships");
+        if (count == 0) throw new InvalidOperationException($"the spawn {spawn.Name} made no ships");
     }
 
     /// <summary>Every ship of the system: live ships and ships in stasis (a spawn far from the players starts in stasis).</summary>

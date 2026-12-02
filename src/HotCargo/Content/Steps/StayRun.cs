@@ -77,12 +77,16 @@ internal sealed class StayRun : StepRun<StayStep>
             return null;
         }
         if (outcome == StayOutcome.Holding)
+        {
+            // A wave comes at the object that the players hold now (the first whose clock is not full; the last one at the end).
+            var at = Current(c, need) is >= 0 and var i ? points[i] : points[^1];
             for (int row = 0; row < d.EveryRows.Count; row++)
                 for (int n = StayModel.Due(before, Held.Sum(), d.EveryRows[row].Seconds(t)); n > 0; n--)
                 {
                     Fired[row]++;
-                    c.Mission.RunEffects(c.Sim, d.EveryRows[row].Effects, points[0]);
+                    c.Mission.RunEffects(c.Sim, d.EveryRows[row].Effects, at);
                 }
+        }
         if (outcome != StayOutcome.Done) return null;
         if (d.Gives is not { } item) return points[^1];
         // The ship that stays gets the item; with no room the step waits (spec 1144).

@@ -1,3 +1,5 @@
+using Cosmoteer.Game;
+
 namespace HotCargo.Content;
 
 /// <summary>Spec 2630: a step of a mission.</summary>
@@ -43,6 +45,12 @@ public abstract record StepDef
 
     /// <summary>A new runtime of the step, with its saved state (spec 2630). Null for a vanilla objective.</summary>
     internal abstract StepRun? NewRun();
+
+    /// <summary>
+    /// Spec 2633: why a ship that the step needs is gone, or null. It works before the step runs, so a dead courier, a lost hulk or a dead
+    /// station also removes the offer (ContentObjective.CheckExpired). A spawn that does not exist yet is not gone.
+    /// </summary>
+    internal virtual string? Gone(ContentObjective mission, GameRoot game) => null;
 }
 
 /// <summary>Spec 2635: a row of <see cref="StepDef.Every"/>.</summary>
@@ -122,6 +130,7 @@ public sealed record MeetStep(Spawn Ship) : StepDef
 
     internal override IEnumerable<Spawn> Reads => [Ship];
     internal override StepRun NewRun() => new MeetRun();
+    internal override string? Gone(ContentObjective mission, GameRoot game) => mission.ShipGone(game, Ship, hull: false) ? "ship_lost" : null;
 }
 
 /// <summary>
@@ -132,6 +141,10 @@ public sealed record DeliverStep(Spawn Ship, Spawn To, Role Role) : StepDef
 {
     internal override IEnumerable<Spawn> Reads => [Ship, To];
     internal override StepRun NewRun() => new DeliverRun();
+
+    // A towed hulk is junk: it stays a target while its hull exists, live or in stasis (spec 2631).
+    internal override string? Gone(ContentObjective mission, GameRoot game) =>
+        mission.ShipGone(game, Ship, hull: Role is TowedRole) ? "ship_lost" : mission.ShipGone(game, To, hull: false) ? "destination_lost" : null;
 }
 
 /// <summary>Spec 2639: what moves the ship of a <see cref="DeliverStep"/>.</summary>

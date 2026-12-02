@@ -79,13 +79,10 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
     {
         var d = Def(c);
         var target = Ship(c);
-        var to = c.Mission.SpawnOf(d.To);
-        // A towed hulk is junk: it stays a target while its hull exists, live or in stasis (spec 2631).
-        bool gone = d.Role is TowedRole ? !Exists(c.Sim, target.ShipID) : !target.IsAlive;
-        if (gone || to.Ships.FirstOrDefault() is { IsAlive: false })
+        if (d.Gone(c.Mission, c.Game) is { } why)
         {
-            Log.Info($"content deliver {c.Step.Name}: {(gone ? "the ship is gone" : "the destination is gone")}");
-            c.Mission.Fail(c.Game, gone ? "ship_lost" : "destination_lost", null);
+            Log.Info($"content deliver {c.Step.Name}: {why}");
+            c.Mission.Fail(c.Game, why, null);
             return null;
         }
         if (d.Role is EscortRole or LeadRole)
@@ -93,7 +90,8 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
             // Spec 1881 to 1883: the guard rule runs, also in stasis, where only its clock can lose the ship.
             bool guarded = EscortGuard.Tick(c.Sim, target, Guard, c.Mission.Tier, RaiderTag, c.Track.Changed, () => c.Mission.Fail(c.Game, "taken", null));
             if (c.Mission.Completion != CompletionState.InProgress || target.TargetShip is not { } ship) return null;
-            if (Arrived(c, d, ship) is { } done) return done;
+            // Spec 2698: every escort role arrives only while guarded, so it never completes alone.
+            if (guarded && Arrived(c, d, ship) is { } done) return done;
             if (d.Role is EscortRole escort) Escort(c, d, escort, ship, guarded);
             else Lead(c, d, ship, guarded);
             return null;
@@ -290,7 +288,10 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
         var ship = c.Sim.Ships[Ship(c).ShipID] ?? throw new InvalidOperationException($"{c.Step.Name}: the ship is not live; bring a player near it first");
         var at = DestinationPoint(c, d) + new Vector2(ship.DetWorldBoundingCircle.Radius + Math.Min(700f, ShipDelivery.Gap(c.Game) - 100f), 0f);
         Dev.Autotest.Teleport(ship, at);
-        Missions.MissionArea.TeleportPlayers(at + new Vector2(0f, 800f));
+        // The nearest player stays within half of EscortPaceGap of the ship's hull: an escort or a lead arrives only while guarded (spec
+        // 2698). TeleportPlayers puts the first player 400 beside the point that it gets.
+        float gap = MissionArea.TunablesFor(c.Game).EscortPaceGap / 2f;
+        Missions.MissionArea.TeleportPlayers(at + new Vector2(ship.DetWorldBoundingCircle.Radius + gap - 400f, 0f), clear: true);
     }
 
     static System.Numerics.Vector2 N(Vector2 v) => new(v.X, v.Y);
