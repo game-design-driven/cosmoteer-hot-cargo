@@ -315,12 +315,7 @@ internal static class ContentRuntime
                 case Core.MissionSlot m:
                     var plan = Plans[fills[0].FullId!];
                     m.Metatype = new ID<MissionMetatype>(plan.Metatype);
-                    m.Bound = (sim, rand, at) =>
-                    {
-                        ContentObjective.LastCreated = null;
-                        SpawnOffer(sim, plan, rand, at);
-                        return ContentObjective.LastCreated?.Content == plan.Handle.FullId;
-                    };
+                    m.Bound = (sim, rand, at) => SpawnOffer(sim, plan, rand, at) is not null;
                     break;
                 case Core.PageSlot p:
                     p.Bound = ContentPages.PageId((Page)fills[0], own: true);
@@ -621,11 +616,12 @@ internal static class ContentRuntime
     internal static bool AlwaysOffer;
 
     /// <summary>
-    /// Spawns a mission's offer group at a root location. Sim.Rand gets its state back after (spec 2626). Tests: with anyNebula, the
-    /// spawns ignore their nebula rules (a start system has no storm).
+    /// Spawns a mission's offer group at a root location and returns the objective of its mission; null when the offer dropped. Sim.Rand
+    /// gets its state back after (spec 2626). Tests: with anyNebula, the spawns ignore their nebula rules (a start system has no storm).
     /// </summary>
-    internal static void SpawnOffer(SimRoot sim, MissionPlan plan, Rand rand, Vector2 root, bool anyNebula = false)
+    internal static ContentObjective? SpawnOffer(SimRoot sim, MissionPlan plan, Rand rand, Vector2 root, bool anyNebula = false)
     {
+        ContentObjective.LastCreated = null;
         var generator = anyNebula ? ReadGenerator(Safe(plan.Handle.FullId!) + "_any_nebula", OfferGroup(plan, anyNebula: true)) : plan.Generator!;
         var mode = (CareerSimModeManager)sim.Mode;
         sim.Rand.GetState(out ulong a, out ulong b);
@@ -640,6 +636,7 @@ internal static class ContentRuntime
         {
             sim.Rand.SetState(a, b);
         }
+        return ContentObjective.LastCreated is { } objective && objective.Content == plan.Handle.FullId ? objective : null;
     }
 
     /// <summary>Spec 2657: the content hash goes into the vanilla rules hash, so the join check refuses a client whose content differs.</summary>

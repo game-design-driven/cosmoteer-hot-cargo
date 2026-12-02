@@ -189,8 +189,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     }
 
     /// <summary>
-    /// The objective that the spawner made last, in sim logic. The mission spawner adds the mission to the log a step later
-    /// (SimRoot.EnqueueDeterministic), so a slot start (spec 2613) reads its result here, at once.
+    /// The objective that the spawner made last, in sim logic. Only ContentRuntime.SpawnOffer reads it. Limit: the vanilla MissionSpawner
+    /// creates the objective inside DoSpawn, which returns nothing, and adds the mission to the log a step later
+    /// (SimRoot.EnqueueDeterministic), so no return path exists. Revisit if Hot Cargo replaces the vanilla mission spawner.
     /// </summary>
     internal static ContentObjective? LastCreated;
 
