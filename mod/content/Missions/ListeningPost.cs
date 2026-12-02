@@ -60,6 +60,8 @@ sealed class ListeningPost : Story
         approach.Is((Steps.Deliver(scout, hostile, Roles.Follow) with { Within = t => t.Mechanics.ScanRange })
             .Line($"Take {Token.Ship(scout)} within {Token.WithinKm(approach)} km of the base")
             .Order("<b>[Click]</b> Start the scan here", Orders.Confirm)
+            // One limit of 30 minutes for the approach and the scan together: the scan is a step that the approach starts.
+            .OnEnd(Outcomes.Then(scan))
             .TimeLimit(30 * 60));
         scan.Is((Steps.Stay(Fleet.Any, scout, t => t.Mechanics.Scan.GuardRadius, t => t.Mechanics.Scan.Seconds) with
         {
@@ -71,8 +73,7 @@ sealed class ListeningPost : Story
             .Every(t => t.Mechanics.Scan.WaveSeconds, t => t.Mechanics.Scan.FirstWaveSeconds, Outcomes.Spawn(raiders))
             .Order($"<b>[Click]</b> Intensive scan: harder next wave, +{Token.BoostPercent(scan)}% pay (now x{Token.PayFactor(scan)})",
                 Orders.Boost(raiders, t => t.Mechanics.MaxIntensivePerWave, t => t.Mechanics.IntensiveExtraShips, t => t.Mechanics.IntensiveExtraTier,
-                    t => t.Mechanics.IntensivePayBonus))
-            .TimeLimit(30 * 60));
+                    t => t.Mechanics.IntensivePayBonus)));
 
         listen.Is(new()
         {
@@ -83,7 +84,7 @@ sealed class ListeningPost : Story
             // Spies talk to spies: a small informant risk, and the scan itself is loud.
             Terms = new() { AcceptFee = 0, FlatHeat = 3, TrailWeight = 1, InformantChance = 0.1f },
             Spawns = [site],
-            Steps = [approach, scan, Steps.CollectPay],
+            Steps = [approach, Steps.CollectPay],
             // Waves next to a hostile base: 2x money (more with intensive scans), 3x fame (C# waves pay no kill fame).
             Pay = [Pay.StandardMoney(_ => 2), Pay.StandardFame(3), Pay.StandardReputation(2)],
         });
