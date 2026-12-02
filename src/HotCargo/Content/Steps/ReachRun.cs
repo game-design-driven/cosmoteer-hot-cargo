@@ -45,7 +45,7 @@ internal sealed class ReachRun : StepRun<ReachStep>
         if (!c.Sim.Ships.HumanPlayerSignificantShips.Any(s => s.DetWorldCenter.DistanceTo(place.Location) <= c.Sim.Stasis.Rules.StasisLiveRange))
         {
             Log.Info($"content reach {c.Step.Name}: the deadline passed unseen");
-            c.Mission.Fail(c.Game, "unseen", d.Unseen);
+            c.Mission.Fail(c.Game, "unseen", d.Unseen, targetLost: false);
             return null;
         }
         Log.Info($"content reach {c.Step.Name}: the deadline passed with a ship near");

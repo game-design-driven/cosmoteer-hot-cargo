@@ -92,7 +92,7 @@ sealed class MagpieRivalry : Story
 		});
 		raceStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainSalvageRace"),
+			Mission = StageMissions.SalvageRace,
 			Title = "Salvage Race",
 			Text = "Haul 3 processors from the corporate pod to the station.\nRook's Magpies race you for it.",
 			Terms = new() { FlatHeat = 2f, TrailWeight = 1f, RivalGroup = "magpies", InformantChance = 0f },
@@ -133,7 +133,7 @@ sealed class MagpieRivalry : Story
 		});
 		ambushStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainAmbush"),
+			Mission = StageMissions.Ambush,
 			Title = "Take It Back",
 			Text = "Destroy Rook's ships.\nYour processors drift out of the wreck: pick them up.",
 			Where = StageWhere.Arrival,

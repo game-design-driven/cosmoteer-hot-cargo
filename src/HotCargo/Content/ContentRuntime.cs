@@ -69,7 +69,10 @@ internal static class ContentRuntime
                         break;
                 }
         }
+        /// <summary>The offer group: a board or slot offer, an outcome mission, or a Station stage.</summary>
         public SimulationGenerator? Generator { get; set; }
+        /// <summary>Spec 2628: a stage mission straight into the log (a Return or Arrival stage). Null for any other offer.</summary>
+        public SimulationGenerator? LogGenerator { get; set; }
 
         /// <summary>The spawner tag of an offer spawn (spec 2617). Searched once, in the batch that spawns it; then the state holds the object.</summary>
     }
@@ -123,14 +126,18 @@ internal static class ContentRuntime
         if (!problems.Any(IsError))
         {
             // The plans come first: a page outcome names the metatype of the mission that it starts.
+            // Spec 2628: every chain stage mission shares the chain metatype; the stage names it.
             foreach (var m in loaded.Handles.OfType<Mission>())
-                Plans[m.FullId!] = new MissionPlan(m, OwnMod, ContentRuntimeModel.MetatypeId(OwnMod, m.Id!, own: true), Version);
-            pages.AddRange(loaded.Handles.OfType<Page>().Where(h => h.Definition is not null).Select(h => ContentPages.Page(h, own: true)));
-            chains.AddRange(loaded.Handles.OfType<Chain>().Where(h => h.Definition is not null).Select(h => ContentPages.Chain(h, own: true)));
+                Plans[m.FullId!] = new MissionPlan(m, OwnMod, m.Required.Offer is StageOffer ? Chains.ChainLibrary.Metatype.ToString() : ContentRuntimeModel.MetatypeId(OwnMod, m.Id!, own: true), Version);
             foreach (var s in loaded.Handles.OfType<Spawn>()) SpawnTags[s] = ContentRuntimeModel.MetatypeId(OwnMod, s.Id!, own: true);
+            // The bound plans come before the chains: a chain stage holds the generators of its mission.
             foreach (var plan in Plans.Values)
                 try { Bind(plan); }
                 catch (Exception ex) { problems.Add($"error {plan.Handle.Name}: the binding failed: {Messages(ex)}"); }
+            pages.AddRange(loaded.Handles.OfType<Page>().Where(h => h.Definition is not null).Select(h => ContentPages.Page(h, own: true)));
+            foreach (var chain in loaded.Handles.OfType<Chain>().Where(h => h.Definition is not null))
+                try { chains.Add(ContentPages.Chain(chain, own: true)); }
+                catch (Exception ex) { problems.Add($"error {chain.Name}: the binding failed: {Messages(ex)}"); }
             foreach (var s in loaded.Handles.OfType<Spawn>().Where(WritesRules))
                 try { Generator(s); }
                 catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {Messages(ex)}"); }
@@ -253,14 +260,17 @@ internal static class ContentRuntime
 
     static void Bind(MissionPlan plan)
     {
-        string category = Prepare(plan);
-        GameApp.Rules.CareerMode.MissionMetatypes[new ID<MissionMetatype>(plan.Metatype)] = new MissionMetatype
-        {
-            NameKey = "HotCargoContent/Name",
-            DescriptionKey = "HotCargoContent/Desc",
-            CategoryID = new ID<MissionCategory>(category),
-        };
+        string? category = Prepare(plan);
+        // A stage mission has the chain metatype of mod/chains/actions.rules.
+        if (category is not null)
+            GameApp.Rules.CareerMode.MissionMetatypes[new ID<MissionMetatype>(plan.Metatype)] = new MissionMetatype
+            {
+                NameKey = "HotCargoContent/Name",
+                DescriptionKey = "HotCargoContent/Desc",
+                CategoryID = new ID<MissionCategory>(category),
+            };
         plan.Generator = ReadGenerator(Safe(plan.Handle.FullId!), OfferGroup(plan));
+        if (plan.Definition.Offer is StageOffer) plan.LogGenerator = ReadGenerator(Safe(plan.Handle.FullId!) + "_log", OfferGroup(plan, stageLog: true));
         // Spec 2626: a page outcome names the mission by its metatype, as it names a spawn of spawns.rules, and spawns it as a board offer
         // spawns (the same objects of the world), at the place of the player who chose.
         if (plan.Definition.Offer is FromOutcomeOffer) Events.EventLibrary.AddMission(plan.Metatype, (sim, rand, at) => SpawnOffer(sim, plan, rand, at));
@@ -290,6 +300,14 @@ internal static class ContentRuntime
         }
     }
 
+    /// <summary>Spec 2628: the generator of a stage mission for the stage's where: the station offer, or straight into the log.</summary>
+    internal static SimulationGenerator StageGenerator(Mission m, Chains.StageWhere where)
+    {
+        var plan = Plan(m.FullId ?? throw new InvalidOperationException($"{m.Name}: a mission without an ID"));
+        if (plan.Definition.Offer is not StageOffer) throw new InvalidOperationException($"{m.Name}: a chain stage names only a mission with Offers.Stage");
+        return (where == Chains.StageWhere.Station ? plan.Generator : plan.LogGenerator) ?? throw new InvalidOperationException($"{m.Name}: the stage mission is not bound");
+    }
+
     /// <summary>Spec 2626: the spawn name of a mission that a page outcome starts (its metatype; Bind adds its start to the events).</summary>
     internal static string OutcomeMission(Mission m)
     {
@@ -298,14 +316,15 @@ internal static class ContentRuntime
             : throw new InvalidOperationException($"{m.Name}: a page outcome starts only a mission with Offers.FromOutcome");
     }
 
-    /// <summary>Builds the pay effects of a plan and returns the vanilla mission category of its offer.</summary>
-    static string Prepare(MissionPlan plan)
+    /// <summary>Builds the pay effects of a plan and returns the vanilla mission category of its offer; null for a stage mission (the chain metatype).</summary>
+    static string? Prepare(MissionPlan plan)
     {
         plan.Pays = Pays(plan.Tree.Tracks.SelectMany(steps => steps).ToList());
         return plan.Definition.Offer switch
         {
             BoardOffer board => ContentLoader.Snake(board.List.ToString()),
             FromOutcomeOffer o => ContentLoader.Snake(o.List.ToString()),
+            StageOffer => null,
             var o => throw new InvalidOperationException($"{plan.Handle.Name}: the offer {o.GetType().Name} has no binding yet"),
         };
     }
@@ -349,11 +368,12 @@ internal static class ContentRuntime
     /// center and its mission spawner is at the nearest station of the offer's kind. An outcome's root and mission spawner are at the
     /// human ship of the player who chose (spec 2626).
     /// </summary>
-    static string OfferGroup(MissionPlan plan, bool anyNebula = false)
+    static string OfferGroup(MissionPlan plan, bool anyNebula = false, bool stageLog = false)
     {
         var def = plan.Definition;
         var board = def.Offer as BoardOffer;
-        if (board is null && def.Offer is not FromOutcomeOffer) throw new InvalidOperationException($"{plan.Handle.Name}: the offer {def.Offer.GetType().Name} has no group");
+        // Spec 2628: a Station stage is an offer at the chain's station (the nearest station to the root), with that station's faction.
+        bool stageStation = def.Offer is StageOffer && !stageLog;
         var sb = new StringBuilder();
         sb.Append("\t\t{\n\t\t\tType = None\n\t\t\tTags = [hc_group_content]\n\t\t\tSuppressLocationAssertions = true\n");
         if (board?.Sector is { } flag) sb.Append("\t\t\tConditions { RequireSpawnFlags = [").Append(flag.Value).Append("] }\n");
@@ -361,10 +381,12 @@ internal static class ContentRuntime
         foreach (var spawn in def.Spawns) sb.Append(ContentSpawnText.Write(spawn, SpawnTag, "\t\t\t\t", anyNebula));
         sb.Append("\t\t\t\t{\n\t\t\t\t\tType = Mission\n")
           .Append("\t\t\t\t\tMetatype = ").Append(plan.Metatype).Append('\n')
-          .Append(board is null ? "\t\t\t\t\tSpawnAt = Player\n"
-              : $"\t\t\t\t\tSpawnAt = Tag\n\t\t\t\t\tSpawnAtTag = {{ Mode=Nearest; Tag={ContentLoader.Snake(board.At.ToString())}_station; }}\n")
+          .Append(board is not null ? $"\t\t\t\t\tSpawnAt = Tag\n\t\t\t\t\tSpawnAtTag = {{ Mode=Nearest; Tag={ContentLoader.Snake(board.At.ToString())}_station; }}\n"
+              : stageStation ? "\t\t\t\t\tSpawnAt = Tag\n\t\t\t\t\tSpawnAtTag = { Mode=Nearest; Tag=station; }\n"
+              : "\t\t\t\t\tSpawnAt = Player\n")
           .Append(def.Faction switch
           {
+              _ when stageStation => "\t\t\t\t\tFaction = OwnerOfTag\n\t\t\t\t\tFactionTag = &SpawnAtTag\n\t\t\t\t\tOkayIfFactionTagNotFound = true\n",
               NoFaction => "\t\t\t\t\tFaction = None\n",
               // A required owner drops the offer in ContentObjective.Spawner: vanilla keeps a mission whose station has no faction.
               StationFaction when board is not null => "\t\t\t\t\tFaction = OwnerOfTag\n\t\t\t\t\tFactionTag = &SpawnAtTag\n\t\t\t\t\tOkayIfFactionTagNotFound = true\n",
@@ -400,6 +422,8 @@ internal static class ContentRuntime
         TrackNode t => $"{{ Type = HotCargoContentSteps; Track = {t.Index} }}",
         VanillaDefeatNode v => DefeatShips(v.Defeat),
         VanillaHandOverNode h => HandOver(plan, h.HandOver),
+        VanillaBringNode b => $"{{ Type = DeliverResources; ResourceType = {b.Bring.Resource.Value}; Amount = [{b.Bring.Min}, {b.Bring.Max}]; DeliveryLocationTag = {Search(b.Bring.To)}"
+            + (b.Bring.Area is { } area ? $"; SuggestedCollectionAreaTag = {Search(area)}" : "") + " }",
         VanillaProtectNode p => $"{{ Type = ProtectShips; TargetsTag = {{ Tag = {SpawnTag(p.Protect.Target)}; Max = {Math.Max(p.Protect.Target.Required.Count, p.Protect.Target.Required.CountMax)}; LimitToBatch = true }} }}",
         TimeLimitNode l => string.Create(CultureInfo.InvariantCulture, $"{{ Type = TimeLimit; TimeLimit = {(int)l.Seconds / 60}:{(int)l.Seconds % 60:00}; SubObjectives = [{Objective(plan, l.Inner)}] }}"),
         _ => throw new InvalidOperationException($"{plan.Handle.Name}: unknown step node {node.GetType().Name}"),
@@ -417,6 +441,7 @@ internal static class ContentRuntime
         if (h.Page is { } page) sb.Append("; Page = \"").Append(ContentPages.PageId(page, own: plan.Mod == OwnMod)).Append('"');
         if (h.Ship is { } ship) sb.Append("; ShipTag = ").Append(Search(ship));
         if (h.Area is { } area) sb.Append("; ContactAreaTag = ").Append(Search(area));
+        if (h.Source is { } source) sb.Append("; SourceShipTag = ").Append(Search(source));
         if (h.Item is null) sb.Append("; LineKey = \"").Append(ContentVanillaLines.Key).Append('"');
         return sb.Append(" }").ToString();
     }

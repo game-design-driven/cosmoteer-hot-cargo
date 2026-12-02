@@ -4,11 +4,11 @@ using HotCargo.Events;
 
 sealed class OkaforPickup : Story
 {
-	[Id("okafor_pickup")] readonly Page okaforPickup = new();
+	[Id("okafor_pickup")] public static readonly Page Pickup = new();
 
 	public override void Define()
 	{
-		okaforPickup.Is(new()
+		Pickup.Is(new()
 		{
 			Trigger = EventTrigger.Hail,
 			HailTarget = HailTarget.Contact,

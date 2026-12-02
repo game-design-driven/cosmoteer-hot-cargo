@@ -20,6 +20,12 @@ internal interface IGuardJob
     bool Guards => true;
 }
 
+/// <summary>Spec 1103: an objective that knows whether it failed because it lost its ship, its target or its item (a chain's "lost").</summary>
+internal interface ITargetLoss
+{
+    bool TargetLost { get; }
+}
+
 /// <summary>A Hot Cargo objective that owns target area markers: they exist for this objective and go with its mission.</summary>
 internal interface IMissionMarkers
 {

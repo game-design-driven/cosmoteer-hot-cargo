@@ -73,7 +73,7 @@ sealed class QuietDefector : Story
 		});
 		extractStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainExtraction"),
+			Mission = StageMissions.Extraction,
 			Title = "Extraction",
 			Text = "Destroy the escorts of the transport that carries Sabine Okafor, within 7 min.\nThen hail the transport and bring her aboard.",
 			Terms = new() { AcceptFee = 0.3f, FlatHeat = 8f, TrailWeight = 1.5f, InformantChance = 0.1f },
@@ -108,7 +108,7 @@ sealed class QuietDefector : Story
 		});
 		depotStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainDepot"),
+			Mission = StageMissions.Depot,
 			Title = "Okafor's Depot",
 			Text = "Destroy the corporate supply depot and its guards.\nA tech crate drifts out of the wreck: pick it up.",
 			Where = StageWhere.Arrival,
@@ -121,7 +121,7 @@ sealed class QuietDefector : Story
 		});
 		vengeanceStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainAmbush"),
+			Mission = StageMissions.Ambush,
 			Title = "Okafor's Friends",
 			Text = "Destroy Okafor's friends from the fleet.\nThey know who sold her.",
 			Where = StageWhere.Arrival,

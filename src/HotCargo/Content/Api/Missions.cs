@@ -56,6 +56,13 @@ public static class Offers
     /// Otherwise like <see cref="FromOutcome"/>: its spawns place from the human ship nearest to the point, and it goes into the log at once.
     /// </summary>
     public static Offer Slot(Core.MissionSlot slot, Board list) => new FromOutcomeOffer(list, slot);
+
+    /// <summary>
+    /// Spec 2628: a chain stage names the mission (<see cref="StageDef.Mission"/>), and the chain spawns it from the stage's root. A Station
+    /// stage offers it in the chain station's comms, with the station's faction; a Return or Arrival stage puts it into the log, with no
+    /// faction. Every stage mission has the metatype HotCargoChain; the stage gives its name, briefing and terms.
+    /// </summary>
+    public static Offer Stage { get; } = new StageOffer();
 }
 
 internal sealed record BoardOffer(Board List, Station At, Tuned<float> Chance, SpawnFlag? Sector) : Offer
@@ -65,6 +72,8 @@ internal sealed record BoardOffer(Board List, Station At, Tuned<float> Chance, S
 
 /// <summary>When a board offer rolls: right after a system generates, or at the first station visit of the system.</summary>
 internal enum BoardRoll { SystemGenerate, StationVisit }
+internal sealed record StageOffer : Offer;
+
 /// <summary>Straight into the log: from a page outcome, or from C# through the slot.</summary>
 internal sealed record FromOutcomeOffer(Board List, Core.MissionSlot? Slot = null) : Offer;
 

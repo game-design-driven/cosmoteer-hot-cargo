@@ -74,7 +74,7 @@ internal abstract class GuardedRoleRun : RoleRun
 
     internal override bool Tick(StepContext c, DeliverRun deliver, ObjectiveTargetShip target) =>
         // Spec 1881 to 1883: the guard rule runs, also in stasis, where only its clock can lose the ship.
-        EscortGuard.Tick(c.Sim, target, GuardState, c.Mission.Tier, RaiderTag, c.Track.Changed, () => c.Mission.Fail(c.Game, "taken", null));
+        EscortGuard.Tick(c.Sim, target, GuardState, c.Mission.Tier, RaiderTag, c.Track.Changed, () => c.Mission.Fail(c.Game, "taken", null, targetLost: true));
 
     internal override bool Counts => GuardState.Guarded;
     internal override bool Escorts => true;

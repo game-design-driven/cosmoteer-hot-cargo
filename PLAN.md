@@ -49,6 +49,9 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] Rescue Tow: mission slots (Core/Slots.cs, Offers.Slot); TowObjective is gone
   - [x] Courier Job (Offers.StationVisit, Core.ContentOffers, a hand-over Area)
 - [ ] 9 Chain stage missions, debt collection, the Buyer
+  - [x] The 10 chain stage missions are content (Offers.Stage, mod/content/Chains/StageMissions.cs); EscortObjective, AmbushFile and chains/missions.rules are gone
+  - [ ] Debt collection (Slots.Debt.Collect)
+  - [ ] The Buyer (Slots.Journey.Buyer)
 - [ ] 10 Beats: Mayday, relic, station attack, Pay It Forward, callbacks
 - [ ] 11 Cleanup: Legacy, metatype and sysgen rules, MechanicsArea chances, per-mission commands, missions-inventory
 - [ ] PC full suite green; delete PLAN.md

@@ -35,12 +35,12 @@ public sealed record ChainDef
 }
 
 /// <summary>
-/// Spec 2628: a stage. It names a mission (still a generator of <c>mod/chains/missions.rules</c> until batch 9 of spec 2697) or a page.
-/// Title and Text are the comms label and briefing of a mission stage.
+/// Spec 2628: a stage. It names a mission (with <see cref="Offers.Stage"/>) or a page. Title and Text are the comms label and briefing of
+/// a mission stage, and Terms its contract terms.
 /// </summary>
 public sealed record StageDef
 {
-    public LegacyMission? Mission { get; init; }
+    public Mission? Mission { get; init; }
     public Page? Page { get; init; }
     public string Title { get; init; } = "";
     public Text? Text { get; init; }
@@ -72,6 +72,3 @@ public sealed record Row
 
 /// <summary>Spec 166: the results of a chain stage mission. Any matches every result.</summary>
 public enum StageResult { Success, Fail, Timeout, Lost, Abandoned, Any }
-
-/// <summary>Spec 2697: a chain stage mission that is still a generator of mod/chains/missions.rules. Batch 9 removes it.</summary>
-public sealed record LegacyMission(string Generator);

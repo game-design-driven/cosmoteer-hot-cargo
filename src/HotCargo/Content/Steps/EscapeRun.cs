@@ -24,7 +24,7 @@ internal sealed class EscapeRun : StepRun<EscapeStep>
         if (Events.FleetHold.FleetHere(c.Sim) && Events.FleetHold.Left(c.Sim, item) == 0)
         {
             Log.Info($"content escape {c.Step.Name}: no {d.Item.Value} left in the fleet or the system");
-            c.Mission.Fail(c.Game, "item_lost", d.LostText);
+            c.Mission.Fail(c.Game, "item_lost", d.LostText, targetLost: true);
             return null;
         }
         var clear = c.Sim.Ships.HumanPlayerShips.OrderBy(s => s.UniqueID).FirstOrDefault(s =>

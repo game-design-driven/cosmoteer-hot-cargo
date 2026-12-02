@@ -64,7 +64,7 @@ internal sealed class InterceptRun : StepRun<InterceptStep>
             {
                 Log.Info($"content intercept {c.Step.Name}: {ship.Metadata.PlainShipName} reached the exit");
                 if (d.Through is { } through) c.Mission.ChatLine(c.Game, through);
-                c.Mission.Fail(c.Game, "through", null);
+                c.Mission.Fail(c.Game, "through", null, targetLost: false);
                 return null;
             }
             // Spec 2442, 2446: straight to the exit, through the pass, at the pace of the schedule point (the escort pace of spec 1887, with

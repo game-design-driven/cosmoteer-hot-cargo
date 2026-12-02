@@ -39,7 +39,7 @@ internal sealed class MeetRun : StepRun<MeetStep>
         var target = Ship(c);
         if (Def(c).Gone(c.Mission, c.Game) is { } why)
         {
-            c.Mission.Fail(c.Game, why, null);
+            c.Mission.Fail(c.Game, why, null, targetLost: true);
             return null;
         }
         if (Ready) return target.DetLocation() ?? c.Mission.SpawnOf(Def(c).Ship).Location;

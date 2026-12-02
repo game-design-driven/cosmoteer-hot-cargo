@@ -40,7 +40,7 @@ internal sealed class TakeRun : StepRun<TakeStep>
         if (Def(c).Gone(c.Mission, c.Game) is { } why)
         {
             Log.Info($"content take {c.Step.Name}: the ship is gone");
-            c.Mission.Fail(c.Game, why, null);
+            c.Mission.Fail(c.Game, why, null, targetLost: true);
             return null;
         }
         if (((CareerSimModeManager)c.Sim.Mode).SurrenderedAIs.Contains(ShipId))

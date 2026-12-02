@@ -80,7 +80,7 @@ internal sealed class StayRun : StepRun<StayStep>
         if (d.Gone(c.Mission, c.Game) is { } why)
         {
             Log.Info($"content stay {c.Step.Name}: {why}");
-            c.Mission.Fail(c.Game, why, null);
+            c.Mission.Fail(c.Game, why, null, targetLost: true);
             return null;
         }
         var points = Points(c);
@@ -104,7 +104,7 @@ internal sealed class StayRun : StepRun<StayStep>
         if (outcome == StayOutcome.Lost)
         {
             Log.Info($"content stay {c.Step.Name}: the place is lost after {Held.Sum():0.0} s held");
-            c.Mission.Fail(c.Game, "lost", d.LostText);
+            c.Mission.Fail(c.Game, "lost", d.LostText, targetLost: false);
             return null;
         }
         if (outcome != StayOutcome.Done) return null;

@@ -56,8 +56,8 @@ public static class OnboardingArea
     /// Hot Cargo mission types are the content missions and the rules types that start with "HotCargo". Chains have their own page; the
     /// Buyer mission is never an offer.
     /// </summary>
-    static bool IsHotCargoMission(string metatype) => Content.ContentRuntime.IsContent(metatype)
-        || metatype.StartsWith("HotCargo", StringComparison.Ordinal) && metatype != ChainLibrary.Metatype.ToString() && metatype != Buyer.MissionType.ToString();
+    static bool IsHotCargoMission(string metatype) => metatype != ChainLibrary.Metatype.ToString() && metatype != Buyer.MissionType.ToString()
+        && (Content.ContentRuntime.IsContent(metatype) || metatype.StartsWith("HotCargo", StringComparison.Ordinal));
 
     /// <summary>UI frame of a career game: the page triggers.</summary>
     [HarmonyPatch(typeof(CareerGameModeManager), nameof(CareerGameModeManager.Update))]

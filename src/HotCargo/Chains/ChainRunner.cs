@@ -238,9 +238,9 @@ public static class ChainRunner
     // ---- Missions
 
     /// <summary>
-    /// Runs the stage's mission generator at a location, like a system generator would, and marks the mission as a chain stage.
-    /// Objects that already exist (with the IDs of ships in stasis) are visible to its tag searches, so it finds the station.
-    /// Objects of earlier chain missions (hc_ch_ tags) are left out, so this mission's objectives count only its own ships.
+    /// Runs the stage's mission generator (the content binding's, spec 2628) at a location, like a system generator would, and marks the
+    /// mission as a chain stage. Objects that already exist (with the IDs of ships in stasis) are visible to its tag searches, so it finds
+    /// the station. Objects of earlier chain missions (hc_ch_ tags, which tests use) are left out.
     /// </summary>
     internal static void SpawnMission(Run run, SimRoot sim, ChainInstance c, StageRules stage, Vector2 at)
     {
@@ -252,7 +252,8 @@ public static class ChainRunner
         var rand = StationRand(run, c.StationId, 1 + Array.FindIndex(chain.Stages, st => st.ID == stage.ID));
         var parentTree = new List<SimSpawner.SpawnedObject> { new(at) };
         uint batch = 0, fleet = 0;
-        foreach (var spawner in ChainLibrary.Generator(stage.Mission).Spawners)
+        var generator = stage.Generator ?? throw new InvalidOperationException($"chain {c.ChainId} stage {stage.ID}: a mission stage without a generator");
+        foreach (var spawner in generator.Spawners)
             if (spawner.Conditions?.CheckConditions(sim, 0, at, flags) ?? true)
                 spawner.Spawn(sim, rand, parentTree, 0, ref batch, ref fleet, loadInstantly: true, [], objects, flags, 0f);
         if (objects.PrevMission is not { } m)
@@ -264,8 +265,10 @@ public static class ChainRunner
         }
         if (m.MetatypeID != ChainLibrary.Metatype) throw new InvalidDataException($"mission '{stage.Mission}' made a {m.MetatypeID} mission, not {ChainLibrary.Metatype}");
         m.AddReward(new ChainStageReward(chain.Title, stage.Title, stage.Text, ChainModel.StorySoFar(c.Story, run.T.Chains.StoryLines), c.Part + 1));
-        // Contract terms (economy area). Return and Arrival missions carry zero terms in missions.rules, like event missions (spec 86).
-        if (stage.Terms is { } terms) m.AddReward(terms.CreateReward(m, rand, objects, at, null, null) ?? throw new InvalidOperationException("contract terms made no carrier"));
+        // Contract terms (economy area). A Return or Arrival mission goes straight into the log, so without stage terms it carries zero terms,
+        // like event missions (spec 86).
+        var terms = stage.Terms ?? (stage.Where == StageWhere.Station ? null : ZeroTerms);
+        if (terms is not null) m.AddReward(terms.CreateReward(m, rand, objects, at, null, null) ?? throw new InvalidOperationException("contract terms made no carrier"));
         // The mission name and description cache their text on first read. A read before the chain mark existed left the raw
         // "{chain_tag} {chain_name}" in the comms list, so they format again now (the event that the game raises for new objectives).
         m.OnMissionDisplayLinesChanged(null, EventArgs.Empty);
@@ -281,6 +284,8 @@ public static class ChainRunner
             events.LastResult = new EventResult { Serial = ++events.LastSerial, Title = $"{chain.Title}: {stage.Title}", Text = stage.Text };
         }
     }
+
+    static readonly Contracts.ContractTermsRules ZeroTerms = new() { AcceptFee = 0, FlatHeat = 0, TrailWeight = 0, InformantChance = 0 };
 
     /// <summary>
     /// An offer that left the station's list without being accepted (declined, or expired because a target died) comes back on the next visit.
@@ -300,13 +305,13 @@ public static class ChainRunner
 
     /// <summary>
     /// Spec 2300: the ships of a station stage that would fight the players stay neutral (vanilla Neutral, friends with every ship)
-    /// while the stage is an offer, so a guard cannot attack before the players accept. Ship IDs come from this spawn's hc_ch_ tags.
+    /// while the stage is an offer, so a guard cannot attack before the players accept. The ships are the objects of this spawn: the ones
+    /// with a batch (objects that existed before have none).
     /// </summary>
     static void HoldShips(Run run, SimRoot sim, ChainInstance c, SpawnedObjectCollection objects)
     {
         var mode = (CareerSimModeManager)sim.Mode;
-        var ids = objects.Where(kv => kv.Key.ToString().StartsWith("hc_ch_", StringComparison.Ordinal))
-            .SelectMany(kv => kv.Value).Select(o => o.UniqueID).OfType<ObjectID>().Distinct().OrderBy(i => i);
+        var ids = objects.SelectMany(kv => kv.Value).Where(o => o.BatchNum is not null).Select(o => o.UniqueID).OfType<ObjectID>().Distinct().OrderBy(i => i);
         foreach (var id in ids)
         {
             if (Cosmoteer.Ships.MetaShip.GetInSim(sim, id) is not { } ship) continue;
@@ -376,8 +381,8 @@ public static class ChainRunner
         var timeLimits = new List<TimeLimitObjective>();
         m.GetObjectives(timeLimits);
         var guarded = new List<Objective>();
-        // A failed hand-over lost its contact or its item: the person or the cargo is gone (spec 1103).
-        m.GetObjectives(guarded, o => o is ProtectShipsObjective or EscortObjective or Events.HandOverObjective);
+        // A failed hand-over lost its contact or its item: the person or the cargo is gone (spec 1103). A content mission says itself.
+        m.GetObjectives(guarded, o => o is ProtectShipsObjective or Events.HandOverObjective or Missions.ITargetLoss { TargetLost: true });
         return new MissionEnd(
             Completed: m.Completion == CompletionState.Completed,
             Failed: m.Completion == CompletionState.Failed,

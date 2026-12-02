@@ -117,6 +117,13 @@ public sealed record ShipsSpawn : SpawnDef
     public bool KeepsDamage { get; init; }
     /// <summary>A derelict: no crew, not at full build, its health in this range (vanilla SpawnCrew, InitToMax, RandomHealthRange).</summary>
     public (float Min, float Max)? Derelict { get; init; }
+    /// <summary>
+    /// Spec 1120: real cargo in the hold, Min to Max units, which stays in stasis (vanilla ResourceLoadout, RememberResourcesAndCrew). A
+    /// wreck drops it at the vanilla drop rates.
+    /// </summary>
+    public (ResourceId Resource, int Min, int Max)? Cargo { get; init; }
+    /// <summary>The hold keeps what is in it in stasis (vanilla RememberResourcesAndCrew), also without <see cref="Cargo"/>: an item that a step puts there.</summary>
+    public bool KeepsCargo { get; init; }
 }
 
 /// <summary>
@@ -297,9 +304,6 @@ public static class Legacy
 {
     /// <summary>A spawner that is still a rules file. The path is relative to the mod folder; the node holds a <c>Spawners</c> list.</summary>
     public static LegacySpawn Spawn(string file, string node) => new(file, node);
-
-    /// <summary>A chain stage mission that is still a generator of mod/chains/missions.rules.</summary>
-    public static LegacyMission Mission(string generator) => new(generator);
 }
 
 /// <summary>Spec 2697: a spawner that is still a rules file, until its batch moves it to content.</summary>

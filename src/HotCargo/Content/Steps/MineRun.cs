@@ -59,7 +59,7 @@ internal sealed class MineRun : StepRun<MineStep>
         if (d.Gone(c.Mission, c.Game) is { } why)
         {
             Log.Info($"content mine {c.Step.Name}: {why}");
-            c.Mission.Fail(c.Game, why, null);
+            c.Mission.Fail(c.Game, why, null, targetLost: true);
             return null;
         }
         var target = Miner(c);
@@ -67,7 +67,7 @@ internal sealed class MineRun : StepRun<MineStep>
         // Spec 1881 to 1883: the escort guard rule runs also in stasis, where only its clock can lose the miner. A player ship in the field
         // guards it too: it moves from rock to rock across the field.
         bool guarded = d.Guard is EscortMineGuard
-            && EscortGuard.Tick(c.Sim, target, GuardState, c.Mission.Tier, GuardedRoleRun.RaiderTag, c.Track.Changed, () => c.Mission.Fail(c.Game, "taken", null), area);
+            && EscortGuard.Tick(c.Sim, target, GuardState, c.Mission.Tier, GuardedRoleRun.RaiderTag, c.Track.Changed, () => c.Mission.Fail(c.Game, "taken", null, targetLost: true), area);
         if (c.Mission.Completion != CompletionState.InProgress) return null;
         if (LeftEarly) return target.DetLocation() ?? area.Center;
         // In stasis the miner does not move or mine, like every ship far from the players.

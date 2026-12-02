@@ -67,7 +67,7 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
         if (d.Gone(c.Mission, c.Game) is { } why)
         {
             Log.Info($"content deliver {c.Step.Name}: {why}");
-            c.Mission.Fail(c.Game, why, null);
+            c.Mission.Fail(c.Game, why, null, targetLost: true);
             return null;
         }
         // Spec 2636: the role first, then the arrival (requirement 1877), then the role moves the ship.

@@ -35,7 +35,7 @@ namespace HotCargo.Content;
 /// </summary>
 [ReflectiveSerialization(Explicit = true)]
 [SerialDerivedType(TypeName = "HotCargoContent")]
-internal sealed class ContentObjective : SequentialObjective, Missions.IMissionMarkers, Events.IMissionCargo, Missions.IWaveFocus
+internal sealed class ContentObjective : SequentialObjective, Missions.IMissionMarkers, Events.IMissionCargo, Missions.IWaveFocus, Missions.ITargetLoss
 {
     [ReflectiveSerialization(Explicit = true)]
     [SerialDerivedType(TypeName = "HotCargoContent")]
@@ -1062,6 +1062,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     /// <summary>Why the mission ended without pay or failed, for the telemetry event content.end. Not saved: telemetry only.</summary>
     string _why = "";
 
+    /// <summary>Spec 1103: a step failed the mission because it lost its ship, its target or its item.</summary>
+    [Serialize(Optional = true)] public bool TargetLost { get; private set; }
+
     /// <summary>
     /// Spec 2627: vanilla Sequential calls this when the last child ends. Each track paid when it ended, so this gives no reward
     /// (vanilla Complete() gives all of them); rewards of pay effects that never fired go away, so the mission log shows what paid.
@@ -1092,9 +1095,13 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         Fail();
     }
 
-    /// <summary>A step fails the mission (spec 2632), with a line that tells the players why.</summary>
-    internal void Fail(GameRoot game, string why, Text? text)
+    /// <summary>
+    /// A step fails the mission (spec 2632), with a line that tells the players why. <paramref name="targetLost"/>: the mission lost its
+    /// ship, its target or its item (a chain stage reads this as the result "lost", spec 1103).
+    /// </summary>
+    internal void Fail(GameRoot game, string why, Text? text, bool targetLost)
     {
+        TargetLost = targetLost;
         FailMission(why);
         if (text is not null) Say(game, text.Render(tok => Fill(tok, game)));
     }

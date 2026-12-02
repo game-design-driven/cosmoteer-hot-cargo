@@ -48,7 +48,7 @@ sealed class CommandersPrice : Story
 		});
 		patrolStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainClearRaiders"),
+			Mission = StageMissions.ClearRaiders,
 			Title = "Clear the Lane",
 			Text = "Clear the raiders from Commander Hale's approach lane.",
 			Terms = new() { AcceptFee = 0f, FlatHeat = 4f, TrailWeight = 1f, InformantChance = 0.05f },
@@ -70,7 +70,7 @@ sealed class CommandersPrice : Story
 		});
 		convoyStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainEscort"),
+			Mission = StageMissions.Escort,
 			Title = "Navy Tender",
 			Text = "Escort Hale's supply tender to the outer jump point.\nRaiders watch the route.",
 			Terms = new() { AcceptFee = 0f, FlatHeat = 0f, TrailWeight = 0.5f, InformantChance = 0f },
@@ -83,7 +83,7 @@ sealed class CommandersPrice : Story
 		});
 		reportedStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainStationRaid"),
+			Mission = StageMissions.StationRaid,
 			Title = "Hale's Report",
 			Text = "Destroy the hunter team.\nHale sold your hull number, and they found you.",
 			Where = StageWhere.Arrival,

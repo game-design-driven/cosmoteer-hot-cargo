@@ -97,7 +97,7 @@ internal sealed class RecoverRun : StepRun<RecoverStep>
     void Lose(StepContext c, string why)
     {
         Log.Info($"content recover {c.Step.Name}: {why}");
-        c.Mission.Fail(c.Game, "item_lost", Def(c).LostText);
+        c.Mission.Fail(c.Game, "item_lost", Def(c).LostText, targetLost: true);
     }
 
     /// <summary>The units of the item that the players' ships hold now, stored or carried by crew.</summary>

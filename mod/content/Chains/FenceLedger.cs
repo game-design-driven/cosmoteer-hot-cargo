@@ -130,7 +130,7 @@ sealed class FenceLedger : Story
 		// A standing offer: the page opens on every visit until the players close the account.
 		courierStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainEscort"),
+			Mission = StageMissions.Escort,
 			Title = "Quiet Freight",
 			Text = "Escort Mara Quell's freighter to the outer jump point.\nThe route is watched.",
 			Terms = new() { AcceptFee = 0f, FlatHeat = 3f, TrailWeight = 1f, InformantChance = 0.05f },
@@ -173,7 +173,7 @@ sealed class FenceLedger : Story
 		});
 		collectorsStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainStationRaid"),
+			Mission = StageMissions.StationRaid,
 			Title = "Debt Collectors",
 			Text = "Destroy the debt collectors.\nMara sold your debt, and they followed you here.",
 			Where = StageWhere.Arrival,

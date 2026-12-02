@@ -112,10 +112,22 @@ internal static class ContentChecks
                         direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a hand-over needs the contact's page, or a ship to deliver"));
                     if (h.Item is null && sd.LineText is null)
                         direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a hand-over without an item needs a line that names the exchange"));
+                    if (h.Source is not null && (h.Item is null || h.GiveOnAccept || h.Source.Definition is not ShipsSpawn))
+                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a hand-over source is a ship spawn that holds the item, which the accept does not give"));
                     if (h.Area is { Definition: not MarkerSpawn })
                         direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "the hand-over area is a marker spawn"));
                     if (h.Contact.Definition is not (ShipsSpawn or ExistingSpawn))
                         direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "the hand-over contact is a ship spawn or an existing station"));
+                }
+                // Spec 2632: a bring goes to a station of the world, and a range of at least one unit.
+                if (sd is BringStep b)
+                {
+                    if (b.To.Definition is not ExistingSpawn)
+                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a bring goes to an existing object (a station)"));
+                    if (b.Min < 1 || b.Max < b.Min)
+                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a bring needs 1 <= Min <= Max"));
+                    if (b.Area is { Definition: not MarkerSpawn })
+                        direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "the bring area is a marker spawn"));
                 }
                 // Spec 2632: the mission part goes on the hull of one spawned ship, and the step names it while it waits.
                 if (sd is RecoverStep { From.Definition: not ShipsSpawn })
@@ -136,6 +148,11 @@ internal static class ContentChecks
                 direct.Add(new CheckProblem(CheckSeverity.Error, s.Name, "a spawn of an outcome mission places from the fleet (Anchor.Fleet) or a tag"));
             foreach (var s in def.Offer is BoardOffer ? StepTree.WithChildren(def.Spawns).Where(s => s.Definition?.Anchor == Anchor.Fleet) : [])
                 direct.Add(new CheckProblem(CheckSeverity.Error, s.Name, "a board offer has no fleet to place from (Anchor.Fleet)"));
+            // Spec 2628: the stage gives a stage mission its terms and its faction (by its where).
+            if (def.Offer is StageOffer && def.Terms is not null)
+                direct.Add(new CheckProblem(CheckSeverity.Error, mission.Name, "a stage mission takes its terms from the stage (StageDef.Terms)"));
+            if (def.Offer is StageOffer && def.Faction is not NoFaction)
+                direct.Add(new CheckProblem(CheckSeverity.Error, mission.Name, "a stage mission takes its faction from the stage's where"));
             // Spec 2624: a group leaves no object to read, and a spawn with a chance (or below one) can be missing.
             var offer = StepTree.WithChildren(def.Spawns).ToList();
             var optional = offer.Where(s => s.Definition?.Chance is not null).SelectMany(s => StepTree.WithChildren([s])).Select(s => s.Name).ToHashSet();
@@ -181,6 +198,10 @@ internal static class ContentChecks
                     problems.Add(new CheckProblem(CheckSeverity.Error, $"{page.Name} choice {i + 1}",
                         "its outcomes differ in more than their text: a gamble in a dialog needs Gamble = true and the user's yes (pillar 2206, spec 2622)"));
         }
+        // Spec 2628: a stage names a mission that a chain stage starts.
+        foreach (var stage in handles.OfType<Stage>())
+            if (stage.Definition?.Mission is { Definition: { Offer: not StageOffer } } m)
+                problems.Add(new CheckProblem(CheckSeverity.Error, stage.Name, $"the stage names {m.Name}, which has no Offers.Stage"));
         return problems;
     }
 
@@ -295,6 +316,13 @@ internal static class ContentChecks
     internal static List<CheckProblem> GameIdProblems(IReadOnlyList<Handle> handles, IReadOnlyDictionary<Type, IReadOnlySet<string>> knownIds)
     {
         var problems = new List<CheckProblem>();
+        // A tag that a content spawn puts on its objects is a game tag too: the binding writes it into the spawn's rules.
+        if (knownIds.TryGetValue(typeof(Tag), out var ruleTags))
+            knownIds = new Dictionary<Type, IReadOnlySet<string>>(knownIds)
+            {
+                [typeof(Tag)] = ruleTags.Concat(handles.OfType<Spawn>().SelectMany(s => s.Definition?.Tags ?? []).Select(t => t.Value).OfType<string>())
+                    .ToHashSet(StringComparer.Ordinal),
+            };
         foreach (var h in handles)
         {
             var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);

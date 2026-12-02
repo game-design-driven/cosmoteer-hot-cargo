@@ -98,6 +98,12 @@ internal static class ContentSpawnText
                     Line($"RandomHealthRange = [{Num(derelict.Min)}, {Num(derelict.Max)}]");
                 }
                 if (s.Derelict is not null || s.KeepsDamage) Line("RememberPhysicalState = true");
+                if (s.Cargo is not null || s.KeepsCargo) Line("RememberResourcesAndCrew = true");
+                if (s.Cargo is { } cargo)
+                {
+                    if (cargo.Min < 1 || cargo.Max < cargo.Min) throw new InvalidOperationException($"{spawn.Name}: the cargo needs 1 <= Min <= Max");
+                    Line($"ResourceLoadout [ {{ ResourceType = {cargo.Resource.Value}; RandomWeight = 1; Quantity = [{cargo.Min}, {cargo.Max}]; }} ]");
+                }
                 if (s.Names.Count > 0) Line($"NameGenerator = {{ Type = NameList; Names = [{string.Join(", ", s.Names.Select(Quote))}]; }}");
                 if (s.StandardFame)
                 {

@@ -373,6 +373,19 @@ public abstract record MineGuard
 internal sealed record NearMineGuard(Tuned<float> Radius) : MineGuard;
 internal sealed record EscortMineGuard(Tuned<float> LostSeconds) : MineGuard;
 
+/// <summary>
+/// Spec 2632: the vanilla DeliverResources objective: the players bring units of a resource to the station (an existing spawn), with the
+/// vanilla line and delivery. The amount is a random count from Min to Max.
+/// </summary>
+public sealed record BringStep(ResourceId Resource, int Min, int Max, Spawn To) : StepDef
+{
+    /// <summary>A marker spawn that the map shows as the place to collect the resource.</summary>
+    public Spawn? Area { get; init; }
+
+    internal override IEnumerable<Spawn> Reads => Area is { } area ? [To, area] : [To];
+    internal override StepRun? NewRun() => null;
+}
+
 /// <summary>Spec 2632: the vanilla ProtectShips objective: the mission fails when a ship of the spawn dies. Put it beside the real work.</summary>
 public sealed record ProtectStep(Spawn Target) : StepDef
 {
@@ -442,8 +455,10 @@ public sealed record HandOverStep(Spawn Contact) : StepDef
     public Spawn? Ship { get; init; }
     /// <summary>A marker spawn that the map shows for the contact until a human ship has the contact on radar.</summary>
     public Spawn? Area { get; init; }
+    /// <summary>The ship spawn whose storage holds the item at the start (a hull without storage gets a bay); the players recover it there.</summary>
+    public Spawn? Source { get; init; }
 
-    internal override IEnumerable<Spawn> Reads => new[] { Contact, Ship, Area }.OfType<Spawn>();
+    internal override IEnumerable<Spawn> Reads => new[] { Contact, Ship, Area, Source }.OfType<Spawn>();
     internal override StepRun? NewRun() => null;
 }
 
@@ -508,6 +523,9 @@ public static class Steps
 
     /// <summary>The mission fails when a ship of the spawn dies (vanilla ProtectShips).</summary>
     public static StepDef Protect(Spawn target) => new ProtectStep(target);
+
+    /// <summary>The players bring Min to Max units of the resource to the station.</summary>
+    public static BringStep Bring(ResourceId resource, int min, int max, Spawn to) => new(resource, min, max, to);
 
     /// <summary>A ship of the fleet takes the item out of every heat zone.</summary>
     public static EscapeStep Escape(ResourceId item) => new(item);
