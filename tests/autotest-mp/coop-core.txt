@@ -301,7 +301,10 @@ step worlds.close-pass
 # this system (worlds pass_here), because the session does not jump to a Mining Belt.
 mp worlds pass_here
 mp ms_force close_pass
-# The fields read this mission: once its steps end, an earlier content mission of this session still runs.
+# The mp command runs in the sim some ticks later. The fields read this mission: once its steps end, an earlier content mission of this
+# session still runs.
+waitfor ms_active_close_pass == 1 15
+on 1 waitfor ms_active_close_pass == 1 15
 ms_use close_pass
 on 1 ms_use close_pass
 mp ms_goto
