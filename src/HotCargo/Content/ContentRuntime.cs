@@ -452,7 +452,7 @@ internal static class ContentRuntime
     {
         SequenceNode q => $"{{ Type = Sequential; SubObjectives = [{string.Join(", ", q.Items.Select(i => Objective(plan, i)))}] }}",
         AnyOrderNode a => $"{{ Type = AnyOrder; SubObjectives = [{string.Join(", ", a.Branches.Select(b => Objective(plan, b)))}] }}",
-        CollectPayNode => "{ Type = ReceiveRewards }",
+        CollectPayNode c => ((CollectPayStep)c.Step.Required).Contact is { } contact ? $"{{ Type = ReceiveRewards; ContactShipTag = {Search(contact)} }}" : "{ Type = ReceiveRewards }",
         TrackNode t => $"{{ Type = HotCargoContentSteps; Track = {t.Index} }}",
         VanillaDefeatNode v => DefeatShips(v.Defeat),
         VanillaHandOverNode h => HandOver(plan, h.HandOver),

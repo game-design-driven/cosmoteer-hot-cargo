@@ -474,7 +474,10 @@ public sealed record AllStep(IReadOnlyList<IReadOnlyList<Step>> Branches) : Step
 /// <summary>The vanilla pay step (spec 2627).</summary>
 public sealed record CollectPayStep : StepDef
 {
-    internal override IEnumerable<Spawn> Reads => [];
+    /// <summary>The ship that pays, in its comms (vanilla ContactShipTag). The pay expires when it dies. Null: any station of the system.</summary>
+    public Spawn? Contact { get; init; }
+
+    internal override IEnumerable<Spawn> Reads => Contact is { } contact ? [contact] : [];
     internal override StepRun? NewRun() => null;
 }
 
@@ -552,6 +555,9 @@ public static class Steps
 
     /// <summary>The pay waits at a station until the players collect it (vanilla ReceiveRewards). With no pay it completes at once.</summary>
     public static Step CollectPay { get; } = CollectPayHandle();
+
+    /// <summary>A <see cref="CollectPay"/> that only the contact pays, in its comms. The pay expires when the contact dies.</summary>
+    public static CollectPayStep CollectPayAt(Spawn contact) => new() { Contact = contact };
 
     static Step CollectPayHandle()
     {
