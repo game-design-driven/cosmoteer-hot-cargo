@@ -40,6 +40,12 @@ public static class Slots
         public static readonly MissionSlot Collect = new();
     }
 
+    public static class Journey
+    {
+        /// <summary>Spec 1, 6: the log mission that points to the Buyer. C# spawns the Buyer station and starts the mission at it.</summary>
+        public static readonly MissionSlot Buyer = new();
+    }
+
     public static class Rescue
     {
         /// <summary>Spec 2351: the Rescue Beacon's tow. C# tags the firing ship hc_rescue_towed and starts the mission at the station.</summary>

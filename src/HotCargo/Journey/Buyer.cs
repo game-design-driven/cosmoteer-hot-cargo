@@ -25,8 +25,6 @@ public static class Buyer
 {
     public static readonly ID<SimObjectSpawner> Tag = new("hc_buyer");
 
-    internal static readonly ID<MissionMetatype> MissionType = new("HotCargoBuyer");
-
     static SimulationGenerator? _generator;
 
     /// <summary>
@@ -57,7 +55,10 @@ public static class Buyer
         if (RunMap.BuyerNode(run) is null && run.T.Journey.RunSectorCount <= 1) Spawn(run);
     }
 
-    /// <summary>Spawns the Buyer into the current system. Deterministic: uses the sim random source only.</summary>
+    /// <summary>Salt of the Buyer mission's spawn stream.</summary>
+    const ulong BuyerSalt = 0x4255_5945_52UL;
+
+    /// <summary>Spawns the Buyer into the current system. Deterministic: the station uses the sim random source, the mission its own stream.</summary>
     public static void Spawn(Run run)
     {
         var sim = run.Game.Sim;
@@ -67,6 +68,10 @@ public static class Buyer
             addExistingSpawnTags: true, extraTagLocs: null, spawnFlags: careerSim.GetSpawnFlags());
         int after = Count(sim);
         if (after <= before) throw new InvalidOperationException("the Buyer generator spawned no hc_buyer station (no free location?)");
+        // The log mission that points to it (content, Slots.Journey.Buyer), in a stream from the system seed.
+        var at = SimQueries.TaggedShips(sim, Tag).OrderBy(b => b.Id).First().Location;
+        if (!Slots.Journey.Buyer.Start(sim, new Halfling.Random.FastRand(careerSim.MapNodeData.RandomSeed, BuyerSalt), at))
+            throw new InvalidOperationException("the Buyer mission did not start");
         run.State.BuyerSpawned = true;
         Log.Info($"Buyer spawned in {run.Game.CurrentMapNode.Name} (sector {run.State.SectorIndex})");
         // A co-op launch runs this on a worker thread (Buyer in the first sector), so the GUI part starts on the next frame.
@@ -84,7 +89,7 @@ public static class Buyer
             if (Run.Current != run) return;
             Ux.UxKit.CenterText(run.Game, Strings.GetText("HotCargoJourney/BuyerHere"));
             var missions = run.Mode.Missions;
-            var mission = missions.FirstOrDefault(m => m.MetatypeID == MissionType);
+            var mission = missions.FirstOrDefault(Slots.Journey.Buyer.Fills);
             if (mission is not null && !missions.IsTracked(mission)
                 && missions.TrackedMissions.Count < GameApp.Rules.CareerMode.Gui.Missions.MaxTrackedMissions)
                 missions.TrackMission(mission);
