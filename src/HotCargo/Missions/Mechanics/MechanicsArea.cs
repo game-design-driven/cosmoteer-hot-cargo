@@ -71,7 +71,7 @@ public static class MechanicsArea
                 ?? throw new InvalidOperationException($"no station offers {arg.Trim()}");
             MissionArea.TeleportPlayers(Autotest.ClearSpotNear(sim, station.DetWorldCenter, 1000f, 200f));
         };
-        Autotest.Fields["mech_chance_prototype"] = () => MissionArea.FindGroup(RequireSim(), Find("prototype").GroupTag).SpawnChance;
+        Autotest.Fields["mech_chance_sunmining"] = () => MissionArea.FindGroup(RequireSim(), Find("sunmining").GroupTag).SpawnChance;
 
         // Spec 141: the leave dialog of content steps (ms_leave opens it). mech_leave_dialogs counts the dialogs that opened.
         Autotest.Fields["mech_leave_dialogs"] = () => LeaveEarly.DialogsShown;

@@ -10,7 +10,7 @@ contract_set RivalsEnabled off
 godmode on
 hc_generate all
 ms_offer repossession
-mech_generate prototype
+ms_offer prototype
 ms_offer survey nonebula
 chain_force magpie_rivalry
 wait 2
