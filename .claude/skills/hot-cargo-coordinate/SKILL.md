@@ -62,4 +62,4 @@ Only the coordinator does this, and only while the hold is off:
 
 - Vaults in ship designs: `hot-cargo-player-ships`.
 - A new loader version, which needs every game on the PC closed once: `hot-cargo-game-update`.
-- Installs need no hold check: `hot-cargo-install`. Keep the newest `main` installed on the PC (`scripts/install-player.sh`) and in the Mac app (`hot-cargo-install`, The Mac app) after merges. Reason: the player plays the newest build without asking for it. Limit: PC calls work only while your turn is active, so `keep-installed.sh` stops working when the turn ends.
+- Installs need no hold check: `hot-cargo-install`. Keep the newest `main` installed on the PC (`scripts/install-player.sh`) and in the Mac app (`hot-cargo-install`, The Mac app) after merges. Reason: the player plays the newest build without asking for it.

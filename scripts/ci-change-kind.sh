@@ -2,8 +2,9 @@
 # The kind of a change, for the game test set of a pull request (scripts/ci-test-set.sh). Reads the changed paths, one per
 # line, on stdin. Prints one of these, then the reason:
 #   none     every path is a doc (*.md, docs/, spec/) or a script that the game tests never run: no game tests by default.
-#   harness  a path is check.yml, the headless sim host (tools/headless-sim/) or a script that the game tests run: every
-#            game test, because a change there can break any test.
+#   harness  a path is check.yml, the headless sim host (tools/headless-sim/), a script that the game tests run, or shared
+#            test/runtime infrastructure (Dev/TestWorld*, Dev/TestGalaxy*, Dev/Autotest*, Dev/MpAutotest*, Dev/Invariants*,
+#            Core/*, Content/* engine, mod entry files): every game test, because a change there can break any test.
 #   game     anything else: the affected tests (scripts/autotest-affected.sh).
 # The scripts that the game tests run: start with the script names in check.yml, then add each tracked shell script
 # whose file name a found script mentions on a line that is not a comment. Repeat until no script is added.
@@ -39,6 +40,10 @@ while IFS= read -r path; do
     *.md | docs/* | spec/*) continue ;;
     .github/workflows/check.yml | tools/headless-sim/*) echo "harness ($path)"; exit 0 ;;
     scripts/*) if mentioned "$path"; then echo "harness ($path)"; exit 0; fi; continue ;;
+    src/HotCargo/Dev/TestWorld* | src/HotCargo/Dev/TestGalaxy* | src/HotCargo/Dev/Autotest* | src/HotCargo/Dev/MpAutotest* | src/HotCargo/Dev/Invariants* | \
+    src/HotCargo/Core/* | src/HotCargo/Content/* | src/HotCargo/Mod.cs | src/HotCargo/StartupHook.cs | src/HotCargo/HotCargo.csproj | \
+    mod/mod.header.rules | mod/tunables.rules)
+      echo "harness ($path)"; exit 0 ;;
   esac
   [[ -n "$game" ]] || game="$path"
 done
