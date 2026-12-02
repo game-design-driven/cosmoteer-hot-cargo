@@ -335,7 +335,8 @@ public static class Roles
 /// Spec 137, 1862: the miner of the spawn mines the ore of the field spawn with its laser, only inside the field and only while guarded,
 /// and takes in loose ore of that ore near it (also ore that players drop). The goal is its hold room for the ore, up to Goal. The share
 /// (for AtShare rows) is the share of the goal in its hold, and it counts only while the miner is guarded. The step completes when the
-/// goal is in, or the field has no rock with the ore left, and every AtShare row fired. It fails when the miner is gone.
+/// goal is in and every AtShare row fired, or the field has no rock with the ore left (see <see cref="DrySendsWaves"/>). It fails when the
+/// miner is gone.
 /// </summary>
 public sealed record MineStep(Spawn Miner, Spawn Field, Tuned<int> Goal, MineGuard Guard) : StepDef
 {
@@ -345,6 +346,11 @@ public sealed record MineStep(Spawn Miner, Spawn Field, Tuned<int> Goal, MineGua
     public Tuned<float> WorkSeconds { get; init; } = _ => 0.5f;
     /// <summary>Spec 137: with the ore in, the step also waits until no ship of this spawn is alive (the raiders). Null: it does not wait.</summary>
     public Spawn? Clear { get; init; }
+    /// <summary>
+    /// Spec 137: a field with no rock of the ore left counts as the goal, so the AtShare rows that did not fire yet fire at once. False
+    /// (spec 1863): those rows never fire, and the step completes.
+    /// </summary>
+    public bool DrySendsWaves { get; init; }
     /// <summary>Spec 141: after the first AtShare row fired, the players can leave early and keep the share of the goal in the hold.</summary>
     public bool LeaveEarly { get; init; }
     /// <summary>A second line while the miner waits for a guard (<see cref="MineGuard.Near"/> only).</summary>

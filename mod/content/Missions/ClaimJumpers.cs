@@ -29,6 +29,7 @@ sealed class ClaimJumpers : Story
             CollectRadius = t => t.Mechanics.ClaimJumpers.CollectRadius,
             WorkSeconds = t => t.Mechanics.ClaimJumpers.StepSeconds,
             Clear = raiders,
+            DrySendsWaves = true,
             LeaveEarly = true,
             Waits = $"{Token.Ship(barge)} waits for a guard: no ship of yours near",
             Clearing = $"{Token.Ship(barge)} has its ore. Drive off the raiders: {Token.Alive(raiders)} left",
