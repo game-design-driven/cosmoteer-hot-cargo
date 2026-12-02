@@ -67,6 +67,11 @@ public static class MpAutotest
     static readonly HashSet<int> _failedAcks = [];
 
     const double OnTimeoutSeconds = 120;
+    const double SyncTimeoutSeconds = 120;
+    /// <summary>Barrier state for "mp_sync": tracks which human machines have executed each barrier input.</summary>
+    static readonly MpSyncModel _sync = new();
+    /// <summary>Barriers reached inside the sim on this machine whose acknowledgement still needs to be enqueued from a frame (outside RunInSim).</summary>
+    static readonly System.Collections.Concurrent.ConcurrentQueue<(GameRoot Game, int BarrierId)> _syncAcksToSend = new();
     /// <summary>A following client waits this long for the next command or the end. Longer than any session.</summary>
     const double FollowSeconds = 1800;
     /// <summary>A following client fails when it is in no game and no game setup for this long (the host is gone).</summary>
@@ -88,6 +93,47 @@ public static class MpAutotest
         Autotest.Commands["mpshare"] = _ => _share = true;
         Autotest.Commands["mpstart"] = arg => Start(_players = arg.Length > 0 ? int.Parse(arg, CultureInfo.InvariantCulture) : 2);
         Autotest.Commands["mp"] = arg => WhenAllInGame(g => g.NetManager.EnqueueInput(new AutotestInput(arg)));
+        // mp_sync [timeoutSeconds]: enqueues a no-op AutotestInput barrier and waits until every human machine has executed it,
+        // replacing fixed waits after "mp" / "as" commands. Keyed by MessengerID so 2p, 3p+ and mpshare all synchronize.
+        Autotest.Commands["mp_sync"] = arg =>
+        {
+            double timeout = MpSyncModel.ParseTimeout(arg, SyncTimeoutSeconds);
+            WhenAllInGame(g =>
+            {
+                ulong self = (ulong)g.NetManager.LocalPlayerID;
+                var expected = g.HumanPlayersByID.Keys.Select(id => (ulong)id).ToArray();
+                int barrierId = _sync.Start(expected);
+                g.NetManager.EnqueueInput(new AutotestInput($"mpsync_hit {barrierId} {self}"));
+                Autotest.WaitForReal(
+                    () => _sync.IsComplete(barrierId),
+                    timeout,
+                    $"mp_sync barrier {barrierId}",
+                    then: () => _sync.Prune(barrierId),
+                    context: () => $"pending machines: [{string.Join(", ", _sync.Pending(barrierId).Select(m => $"{m:X16}"))}]");
+            });
+        };
+        // Sim side of "mp_sync": runs at the barrier input tick on every machine. The initiator marks itself done at once;
+        // every other machine queues an ack that FrameEnded enqueues outside RunInSim (so SimInputPatch does not intercept it).
+        Autotest.Commands["mpsync_hit"] = arg =>
+        {
+            var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2) throw new InvalidOperationException("mpsync_hit needs: barrierId initiatorId");
+            int barrierId = int.Parse(parts[0], CultureInfo.InvariantCulture);
+            ulong initiator = ulong.Parse(parts[1], CultureInfo.InvariantCulture);
+            var game = RequireMpGame();
+            ulong self = (ulong)game.NetManager.LocalPlayerID;
+            if (self == initiator) _sync.Ack(barrierId, self);
+            else _syncAcksToSend.Enqueue((game, barrierId));
+        };
+        // Sim side of a remote machine's barrier acknowledgement. Pure no-op on game state.
+        Autotest.Commands["mpsync_ack"] = arg =>
+        {
+            var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2) throw new InvalidOperationException("mpsync_ack needs: barrierId machineId");
+            int barrierId = int.Parse(parts[0], CultureInfo.InvariantCulture);
+            ulong machineId = ulong.Parse(parts[1], CultureInfo.InvariantCulture);
+            _sync.Ack(barrierId, machineId);
+        };
         // mplobby (host): ends the game for all players and returns everyone to the game setup screen, with the connections kept.
         Autotest.Commands["mplobby"] = _ =>
         {
@@ -254,11 +300,21 @@ public static class MpAutotest
             Log.Info($"AUTOTEST MP game {_mpGames}: host={game.NetManager.IsHost} local player={game.LocalPlayerIndex} humans={game.HumanPlayerCount}");
         };
         Run.Hooks.Tick += LogState;
+        App.Director.FrameEnded += (_, _) => Errors.Guard("mp_sync ack", FlushSyncAcks);
         App.Director.FrameEnded += (_, _) => WatchLosses();
         App.Director.FrameEnded += (_, _) => WatchStalls();
         // mpallowloss: the host does not stop the session when a player loses its last ship (WatchLosses). For a session that
         // does not need the ship, such as a performance measure of a heavy fight.
         Autotest.Commands["mpallowloss"] = _ => _allowLoss = true;
+    }
+
+    static void FlushSyncAcks()
+    {
+        while (_syncAcksToSend.TryDequeue(out var item))
+        {
+            if (item.Game != Autotest.Game || item.Game.NetManager is not BaseMPManager mp) continue;
+            mp.EnqueueInput(new AutotestInput($"mpsync_ack {item.BarrierId} {(ulong)mp.LocalPlayerID}"));
+        }
     }
 
     /// <summary>A frame of at least this many real seconds in a co-op session is a stall (WatchStalls).</summary>
