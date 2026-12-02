@@ -169,7 +169,7 @@ public static class RescueBeacon
             {
                 // Done (arrived) or ended (the ship is gone, or the mission failed): the tug flies off and leaves the sim.
                 // A completed mission leaves the log at once, so arrival is the tow objective's own rule (spec 1877).
-                if (towed is not null && Missions.ShipDelivery.ArrivedAtStation(run.Game, sim, towed, r.Destination))
+                if (towed is not null && Content.Escorts.ShipDelivery.ArrivedAtStation(run.Game, sim, towed, r.Destination))
                 {
                     Arrivals++;
                     Say(run.Game, Text("RescueArrivedFmt", towed.Metadata.XmlShipName));

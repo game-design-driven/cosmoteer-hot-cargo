@@ -871,9 +871,9 @@ public static class EventsArea
             Autotest.Teleport(towed, near);
             foreach (var s in sim.Ships.HumanPlayerSignificantShips.ToList()) Autotest.Teleport(s, near + new Vector2(towed.WorldBoundingRadius + s.WorldBoundingRadius + 100f, 0));
             // Needs sim time: run it with the game unpaused.
-            Autotest.WaitFor(() => Missions.ShipDelivery.StationAt(sim, o.Destination) is not null, 15, "the tow station is live", () =>
+            Autotest.WaitFor(() => Content.Escorts.ShipDelivery.StationAt(sim, o.Destination) is not null, 15, "the tow station is live", () =>
             {
-                var station = Missions.ShipDelivery.StationAt(sim, o.Destination)!.DetWorldBoundingCircle;
+                var station = Content.Escorts.ShipDelivery.StationAt(sim, o.Destination)!.DetWorldBoundingCircle;
                 Autotest.Teleport(towed, station.Center + new Vector2(station.Radius + towed.WorldBoundingRadius + 200f, 0));
                 Autotest.Wait(2);
             });
@@ -883,7 +883,7 @@ public static class EventsArea
         {
             var o = RequireTow();
             var m = o.Mission ?? throw new InvalidOperationException("the tow has no mission");
-            var station = Missions.ShipDelivery.StationAt(RequireSim(), o.Destination) ?? throw new InvalidOperationException("the tow station is not live; run ev_tow_arrive first");
+            var station = Content.Escorts.ShipDelivery.StationAt(RequireSim(), o.Destination) ?? throw new InvalidOperationException("the tow station is not live; run ev_tow_arrive first");
             RequireRun().Game.NetManager.EnqueueInput(new Cosmoteer.Modes.Career.Comms.CommMissionsTab.MPMissionPaymentInput(station, m));
             Autotest.Wait(2);
         };

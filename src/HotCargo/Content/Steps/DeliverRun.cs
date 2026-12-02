@@ -11,6 +11,7 @@ using Halfling.Geometry;
 using Halfling.Serialization;
 using HotCargo.Core;
 using HotCargo.Missions;
+using HotCargo.Content.Escorts;
 
 namespace HotCargo.Content;
 
@@ -102,7 +103,7 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
 
     internal override ObjectiveTargetShip? EscortShip(StepContext c) => RoleOf(c).Escorts ? Ship(c) : null;
 
-    internal override Missions.EscortGuardState? Guard => Role?.Guard;
+    internal override EscortGuardState? Guard => Role?.Guard;
 
     internal override IEnumerable<ObjectID> Markers => Role?.Markers ?? [];
 

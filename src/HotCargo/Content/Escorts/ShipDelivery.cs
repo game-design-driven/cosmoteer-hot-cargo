@@ -4,8 +4,9 @@ using Cosmoteer.Ships.Special;
 using Cosmoteer.Simulation;
 using Halfling.Geometry;
 using HotCargo.Missions.Mechanics;
+using HotCargo.Missions;
 
-namespace HotCargo.Missions;
+namespace HotCargo.Content.Escorts;
 
 /// <summary>
 /// Spec 1877: the one arrival rule of every mission that delivers a ship (the Tow Job, Salvage Rights, Repossession, the escorts, the

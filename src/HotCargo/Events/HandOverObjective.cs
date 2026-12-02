@@ -203,7 +203,7 @@ internal sealed class HandOverObjective : Objective, Missions.IMissionMarkers, I
 
     /// <summary>Spec 2380, 1877: the delivered ship has arrived at the contact (ShipDelivery), live in this sim.</summary>
     bool ShipArrived(SimRoot sim, Ship ship) =>
-        Contact.TargetShip is { } contact && Missions.ShipDelivery.Arrived(sim.RequireGame(), ship.DetWorldBoundingCircle, contact.DetWorldBoundingCircle);
+        Contact.TargetShip is { } contact && Content.Escorts.ShipDelivery.Arrived(sim.RequireGame(), ship.DetWorldBoundingCircle, contact.DetWorldBoundingCircle);
 
     /// <summary>
     /// Spec 2380: why the delivered ship that arrived still waits (player crew aboard: the contact takes the ship), or null. Sim state only.
@@ -354,22 +354,8 @@ internal sealed class HandOverObjective : Objective, Missions.IMissionMarkers, I
     public static ID<ResourceRules>[] Forms(ID<ResourceRules> item) =>
         [item, .. ItemActions.For(item).Where(a => a.Becomes is not null).Select(a => a.Becomes!.Value).Distinct()];
 
-    public static int FleetUnits(SimRoot sim, ID<ResourceRules>[] forms) => forms.Sum(f => FleetUnits(sim, f));
-    public static int UnitsLeft(SimRoot sim, ID<ResourceRules>[] forms) => forms.Sum(f => UnitsLeft(sim, f));
-
-    /// <summary>False while no human ship is in this system, for example during a jump. Item counts then read 0 without a loss.</summary>
-    public static bool FleetHere(SimRoot sim) => Tech.Vaults.HumanShips(sim).Any();
-
-    /// <summary>Units that the players hold: stored in their ships or carried by their crew (<see cref="FleetHold"/>, spec 2382).</summary>
-    public static int FleetUnits(SimRoot sim, ID<ResourceRules> resource) => FleetHold.Units(sim, resource);
-
-    /// <summary>
-    /// Units that the players hold, loose in this system, or in the storage of a derelict (junk) ship: a player ship without control or a
-    /// piece of one keeps its storage, and the crew can salvage it back (spec 1103).
-    /// </summary>
-    public static int UnitsLeft(SimRoot sim, ID<ResourceRules> resource) =>
-        FleetUnits(sim, resource) + sim.Nuggets.Where(n => n.ResourceType == resource).Sum(n => n.Quantity)
-        + sim.Ships.AllShips.Where(s => s.IsJunk).Sum(s => s.Resources.GetResourceTotal(resource, includeStored: true, includeCarried: true));
+    public static int FleetUnits(SimRoot sim, ID<ResourceRules>[] forms) => forms.Sum(f => FleetHold.Units(sim, f));
+    public static int UnitsLeft(SimRoot sim, ID<ResourceRules>[] forms) => forms.Sum(f => FleetHold.Left(sim, f));
 
     internal void MarkHeld() => Held = true;
 
@@ -564,7 +550,7 @@ internal sealed class HandOverObjective : Objective, Missions.IMissionMarkers, I
         }
         if (ResourceType is not { } item) return;
         // During a jump the ships are in limbo: no human ship is in any system, so the fleet holds 0 units. Not a loss (spec 1103).
-        if (!FleetHere(sim)) return;
+        if (!FleetHold.FleetHere(sim)) return;
         // Spec 2384: goods have no lost check. Held follows the fleet: it holds some of the resource or not.
         if (Goods)
         {

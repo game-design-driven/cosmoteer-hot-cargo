@@ -6,8 +6,9 @@ using Cosmoteer.Simulation;
 using Cosmoteer.Simulation.Stasis;
 using Halfling.Geometry;
 using HotCargo.Core;
+using HotCargo.Missions;
 
-namespace HotCargo.Missions;
+namespace HotCargo.Content.Escorts;
 
 /// <summary>
 /// Spec 1890: the Blind Courier's jump point. Of the destinations that fit the convoy route rules, it takes the one whose straight route

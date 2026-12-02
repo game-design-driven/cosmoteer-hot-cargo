@@ -21,6 +21,7 @@ using Halfling.Serialization;
 using Halfling.Serialization.Generic;
 using HotCargo.Autonomy;
 using HotCargo.Core;
+using HotCargo.Content.Escorts;
 
 namespace HotCargo.Missions.Mechanics;
 

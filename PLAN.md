@@ -23,7 +23,7 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] C4 StepRun.End(why) from every end path; StepRun.Markers in IMissionMarkers; the alone ring never leaks
   - [x] D2 RoleRun with its own state; virtuals replace the step-kind switches; no MeetRun look-ahead
   - [x] D1 trigger layer (OnStart, Every, AtShare) in RunTrack after Tick; escort ambush and courier raid are content
-  - [ ] D3 helpers that content uses move to Content/Roles; EscapeRun does not call HandOverObjective
+  - [x] D3 helpers that content uses move to Content/Escorts (namespace HotCargo.Content.Escorts; `Roles` is the factory class); EscapeRun counts items through FleetHold
   - [ ] D5 token subject check; no silent token fallbacks; one place for token keys
   - [x] D4 spec 77 2630 to 2632 and 2639 rewritten in place (step kinds with typed options); status line
   - [x] Simplicity (with D1, D2): Route.From on the base; typed route danger; one tunables read in DeliverRun; StayRun.Fired goes to the trigger layer

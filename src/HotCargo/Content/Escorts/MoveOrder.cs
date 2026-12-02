@@ -1,8 +1,9 @@
 using Cosmoteer.Ships;
 using Cosmoteer.Ships.Commands;
 using Halfling.Geometry;
+using HotCargo.Missions;
 
-namespace HotCargo.Missions;
+namespace HotCargo.Content.Escorts;
 
 /// <summary>Move orders for mission ships whose AI has no strategy modules (the escort freighter, the blind courier).</summary>
 internal static class MoveOrder

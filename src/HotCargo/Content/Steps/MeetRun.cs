@@ -4,6 +4,7 @@ using Halfling.Geometry;
 using Halfling.Serialization;
 using HotCargo.Core;
 using HotCargo.Missions;
+using HotCargo.Content.Escorts;
 
 namespace HotCargo.Content;
 

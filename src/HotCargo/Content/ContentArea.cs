@@ -9,6 +9,7 @@ using Halfling.Random;
 using HarmonyLib;
 using HotCargo.Core;
 using HotCargo.Dev;
+using HotCargo.Content.Escorts;
 
 namespace HotCargo.Content;
 
@@ -233,7 +234,7 @@ public static class ContentArea
         {
             var (from, to) = RouteNow();
             var rules = (Cosmoteer.Simulation.Doodads.POIDoodadRules)GameApp.Rules.GetDoodadRules(new ID<Cosmoteer.Simulation.Doodads.DoodadRules>("yarden_zamir.poi_escort_alone"));
-            var near = Missions.LeadRoute.Near(Sim(), from, to);
+            var near = LeadRoute.Near(Sim(), from, to);
             foreach (var e in near)
                 rules.SpawnAt(Sim(), new Halfling.Geometry.Vector2(e.At.X, e.At.Y), Halfling.Geometry.Direction.Zero, Sim().Rand, null, null, null, loadInstantly: true, scaleFactor: 180f);
             Log.Info($"AUTOTEST route encounters marked: {near.Count}");

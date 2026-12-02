@@ -33,6 +33,17 @@ internal static class FleetHold
 
     internal static int Units(SimRoot sim, ID<ResourceRules> resource) => Vaults.HumanShips(sim).Sum(s => Stored(s, resource)) + Carried(sim, resource);
 
+    /// <summary>False while no human ship is in this system, for example during a jump. Item counts then read 0 without a loss.</summary>
+    internal static bool FleetHere(SimRoot sim) => Vaults.HumanShips(sim).Any();
+
+    /// <summary>
+    /// Units that the players hold, loose in this system, or in the storage of a derelict (junk) ship: a player ship without control or a
+    /// piece of one keeps its storage, and the crew can salvage it back (spec 1103).
+    /// </summary>
+    internal static int Left(SimRoot sim, ID<ResourceRules> resource) =>
+        Units(sim, resource) + sim.Nuggets.Where(n => n.ResourceType == resource).Sum(n => n.Quantity)
+        + sim.Ships.AllShips.Where(s => s.IsJunk).Sum(s => s.Resources.GetResourceTotal(resource, includeStored: true, includeCarried: true));
+
     internal static int Carried(SimRoot sim, ID<ResourceRules> resource) => Crew(sim).Sum(c => c.CarriedResource.QuantityOfType(resource));
 
     /// <summary>Units of every resource type, for the event snapshot: one pass over the crew.</summary>

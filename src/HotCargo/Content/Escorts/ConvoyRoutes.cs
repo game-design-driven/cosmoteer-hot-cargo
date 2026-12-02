@@ -3,8 +3,9 @@ using Cosmoteer.Generators.Simulation;
 using Cosmoteer.Simulation;
 using Halfling.Geometry;
 using HotCargo.Core;
+using HotCargo.Missions;
 
-namespace HotCargo.Missions;
+namespace HotCargo.Content.Escorts;
 
 /// <summary>Spec 36, 105: the convoy route rules that the escort and the Blind Courier destinations follow.</summary>
 internal static class ConvoyRoutes

@@ -147,7 +147,7 @@ internal sealed class SundiveObjective : Objective, IMissionMarkers, Events.IMis
         if (Held)
         {
             // During a jump no human ship is in any system, so the count reads 0 without a loss.
-            if (Events.HandOverObjective.FleetHere(sim) && Events.HandOverObjective.UnitsLeft(sim, Recorder) == 0)
+            if (Events.FleetHold.FleetHere(sim) && Events.FleetHold.Left(sim, Recorder) == 0)
             {
                 Log.Info("sundive: no recorder left in the fleet or the system; the job fails");
                 var game = Mission.Game;

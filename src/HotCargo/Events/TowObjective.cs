@@ -103,7 +103,7 @@ internal sealed class TowObjective : Objective
 
     public override Circle? GetAreaLocation(GameRoot game) =>
         Completion == CompletionState.InProgress && game.Sim is { } sim && sim.MapNode?.UniqueID == Towed.MapNodeID
-            ? Missions.ShipDelivery.Area(game, Missions.ShipDelivery.StationAt(sim, Destination)?.DetWorldBoundingCircle ?? new Circle(Destination, 0f))
+            ? Content.Escorts.ShipDelivery.Area(game, Content.Escorts.ShipDelivery.StationAt(sim, Destination)?.DetWorldBoundingCircle ?? new Circle(Destination, 0f))
             : null;
 
     public override bool IsShipAssociated(MetaShip ship) => Completion == CompletionState.InProgress && Towed.TargetMetaShip == ship;
@@ -149,7 +149,7 @@ internal sealed class TowObjective : Objective
         if (Mission is null || Completion != CompletionState.InProgress || sim != Mission.Game.Sim) return;
         if (sim.NodeId() != Towed.MapNodeID || Towed.DetLocation() is not { } at) return;
         // By ID: the vanilla target tracker drops a ship that it counts as insignificant (a dead freighter), and DetLocation reads it by ID too.
-        if (sim.Ships[Towed.ShipID] is not { } towed || !Missions.ShipDelivery.ArrivedAtStation(Mission.Game, sim, towed, Destination)) return;
+        if (sim.Ships[Towed.ShipID] is not { } towed || !Content.Escorts.ShipDelivery.ArrivedAtStation(Mission.Game, sim, towed, Destination)) return;
         Log.Info($"towed ship {Towed.GetPlainTargetName(sim)} reached the station");
         Complete();
     }

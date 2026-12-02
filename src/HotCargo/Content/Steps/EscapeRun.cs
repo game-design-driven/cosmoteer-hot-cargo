@@ -21,7 +21,7 @@ internal sealed class EscapeRun : StepRun<EscapeStep>
         var d = Def(c);
         var item = new ID<ResourceRules>(d.Item.Value);
         // During a jump no human ship is in any system, so the count reads 0 without a loss.
-        if (Events.HandOverObjective.FleetHere(c.Sim) && Events.HandOverObjective.UnitsLeft(c.Sim, item) == 0)
+        if (Events.FleetHold.FleetHere(c.Sim) && Events.FleetHold.Left(c.Sim, item) == 0)
         {
             Log.Info($"content escape {c.Step.Name}: no {d.Item.Value} left in the fleet or the system");
             c.Mission.Fail(c.Game, "item_lost", d.LostText);

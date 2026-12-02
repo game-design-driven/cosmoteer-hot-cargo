@@ -11,6 +11,7 @@ using Cosmoteer.Simulation.Stasis;
 using Halfling.Geometry;
 using HotCargo.Core;
 using HotCargo.Dev;
+using HotCargo.Content.Escorts;
 
 namespace HotCargo.Missions;
 

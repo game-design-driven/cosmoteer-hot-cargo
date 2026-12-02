@@ -23,6 +23,7 @@ using Halfling.Serialization.Generic;
 using HotCargo.Core;
 using VanillaMission = Cosmoteer.Modes.Career.Missions.Mission;
 using HotCargo.Ux;
+using HotCargo.Content.Escorts;
 
 namespace HotCargo.Content;
 
@@ -116,9 +117,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                 var start = (objective.Spawns.FirstOrDefault(s => s.Spawn == route.From.Name) ?? throw new InvalidOperationException($"{spawn.Name}: the route starts at {route.From.Name}, which has no state")).Location;
                 Vector2? destination = route switch
                 {
-                    WatchedRoute when Missions.LeadRoute.Pick(sim, objects, start, marker.Location, ContentSpawnText.RouteSunClearance) is { } picked => Watched(marker, picked),
+                    WatchedRoute when LeadRoute.Pick(sim, objects, start, marker.Location, ContentSpawnText.RouteSunClearance) is { } picked => Watched(marker, picked),
                     WatchedRoute => null,
-                    _ => Missions.ConvoyRoutes.Route(sim, objects, start, marker.Location, ContentSpawnText.RouteSunClearance),
+                    _ => ConvoyRoutes.Route(sim, objects, start, marker.Location, ContentSpawnText.RouteSunClearance),
                 };
                 if (destination is not { } to)
                 {
@@ -154,7 +155,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     }
 
     /// <summary>Spec 1890: a watched route also keeps its main danger, for the route hint token.</summary>
-    static Vector2 Watched(SpawnState marker, (Vector2 Destination, Missions.RouteDanger Danger) picked)
+    static Vector2 Watched(SpawnState marker, (Vector2 Destination, RouteDanger Danger) picked)
     {
         marker.Danger = picked.Danger;
         return picked.Destination;
@@ -177,7 +178,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         [NotInRunHash("ContentObjective.GetIntegrityHash hashes each ship by the vanilla rule (its node and ID): ObjectiveTargetShip also saves name and tier caches that the UI fills on one machine")]
         public List<ObjectiveTargetShip> Ships = [];
         /// <summary>Spec 1890: the main danger of a watched route, for the route hint token; null for any other spawn.</summary>
-        [Serialize(Optional = true)] public Missions.RouteDanger? Danger;
+        [Serialize(Optional = true)] public RouteDanger? Danger;
 
         /// <summary>Each object of the spawn as a place: the points of a marker spawn, else its one place.</summary>
         internal IReadOnlyList<Vector2> Places => Points.Count > 0 ? Points : [Location];
@@ -368,7 +369,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             string.Create(CultureInfo.InvariantCulture, $"{s.Ships.Count(a => !a.IsAlive)}/{s.Ships.Count}"),
         "defeated" => "0/0",
         "ship" when token.Subject is Spawn spawn && this.Spawn(spawn) is { Ships: [var first, ..] } => first.GetXmlTargetName(game.Sim),
-        "route_hint" when token.Subject is Spawn spawn => Missions.LeadRoute.Hint(this.Spawn(spawn)?.Danger ?? throw new InvalidOperationException($"{Content}: route_hint reads {spawn.Name}, which has no watched route")),
+        "route_hint" when token.Subject is Spawn spawn => LeadRoute.Hint(this.Spawn(spawn)?.Danger ?? throw new InvalidOperationException($"{Content}: route_hint reads {spawn.Name}, which has no watched route")),
         "time_limit_minutes" when token.Subject is Step limited => (((int?)limited.Required.TimeLimitSeconds ?? throw new InvalidOperationException($"{Content}: the step {limited.Name} has no time limit")) / 60).ToString(CultureInfo.InvariantCulture),
         "count" when token.Subject is Spawn spawn => this.Spawn(spawn) is { } counted
             ? (counted.Ships.Count > 0 ? counted.Ships.Count : counted.Places.Count).ToString(CultureInfo.InvariantCulture) : "0",
