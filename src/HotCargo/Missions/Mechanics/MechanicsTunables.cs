@@ -79,8 +79,7 @@ public sealed class MechanicsTunables
         Require(c.SpawnDistanceMin > 0f && c.SpawnDistanceMax >= c.SpawnDistanceMin, "ClaimJumpers: SpawnDistanceMax must be at least SpawnDistanceMin, both above 0");
         var m = t.MiningEscort;
         Require(m.SpawnDistanceMin >= 0f && m.SpawnDistanceMax >= m.SpawnDistanceMin, "MiningEscort: SpawnDistanceMax must be at least SpawnDistanceMin");
-        Require(m.OreGoal > 0 && m.CollectRadius > 0f && m.StepSeconds > 0f && m.DockGap >= 0f && t.DeliveryRadius > m.DockGap,
-            "MiningEscort: OreGoal, CollectRadius and StepSeconds must be above 0, and DeliveryRadius above DockGap");
+        Require(m.OreGoal > 0 && m.CollectRadius > 0f && m.StepSeconds > 0f, "MiningEscort: OreGoal, CollectRadius and StepSeconds must be above 0");
         Require(m.WaveShares.Length > 0 && m.WaveShares.All(s => s is > 0f and < 1f), "MiningEscort.WaveShares must hold shares between 0 and 1");
         Require(m.ShipsBase >= 0f && m.ShipsPerTier >= 0f && m.MaxLiveShips >= 0 && m.ShipTierMax >= 1 && m.ShipTags.Length > 0,
             "MiningEscort: ship counts must not be negative, ShipTierMax must be 1 or more, ShipTags must not be empty");
@@ -141,8 +140,6 @@ public sealed class MiningEscortTunables
     [Serialize(Optional = true)] public int ShipTierMax = 99;
     /// <summary>Built-in ship tags of the wave pool.</summary>
     [Serialize(Optional = true)] public string[] ShipTags = ["combat"];
-    /// <summary>On the way back, the miner stops this far from the station's hull.</summary>
-    [Serialize(Optional = true)] public float DockGap = 200f;
 }
 
 /// <summary>

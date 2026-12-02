@@ -8,10 +8,9 @@ wait 1
 ev_set Enabled false
 godmode on
 ms_offer drone_siege
-mech_generate guard
-wait 2
+ms_offer claim_jumpers
 ms_accept drone_siege
-mech_accept guard
+ms_accept claim_jumpers
 wait 2
 pause on
 missionlog open

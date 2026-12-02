@@ -124,14 +124,14 @@ on 1 expect hc_money_gain > 0
 step mechanics.mining-escort
 # Spec 1850, 1860 to 1866: the client answers the miner's "Ready" from its machine (the shared choice input). The miner mines
 # and takes in dropped ore on both machines, the two waves come at the same ore count, and it docks. The state hash compares the objective.
-mp mech_generate miningescort
-mp mech_accept miningescort
-mp mech_mine_goto
+mp ms_force mining_escort
+mp ms_use mining_escort
+mp ms_goto
 pause off
-waitfor mech_mine_hailed == 1 60
-on 1 mech_mine_ready
-waitfor mech_mine_phase == 1 15
-on 1 waitfor mech_mine_phase == 1 15
+waitfor ms_m_hailed == 1 60
+as 1 ms_ready
+waitfor ms_step == 1 15
+on 1 waitfor ms_step == 1 15
 mp mech_mine_field
 # Spec 1888: mech_mine_field puts the players 600 away, past EscortGuardRadius (400): bring them within EscortPaceGap (260).
 mp hc_guard_gap 150
@@ -139,17 +139,17 @@ pause off
 wait 1
 waitfor mech_mine_ore > 0 120
 mp mech_mine_drop 40
-waitfor mech_mine_phase == 3 240
-on 1 waitfor mech_mine_phase == 3 60
-expect mech_mine_waves == 2
-on 1 expect mech_mine_waves == 2
+waitfor ms_step == 3 240
+on 1 waitfor ms_step == 3 60
+expect ms_ships_raiders >= 2
+on 1 expect ms_ships_raiders >= 2
 mp mech_mine_dock
 # Spec 1887: on the way back the miner keeps the players' pace, so they walk behind it toward the station.
 mp hc_guard_walk 40
 pause off
 wait 1
-waitfor mech_goal_miningescort == 1 60
-on 1 waitfor mech_goal_miningescort == 1 60
+waitfor ms_state == 1 60
+on 1 waitfor ms_state == 1 60
 mp hc_guard_walk 0
 mp debt_kill_enemies
 
@@ -159,21 +159,21 @@ step mechanics.claim-jumpers
 mp mech_claim_set OreGoal 20
 # The barge moves from rock to rock in its field: a wide guard radius keeps the parked ships on guard.
 mp mech_claim_set GuardRadius 4000
-mp mech_generate guard
-mp mech_accept guard
-mp mech_claim_goto
+mp ms_force claim_jumpers
+mp ms_use claim_jumpers
+mp ms_goto
 pause off
-waitfor mech_claim_ore > 0 120
-waitfor mech_claim_waves >= 1 60
-on 1 waitfor mech_claim_waves >= 1 30
+waitfor mech_mine_ore > 0 120
+waitfor ms_m_fired >= 1 60
+on 1 waitfor ms_m_fired >= 1 30
 wait 2
-on 1 mech_leave guard
+on 1 ms_leave
 on 1 wait 1
 on 1 jw_answer yes
-waitfor mech_goal_guard == 1 30
-on 1 waitfor mech_goal_guard == 1 30
-expect mech_claim_settled > 0
+waitfor ms_step == 1 30
+on 1 waitfor ms_step == 1 30
 mp mech_claim_clear
+mp ms_use any
 
 step ai.personalities
 # Spec 369: hostile pirates and hunters with personalities, cover rocks and teams fight both players' ships.

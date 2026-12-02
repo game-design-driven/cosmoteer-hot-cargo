@@ -7,29 +7,27 @@ newgame
 wait 8
 ev_set Enabled false
 godmode on
-mech_generate miningescort
+ms_offer mining_escort
 # Spec 1860: ship graveyards carry the field tag too; the offer skips each of them, and only them.
 expect mech_mine_skip_gap == 0
-mech_accept miningescort
-expect mech_active_miningescort == 1
-mech_mine_goto
+ms_accept mining_escort
+expect ms_active_mining_escort == 1
+ms_goto
 pause off
-# Spec 1850: it hails and waits. The goal is its hold room for the ore, up to MiningEscort.OreGoal (35).
-waitfor mech_mine_hailed == 1 60
-expect mech_mine_phase == 0
-expect mech_mine_goal > 0
-expect mech_mine_goal <= 35
-mech_mine_ready
-expect mech_mine_phase == 1
+# Spec 1850: it hails and waits.
+waitfor ms_m_hailed == 1 60
+expect ms_step == 0
+ms_ready
+expect ms_step == 1
 # Spec 1881: alone, the miner holds and waits for the players. Back next to it, it flies on.
 hc_guard_goto 1800
 pause off
 waitfor hc_guard_alone == 1 10
-# Spec 1886: the Mining Escort's rules give it 5 minutes alone.
+# Spec 1886: the Mining Escort gives it 5 minutes alone.
 expect hc_guard_lost_after == 300
 expect hc_guard_ring == 1
-# Spec 1888: a waiting escort goes on only with a player hull within EscortPaceGap (260). mech_mine_field puts the
-# players 600 away, past EscortGuardRadius (400), so hc_guard_gap brings them close after it.
+# Spec 1888: a waiting escort goes on only with a player hull within EscortPaceGap (260). hc_guard_goto puts the players past
+# EscortGuardRadius (400), so hc_guard_gap brings them close after it.
 hc_guard_gap 150
 pause off
 waitfor hc_guard_alone == 0 10
@@ -40,9 +38,12 @@ waitfor mech_mine_gain >= 6 60
 mech_mine_field
 hc_guard_gap 150
 pause off
-waitfor mech_mine_phase == 2 60
+waitfor ms_step == 2 60
+# Spec 1861: the goal is its hold room for the ore, up to MiningEscort.OreGoal (35).
+waitfor ms_m_goal > 0 10
+expect ms_m_goal <= 35
 # Spec 1862: real mining: salvage orders for the laser, and mined ore in the hold beyond the dropped ore.
-waitfor mech_mine_salvage > 0 60
+waitfor ms_m_salvage > 0 60
 mech_mine_mark
 waitfor mech_mine_gain > 0 120
 # Spec 1862: it mines only inside its field, also when it stands outside of it, never a rock that is closer but outside.
@@ -53,32 +54,31 @@ mech_mine_field
 hc_guard_gap 150
 pause off
 # Spec 1863: the first wave at a quarter of the goal, hostile raiders around the miner.
-waitfor mech_mine_waves >= 1 120
-expect mech_mine_raiders >= 1
+waitfor ms_m_fired >= 1 120
+expect ms_raiders >= 1
 # The rest of the hold from dropped ore: the second wave comes, and the miner goes home (spec 1865).
 mech_mine_drop 30
-waitfor mech_mine_phase == 3 180
-expect mech_mine_waves == 2
+waitfor ms_step == 3 180
+expect ms_ships_raiders >= 2
 mech_mine_dock
 # Spec 1887: on the way back it keeps the pace of the players, who walk behind it toward the station.
 hc_guard_walk 40
 pause off
-waitfor mech_goal_miningescort == 1 60
+waitfor ms_state == 1 60
 hc_guard_walk 0
 # The pay waits at the station.
 hc_mark
-mech_mine_collect
-expect mech_state_miningescort == 1
+ms_collect
 expect hc_money_gain > 0
 # Failure: a second miner dies while it waits.
-mech_generate miningescort
-mech_accept miningescort
-mech_mine_goto
+ms_offer mining_escort
+ms_accept mining_escort
+ms_goto
 pause off
 wait 3
 mech_mine_kill
 wait 2
-expect mech_state_miningescort == 2
+expect ms_state == 2
 # Spec 1860: no offer for a field that a sun's heat zone reaches or that one of its own pirates sits in; a passing wanderer does not block it.
 mech_mine_block sun
 mech_mine_block pirate

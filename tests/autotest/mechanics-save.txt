@@ -8,8 +8,8 @@ ev_set Enabled false
 contract_set RivalsEnabled off
 godmode on
 # The Mining Escort first: its field must be free of hostile ships (spec 1860), and the listening post below puts its base in a field.
-mech_generate miningescort
-mech_accept miningescort
+ms_offer mining_escort
+ms_accept mining_escort
 mech_generate prototype
 mech_accept prototype
 mech_proto_goto
@@ -25,17 +25,20 @@ mech_accept sunmining
 mech_generate listening nonebula
 mech_accept listening
 # Mining Escort (spec 1860): saved while it mines, with its goal and ore count.
-mech_mine_goto
+ms_use mining_escort
+ms_goto
 pause off
-waitfor mech_mine_hailed == 1 60
-mech_mine_ready
+waitfor ms_m_hailed == 1 60
+ms_ready
 mech_mine_field
 # Spec 1888: mech_mine_field puts the players 600 away, past EscortGuardRadius (400): bring them within EscortPaceGap (260).
 hc_guard_gap 150
 pause off
+waitfor ms_step == 2 60
 waitfor mech_mine_ore > 0 120
 ms_offer drone_siege
 ms_accept drone_siege
+ms_use drone_siege
 ms_goto
 wait 3
 ms_clock 100
@@ -55,8 +58,10 @@ expect ms_active_drone_siege == 1
 expect ms_m_held_total >= 100
 ms_use survey
 expect ms_m_places == 3
-expect mech_active_miningescort == 1
-expect mech_mine_phase == 2
-expect mech_mine_goal > 0
-expect mech_mine_ore > 0
+ms_use mining_escort
+expect ms_active_mining_escort == 1
+expect ms_step == 2
+expect ms_m_goal > 0
+# The miner is in stasis here: the saved ore count of the step.
+expect ms_m_ore > 0
 quit

@@ -225,6 +225,8 @@ public static class ContentArea
             return run.MeasureOf(o.Context(o.CurrentTrack, Sim().RequireGame()), name)
                 ?? throw new InvalidOperationException($"{o.Content}: the running step {run.GetType().Name} has no measure '{name}'");
         };
+        // ms_ships_<spawn>: every ship that a spawn of the newest content mission ever had, dead ones too (each wave adds its ships).
+        Autotest.FieldPrefixes["ms_ships_"] = spawn => Objective().TestSpawn(spawn).Ships.Count;
         // ms_offers_<id>: offers of one content mission in this system.
         Autotest.FieldPrefixes["ms_offers_"] = id => Missions.MissionArea.Offers(Sim()).Count(m => m.MetatypeID.ToString() == Find(id).Metatype);
         // ms_active_<id>: accepted missions of one content ID that run.
@@ -369,12 +371,28 @@ public static class ContentArea
         (Objective().Mission ?? throw new InvalidOperationException("the content mission is not in the log")).Rewards.OfType<Missions.HeatReward>();
 
     /// <summary>The running Deliver step of the newest content mission.</summary>
-    static DeliverRun Deliver(out StepContext context)
+    static DeliverRun Deliver(out StepContext context) => RunOf<DeliverRun>(out context);
+
+    /// <summary>Tests: the running step of the newest content mission, of the kind.</summary>
+    internal static T RunOf<T>(out StepContext context) where T : StepRun
     {
         var o = Objective();
         context = o.Context(o.CurrentTrack, Sim().RequireGame());
-        return o.CurrentRun(Sim()) as DeliverRun ?? throw new InvalidOperationException($"{o.Content}: the running step is no Deliver");
+        return o.CurrentRun(Sim()) as T ?? throw new InvalidOperationException($"{o.Content}: the running step is no {typeof(T).Name}");
     }
+
+    /// <summary>Tests: the miner of the newest content mission (its <see cref="MinerSpawn"/>), with its field and ore, in any step.</summary>
+    internal static (Cosmoteer.Modes.Career.Missions.Objectives.ObjectiveTargetShip Ship, Halfling.Geometry.Circle Field, Cosmoteer.Data.ID<Cosmoteer.Resources.ResourceRules> Ore) Miner()
+    {
+        var o = Objective();
+        var plan = o.Plan ?? throw new InvalidOperationException($"{o.Content}: the content is gone or changed");
+        var spawn = plan.OfferSpawns.SingleOrDefault(s => s.Required is MinerSpawn) ?? throw new InvalidOperationException($"{o.Content}: the mission has no miner");
+        var (field, ore) = ContentMining.FieldOf(o.SpawnOf(((MinerSpawn)spawn.Required).Field));
+        return (o.SpawnOf(spawn).Ships.Single(), field, ore);
+    }
+
+    /// <summary>Tests: the allegiance of the newest content mission's raiders; 0 before its first wave or raid.</summary>
+    internal static int RaiderAllegiance() => Objective().RaidAllegiance;
 
 
     /// <summary>The newest content objective that a test command saw. A mission that pays at the site leaves the log when it ends.</summary>

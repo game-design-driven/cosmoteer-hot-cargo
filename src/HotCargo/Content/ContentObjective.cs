@@ -46,13 +46,17 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         /// <summary>The full content ID of the mission.</summary>
         [Serialize, PortableHash] public string Content = "";
 
+        /// <summary>The offering station of a board offer: the nearest station of the board's kind to the place, the one that the mission spawner names (SpawnAtTag).</summary>
+        static SimSpawner.SpawnedObject? OfferStation(ContentRuntime.MissionPlan plan, SpawnedObjectCollection objects, Vector2 loc) =>
+            plan.Definition.Offer is BoardOffer board && objects.TryGetValue(new ID<SimObjectSpawner>(ContentLoader.Snake(board.At.ToString()) + "_station"), out var stations)
+                ? stations.MinBy(s => s.Location.Center.DistanceTo(loc)) : null;
+
         public override Objective? CreateObjectiveImpl(SimRoot sim, VanillaMission mission, Rand rand, SpawnedObjectCollection objects, Vector2 loc, out bool invalid)
         {
             var plan = ContentRuntime.Plan(Content);
             // The mission gets its faction after its objectives, so the station's faction comes from the spawned objects: the nearest
             // station of the board's kind, the one that the mission spawner names (SpawnAtTag).
-            if (plan.Definition is { Faction: StationFaction { Required: true }, Offer: BoardOffer board }
-                && (objects.TryGetValue(new ID<SimObjectSpawner>(ContentLoader.Snake(board.At.ToString()) + "_station"), out var stations) ? stations.MinBy(s => s.Location.Center.DistanceTo(loc)) : null)?.Faction is null)
+            if (plan.Definition is { Faction: StationFaction { Required: true } } && OfferStation(plan, objects, loc)?.Faction is null)
             {
                 Log.Info($"content offer {Content} dropped: the station has no faction");
                 invalid = true;
@@ -89,6 +93,20 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     objective.Spawns.Add(state);
                     continue;
                 }
+                if (spawn.Required is FieldSpawn field)
+                {
+                    var near = parents.TryGetValue(spawn, out var parent) && objective.Spawns.FirstOrDefault(s => s.Spawn == parent.Name) is { } p ? p.Location : loc;
+                    if (ContentMining.PickField(sim, objects, field, near) is not { } picked)
+                    {
+                        invalid = true;
+                        return null;
+                    }
+                    (state.Location, state.Radius, state.Ore) = (picked.Area.Center, picked.Area.Radius, picked.Ore.ToString());
+                    objective.Spawns.Add(state);
+                    continue;
+                }
+                // A miner spawns last, when nothing can drop the offer any more (see below).
+                if (spawn.Required is MinerSpawn) continue;
                 // This offer group spawned the objects with the spawn's tag (spec 2617). Objects of older offers with the same tag are in
                 // the collection too, as existing objects without a batch, so only this batch counts. A spawn with a chance, or below
                 // one, can be missing.
@@ -130,6 +148,17 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                 foreach (var id in marker.Markers) (sim.Doodads[id] ?? throw new InvalidOperationException($"{spawn.Name}: the marker {id} is not live")).Location = to;
                 marker.Location = to;
                 marker.Points = [to];
+            }
+            // Spec 1868: a miner is a ship that C# spawns now, so it comes after every check that can drop the offer: a dropped offer
+            // leaves no ship behind.
+            foreach (var spawn in plan.OfferSpawns)
+            {
+                if (spawn.Required is not MinerSpawn miner) continue;
+                var field = objective.Spawns.FirstOrDefault(s => s.Spawn == miner.Field.Name)
+                    ?? throw new InvalidOperationException($"{spawn.Name}: the field spawn {miner.Field.Name} is not a spawn of the mission");
+                var station = OfferStation(plan, objects, loc) ?? throw new InvalidOperationException($"{spawn.Name}: a miner needs a board offer at a station");
+                var ship = ContentMining.SpawnMiner(sim, rand, miner, station, field);
+                objective.Spawns.Add(new SpawnState { Spawn = spawn.Name, Location = ship.DetWorldCenter, Ships = [new ObjectiveTargetShip(game, ship)] });
             }
             // Spec 2633: a vanilla defeat shows the area that the offer resolved, so it is the same place as a step that reads that spawn.
             foreach (var (node, defeat) in objective.VanillaDefeats(plan))
@@ -181,6 +210,10 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         [Serialize(Optional = true)] public RouteDanger? Danger;
         /// <summary>Spec 2446: how many tiers the largest hull of a wave is above the wave's tier (a near-tier pick can go above).</summary>
         [Serialize(Optional = true)] public int HullsAboveTier;
+        /// <summary>Spec 1860: the radius of a field spawn's field; 0 for any other spawn.</summary>
+        [Serialize(Optional = true)] public float Radius;
+        /// <summary>Spec 1860: the ore of a field spawn (a resource ID); null for any other spawn.</summary>
+        [Serialize(Optional = true)] public string? Ore;
 
         /// <summary>Each object of the spawn as a place: the points of a marker spawn, else its one place.</summary>
         internal IReadOnlyList<Vector2> Places => Points.Count > 0 ? Points : [Location];
@@ -376,6 +409,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         TokenKey.Count => Count(SpawnOf(Subject<Spawn>(token))).ToString(CultureInfo.InvariantCulture),
         // An outcome spawn has no ships before it spawns: none alive.
         TokenKey.Alive => (Spawn(Subject<Spawn>(token))?.Ships.Count(a => a.IsAlive) ?? 0).ToString(CultureInfo.InvariantCulture),
+        TokenKey.Ore => ContentMining.OreText(ContentMining.FieldOf(SpawnOf(Subject<Spawn>(token))).Ore),
         TokenKey.TimeLimitMinutes => ((int)(Subject<Step>(token).Required.TimeLimitSeconds
             ?? throw new InvalidOperationException($"{Content}: the step {token.Subject!.Name} has no time limit")) / 60).ToString(CultureInfo.InvariantCulture),
         // The depth needs the players' sim: in another system the line shows "?", not a made-up number.
@@ -649,10 +683,14 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     /// Tests (ms_defeat): removes the loaded ships of a spawn of this mission, by the spawn's full ID or the last part of its ID. Single
     /// player only: ships in stasis go too. In co-op a ship can still load on one machine, so only loaded ships go, as before.
     /// </summary>
+    /// <summary>Tests: the state of a spawn by its full or short name.</summary>
+    internal SpawnState TestSpawn(string spawn) =>
+        Spawns.SingleOrDefault(s => s.Spawn == spawn || s.Spawn.EndsWith("." + spawn, StringComparison.Ordinal))
+        ?? throw new InvalidOperationException($"{Content}: no spawn '{spawn}' (spawns: {string.Join(", ", Spawns.Select(s => s.Spawn))})");
+
     internal void TestDefeat(SimRoot sim, string spawn)
     {
-        var state = Spawns.SingleOrDefault(s => s.Spawn == spawn || s.Spawn.EndsWith("." + spawn, StringComparison.Ordinal))
-            ?? throw new InvalidOperationException($"{Content}: no spawn '{spawn}' (spawns: {string.Join(", ", Spawns.Select(s => s.Spawn))})");
+        var state = TestSpawn(spawn);
         bool single = !(Run.Current is { } run && run.IsMultiplayer);
         int removed = 0;
         foreach (var a in state.Ships)

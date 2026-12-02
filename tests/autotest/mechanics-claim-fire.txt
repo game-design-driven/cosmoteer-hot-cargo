@@ -10,11 +10,11 @@ mech_trade_census
 # Fire only: the waves bring no ships, so no raider adds damage.
 mech_claim_set ShipsBase 0
 mech_claim_set ShipsPerTier 0
-mech_generate guard
-mech_accept guard
-mech_claim_goto
+ms_offer claim_jumpers
+ms_accept claim_jumpers
+ms_goto
 pause off
-waitfor mech_claim_guarded == 1 20
+waitfor ms_m_guarded == 1 20
 wait 2
 mech_claim_fire 4
 wait 1
@@ -28,5 +28,5 @@ waitfor mech_claim_fires == 0 90
 expect mech_claim_foam > 0
 expect mech_claim_health > 80
 expect mech_claim_crew >= 10
-expect mech_state_guard == 0
+expect ms_state == 0
 quit

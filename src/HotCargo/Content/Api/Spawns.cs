@@ -120,6 +120,32 @@ public sealed record WaveSpawn(Tuned<Wave> Size) : SpawnDef
     public WaveAi Ai { get; init; } = WaveAi.Raid;
 }
 
+/// <summary>
+/// Spec 1860: an asteroid field of the world: of the fields with the tag and the POI type (vanilla ship graveyards carry the field tag
+/// too), the nearest to the parent or the offering station that has ore, no hostile ship of its own spawner group and no sun heat
+/// (MiningFields). Its place is the field center; it keeps the field radius and the field's most common ore. No such field: no offer.
+/// </summary>
+public sealed record FieldSpawn(Tag FieldTag, DoodadId FieldPoi) : SpawnDef;
+
+/// <summary>
+/// Spec 1868: the Ore Tender (MinerShip), a civilian of the offering station's faction with the miner AI. It works the ore of the field
+/// spawn, which the mission lists before it. It spawns with an empty hold.
+/// </summary>
+public sealed record MinerSpawn(Spawn Field, MinerStart Start) : SpawnDef;
+
+/// <summary>Where a <see cref="MinerSpawn"/> starts.</summary>
+public abstract record MinerStart
+{
+    /// <summary>Spec 137: at the field edge on the station side, this gap out from the edge, facing the field.</summary>
+    public static MinerStart FieldEdge(Tuned<float> gap) => new FieldEdgeStart(gap);
+
+    /// <summary>Spec 1860: Min to Max from the station center on a random side, facing a random way.</summary>
+    public static MinerStart NearStation(Tuned<float> min, Tuned<float> max) => new NearStationStart(min, max);
+}
+
+internal sealed record FieldEdgeStart(Tuned<float> Gap) : MinerStart;
+internal sealed record NearStationStart(Tuned<float> Min, Tuned<float> Max) : MinerStart;
+
 /// <summary>How the ships of a <see cref="WaveSpawn"/> fly.</summary>
 public enum WaveAi
 {
@@ -237,6 +263,12 @@ public static class Spawns
 
     /// <summary>The nearest object of the world with the tag (spec 2633): a pass ring of the belt, the lair station.</summary>
     public static ExistingSpawn Existing(Tag tag) => new(tag);
+
+    /// <summary>An asteroid field of the world that a miner can work (spec 1860).</summary>
+    public static FieldSpawn Field(Tag fieldTag, DoodadId fieldPoi) => new(fieldTag, fieldPoi);
+
+    /// <summary>The Ore Tender of the offering station's faction, for the field (spec 1868).</summary>
+    public static MinerSpawn Miner(Spawn field, MinerStart start) => new(field, start);
 }
 
 /// <summary>Spec 2697: names content that is still in rules files. Batch 11 removes this class.</summary>

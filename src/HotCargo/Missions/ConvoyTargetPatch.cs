@@ -12,8 +12,8 @@ namespace HotCargo.Missions;
 /// Spec 36, 137. Vanilla AggroEnemies scores a target by its firepower, and CareerSimModeManager.ModifyAIAttackValue divides
 /// the score of civilian ships by 10,000, so AI never picks an unarmed freighter while a warship is in sight.
 /// Convoy raiders value the convoy freighter like a ship with MissionTunables.EscortRaiderFocus times their own firepower.
-/// Hold-out wave ships value their objective's target the same way, with the profile's TargetFocus, and Claim Jumpers raiders value
-/// their barge with ClaimJumpers.TargetFocus.
+/// Hold-out wave ships value their objective's target the same way, with the profile's TargetFocus, and content waves with Wants
+/// (Drone Siege, Claim Jumpers) value their target with the wave's factor (IWaveFocus).
 /// Vanilla then keeps the target until another scores TargetSwitchThresholdFactor (6) times higher, with distance to the power 1.5,
 /// so a raider turns on a guard only when the guard is much closer than the target: in its path.
 /// Leftover convoy raiders keep this after the mission ends. That is harmless: the freighter is then a normal civilian ship.
@@ -31,8 +31,7 @@ static class ConvoyTargetPatch
             // Spec 1893: the escorts that the mod spawns in code (the Blind Courier, the Ore Tender) have no tags.
             float focus = sourceShip.HasTag(RaiderTag) && (targetShip.HasTag(FreighterTag) || EscortHail.IsEscortShip(run, targetShip.UniqueID))
                 ? MissionArea.TunablesFor(run.Game).EscortRaiderFocus
-                : Math.Max(Math.Max(Mechanics.HoldOutObjective.FocusOn(run, sourceShip, targetShip), Mechanics.ClaimJumpersObjective.FocusOn(run, sourceShip, targetShip)),
-                    WaveFocus(run, sourceShip, targetShip));
+                : Math.Max(Mechanics.HoldOutObjective.FocusOn(run, sourceShip, targetShip), WaveFocus(run, sourceShip, targetShip));
             if (focus > 0f) value = Math.Max(value, Firepower.Of(sourceShip) * focus);
         }
         catch (Exception ex) { Errors.Report("convoy raider target", ex.Message, ex); }
@@ -68,12 +67,12 @@ internal interface IWaveFocus
 [HarmonyPatch(typeof(CareerSimModeManager), nameof(CareerSimModeManager.AllowAIToAttack))]
 static class EscortRaiderAttackPatch
 {
-    static readonly ID<SimObjectSpawner>[] RaiderTags = [new("hc_escort_raider"), Mechanics.MiningEscortObjective.WaveTag];
+    static readonly ID<SimObjectSpawner> RaiderTag = new("hc_escort_raider");
     static readonly ID<SimObjectSpawner> FreighterTag = new("hc_escort_ship");
 
     static void Postfix(Ship sourceShip, Ship targetShip, ref bool __result)
     {
-        if (__result || Run.Current is not { } run || !RaiderTags.Any(sourceShip.HasTag)) return;
+        if (__result || Run.Current is not { } run || !sourceShip.HasTag(RaiderTag)) return;
         // Spec 2431: the Mayday victim carries the convoy freighter tag.
         try { __result = targetShip.HasTag(FreighterTag) || EscortHail.IsEscortShip(run, targetShip.UniqueID); }
         catch (Exception ex) { Errors.Report("escort raider attack", ex.Message, ex); }

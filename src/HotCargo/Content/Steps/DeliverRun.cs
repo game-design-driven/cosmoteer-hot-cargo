@@ -41,7 +41,8 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
         // A station is a live ship of the sim only while the players are near; in stasis its hull is unknown, so the step waits.
         // A live station can carry another object ID than its spawner, so a station is also found by its place (ShipDelivery.StationAt).
         if (to.Ships.FirstOrDefault() is { } ship) return (c.Sim.Ships[ship.ShipID] ?? ShipDelivery.StationAt(c.Sim, to.Location))?.DetWorldBoundingCircle;
-        return new Circle(to.Location, 0f);
+        // Spec 1864: a field (a spawn with a radius) counts as reached at half its radius, where its rocks start.
+        return new Circle(to.Location, to.Radius / 2f);
     }
 
     internal Vector2 DestinationPoint(StepContext c) => c.Mission.SpawnOf(Def(c).To) is var to && to.Ships.FirstOrDefault()?.DetLocation() is { } at ? at : to.Location;

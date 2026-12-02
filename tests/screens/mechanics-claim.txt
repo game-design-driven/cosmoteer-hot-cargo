@@ -10,22 +10,22 @@ contract_set RivalsEnabled off
 godmode on
 mech_claim_set OreGoal 30
 mech_claim_set GuardRadius 4000
-mech_generate guard
-mech_accept guard
+ms_offer claim_jumpers
+ms_accept claim_jumpers
 wait 3
 pause on
-mech_claim_camera 14000
+mech_mine_camera 14000
 wait 2
 screenshot claim-1-map-ring
 pause off
-mech_claim_goto
-waitfor mech_claim_waves >= 1 120
-waitfor mech_claim_ore >= 3 120
+ms_goto
+waitfor ms_m_fired >= 1 120
+waitfor ms_m_ore >= 3 120
 pause on
-mech_claim_camera 3000
+mech_mine_camera 3000
 wait 2
 screenshot claim-2-mining
-mech_leave guard
+ms_leave
 wait 2
 screenshot claim-3-leave-dialog
 jw_answer no

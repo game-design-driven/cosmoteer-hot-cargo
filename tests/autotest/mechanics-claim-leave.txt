@@ -10,32 +10,32 @@ godmode on
 mech_claim_set OreGoal 30
 # The barge moves from rock to rock in its field: a wide guard radius keeps the parked player's ship on guard.
 mech_claim_set GuardRadius 4000
-mech_generate guard
-mech_accept guard
-mech_claim_goto
+ms_offer claim_jumpers
+ms_accept claim_jumpers
+ms_goto
 pause off
-waitfor mech_claim_guarded == 1 20
+waitfor ms_m_guarded == 1 20
 # Before the first wave there is no leave line.
 expect mech_leave_lines == 0
-waitfor mech_claim_waves >= 1 120
-waitfor mech_claim_ore >= 3 120
+waitfor ms_m_fired >= 1 120
+waitfor ms_m_ore >= 3 120
 expect mech_leave_lines == 1
 # One click: the dialog opens, the job goes on. "Keep at it" closes it.
-mech_leave guard
+ms_leave
 wait 1
 expect mech_leave_open == 1
-expect mech_goal_guard == 0
+expect ms_step == 0
 jw_answer no
 wait 1
 expect mech_leave_open == 0
-expect mech_goal_guard == 0
+expect ms_step == 0
 # A click and "End the job": the job ends with the ore share of the pay.
-mech_leave guard
+expect ms_earned > 0
+expect ms_earned < 1
+ms_leave
 wait 1
 jw_answer yes
 wait 2
-expect mech_goal_guard == 1
-expect mech_claim_settled > 0
-expect mech_claim_settled < 1
+expect ms_step == 1
 expect mech_leave_dialogs == 2
 quit

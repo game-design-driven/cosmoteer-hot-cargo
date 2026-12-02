@@ -62,7 +62,7 @@ internal static class ContentChecks
                             // The runtime keeps the ships of an outcome spawn; markers and children of one have no state yet.
                             if (spawned.Definition is not (ShipsSpawn { Children.Count: 0 } or WaveSpawn { Children.Count: 0 } or LegacySpawn or null))
                                 direct.Add(new CheckProblem(CheckSeverity.Error, where, $"an outcome spawns {spawned.Name}: an outcome spawns ships with no children, a wave, or a Legacy.Spawn"));
-                            if (spawned.Definition is WaveSpawn { Wants.Target: var wanted } && wanted.Definition is not (ShipsSpawn or ExistingSpawn))
+                            if (spawned.Definition is WaveSpawn { Wants.Target: var wanted } && wanted.Definition is not (ShipsSpawn or ExistingSpawn or MinerSpawn))
                                 direct.Add(new CheckProblem(CheckSeverity.Error, where, $"the wave {spawned.Name} wants {wanted.Name}, which is no ship spawn"));
                             break;
                         case ThenEffect th: Use(th.Step, where); break;
@@ -163,13 +163,15 @@ internal static class ContentChecks
     {
         TokenSubject.None => subject is null,
         TokenSubject.Roll => subject is Roll,
-        TokenSubject.Ships => subject is Spawn { Definition: ShipsSpawn or WaveSpawn or ExistingSpawn or LegacySpawn },
+        TokenSubject.Ships => subject is Spawn { Definition: ShipsSpawn or WaveSpawn or ExistingSpawn or LegacySpawn or MinerSpawn },
         TokenSubject.Objects => subject is Spawn { Definition: not null and not GroupSpawn },
         TokenSubject.WatchedMarker => subject is Spawn { Definition: MarkerSpawn { OnRoute: WatchedRoute } },
         TokenSubject.Stay => subject is Step { Definition: StayStep },
         TokenSubject.StayWithLoss => subject is Step { Definition: StayStep { LostSeconds: not null } },
         TokenSubject.TimeLimit => subject is Step { Definition.TimeLimitSeconds: not null },
         TokenSubject.Deadline => subject is Step { Definition: ReachStep { Deadline: not null } },
+        TokenSubject.Field => subject is Spawn { Definition: FieldSpawn },
+        TokenSubject.Mine => subject is Step { Definition: MineStep },
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no subject rule"),
     };
 

@@ -49,7 +49,7 @@ mech_generate sunmining
 wait 2
 pause on
 waitreal 1
-mech_generate miningescort
+ms_offer mining_escort
 expect contract_unsaved_rivals >= 1
 invariants_check
 expect invariants_broken == 0

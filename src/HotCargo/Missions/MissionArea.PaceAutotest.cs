@@ -60,7 +60,7 @@ public static partial class MissionArea
             {
                 float step = speed * (float)tickSim.FixedUpdater.Interval.Seconds;
                 foreach (Ship s in tickSim.Ships.HumanPlayerSignificantShips.ToList()) Autotest.Teleport(s, s.DetWorldCenter + dir * step);
-                if (RequireGuarded() is var e && ((Cosmoteer.Modes.Career.Missions.Objectives.Objective)e).Completion == Cosmoteer.Modes.Career.Missions.CompletionState.InProgress && e.Escort.TargetShip is { } ship)
+                if (FindGuarded() is { } e && e is Cosmoteer.Modes.Career.Missions.Objectives.Objective { Completion: Cosmoteer.Modes.Career.Missions.CompletionState.InProgress } && e.Escort?.TargetShip is { } ship)
                 {
                     Circle c = ship.DetWorldBoundingCircle;
                     _walkMaxGap = Math.Max(_walkMaxGap, tickSim.Ships.HumanPlayerSignificantShips.Min(h => c.Center.DistanceTo(h.DetWorldCenter) - c.Radius - h.DetWorldBoundingCircle.Radius));

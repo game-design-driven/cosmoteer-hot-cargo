@@ -34,8 +34,7 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
 - [ ] 6 Holds, waves, orders (WIP parked: scratch patch and git stash "batch 6 wip"): Drone Siege, Claim Jumpers, Listening Post, Close the Pass, Mining Escort
   - [x] Drone Siege: Stay with ToHull, LeaveEarly, Every with a first time, Spawns.Wave with the hold-out formula and Wants (wave focus); a lost ship place fails a Stay
   - [x] Close the Pass: Reach with Measure and Deadline, Steps.Intercept (convoy run with the schedule pace, guards, exit ring), wave NearTier and WaveAi.Runner; WaveSpawns in its own file
-  - [ ] Claim Jumpers
-  - [ ] Mining Escort (Miner role), then the hc_guard_* commands
+  - [x] Claim Jumpers and Mining Escort: one Steps.Mine (MineGuard.Near, MineGuard.Escort, Clear, LeaveEarly) instead of a Miner role, Spawns.Field, Spawns.Miner, EscortRole.Collects, tokens Ore, Mined, Goal; the hc_guard_* commands work through the content track
   - [ ] Listening Post (orders, 2637), then delete HoldOutObjective
 - [ ] 7 Items and capture: hand-overs, Prototype Retrieval, Repossession
 - [ ] 8 Board and event missions: Joint Strike, Rivals, Siege, Event Bounty, Rescue Tow, Off the Books, Courier Job

@@ -11,39 +11,38 @@ godmode on
 mech_claim_set OreGoal 12
 # The barge moves from rock to rock in its field (radius 1,500): a wide guard radius keeps the parked player's ship on guard.
 mech_claim_set GuardRadius 4000
-mech_generate guard
-mech_accept guard
-expect mech_active_guard == 1
-mech_claim_goto
+ms_offer claim_jumpers
+ms_accept claim_jumpers
+expect ms_active_claim_jumpers == 1
+ms_goto
 pause off
-waitfor mech_claim_guarded == 1 20
-waitfor mech_claim_goal > 0 10
-expect mech_claim_goal <= 12
+waitfor ms_m_guarded == 1 20
+waitfor ms_m_goal > 0 10
+expect ms_m_goal <= 12
 # It mines: ore comes into its hold from the field's rocks.
-waitfor mech_claim_ore > 0 120
+waitfor ms_m_ore > 0 120
 # The first wave (5 % of the goal) comes, and the raiders go for the barge, not for the players' ship next to it.
-waitfor mech_claim_waves >= 1 30
+waitfor ms_m_fired >= 1 30
 waitfor mech_claim_on_barge >= 1 60
 mech_claim_clear
 # Alone, the barge waits and no wave comes.
 mech_claim_away 6000
 wait 3
-expect mech_claim_guarded == 0
-mech_claim_goto
-waitfor mech_claim_guarded == 1 20
+expect ms_m_guarded == 0
+ms_goto
+waitfor ms_m_guarded == 1 20
 # With the ore in, every wave that is left comes; the job ends when the raiders are dead.
-waitfor mech_claim_waves == 3 240
-expect mech_goal_guard == 0
+waitfor ms_m_fired == 3 240
+expect ms_step == 0
 mech_claim_clear
-waitfor mech_goal_guard == 1 30
-expect mech_claim_settled == 1
-expect mech_claim_ore >= 12
+waitfor ms_step == 1 30
+expect mech_mine_ore >= 12
 # Failure: a second claim, and the barge dies.
-mech_generate guard
-mech_accept guard
-mech_claim_goto
-waitfor mech_claim_guarded == 1 20
-mech_claim_kill
+ms_offer claim_jumpers
+ms_accept claim_jumpers
+ms_goto
+waitfor ms_m_guarded == 1 20
+mech_mine_kill
 wait 2
-expect mech_state_guard == 2
+expect ms_state == 2
 quit

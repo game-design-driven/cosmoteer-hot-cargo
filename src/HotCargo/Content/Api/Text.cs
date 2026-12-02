@@ -44,7 +44,7 @@ internal enum TokenKey
     MissionSystem, Crates,
     MemShip, MemSystem, JoinDeal, OfferTechs, OfferUnits, OfferWorth, OfferValue, OfferPrice, ObPrice, ObRisk, ObQuote, ObQuoteRisk, ObSting,
     Chance, Defeated, Count, RouteHint, HeatDepth, Ship,
-    Held, Need, NeedMinutes, HeldPercent, Left, Done, EmptyLeft, TimeLimitMinutes, Alive, DeadlineLeft,
+    Held, Need, NeedMinutes, HeldPercent, Left, Done, EmptyLeft, TimeLimitMinutes, Alive, DeadlineLeft, Ore, Mined, Goal,
 }
 
 /// <summary>Spec 2618: where a token can show. The content check refuses a token in the other place.</summary>
@@ -69,6 +69,10 @@ internal enum TokenSubject
     TimeLimit,
     /// <summary>A <see cref="Steps.Reach"/> step with <see cref="ReachStep.Deadline"/>.</summary>
     Deadline,
+    /// <summary>A <see cref="Spawns.Field"/> spawn.</summary>
+    Field,
+    /// <summary>A <see cref="Steps.Mine"/> step.</summary>
+    Mine,
 }
 
 /// <summary>Spec 2618: a placeholder in a <see cref="Text"/> that the runtime fills where the text shows.</summary>
@@ -153,6 +157,9 @@ public sealed class Token
     /// <summary>How many ships of a spawn are alive.</summary>
     public static Token Alive(Spawn spawn) => Of(TokenKey.Alive, 3, TokenSubject.Ships, spawn);
 
+    /// <summary>The icon and plural name of the ore of a field.</summary>
+    public static Token Ore(Spawn field) => Of(TokenKey.Ore, 20, TokenSubject.Field, field);
+
     // Step tokens: the state of a running step (spec 2618). Before the step runs they show its start values.
     /// <summary>Whole seconds held at the current object of a Stay.</summary>
     public static Token Held(Step stay) => Of(TokenKey.Held, 4, TokenSubject.Stay, stay);
@@ -172,4 +179,8 @@ public sealed class Token
     public static Token TimeLimitMinutes(Step step) => Of(TokenKey.TimeLimitMinutes, 3, TokenSubject.TimeLimit, step);
     /// <summary>Time until the deadline of a Reach, as m:ss.</summary>
     public static Token DeadlineLeft(Step reach) => Of(TokenKey.DeadlineLeft, 5, TokenSubject.Deadline, reach);
+    /// <summary>The ore of the goal in the miner's hold of a Mine.</summary>
+    public static Token Mined(Step mine) => Of(TokenKey.Mined, 3, TokenSubject.Mine, mine);
+    /// <summary>The ore goal of a Mine; "?" until the miner was first live.</summary>
+    public static Token Goal(Step mine) => Of(TokenKey.Goal, 3, TokenSubject.Mine, mine);
 }

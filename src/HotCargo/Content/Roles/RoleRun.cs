@@ -108,6 +108,13 @@ internal abstract class GuardedRoleRun : RoleRun
 internal sealed class EscortRun : GuardedRoleRun
 {
     [Serialize(Optional = true)] public Vector2? ViaPoint;
+    /// <summary>Spec 1864: game seconds until the next look for loose ore (<see cref="EscortRole.Collects"/>).</summary>
+    [Serialize(Optional = true)] public double CollectIn;
+    /// <summary>Spec 1864: the last look found loose ore, so the escort stops for it.</summary>
+    [Serialize(Optional = true)] public bool Collecting;
+
+    /// <summary>Game seconds between two looks for loose ore, as the old Mining Escort work step.</summary>
+    const double CollectSeconds = 0.5;
 
     internal override Vector2? Via => ViaPoint;
 
@@ -124,11 +131,35 @@ internal sealed class EscortRun : GuardedRoleRun
     internal override void Move(StepContext c, DeliverRun deliver, Ship ship)
     {
         if (ViaPoint is { } via && ShipDelivery.Arrived(c.Game, ship.DetWorldBoundingCircle, new Circle(via, 0f))) ViaPoint = null;
+        if (GuardState.Guarded && Collect(c, ship)) return;
         if (GuardState.Guarded) EscortGuard.PaceTo(c.Sim, ship, ViaPoint ?? deliver.DestinationPoint(c));
         else MoveOrder.To(ship, GuardState.HoldAt ?? ship.DetWorldCenter, 0f);
     }
 
-    internal override double? Measure(StepContext c, string name) => name == "via" ? (ViaPoint is null ? 0 : 1) : base.Measure(c, name);
+    /// <summary>Spec 1864: true while the escort stops for loose ore of the field's ore within the radius (its collect orders stand).</summary>
+    bool Collect(StepContext c, Ship ship)
+    {
+        if (((EscortRole)DeliverRun.Def(c).Role).Collects is not { } collects) return false;
+        CollectIn -= c.Dt;
+        if (CollectIn > 0) return Collecting;
+        CollectIn = CollectSeconds;
+        var (_, ore) = ContentMining.FieldOf(c.Mission.SpawnOf(collects.Field));
+        Collecting = Missions.Mechanics.MinerWork.CollectLoose(c.Sim, ship, ore, collects.Radius(c.T)) > 0;
+        // A move order would fly the escort past the ore.
+        if (Collecting && ship.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.MoveCommand) ship.Commands.Clear();
+        return Collecting;
+    }
+
+    internal override double? Measure(StepContext c, string name) => name switch
+    {
+        "via" => ViaPoint is null ? 0 : 1,
+        // Tests: the ore of the field's ore in the escort's hold.
+        "ore" when ((EscortRole)DeliverRun.Def(c).Role).Collects is { } collects && Escorted(c).TargetShip is { } ship
+            => Missions.Mechanics.MinerWork.OreHeld(ship, ContentMining.FieldOf(c.Mission.SpawnOf(collects.Field)).Ore),
+        _ => base.Measure(c, name),
+    };
+
+    static ObjectiveTargetShip Escorted(StepContext c) => MeetRun.ShipOf(c, DeliverRun.Def(c).Ship);
 
     static readonly ID<SimObjectSpawner> SunTag = new("sun");
 

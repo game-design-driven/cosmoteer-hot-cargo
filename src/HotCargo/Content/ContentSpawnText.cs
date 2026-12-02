@@ -34,8 +34,8 @@ internal static class ContentSpawnText
     static string Write(Spawn spawn, Func<Spawn, string> tag, string indent, bool child, bool anyNebula)
     {
         var d = spawn.Required;
-        // An existing object is found when the offer spawns (ContentObjective.Spawner); it writes no spawner.
-        if (d is ExistingSpawn) return "";
+        // An existing object, a field and a miner come from C# when the offer spawns (ContentObjective.Spawner); they write no spawner.
+        if (d is ExistingSpawn or FieldSpawn or MinerSpawn) return "";
         var sb = new StringBuilder();
         void Line(string s) => sb.Append(indent).Append('\t').Append(s).Append('\n');
         sb.Append(indent).Append("{\n");

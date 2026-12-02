@@ -376,7 +376,7 @@ internal static class ContentRuntime
     }
 
     /// <summary>A spawn that the binding writes as rules text: not an object of the world, not a rules file, not a C# wave.</summary>
-    static bool WritesRules(Spawn s) => s.Definition is not (null or LegacySpawn or ExistingSpawn or WaveSpawn);
+    static bool WritesRules(Spawn s) => s.Definition is not (null or LegacySpawn or ExistingSpawn or WaveSpawn or FieldSpawn or MinerSpawn);
 
     /// <summary>The generator of a spawn that an outcome runs.</summary>
     internal static SimulationGenerator Generator(Spawn spawn)

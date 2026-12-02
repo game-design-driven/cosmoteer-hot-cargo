@@ -671,12 +671,15 @@ public static partial class MissionArea
     }
 
     /// <summary>The newest objective that meets the players and then runs the guard rule.</summary>
-    static IMeetingEscort RequireGuarded()
+    static IMeetingEscort RequireGuarded() => FindGuarded() ?? throw new InvalidOperationException("no accepted mission has an escort");
+
+    /// <summary>The newest escort that meets the players, or null when none runs now (a content escort step that ended).</summary>
+    static IMeetingEscort? FindGuarded()
     {
         var found = new List<Cosmoteer.Modes.Career.Missions.Objectives.Objective>();
         foreach (Mission m in RequireRun().Mode.Missions)
             foreach (var o in m.Objectives) o.GetObjectives(found);
-        return found.OfType<IMeetingEscort>().LastOrDefault(o => o.Escort is not null) ?? throw new InvalidOperationException("no accepted mission has an escort");
+        return found.OfType<IMeetingEscort>().LastOrDefault(o => o.Escort is not null);
     }
 
     static List<Ship> GuardRaiders()

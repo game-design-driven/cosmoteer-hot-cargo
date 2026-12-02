@@ -310,7 +310,7 @@
 {
 	Action = Add
 	AddTo = "<gui/text_sprites.rules>"
-	Name = hc_mission_HotCargoClaimJumpers
+	Name = hc_mission_hc_c_claim_jumpers
 	ToAdd
 	{
 		Texture
@@ -327,7 +327,7 @@
 {
 	Action = Add
 	AddTo = "<gui/text_sprites.rules>"
-	Name = hc_mission_HotCargoMiningEscort
+	Name = hc_mission_hc_c_mining_escort
 	ToAdd
 	{
 		Texture

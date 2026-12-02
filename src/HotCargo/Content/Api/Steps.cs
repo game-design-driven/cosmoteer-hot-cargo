@@ -44,9 +44,10 @@ public abstract record StepDef
     public StepDef Every(Tuned<float> seconds, Tuned<float> first, params Effect[] effects) => this with { Rows = [.. Rows, new EveryRow(seconds, first, effects)] };
 
     /// <summary>
-    /// A trigger row (spec 2635): the effects run once, in the first tick in which the step's share reaches the value. Only a
-    /// <see cref="Steps.Deliver"/> has a share: the share of its route, which counts only while a guarded role is guarded (requirement
-    /// 1889). The effects run at the step's ship, heading to its destination.
+    /// A trigger row (spec 2635): the effects run once, in the first tick in which the step's share reaches the value. A
+    /// <see cref="Steps.Deliver"/> has the share of its route, which counts only while a guarded role is guarded (requirement 1889); the
+    /// effects run at the step's ship, heading to its destination. A <see cref="Steps.Mine"/> has the share of its ore goal, which counts
+    /// only while its miner is guarded; the effects run at the miner.
     /// </summary>
     public StepDef AtShare(Tuned<float> share, params Effect[] effects) => this with { Rows = [.. Rows, new AtShareRow(share, effects)] };
 
@@ -237,8 +238,14 @@ public abstract record GuardedRole(Tuned<float> LostSeconds) : Role;
 /// </summary>
 public sealed record EscortRole(Tuned<float> LostSeconds) : GuardedRole(LostSeconds)
 {
+    /// <summary>Spec 1864: guarded, the escort stops for loose ore of the field's ore within the radius of its hull. Null: it never stops.</summary>
+    public OrePickup? Collects { get; init; }
+
     internal override RoleRun NewRun() => new EscortRun();
 }
+
+/// <summary>Spec 1864: loose ore of the ore of a <see cref="FieldSpawn"/>, within the radius of the ship's hull.</summary>
+public sealed record OrePickup(Spawn Field, Tuned<float> Radius);
 
 /// <summary>Spec 2639: the ship follows the nearest player ship, and holds alone.</summary>
 public sealed record LeadRole(Tuned<float> LostSeconds) : GuardedRole(LostSeconds)
@@ -256,10 +263,54 @@ public sealed record TowedRole : Role
 /// <summary>Spec 2639: role factories.</summary>
 public static class Roles
 {
-    public static Role Escort(Tuned<float> lostSeconds) => new EscortRole(lostSeconds);
+    public static EscortRole Escort(Tuned<float> lostSeconds) => new(lostSeconds);
     public static Role Lead(Tuned<float> lostSeconds) => new LeadRole(lostSeconds);
     public static Role Towed { get; } = new TowedRole();
 }
+
+/// <summary>
+/// Spec 137, 1862: the miner of the spawn mines the ore of the field spawn with its laser, only inside the field and only while guarded,
+/// and takes in loose ore of that ore near it (also ore that players drop). The goal is its hold room for the ore, up to Goal. The share
+/// (for AtShare rows) is the share of the goal in its hold, and it counts only while the miner is guarded. The step completes when the
+/// goal is in, or the field has no rock with the ore left, and every AtShare row fired. It fails when the miner is gone.
+/// </summary>
+public sealed record MineStep(Spawn Miner, Spawn Field, Tuned<int> Goal, MineGuard Guard) : StepDef
+{
+    /// <summary>Spec 1864: the radius around the miner's hull in which it takes in loose ore.</summary>
+    public Tuned<float> CollectRadius { get; init; } = _ => 1500f;
+    /// <summary>Game seconds between two work steps of the miner (orders, the ore count).</summary>
+    public Tuned<float> WorkSeconds { get; init; } = _ => 0.5f;
+    /// <summary>Spec 137: with the ore in, the step also waits until no ship of this spawn is alive (the raiders). Null: it does not wait.</summary>
+    public Spawn? Clear { get; init; }
+    /// <summary>Spec 141: after the first AtShare row fired, the players can leave early and keep the share of the goal in the hold.</summary>
+    public bool LeaveEarly { get; init; }
+    /// <summary>A second line while the miner waits for a guard (<see cref="MineGuard.Near"/> only).</summary>
+    public Text? Waits { get; init; }
+    /// <summary>The line instead of the step line while the ore is in and ships of <see cref="Clear"/> are alive.</summary>
+    public Text? Clearing { get; init; }
+
+    internal override IEnumerable<Spawn> Reads => [Miner, Field];
+    internal override StepRun NewRun() => new MineRun();
+    internal override Spawn? ShipSpawn => Miner;
+    internal override bool HasShare => true;
+    internal override string? Gone(ContentObjective mission, GameRoot game) => mission.ShipGone(game, Miner, hull: false) ? "ship_lost" : null;
+}
+
+/// <summary>What guards the miner of a <see cref="MineStep"/>.</summary>
+public abstract record MineGuard
+{
+    /// <summary>Spec 137: a player ship within the radius of the miner's hull. Alone, the miner stops work.</summary>
+    public static MineGuard Near(Tuned<float> radius) => new NearMineGuard(radius);
+
+    /// <summary>
+    /// Spec 1881 to 1886: the escort guard rule, where a player ship in the field also guards. Alone, the miner holds, raiders find it, and
+    /// after the seconds raiders take it.
+    /// </summary>
+    public static MineGuard Escort(Tuned<float> lostSeconds) => new EscortMineGuard(lostSeconds);
+}
+
+internal sealed record NearMineGuard(Tuned<float> Radius) : MineGuard;
+internal sealed record EscortMineGuard(Tuned<float> LostSeconds) : MineGuard;
 
 /// <summary>Spec 2632: the vanilla ProtectShips objective: the mission fails when a ship of the spawn dies. Put it beside the real work.</summary>
 public sealed record ProtectStep(Spawn Target) : StepDef
@@ -322,6 +373,9 @@ public static class Steps
 
     /// <summary>The ship arrives at the destination; the role moves it.</summary>
     public static StepDef Deliver(Spawn ship, Spawn to, Role role) => new DeliverStep(ship, to, role);
+
+    /// <summary>The miner mines the field's ore while guarded until the goal is in its hold (spec 137, 1862).</summary>
+    public static MineStep Mine(Spawn miner, Spawn field, Tuned<int> goal, MineGuard guard) => new(miner, field, goal, guard);
 
     /// <summary>The mission fails when a ship of the spawn dies (vanilla ProtectShips).</summary>
     public static StepDef Protect(Spawn target) => new ProtectStep(target);
