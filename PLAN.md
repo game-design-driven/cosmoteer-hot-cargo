@@ -46,7 +46,7 @@ Branch `feat/content-bulk`. One PR. One or more commits per batch. Each commit b
   - [x] Offers.FromOutcome (page effect Mission), ShipPick.FleetTier, Defeat sumValue; Rival Crew (two missions), Bounty Hunters, Freighter Under Fire
   - [x] Tow Job (Roles.DeadDrive, Existing with AwayFrom); outcome missions spawn through SpawnOffer
   - [x] Off the Books (Steps.HandOver(contact, page))
-  - [ ] Rescue Tow (C# start, slot)
+  - [x] Rescue Tow: mission slots (Core/Slots.cs, Offers.Slot); TowObjective is gone
   - [ ] Courier Job (Offers.StationVisit)
 - [ ] 9 Chain stage missions, debt collection, the Buyer
 - [ ] 10 Beats: Mayday, relic, station attack, Pay It Forward, callbacks

@@ -55,12 +55,6 @@
 	OverrideIn = "<modes/career/mission_metatypes.rules>"
 	Overrides
 	{
-		HotCargoRescueTow
-		{
-			NameKey = "HotCargoEventMissions/RescueTow"
-			DescriptionKey = "HotCargoEventMissions/RescueTowDesc"
-			CategoryID = encounter
-		}
 		HotCargoCourier
 		{
 			NameKey = "HotCargoEventMissions/Courier"

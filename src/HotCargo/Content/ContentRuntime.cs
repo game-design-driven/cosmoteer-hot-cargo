@@ -135,6 +135,7 @@ internal static class ContentRuntime
                 try { Generator(s); }
                 catch (Exception ex) { problems.Add($"error {s.Name}: the binding failed: {Messages(ex)}"); }
         }
+        BindSlots(problems);
         if (problems.Any(IsError)) Plans.Clear();
         Hash = ContentRuntimeModel.StableHash(Version);
         Events.EventLibrary.FromContent = pages;
@@ -262,6 +263,30 @@ internal static class ContentRuntime
         // Spec 2626: a page outcome names the mission by its metatype, as it names a spawn of spawns.rules, and spawns it as a board offer
         // spawns (the same objects of the world), at the place of the player who chose.
         if (plan.Definition.Offer is FromOutcomeOffer) Events.EventLibrary.AddMission(plan.Metatype, (sim, rand, at) => SpawnOffer(sim, plan, rand, at));
+    }
+
+    /// <summary>Spec 2613: binds each mission slot to the one mission that fills it. An empty slot, or one that two missions fill, is an error.</summary>
+    static void BindSlots(List<string> problems)
+    {
+        foreach (var slot in Core.Slots.All)
+        {
+            slot.Bound = null;
+            var fills = Plans.Values.Where(p => p.Definition.Offer is FromOutcomeOffer { Slot: { } s } && s == slot).ToList();
+            if (fills.Count != 1)
+            {
+                // With an error elsewhere, no plan is bound, so an empty slot says nothing new.
+                if (fills.Count > 1 || !problems.Any(IsError))
+                    problems.Add($"error slot {slot.Name}: {(fills.Count == 0 ? "no mission fills it" : $"{string.Join(", ", fills.Select(p => p.Handle.Name))} fill it; one mission fills a slot")}");
+                continue;
+            }
+            var plan = fills[0];
+            slot.Bound = (sim, rand, at) =>
+            {
+                ContentObjective.LastCreated = null;
+                SpawnOffer(sim, plan, rand, at);
+                return ContentObjective.LastCreated?.Content == plan.Handle.FullId;
+            };
+        }
     }
 
     /// <summary>Spec 2626: the spawn name of a mission that a page outcome starts (its metatype; Bind adds its start to the events).</summary>

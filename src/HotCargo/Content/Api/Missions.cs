@@ -44,10 +44,17 @@ public static class Offers
     /// (<see cref="Anchor.Fleet"/>), and it goes into the log at once, under the category of the list.
     /// </summary>
     public static Offer FromOutcome(Board list) => new FromOutcomeOffer(list);
+
+    /// <summary>
+    /// Spec 2613: a C# area starts the mission through the slot (<see cref="Core.MissionSlot.Start"/>), from a point that the area picks.
+    /// Otherwise like <see cref="FromOutcome"/>: its spawns place from the human ship nearest to the point, and it goes into the log at once.
+    /// </summary>
+    public static Offer Slot(Core.MissionSlot slot, Board list) => new FromOutcomeOffer(list, slot);
 }
 
 internal sealed record BoardOffer(Board List, Station At, Tuned<float> Chance, SpawnFlag? Sector) : Offer;
-internal sealed record FromOutcomeOffer(Board List) : Offer;
+/// <summary>Straight into the log: from a page outcome, or from C# through the slot.</summary>
+internal sealed record FromOutcomeOffer(Board List, Core.MissionSlot? Slot = null) : Offer;
 
 /// <summary>The vanilla mission category that an offer shows under. Each value is the vanilla category ID in snake case.</summary>
 public enum Board

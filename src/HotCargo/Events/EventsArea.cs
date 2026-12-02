@@ -41,6 +41,8 @@ public static class EventsArea
     {
         EventShips.Register();
         ContentEffects.Tags.Add(EventHail.CarrierTag.ToString());
+        // Spec 2351: the content mission rescue_tow finds the firing ship by this tag.
+        ContentEffects.Tags.Add(RescueBeacon.TowedTag.ToString());
         Run.Hooks.NewRunStarted += EventRunner.OnNewRun;
         Run.Hooks.SystemEntered += EventRunner.OnSystemEntered;
         Run.Hooks.Tick += EventRunner.OnTick;

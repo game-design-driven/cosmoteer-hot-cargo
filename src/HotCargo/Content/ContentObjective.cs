@@ -184,9 +184,15 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                         objective.AddReward(reward);
                         objective.RewardEffects.Add(i);
                     }
-            return objective;
+            return LastCreated = objective;
         }
     }
+
+    /// <summary>
+    /// The objective that the spawner made last, in sim logic. The mission spawner adds the mission to the log a step later
+    /// (SimRoot.EnqueueDeterministic), so a slot start (spec 2613) reads its result here, at once.
+    /// </summary>
+    internal static ContentObjective? LastCreated;
 
     /// <summary>Spec 1890: a watched route also keeps its main danger, for the route hint token.</summary>
     static Vector2 Watched(SpawnState marker, (Vector2 Destination, RouteDanger Danger) picked)
