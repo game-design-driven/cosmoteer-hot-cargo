@@ -1,4 +1,5 @@
 using HotCargo.Content;
+using HotCargo.Core;
 
 /// <summary>
 /// Spec 36: Convoy Duty. A civilian freighter waits next to a trade station. It meets the players and waits for "Ready" (requirements
@@ -41,7 +42,7 @@ sealed class ConvoyDuty : Story
             DistanceMax = 500,
             SameAllegiance = true,
             StandardFame = true,
-            Tags = [Game.Tag("hc_escort_raider")],
+            Tags = [Game.Tag(EscortRaiders.TagName)],
             Criteria = new() { TierOffset = -1, Tags = [Game.ShipTag("combat")] },
             Ai = new(Game.ShipAi("Normal")) { PatrolRadius = 500 },
         });

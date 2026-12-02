@@ -1,4 +1,5 @@
 using HotCargo.Content;
+using HotCargo.Core;
 
 /// <summary>
 /// Spec 2628: the chain stage missions. A stage names one; the chain spawns it from the stage's root (the chain's station for a Station
@@ -124,7 +125,7 @@ sealed class StageMissions : Story
 			DistanceMax = 500,
 			SameAllegiance = true,
 			StandardFame = true,
-			Tags = [Game.Tag("hc_escort_raider")],
+			Tags = [Game.Tag(EscortRaiders.TagName)],
 			Criteria = new() { TierOffset = -1, Tags = [Game.ShipTag("combat")] },
 			Ai = new(Game.ShipAi("Normal")) { PatrolRadius = 500 },
 		});
