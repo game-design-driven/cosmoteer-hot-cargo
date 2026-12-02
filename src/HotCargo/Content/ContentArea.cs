@@ -65,12 +65,12 @@ public static class ContentArea
         Autotest.Fields["ms_risk"] = () => Objective().Mission is { } m && ContentObjective.RiskOf(m) is { } risk ? ContentRuntimeModel.Percent(risk) : -1;
         // ms_collect: flies to the offering station and collects the pay of the newest content mission (its CollectPay step).
         Autotest.Commands["ms_collect"] = _ => Missions.MissionArea.CollectAt(Objective().Mission ?? _lastMission ?? throw new InvalidOperationException("no content mission"));
-        // ms_offer <id> [nonebula]: spawns the offer of a content mission now, at the system center, with the sim random source.
-        // nonebula: its spawns ignore their nebula rules (the start system has no storm).
+        // ms_offer <id> [nonebula]: spawns the offer of a content mission now, with the sim random source: a board offer at the system
+        // center; an outcome mission (Offers.FromOutcome) at the first human ship, straight into the log. nonebula: its spawns ignore
+        // their nebula rules (the start system has no storm).
         Autotest.Commands["ms_offer"] = arg =>
         {
-            var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            ContentRuntime.SpawnOffer(Sim(), Find(parts[0]), new FastRand(Sim().Rand.UInt64()), default, anyNebula: parts is [_, "nonebula"]);
+            Offer(arg);
             Autotest.Wait(2);
         };
         // ms_offer_defeat <id> <spawn>: removes the ships of a spawn of the first offer of the content mission in this system (C2: a dead
@@ -89,12 +89,10 @@ public static class ContentArea
             Missions.MissionArea.Offers(Sim()).Contains(_defeatedOffer ?? throw new InvalidOperationException("no ms_offer_defeat ran")) ? 1 : 0;
         // ms_accept <id>: accepts the first offer of the content mission in this system.
         Autotest.Commands["ms_accept"] = arg => Missions.MissionArea.AcceptOffer(Find(arg).Metatype);
-        // ms_force <id> [nonebula]: ms_offer, then ms_accept.
+        // ms_force <id> [nonebula]: ms_offer, then ms_accept (an outcome mission needs no accept).
         Autotest.Commands["ms_force"] = arg =>
         {
-            var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            ContentRuntime.SpawnOffer(Sim(), Find(parts[0]), new FastRand(Sim().Rand.UInt64()), default, anyNebula: parts is [_, "nonebula"]);
-            Missions.MissionArea.AcceptOffer(Find(parts[0]).Metatype);
+            if (Offer(arg) is { } plan) Missions.MissionArea.AcceptOffer(plan.Metatype);
         };
         // ms_focus: spec 2292, what a click on the line of the running content step shows (Missions.FocusStep: 0 none, 1 galaxy map,
         // 2 ship, 3 marker, 4 place).
@@ -526,6 +524,24 @@ public static class ContentArea
             Autotest.Fields[$"ms_loot_{id}"] = () => Hulls().Count;
             Autotest.Fields[$"ms_loot_cargo_{id}"] = () => Hulls().Sum(s => cargo.Sum(r => Events.FleetHold.Stored(s, r)));
         }
+    }
+
+    /// <summary>ms_offer: spawns the offer of a content mission. Returns the plan of a board offer, which waits for the accept.</summary>
+    static ContentRuntime.MissionPlan? Offer(string arg)
+    {
+        var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var plan = Find(parts[0]);
+        var rand = new FastRand(Sim().Rand.UInt64());
+        if (plan.Definition.Offer is not FromOutcomeOffer)
+        {
+            ContentRuntime.SpawnOffer(Sim(), plan, rand, default, anyNebula: parts is [_, "nonebula"]);
+            return plan;
+        }
+        if (parts is [_, "nonebula"]) throw new InvalidOperationException($"{parts[0]}: nonebula is for a board offer");
+        // As a page outcome runs it (EventRunner.Spawn): around the human ship.
+        var at = Core.SimQueries.AnchorShip(Sim())?.DetWorldCenter ?? throw new InvalidOperationException("no working human ship");
+        (plan.Generator ?? throw new InvalidOperationException($"{parts[0]}: no generator")).Generate(Sim(), rand, loadInstantly: true, rootLoc: at, addExistingSpawnTags: true);
+        return null;
     }
 
     /// <summary>A mission by its full ID or its short ID.</summary>

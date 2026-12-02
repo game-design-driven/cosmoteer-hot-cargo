@@ -102,11 +102,11 @@
 		ProportionalSize = true
 	}
 }
-// Event: rivals.
+// Rival Crew (content mission rivals).
 {
 	Action = Add
 	AddTo = "<gui/text_sprites.rules>"
-	Name = hc_mission_HotCargoEventRivals
+	Name = hc_mission_hc_c_rivals
 	ToAdd
 	{
 		Texture
@@ -119,11 +119,28 @@
 		ProportionalSize = true
 	}
 }
-// Event: siege.
+// Rival Crew, the return (content mission rivals_return).
 {
 	Action = Add
 	AddTo = "<gui/text_sprites.rules>"
-	Name = hc_mission_HotCargoEventSiege
+	Name = hc_mission_hc_c_rivals_return
+	ToAdd
+	{
+		Texture
+		{
+			File = "./Data/roof_decals/icons/icon_skull_1.png"
+			MipLevels = max
+			SampleMode = Linear
+		}
+		Size = [1, 1]
+		ProportionalSize = true
+	}
+}
+// Freighter Under Fire (content mission freighter_siege).
+{
+	Action = Add
+	AddTo = "<gui/text_sprites.rules>"
+	Name = hc_mission_hc_c_freighter_siege
 	ToAdd
 	{
 		Texture
@@ -136,11 +153,11 @@
 		ProportionalSize = true
 	}
 }
-// Event: bounty.
+// Bounty Hunters (content mission bounty_hunters).
 {
 	Action = Add
 	AddTo = "<gui/text_sprites.rules>"
-	Name = hc_mission_HotCargoEventBounty
+	Name = hc_mission_hc_c_bounty_hunters
 	ToAdd
 	{
 		Texture

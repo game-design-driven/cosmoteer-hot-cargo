@@ -63,7 +63,7 @@ sealed class MagpiesReturn : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "\"Wrong answer.\" The Magpies come in hot, more of them and better armed. Their bounty has grown too.", Spawn = EventSpawns.MagpiesReturn, ClearFlags = [RunFlags.MagpiesPaid], Effect = Game.Effect("leave") },
+						new() { Text = "\"Wrong answer.\" The Magpies come in hot, more of them and better armed. Their bounty has grown too.", Mission = Rivals.Return, ClearFlags = [RunFlags.MagpiesPaid], Effect = Game.Effect("leave") },
 					],
 				},
 			],

@@ -120,12 +120,20 @@ internal static class ContentChecks
                     direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a recover step takes its part from a ship spawn"));
                 if (sd is RecoverStep && sd.LineText is null)
                     direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "a recover step needs a line that names the part"));
+                // Spec 336: only the vanilla objective (a defeat of an offer spawn) has a tier to sum.
+                if (track >= 0 && sd is DefeatStep { SumValue: true })
+                    direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "SumValue applies only to a defeat of an offer spawn (the vanilla objective)"));
                 if (sd is StayStep { Holds: true, Place.Definition: not ShipsSpawn })
                     direct.Add(new CheckProblem(CheckSeverity.Error, step.Name, "only a ship place holds (Stay.Holds)"));
                 steps.Add(new StepFact(step.Name, sd is CollectPayStep, reads, spawns, sd?.LineText?.MaxLength ?? 0)
                     { Track = track, Ends = ends, VanillaOptions = vanilla });
             }
             if (def.Pay.Count > 0) pays = true;
+            // Spec 2624, 2626: an outcome mission places from the fleet; a board offer places from the system center, never the fleet.
+            foreach (var s in def.Offer is FromOutcomeOffer ? def.Spawns.Where(s => s.Definition is not (null or ExistingSpawn) && s.Definition.Anchor == Anchor.Parent) : [])
+                direct.Add(new CheckProblem(CheckSeverity.Error, s.Name, "a spawn of an outcome mission places from the fleet (Anchor.Fleet) or a tag"));
+            foreach (var s in def.Offer is BoardOffer ? StepTree.WithChildren(def.Spawns).Where(s => s.Definition?.Anchor == Anchor.Fleet) : [])
+                direct.Add(new CheckProblem(CheckSeverity.Error, s.Name, "a board offer has no fleet to place from (Anchor.Fleet)"));
             // Spec 2624: a group leaves no object to read, and a spawn with a chance (or below one) can be missing.
             var offer = StepTree.WithChildren(def.Spawns).ToList();
             var optional = offer.Where(s => s.Definition?.Chance is not null).SelectMany(s => StepTree.WithChildren([s])).Select(s => s.Name).ToHashSet();
@@ -155,10 +163,22 @@ internal static class ContentChecks
                     problems.Add(new CheckProblem(CheckSeverity.Error, step.Name, $"the area of a defeat is a marker spawn or an existing object; {area.Name} is a {area.Definition.GetType().Name}"));
             }
         foreach (var page in handles.OfType<Page>())
+        {
+            // Spec 2626: an outcome starts a mission that comes from an outcome, and it does not also spawn a spawn (one spawn name).
+            var options = page.Definition?.Options ?? [];
+            var outcomes = (page.Definition?.Choices ?? []).SelectMany(c => c.Outcomes).Concat(options.SelectMany(o => new[] { o.Effect, o.Once, o.Risk }).OfType<Outcome>());
+            foreach (var o in outcomes.Where(o => o.Mission is not null))
+            {
+                if (o.Spawn is not null)
+                    problems.Add(new CheckProblem(CheckSeverity.Error, page.Name, $"an outcome spawns {o.Spawn.Name} and starts {o.Mission!.Name}: one of them"));
+                if (o.Mission!.Definition is { Offer: not FromOutcomeOffer })
+                    problems.Add(new CheckProblem(CheckSeverity.Error, page.Name, $"an outcome starts {o.Mission.Name}, which has no Offers.FromOutcome"));
+            }
             foreach (var (choice, i) in (page.Definition?.Choices ?? []).Select((c, i) => (c, i)))
                 if (!choice.Gamble && choice.Outcomes.Select(OutcomeKey).Distinct().Count() > 1)
                     problems.Add(new CheckProblem(CheckSeverity.Error, $"{page.Name} choice {i + 1}",
                         "its outcomes differ in more than their text: a gamble in a dialog needs Gamble = true and the user's yes (pillar 2206, spec 2622)"));
+        }
         return problems;
     }
 
@@ -225,7 +245,8 @@ internal static class ContentChecks
                 case Text text: texts.Add(text); break;
                 case Handle h:
                     handles.Add(h);
-                    if (h.DefinitionObject is { } d) todo.Push(d);
+                    // A page that starts a mission does not show the mission's texts.
+                    if (h.DefinitionObject is { } d && (h is not Mission || ReferenceEquals(h, root))) todo.Push(d);
                     break;
                 case string or Delegate: break;
                 case System.Collections.IEnumerable list:
@@ -244,7 +265,7 @@ internal static class ContentChecks
     /// <summary>What an outcome does, without its text and weight: two outcomes with the same key differ only in what the players read.</summary>
     static string OutcomeKey(Outcome o) => string.Join("|", o.Money, o.MoneyTech, o.Fame, o.Heat, o.Reputation, o.BuyerPrice, o.UnlockOffer, o.OfferPrice,
         o.ClearWanted, o.Tech, o.Crew, o.CrewLeaves, string.Join(",", o.Resources.Select(r => $"{r.Resource.Value}:{r.Units}:{r.PerTier}")),
-        o.DropNear?.Value, o.HullDamage, o.Spawn?.Name, o.Next?.Name, string.Join(",", o.SetFlags.Select(f => f.Name)),
+        o.DropNear?.Value, o.HullDamage, o.Spawn?.Name, o.Mission?.Name, o.Next?.Name, string.Join(",", o.SetFlags.Select(f => f.Name)),
         string.Join(",", o.ClearFlags.Select(f => f.Name)), o.HandOver, o.HandOverPay, o.ContactTurns, o.Result?.Name, o.Effect?.Value);
 
     /// <summary>Every step handle of a step list, with the steps of All branches.</summary>

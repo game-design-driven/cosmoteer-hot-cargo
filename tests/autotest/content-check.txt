@@ -13,4 +13,6 @@ content_fixture Typo | is not in the loaded rules
 content_fixture PageTokenInMission | the page token MemShip cannot show in a mission
 content_fixture MissionTokenOnPage | the mission token MissionSystem cannot show on a page
 content_fixture TokenSubjectKind | needs a subject of the kind Stay
+content_fixture OutcomeStartsBoardMission | which has no Offers.FromOutcome
+content_fixture OutcomeSpawnNoFleet | places from the fleet
 quit

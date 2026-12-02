@@ -204,6 +204,8 @@ public sealed record ShipPick
     public IReadOnlyList<ShipTag> Tags { get; init; } = [];
     /// <summary>Each ship type equally likely (vanilla UseEvenShipTypeDistribution).</summary>
     public bool EvenTypes { get; init; }
+    /// <summary>The tier follows the strength of the players' fleet (the vanilla fleet tier remap table).</summary>
+    public bool FleetTier { get; init; }
 }
 
 /// <summary>The AI of a ship spawn.</summary>

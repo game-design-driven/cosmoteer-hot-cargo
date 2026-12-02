@@ -19,6 +19,7 @@ Examples: `mod/content/RumouredStash.cs`, the Rumoured Stash (spec 970 to 976), 
 - A `Defeat` of a ship spawn of the offer is the vanilla bounty objective: the game writes its line, danger and target area. Give it no `Line`.
 - A `Roll` has a `Chance` (`Fixed`, `Grows` with time, `ByHeat`), weighted `Hit` outcomes and `Miss` outcomes. Each outcome has a text and effects from `Outcomes`.
 - `Offers.Board(Board.Stations, Station.Trade, chance, sector)` puts the offer on a station's board under a vanilla category; `sector` limits it to sector types with a spawn flag. `Faction = Faction.OfferStation` makes the offering station's owner the client.
+- `Offers.FromOutcome(Board.Encounter)` makes a mission that a page outcome starts (`Mission = mission` on the outcome). It goes into the log at once. Its own spawns place from the fleet: `Anchor = Anchor.Fleet`.
 - A mission's `Pay` shows on the offer and pays at `Steps.CollectPay`. `Risk` names the roll that the mission list shows as the offer's risk.
 - Numbers that a designer tunes are tunables selectors: `t => t.Stash.OfferChance`.
 - Game data comes from the factories of the class `Game` (`Game.Doodad("cosmoteer.poi_target_area")`, `Game.Tag("sun")`). The game checks each ID against the rules that it loaded, so a wrong ID is a load error.

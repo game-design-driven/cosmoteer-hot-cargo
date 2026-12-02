@@ -38,9 +38,16 @@ public static class Offers
     /// spawns are placed from the system center. With a sector flag, only systems of a sector type with that spawn flag roll it.
     /// </summary>
     public static Offer Board(Board list, Station at, Tuned<float> chance, SpawnFlag? sector = null) => new BoardOffer(list, at, chance, sector);
+
+    /// <summary>
+    /// A page outcome starts the mission (<see cref="Outcome.Mission"/>). Its spawns place from the human ship of the player who chose
+    /// (<see cref="Anchor.Fleet"/>), and it goes into the log at once, under the category of the list.
+    /// </summary>
+    public static Offer FromOutcome(Board list) => new FromOutcomeOffer(list);
 }
 
 internal sealed record BoardOffer(Board List, Station At, Tuned<float> Chance, SpawnFlag? Sector) : Offer;
+internal sealed record FromOutcomeOffer(Board List) : Offer;
 
 /// <summary>The vanilla mission category that an offer shows under. Each value is the vanilla category ID in snake case.</summary>
 public enum Board
@@ -55,6 +62,8 @@ public enum Board
     Exploration,
     /// <summary>Deliveries (vanilla category "deliveries").</summary>
     Deliveries,
+    /// <summary>Encounters on the way (vanilla category "encounter").</summary>
+    Encounter,
 }
 
 /// <summary>A station kind (spec 2626). Each value is the station tag in snake case plus "_station".</summary>

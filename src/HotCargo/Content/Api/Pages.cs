@@ -154,6 +154,8 @@ public sealed record Outcome
     public Tag? DropNear { get; init; }
     public float HullDamage { get; init; }
     public Spawn? Spawn { get; init; }
+    /// <summary>Spec 2626: starts this mission (<see cref="Offers.FromOutcome"/>) near the human ship of the player who chose.</summary>
+    public Mission? Mission { get; init; }
     public Page? Next { get; init; }
     public IReadOnlyList<Flag> SetFlags { get; init; } = [];
     public IReadOnlyList<Flag> ClearFlags { get; init; } = [];

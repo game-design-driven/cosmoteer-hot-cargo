@@ -55,24 +55,6 @@
 	OverrideIn = "<modes/career/mission_metatypes.rules>"
 	Overrides
 	{
-		HotCargoEventRivals
-		{
-			NameKey = "HotCargoEventMissions/Rivals"
-			DescriptionKey = "HotCargoEventMissions/RivalsDesc"
-			CategoryID = encounter
-		}
-		HotCargoEventSiege
-		{
-			NameKey = "HotCargoEventMissions/Siege"
-			DescriptionKey = "HotCargoEventMissions/SiegeDesc"
-			CategoryID = encounter
-		}
-		HotCargoEventBounty
-		{
-			NameKey = "HotCargoEventMissions/Bounty"
-			DescriptionKey = "HotCargoEventMissions/BountyDesc"
-			CategoryID = encounter
-		}
 		HotCargoEventTow
 		{
 			NameKey = "HotCargoEventMissions/Tow"

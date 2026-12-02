@@ -82,6 +82,7 @@ internal static class ContentSpawnText
                     if (c.AllowTierRangeExpansion) parts.Add("AllowTierRangeExpansion = true");
                     if (c.Tags.Count > 0) parts.Add($"Tags = [{string.Join(", ", c.Tags.Select(t => t.Value))}]");
                     if (c.EvenTypes) parts.Add("UseEvenShipTypeDistribution = true");
+                    if (c.FleetTier) parts.Add("FleetTierRemapTable = &<./Data/modes/career/fleet_tier_remap_table.rules>/FleetTierRemapTable");
                     Line("ShipCriteria { " + string.Join("; ", parts) + " }");
                 }
                 if (s.Design is null == s.Criteria is null) throw new InvalidOperationException($"{spawn.Name}: a ship spawn needs exactly one of Design and Criteria");

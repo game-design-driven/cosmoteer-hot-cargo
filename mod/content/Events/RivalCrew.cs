@@ -60,7 +60,7 @@ sealed class RivalCrew : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "Rook sighs. \"Your funeral.\" The Magpies come in hot. Every station in the system has a bounty on them.", Spawn = EventSpawns.Magpies, Effect = Game.Effect("leave") },
+						new() { Text = "Rook sighs. \"Your funeral.\" The Magpies come in hot. Every station in the system has a bounty on them.", Mission = Rivals.First, Effect = Game.Effect("leave") },
 					],
 				},
 			],
@@ -84,7 +84,7 @@ sealed class RivalCrew : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "So be it. Every station in the system has a bounty on the Magpies.", Spawn = EventSpawns.Magpies, Effect = Game.Effect("leave") },
+						new() { Text = "So be it. Every station in the system has a bounty on the Magpies.", Mission = Rivals.First, Effect = Game.Effect("leave") },
 					],
 				},
 			],

@@ -116,3 +116,33 @@ sealed class TokenSubjectKind : Story
         job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
     }
 }
+
+/// <summary>A page outcome that starts a board mission: only a mission with Offers.FromOutcome comes from an outcome (spec 2626).</summary>
+sealed class OutcomeStartsBoardMission : Story
+{
+    readonly Mission job = new();
+    readonly Spawn site = new();
+    readonly Step go = new();
+    readonly Page beacon = new();
+    public override void Define()
+    {
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, hidden: false));
+        go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line("Go"));
+        job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
+        beacon.Is(new() { Title = "Beacon", Text = "A beacon.", Choices = [new("Answer.") { Outcomes = [new() { Text = "A job.", Mission = job }] }] });
+    }
+}
+
+/// <summary>A spawn of an outcome mission that places from its parent: an outcome mission places from the fleet (spec 2624, 2626).</summary>
+sealed class OutcomeSpawnNoFleet : Story
+{
+    readonly Mission job = new();
+    readonly Spawn site = new();
+    readonly Step go = new();
+    public override void Define()
+    {
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, hidden: false));
+        go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line("Go"));
+        job.Is(new() { Offer = Offers.FromOutcome(Board.Encounter), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
+    }
+}

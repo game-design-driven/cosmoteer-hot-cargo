@@ -108,7 +108,13 @@ internal static class ContentPages
         Resources = Amounts(o.Resources),
         DropNear = o.DropNear?.Value ?? "",
         HullDamage = o.HullDamage,
-        Spawn = o.Spawn is { } s ? SpawnName(s) : "",
+        Spawn = (o.Spawn, o.Mission) switch
+        {
+            (null, null) => "",
+            ({ } s, null) => SpawnName(s),
+            (null, { } m) => ContentRuntime.OutcomeMission(m),
+            _ => throw new InvalidOperationException("an outcome spawns a spawn or starts a mission, not both"),
+        },
         Next = o.Next is { } next ? Id(next, own) : "",
         SetFlags = [.. o.SetFlags.Select(f => Id(f, own))],
         ClearFlags = [.. o.ClearFlags.Select(f => Id(f, own))],

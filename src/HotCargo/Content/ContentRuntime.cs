@@ -122,13 +122,12 @@ internal static class ContentRuntime
         var chains = new List<Chains.ChainRules>();
         if (!problems.Any(IsError))
         {
+            // The plans come first: a page outcome names the metatype of the mission that it starts.
+            foreach (var m in loaded.Handles.OfType<Mission>())
+                Plans[m.FullId!] = new MissionPlan(m, OwnMod, ContentRuntimeModel.MetatypeId(OwnMod, m.Id!, own: true), Version);
             pages.AddRange(loaded.Handles.OfType<Page>().Where(h => h.Definition is not null).Select(h => ContentPages.Page(h, own: true)));
             chains.AddRange(loaded.Handles.OfType<Chain>().Where(h => h.Definition is not null).Select(h => ContentPages.Chain(h, own: true)));
             foreach (var s in loaded.Handles.OfType<Spawn>()) SpawnTags[s] = ContentRuntimeModel.MetatypeId(OwnMod, s.Id!, own: true);
-            // Limit: one hash for all of the content, so any content change fails every content mission in progress after an update.
-            // Revisit before the beta ends: a hash of each mission's own definition (spec 2672).
-            foreach (var m in loaded.Handles.OfType<Mission>())
-                Plans[m.FullId!] = new MissionPlan(m, OwnMod, ContentRuntimeModel.MetatypeId(OwnMod, m.Id!, own: true), Version);
             foreach (var plan in Plans.Values)
                 try { Bind(plan); }
                 catch (Exception ex) { problems.Add($"error {plan.Handle.Name}: the binding failed: {Messages(ex)}"); }
@@ -182,7 +181,7 @@ internal static class ContentRuntime
                 {
                     var plan = new MissionPlan(m, mod, ContentRuntimeModel.MetatypeId(mod, m.Id!, own: false), "fixture");
                     Prepare(plan);
-                    ReadGenerator(Safe(m.FullId!), BoardGroup(plan));
+                    ReadGenerator(Safe(m.FullId!), OfferGroup(plan));
                 }
                 catch (Exception ex) { problems.Add($"error {m.Name}: the binding failed: {Messages(ex)}"); }
             foreach (var s in spawns.Where(WritesRules))
@@ -259,7 +258,17 @@ internal static class ContentRuntime
             DescriptionKey = "HotCargoContent/Desc",
             CategoryID = new ID<MissionCategory>(category),
         };
-        plan.Generator = ReadGenerator(Safe(plan.Handle.FullId!), BoardGroup(plan));
+        plan.Generator = ReadGenerator(Safe(plan.Handle.FullId!), OfferGroup(plan));
+        // Spec 2626: a page outcome runs the generator by the metatype name, as it runs a spawn of spawns.rules.
+        if (plan.Definition.Offer is FromOutcomeOffer) Events.EventLibrary.AddSpawn(plan.Metatype, plan.Generator);
+    }
+
+    /// <summary>Spec 2626: the spawn name of a mission that a page outcome starts (its metatype; Bind adds its generator to the events).</summary>
+    internal static string OutcomeMission(Mission m)
+    {
+        var plan = Plan(m.FullId ?? throw new InvalidOperationException($"{m.Name}: a mission without an ID"));
+        return plan.Definition.Offer is FromOutcomeOffer ? plan.Metatype
+            : throw new InvalidOperationException($"{m.Name}: a page outcome starts only a mission with Offers.FromOutcome");
     }
 
     /// <summary>Builds the pay effects of a plan and returns the vanilla mission category of its offer.</summary>
@@ -269,6 +278,7 @@ internal static class ContentRuntime
         return plan.Definition.Offer switch
         {
             BoardOffer board => ContentLoader.Snake(board.List.ToString()),
+            FromOutcomeOffer o => ContentLoader.Snake(o.List.ToString()),
             var o => throw new InvalidOperationException($"{plan.Handle.Name}: the offer {o.GetType().Name} has no binding yet"),
         };
     }
@@ -308,27 +318,29 @@ internal static class ContentRuntime
     }
 
     /// <summary>
-    /// The board offer group: a group at the system center, the offer spawns placed from it, and the mission spawner at the nearest
-    /// station of the offer's kind.
+    /// The offer group: a group at the root, the offer spawns placed from it, and the mission spawner. A board offer's root is the system
+    /// center and its mission spawner is at the nearest station of the offer's kind. An outcome's root and mission spawner are at the
+    /// human ship of the player who chose (spec 2626).
     /// </summary>
-    static string BoardGroup(MissionPlan plan, bool anyNebula = false)
+    static string OfferGroup(MissionPlan plan, bool anyNebula = false)
     {
         var def = plan.Definition;
-        var board = (BoardOffer)def.Offer;
+        var board = def.Offer as BoardOffer;
+        if (board is null && def.Offer is not FromOutcomeOffer) throw new InvalidOperationException($"{plan.Handle.Name}: the offer {def.Offer.GetType().Name} has no group");
         var sb = new StringBuilder();
         sb.Append("\t\t{\n\t\t\tType = None\n\t\t\tTags = [hc_group_content]\n\t\t\tSuppressLocationAssertions = true\n");
-        if (board.Sector is { } flag) sb.Append("\t\t\tConditions { RequireSpawnFlags = [").Append(flag.Value).Append("] }\n");
+        if (board?.Sector is { } flag) sb.Append("\t\t\tConditions { RequireSpawnFlags = [").Append(flag.Value).Append("] }\n");
         sb.Append("\t\t\tSubSpawners\n\t\t\t[\n");
         foreach (var spawn in def.Spawns) sb.Append(ContentSpawnText.Write(spawn, SpawnTag, "\t\t\t\t", anyNebula));
-        string station = ContentLoader.Snake(board.At.ToString()) + "_station";
         sb.Append("\t\t\t\t{\n\t\t\t\t\tType = Mission\n")
           .Append("\t\t\t\t\tMetatype = ").Append(plan.Metatype).Append('\n')
-          .Append("\t\t\t\t\tSpawnAt = Tag\n\t\t\t\t\tSpawnAtTag = { Mode=Nearest; Tag=").Append(station).Append("; }\n")
+          .Append(board is null ? "\t\t\t\t\tSpawnAt = Player\n"
+              : $"\t\t\t\t\tSpawnAt = Tag\n\t\t\t\t\tSpawnAtTag = {{ Mode=Nearest; Tag={ContentLoader.Snake(board.At.ToString())}_station; }}\n")
           .Append(def.Faction switch
           {
               NoFaction => "\t\t\t\t\tFaction = None\n",
               // A required owner drops the offer in ContentObjective.Spawner: vanilla keeps a mission whose station has no faction.
-              StationFaction => "\t\t\t\t\tFaction = OwnerOfTag\n\t\t\t\t\tFactionTag = &SpawnAtTag\n\t\t\t\t\tOkayIfFactionTagNotFound = true\n",
+              StationFaction when board is not null => "\t\t\t\t\tFaction = OwnerOfTag\n\t\t\t\t\tFactionTag = &SpawnAtTag\n\t\t\t\t\tOkayIfFactionTagNotFound = true\n",
               SpawnFaction f => $"\t\t\t\t\tFaction = OwnerOfTag\n\t\t\t\t\tFactionTag = {{ Mode=Latest; Tag={SpawnTag(f.Spawn)}; }}\n\t\t\t\t\tOkayIfFactionTagNotFound = true\n",
               _ => throw new InvalidOperationException($"{plan.Handle.Name}: no binding for the faction {def.Faction}"),
           })
@@ -395,7 +407,7 @@ internal static class ContentRuntime
         string tag = target is ExistingSpawn e ? e.Tag.Value : SpawnTag(d.Target);
         // The content objective sets the area to the place that the offer resolved (ContentObjective.Spawner).
         string area = d.Area is null ? "" : "; AutoDiscoverTargetArea = true";
-        string tier = d.TierOffset != 0 ? $"; TierOffset = {d.TierOffset.ToString(CultureInfo.InvariantCulture)}" : "";
+        string tier = (d.TierOffset != 0 ? $"; TierOffset = {d.TierOffset.ToString(CultureInfo.InvariantCulture)}" : "") + (d.SumValue ? "; TierCombineMode = ValueSum" : "");
         // Spec 2630: a content line replaces the game's line text (ContentVanillaLines); the game keeps the count, the danger and the area.
         string line = d.LineText is not null ? $"; OverrideDisplayFormatKey = \"{ContentVanillaLines.Key}\"" : "";
         string mode = target is ExistingSpawn ? "Mode = Nearest; " : "";
@@ -486,7 +498,7 @@ internal static class ContentRuntime
     /// </summary>
     internal static void SpawnOffer(SimRoot sim, MissionPlan plan, Rand rand, Vector2 root, bool anyNebula = false)
     {
-        var generator = anyNebula ? ReadGenerator(Safe(plan.Handle.FullId!) + "_any_nebula", BoardGroup(plan, anyNebula: true)) : plan.Generator!;
+        var generator = anyNebula ? ReadGenerator(Safe(plan.Handle.FullId!) + "_any_nebula", OfferGroup(plan, anyNebula: true)) : plan.Generator!;
         var mode = (CareerSimModeManager)sim.Mode;
         sim.Rand.GetState(out ulong a, out ulong b);
         try

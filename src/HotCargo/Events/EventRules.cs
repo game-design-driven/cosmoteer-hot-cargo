@@ -408,6 +408,12 @@ public static class EventLibrary
         return g;
     }
 
+    /// <summary>
+    /// Spec 2626: the generator of a content mission that a page outcome starts, under its metatype name (hc_c_*, never a name of
+    /// spawns.rules). A content reload replaces it.
+    /// </summary>
+    internal static void AddSpawn(string name, SimulationGenerator generator) => Spawns[name] = generator;
+
     /// <summary>Spec 2621: the pages of the mission content (mod/content), bound by the Content area. Null: no content loaded.</summary>
     internal static IReadOnlyList<EventRules>? FromContent;
 

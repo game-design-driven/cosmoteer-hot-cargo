@@ -170,6 +170,8 @@ public sealed record DefeatStep(Spawn Target, Spawn? Area) : StepDef
 {
     /// <summary>On the vanilla objective: its tier, for the danger and the pay, is the targets' tier plus this.</summary>
     public int TierOffset { get; init; }
+    /// <summary>On the vanilla objective: the tier is the summed value of the targets, so more ships pay more (vanilla ValueSum, spec 336).</summary>
+    public bool SumValue { get; init; }
 
     internal override IEnumerable<Spawn> Reads => Area is { } a ? [Target, a] : [Target];
     internal override StepRun NewRun() => new DefeatRun();
@@ -481,7 +483,8 @@ public static class Steps
     /// <summary>The convoy runs through the pass to its exit; the players stop every ship of it (spec 2440).</summary>
     public static InterceptStep Intercept(Spawn convoy, Spawn pass, Tuned<float> runLength, Tuned<float> runSeconds) => new(convoy, pass, runLength, runSeconds);
 
-    public static StepDef Defeat(Spawn target, Spawn? area = null, int tierOffset = 0) => new DefeatStep(target, area) { TierOffset = tierOffset };
+    public static StepDef Defeat(Spawn target, Spawn? area = null, int tierOffset = 0, bool sumValue = false) =>
+        new DefeatStep(target, area) { TierOffset = tierOffset, SumValue = sumValue };
 
     /// <summary>A human ship stays within the radius of each object of the place for the seconds, added up over visits.</summary>
     public static StayStep Stay(Fleet who, Spawn place, Tuned<float> radius, Tuned<float> seconds) => new(who, place, radius, seconds);
