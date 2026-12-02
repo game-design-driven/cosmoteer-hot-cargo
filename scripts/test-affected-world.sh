@@ -70,4 +70,11 @@ has_test "Missions mechanics" "$(affected smoke sim src/HotCargo/Missions/Missio
 area=$(ls src/HotCargo/Stash/*.cs | head -1)
 n=$(count smoke "$area")
 (( n < all )) || fail "$area at tier smoke selects all $all tests"
-echo "test-affected-world: ok ($all tests for world/infra escalation, area/runner mappings verified)"
+
+# 6. HOT_CARGO_SIM_JOBS=0 is honored by sim_jobs() and makes autotest-sim.sh fail fast.
+zero_jobs="$(HOT_CARGO_SIM_JOBS=0 bash -c 'source scripts/autotest-lib.sh; sim_jobs')"
+[[ "$zero_jobs" == 0 ]] || fail "HOT_CARGO_SIM_JOBS=0 gave sim_jobs=$zero_jobs (expected 0)"
+if HOT_CARGO_SIM_JOBS=0 scripts/autotest-sim.sh core >/dev/null 2>&1; then
+  fail "autotest-sim.sh succeeded with HOT_CARGO_SIM_JOBS=0"
+fi
+echo "test-affected-world: ok ($all tests for world/infra escalation, area/runner mappings, sim_jobs=0 verified)"
