@@ -10,28 +10,31 @@
 # --detach: only start. The PC tests run as a suite on the PC (collect: scripts/pc-suite.sh wait), the Mac tests in their
 #   own session (scripts/detach.sh; wait: scripts/suite-wait.sh <log>).
 # Runner: tests run on this Mac (scripts/autotest-sim.sh; co-op sessions as two sim processes on 127.0.0.1), and tests with
-# the line "# runner: pc" on the PC (scripts/autotest-all.sh), both at the same time.
+# the line "# runner: pc" on the PC (scripts/autotest-all.sh), both at the same time. On macOS, the script prints explicit
+# Mac-vs-PC routing and warns before sending any test to the shared Windows PC (pass RUNNER=sim to skip PC tests).
 #   AUTOTEST_SIM=0 runs every test on the PC.
-#   Without the game files on the Mac (scripts/pull-game.sh), every test runs on the PC.
-# Rule, derived from the folder names (no list to keep up to date):
+#   Without dotnet or the game files on the Mac (scripts/pull-game.sh), every test falls back to the PC with a warning.
+# Rule, derived from the folder names (plus explicit aliases where test prefixes differ):
 # - A changed file under src/HotCargo/<A>/<B>/... or mod/<a>/<b>/... touches the areas a, b (lowercase).
 # - An area runs the single-player tests named "<area>-*.txt" and every co-op session with a "step <area>.<name>" line.
+#   Aliases: storyteller -> story, scavenge -> scavengers, stash -> content-stash + content.stash, cut/weld -> edit, missions -> mechanics.
 # - A changed test script runs itself. A changed generic co-op client (tests/autotest-mp/client.txt) runs every session.
 # - Docs (*.md, docs/), CI (.github/), scripts and unit tests (tests/HotCargo.Tests) add no autotest beyond core.
 # - A mod rules file that overrides the vanilla system generation (OverrideIn "<modes/career/sectors/...") or that rules of
 #   another area reference (for example contracts/system_scale.rules) changes every system, so it runs the full suite.
-# - A change of the generated world runs every test, at every tier (WORLD below): most tests start in that world, so a change
-#   there can break any of them (issue 383: a new run map broke 18 tests that the smoke tier did not run). Rule, from the file
-#   contents (the changed version or the version on BASE): a rules file that makes a galaxy ("MapGenerator") or overrides the
-#   vanilla system generation (OverrideIn "<modes/career/sectors/"), or C# code that is a galaxy spawner (": GalaxySpawner") or
-#   patches the galaxy start (InitGalaxyMap).
-# - Anything else (Core, shared UI, root files, a folder with no tests of its own) runs the full suite.
-#   Core is shared: every area builds on it, so its own "core" test alone is not enough.
+# - A change of the generated world (including Dev/TestWorld* and Dev/TestGalaxy*) runs every test, at every tier (WORLD below):
+#   most tests start in that world, so a change there can break any of them (issue 383, PR #452). Rule, from the path or file
+#   contents (the changed version or the version on BASE): Dev/TestWorld*, Dev/TestGalaxy*, a rules file that makes a galaxy
+#   ("MapGenerator") or overrides the vanilla system generation (OverrideIn "<modes/career/sectors/"), or C# code that is a
+#   galaxy spawner (": GalaxySpawner") or patches the galaxy start (InitGalaxyMap).
+# - Shared runtime/test infrastructure (Core/*, Content/* engine, mod/content/Shared/*, Dev/Autotest*, Dev/MpAutotest*,
+#   Dev/Invariants*, shared UI, root files, or a folder with no tests of its own) runs the full suite (all smoke tests at
+#   tier smoke locally; CI ci-change-kind.sh escalates them to every CI test).
 # The "core" smoke test always runs.
 # Tiers (tests/TIERS.md): AUTOTEST_TIER=smoke (default) or full.
-# - smoke: an area runs only its tests with the line "# tier: smoke" (all of them when it has none), and every co-op
-#   session with a step of the area (they guard co-op determinism). "Full suite" runs every smoke test: single player,
-#   and the co-op sessions with the line.
+# - smoke: an area runs only its tests with the line "# tier: smoke" (evaluated separately for sim and PC tests so a PC-only
+#   smoke test never hides an area's sim tests), and every co-op session with a step of the area. "Full suite" runs every
+#   smoke test: single player, and the co-op sessions with the line.
 # - full: the rules above without the filter.
 # Exit code 0 when every test passed, nothing ran or LIST_ONLY=1; 1 when a test failed; 2 for a bad AUTOTEST_TIER or RUNNER.
 # Called by: agents before a push, check.yml (LIST_ONLY=1 RUNNER=pc), and ci-test-set.sh (CHANGED_FILE).
@@ -57,26 +60,57 @@ TIER="${AUTOTEST_TIER:-smoke}"
 smoke() { grep -qx '# tier: smoke' "$1"; }
 add() { local x; for x in "${TESTS[@]}"; do [[ "$x" == "$1" ]] && return; done; TESTS+=("$1"); }
 
-# Adds the tests of an area; returns 1 when the area has none.
-add_area() {
+# Adds the tests of one prefix (single-player "<prefix>-*.txt" and co-op "step <prefix>."); returns 1 when it has none.
+# Smoke tier is checked separately for sim and PC tests so a PC-only smoke test never hides an area's CI/sim tests
+# (Telemetry, Diplomacy, Onboarding).
+add_prefix() {
   local area found=1 f
   area="$(tr '[:upper:]' '[:lower:]' <<<"$1")"
-  local smoke_only=no
+  local sim_smoke_only=no pc_smoke_only=no
   if [[ "$TIER" == smoke ]]; then
-    for f in tests/autotest/"$area"-*.txt; do if [[ -f "$f" ]] && smoke "$f"; then smoke_only=yes; fi; done
+    for f in tests/autotest/"$area"-*.txt; do
+      [[ -f "$f" ]] || continue
+      if smoke "$f"; then
+        if grep -qx '# runner: pc' "$f"; then pc_smoke_only=yes; else sim_smoke_only=yes; fi
+      fi
+    done
   fi
   for f in tests/autotest/"$area"-*.txt; do
     [[ -f "$f" ]] || continue
     found=0
-    if [[ "$smoke_only" == no ]] || smoke "$f"; then add "$(basename "$f" .txt)"; fi
+    if grep -qx '# runner: pc' "$f"; then
+      if [[ "$pc_smoke_only" == no ]] || smoke "$f"; then add "$(basename "$f" .txt)"; fi
+    else
+      if [[ "$sim_smoke_only" == no ]] || smoke "$f"; then add "$(basename "$f" .txt)"; fi
+    fi
   done
-  for n in $(coop_sessions); do grep -q "^step $area\." "tests/autotest-mp/$n.txt" && { add "mp:$n"; found=0; }; done
+  for n in $(coop_sessions); do grep -qE "^(@[0-9]+p )?step $area\." "tests/autotest-mp/$n.txt" && { add "mp:$n"; found=0; }; done
+  return $found
+}
+
+# Adds the tests of an area folder, plus any test prefix whose name differs from the folder name.
+add_area() {
+  local area found=1
+  area="$(tr '[:upper:]' '[:lower:]' <<<"$1")"
+  add_prefix "$area" && found=0
+  case "$area" in
+    storyteller) add_prefix story && found=0 ;;
+    scavenge) add_prefix scavengers && found=0 ;;
+    stash)
+      [[ -f tests/autotest/content-stash.txt ]] && { add content-stash; found=0; }
+      for n in $(coop_sessions); do grep -qE '^(@[0-9]+p )?step content\.stash\b' "tests/autotest-mp/$n.txt" && { add "mp:$n"; found=0; }; done ;;
+    cut|weld) add_prefix edit && found=0 ;;
+    missions) add_prefix mechanics && found=0 ;;
+  esac
   return $found
 }
 
 # world_change <path>: true when the file makes or changes the generated world (see the rule list at the top).
 world_change() {
   local path="$1" text
+  case "$path" in
+    src/HotCargo/Dev/TestWorld*|src/HotCargo/Dev/TestGalaxy*) return 0 ;;
+  esac
   text="$( { [[ -f "$path" ]] && cat "$path"; git show "$BASE:$path" 2>/dev/null; } || true)"
   case "$path" in
     *.rules) grep -qE 'MapGenerator|OverrideIn = "<modes/career/sectors/' <<<"$text" ;;
@@ -104,7 +138,10 @@ while IFS= read -r path; do
     tests/autotest/*.txt) [[ -f "$path" ]] && add "$(basename "$path" .txt)" ;;
     tests/autotest-mp/client.txt) for n in $(coop_sessions); do add "mp:$n"; done ;;
     tests/autotest-mp/*.txt) [[ -f "$path" ]] && add "mp:$(basename "$path" .txt)" ;;
-    src/HotCargo/Core/*) FULL=yes ;;
+    src/HotCargo/Core/*|src/HotCargo/Content/*|mod/content/Shared/*) FULL=yes ;;
+    src/HotCargo/Dev/Autotest*|src/HotCargo/Dev/MpAutotest*|src/HotCargo/Dev/Invariants*) FULL=yes ;;
+    src/HotCargo/Dev/Playthrough.cs) add core-playthrough ;;
+    src/HotCargo/Dev/ShipCheckAutotest.cs) add core-ships ;;
     mod/*/*.rules) shared_rules "$path" && FULL=yes ;&
     src/HotCargo/*/*|mod/*/*)
       rest="${path#src/HotCargo/}"; rest="${rest#mod/}"
@@ -146,9 +183,28 @@ echo "== affected${RUNNER:+ (runner $RUNNER)}: ${TESTS[*]:-none}"
 [[ "${LIST_ONLY:-}" == 1 ]] && exit 0
 [[ ${#TESTS[@]} -gt 0 && -n "${TESTS[0]}" ]] || { echo "== nothing to run"; exit 0; }
 
-sim_ready() { command -v dotnet >/dev/null && [[ -n "$(find ../.game/Data -name '*.ship.png' -print -quit 2>/dev/null)" ]]; }
-if [[ "${AUTOTEST_SIM:-1}" == 0 ]] || ! sim_ready; then
-  [[ "${AUTOTEST_SIM:-1}" == 0 ]] || echo "== no game files on this Mac (scripts/pull-game.sh): every test runs on the PC"
+sim_missing_reason() {
+  if ! command -v dotnet >/dev/null; then echo "dotnet is not on PATH"; return 0; fi
+  if [[ -z "$(find ../.game/Data -name '*.ship.png' -print -quit 2>/dev/null)" ]]; then echo "no game files in ../.game/Data (run scripts/pull-game.sh)"; return 0; fi
+  return 1
+}
+warn_pc_routing() {
+  local reason="$1" count="$2" list="$3"
+  if [[ "$(uname)" == Darwin ]]; then
+    echo "== WARNING (macOS -> shared Windows PC): sending $count test(s) to the PC ($reason): $list" >&2
+    echo "==   Pass RUNNER=sim to run Mac headless sim tests only, or LIST_ONLY=1 to preview." >&2
+  fi
+}
+
+sim_miss=""
+if [[ "${AUTOTEST_SIM:-1}" == 0 ]] || sim_miss="$(sim_missing_reason)"; then
+  if [[ "${AUTOTEST_SIM:-1}" == 0 ]]; then
+    echo "== routing: shared Windows PC only (AUTOTEST_SIM=0): ${TESTS[*]}"
+    warn_pc_routing "AUTOTEST_SIM=0" "${#TESTS[@]}" "${TESTS[*]}"
+  else
+    echo "== routing: Mac headless sim unavailable ($sim_miss); falling back to shared Windows PC: ${TESTS[*]}"
+    warn_pc_routing "Mac sim unavailable: $sim_miss" "${#TESTS[@]}" "${TESTS[*]}"
+  fi
   if [[ "$DETACH" == yes ]]; then exec scripts/autotest-all.sh --detach "$TIMEOUT" "${TESTS[@]}"; fi
   exec scripts/autotest-all.sh "$TIMEOUT" "${TESTS[@]}"
 fi
@@ -157,8 +213,11 @@ MAC=() PC=()
 for t in "${TESTS[@]}"; do
   if ! grep -qx '# runner: pc' "$(test_file "$t")"; then MAC+=("$t"); else PC+=("$t"); fi
 done
-echo "== on the Mac: ${MAC[*]:-none}"
-echo "== on the PC: ${PC[*]:-none}"
+echo "== routing: Mac headless sim (${#MAC[@]}): ${MAC[*]:-none}"
+echo "== routing: shared Windows PC (${#PC[@]}): ${PC[*]:-none}"
+if [[ ${#PC[@]} -gt 0 ]]; then
+  warn_pc_routing "# runner: pc" "${#PC[@]}" "${PC[*]}"
+fi
 if [[ "$DETACH" == yes ]]; then
   # The PC suite needs this turn only for its start; the Mac tests run in their own session.
   if [[ ${#PC[@]} -gt 0 ]]; then scripts/autotest-all.sh --detach "$TIMEOUT" "${PC[@]}" || exit $?; fi
@@ -167,6 +226,9 @@ if [[ "$DETACH" == yes ]]; then
     echo "== the Mac tests run detached. Wait for them: scripts/suite-wait.sh $LOG"
   fi
   exit 0
+fi
+if [[ ${#MAC[@]} -eq 0 && ${#PC[@]} -gt 0 ]]; then
+  exec scripts/autotest-all.sh "$TIMEOUT" "${PC[@]}"
 fi
 PC_OUT="$(mktemp)" PC_PID="" rc=0
 if [[ ${#PC[@]} -gt 0 ]]; then scripts/autotest-all.sh "$TIMEOUT" "${PC[@]}" > "$PC_OUT" 2>&1 & PC_PID=$!; fi

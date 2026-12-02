@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run autotests in the headless sim host (tools/headless-sim) on this machine (macOS or Linux, also in CI), in parallel,
 # and print a summary.
-# Usage: autotest-sim.sh [timeout-per-test] [test ...]   (the first argument is the timeout only when it is a number)
+# Usage: autotest-sim.sh [--mp] [timeout-per-test] [test ...]   (the first non-flag argument is the timeout only when it is a number)
+# - --mp: every non-PC co-op session (mp:<session>).
 # - No test names: every tests/autotest/*.txt. Co-op sessions run with their names (mp:<session>, scripts/autotest-sim-mp.sh):
 #   two processes on 127.0.0.1 with the real-time clock. A session takes 2 slots and has no retry (its steps report on their own).
 # - Same pass rule as autotest.sh: the log has "telename <name>", AUTOTEST DONE, and no AUTOTEST FAIL or ERROR line.
@@ -18,12 +19,15 @@
 # Called by: agents, autotest-affected.sh and ci-sim-tests.sh (CI).
 set -uo pipefail
 cd "$(dirname "$0")/.."
-TIMEOUT=400
+TIMEOUT=400 MP_ONLY=no
+if [[ "${1:-}" == "--mp" ]]; then MP_ONLY=yes; shift; fi
 if [[ -n "${1:-}" && "$1" != *[!0-9]* ]]; then TIMEOUT="$1"; shift; fi
 source scripts/autotest-lib.sh
 
 TESTS=()
-if [[ $# -gt 0 ]]; then TESTS=("$@"); else for t in tests/autotest/*.txt; do TESTS+=("$(basename "$t" .txt)"); done; fi
+if [[ $# -gt 0 ]]; then TESTS=("$@"); elif [[ "$MP_ONLY" == yes ]]; then
+  for n in $(coop_sessions); do grep -qx '# runner: pc' "tests/autotest-mp/$n.txt" || TESTS+=("mp:$n"); done
+else for t in tests/autotest/*.txt; do TESTS+=("$(basename "$t" .txt)"); done; fi
 for t in "${TESTS[@]}"; do
   if [[ "$t" == mp:* ]]; then f="tests/autotest-mp/${t#mp:}.txt"; else f="tests/autotest/$t.txt"; fi
   [[ -f "$f" ]] || { echo "autotest-sim: no test $t ($f)" >&2; exit 2; }
