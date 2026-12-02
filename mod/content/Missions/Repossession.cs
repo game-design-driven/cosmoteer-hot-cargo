@@ -41,7 +41,7 @@ sealed class Repossession : Story
             Ai = new(Game.ShipAi("Normal")) { PatrolRadius = 600, AcquireRange = 2500, UnacquireRange = 3500 },
             StandardFame = true,
         });
-        area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, hidden: true) with { DistanceMax = 800 });
+        area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, MarkerVisibility.Hidden) with { DistanceMax = 800, Tags = [Game.Tag("poi_unknown")] });
         bank.Is(Spawns.Existing(Game.Tag("trade_station")));
 
         take.Is((Steps.Take(freighter) with { Area = area }).Line($"Capture {Token.Ship(freighter)} intact"));

@@ -22,7 +22,7 @@ sealed class JointStrike : Story
         });
         // Tests (hc_allies_vs_target) find the stronghold by this tag.
         stronghold.Is(Spawns.Base() with { Tags = [Game.Tag("hc_assault_station")] });
-        area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, hidden: true));
+        area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, MarkerVisibility.Hidden));
         // The strike group is not a child of the stronghold, because the stronghold gives its children its side.
         rally.Is(Spawns.Group() with
         {

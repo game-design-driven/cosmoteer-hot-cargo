@@ -27,7 +27,7 @@ sealed class DebtCollect : Story
 			Ai = new(Game.ShipAi("Normal")) { SurrenderChance = 0.9f, PatrolRadius = 600, AcquireRange = 2500, UnacquireRange = 3500 },
 			Children = [area],
 		});
-		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1500, hidden: false) with { RemoveWith = debtor });
+		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1500, MarkerVisibility.FogOnly) with { RemoveWith = debtor });
 		defeat.Is(Steps.Defeat(debtor, area) with { Surrender = true });
 		collect.Is(new()
 		{

@@ -15,7 +15,7 @@ sealed class ConvoyDuty : Story
     {
         station.Is(Spawns.Group() with { Anchor = Anchor.Tag, AnchorTag = Game.Tag("trade_station"), Children = [jump, freighter] });
         // The jump point. Its direction from the station is the first route that the escort tries; it moves onto the route at the offer.
-        jump.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 500, hidden: true) with
+        jump.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 500, MarkerVisibility.Hidden) with
         {
             Distance = 4500,
             DistanceMax = 6500,

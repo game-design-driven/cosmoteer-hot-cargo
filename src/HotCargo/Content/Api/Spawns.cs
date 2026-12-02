@@ -81,15 +81,28 @@ public sealed record BaseSpawn : SpawnDef;
 /// <summary>World doodads of weighted types, for example asteroids (vanilla Type = Doodads with DoodadTypes). Each object is a marker of the spawn.</summary>
 public sealed record DoodadsSpawn(IReadOnlyList<(DoodadId Type, int Weight)> Types) : SpawnDef;
 
+/// <summary>When the map and the HUD show a marker (the vanilla POI parameters).</summary>
+public enum MarkerVisibility
+{
+    /// <summary>Always.</summary>
+    Shown,
+    /// <summary>Only while no ship of the local player sees its place (vanilla ShowOnlyInFog).</summary>
+    FogOnly,
+    /// <summary>Not before the players explore its place, then as undiscovered until they see it (vanilla Undiscovered, HideIfUnexplored).</summary>
+    Undiscovered,
+    /// <summary><see cref="Undiscovered"/>, and only in fog after that (all three vanilla flags). The target areas.</summary>
+    Hidden,
+    /// <summary>A "?" place: only where the players have not explored, and it goes when they find it (HideIfUnexplored, AutoRemoveWhenDiscovered).</summary>
+    Unknown,
+}
+
 /// <summary>A doodad marker, for example a target area.</summary>
-public sealed record MarkerSpawn(DoodadId Doodad, int Size, bool Hidden) : SpawnDef
+public sealed record MarkerSpawn(DoodadId Doodad, int Size, MarkerVisibility Visibility) : SpawnDef
 {
     /// <summary>The marker moves onto a route from a ship of the offer when the offer spawns (spec 2633); without one the offer drops.</summary>
     public Route? OnRoute { get; init; }
     /// <summary>The marker goes away when every ship of this spawn is gone (vanilla AutoRemoveWhenTagDestroyed).</summary>
     public Spawn? RemoveWith { get; init; }
-    /// <summary>A "?" place: it shows only where the players have not explored, and goes when they find it (the relic's unknown POI).</summary>
-    public bool Unknown { get; init; }
 }
 
 /// <summary>Spec 2633: a destination on a route from a ship of the offer, computed when the offer spawns.</summary>
@@ -288,8 +301,8 @@ public enum DistKind { Fixed, Scaled, SunGap, Tuned }
 /// <summary>Spec 2624: spawn factories.</summary>
 public static class Spawns
 {
-    /// <summary>A doodad marker of a size. Hidden: shows only in fog and only after the players explore it.</summary>
-    public static MarkerSpawn Marker(DoodadId doodad, int size, bool hidden) => new(doodad, size, hidden);
+    /// <summary>A doodad marker of a size that the map and the HUD show as the visibility says.</summary>
+    public static MarkerSpawn Marker(DoodadId doodad, int size, MarkerVisibility visibility) => new(doodad, size, visibility);
 
     public static ShipsSpawn Ships(Allegiance allegiance) => new() { Allegiance = allegiance };
 

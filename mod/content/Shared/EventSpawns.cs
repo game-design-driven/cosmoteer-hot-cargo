@@ -103,7 +103,7 @@ sealed class EventSpawns : Story
 			Criteria = new() { TierOffset = -2, Tags = [Game.ShipTag("civilian")] },
 			Children = [RelicPoi],
 		});
-		RelicPoi.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_unknown"), size: 0, hidden: false) with { Unknown = true, Tags = [Game.Tag("poi_unknown")] });
+		RelicPoi.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_unknown"), size: 0, MarkerVisibility.Unknown) with { Tags = [Game.Tag("poi_unknown")] });
 		// Spec 2353: the signal wrecks (hulk kinds survey_wreck and hunter_wreck in hulks.rules). The Signal trigger spawns them at the signal.
 		// The ship with the label "abandoned" is the hulk that holds the loot.
 		SurveyWreck.Is(Spawns.Ships(Allegiance.Junk) with

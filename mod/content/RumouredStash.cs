@@ -13,7 +13,7 @@ sealed class RumouredStash : Story
 
     public override void Define()
     {
-        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1200, hidden: true) with
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1200, MarkerVisibility.Hidden) with
         {
             // Spec 105: distances from the center and gaps scale with the system size.
             Distance = Dist.System(3000),

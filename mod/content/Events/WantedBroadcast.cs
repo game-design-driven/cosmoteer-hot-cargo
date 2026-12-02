@@ -14,7 +14,7 @@ sealed class WantedBroadcast : Story
 		// Two local hunters, each on its own place from 2,000 to 2,600 of the fleet, at the system tier. Their own tag, never the corporate
 		// hunter tag: the Hunters area does not count them. Spec 1972: the target area shows the mission on the map.
 		site.Is(Spawns.Group() with { Anchor = Anchor.Fleet, Distance = 2000, DistanceMax = 2600, Children = [area] });
-		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, hidden: true));
+		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, MarkerVisibility.Hidden));
 		hunters.Is(Spawns.Ships(Allegiance.Unique) with
 		{
 			Anchor = Anchor.Fleet,

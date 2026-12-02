@@ -52,7 +52,7 @@ sealed class StageMissions : Story
 	};
 
 	/// <summary>The target area of a defeat: hidden until the players explore it, so the map shows the mission (spec 1972).</summary>
-	static MarkerSpawn Area(int size, bool hidden = true) => Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: size, hidden: hidden);
+	static MarkerSpawn Area(int size, MarkerVisibility visibility = MarkerVisibility.Hidden) => Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: size, visibility);
 
 	/// <summary>Raiders one tier below the system: the escorts of a transport, or a gang.</summary>
 	static ShipsSpawn Raiders(int count, int countMax, int distance, int distanceMax, int tierOffset = -1, int patrol = 600) =>
@@ -214,7 +214,7 @@ sealed class StageMissions : Story
 			Criteria = new() { LocalFaction = false, Tags = [Game.ShipTag("storage_pod")] },
 			Children = [raceArea, raceRivals],
 		}, 3500, 5000));
-		raceArea.Is(Area(800, hidden: false));
+		raceArea.Is(Area(800, MarkerVisibility.FogOnly));
 		raceRivals.Is(Raiders(2, 0, 900, 1300) with { Tags = [EnemyTag, Game.Tag("hc_ch_rival")] });
 		raceStation.Is(Spawns.Existing(Game.Tag("station")));
 		raceBring.Is((Steps.Bring(Game.Resource("processor"), 3, 3, raceStation) with { Area = raceArea }).TimeLimit(480));
@@ -302,7 +302,7 @@ sealed class StageMissions : Story
 		// Arrival stage: a corporate supply depot (defense platforms and a guard ship) in a new system. A defeat targets one ship spawn, so
 		// the platforms and the guard are two defeats side by side (the old rules had one objective over both).
 		depotSite.Is(Site(Spawns.Group() with { SameAllegiance = true, Children = [depotArea, depotPlatforms, depotGuard] }, 3000, 4000, sunGap: 4000, awayFromStations: false));
-		depotArea.Is(Area(1200, hidden: false));
+		depotArea.Is(Area(1200, MarkerVisibility.FogOnly));
 		depotPlatforms.Is(Spawns.Ships(Allegiance.Unique) with
 		{
 			Count = 2,

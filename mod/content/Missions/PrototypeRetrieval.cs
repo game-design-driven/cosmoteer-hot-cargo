@@ -33,7 +33,7 @@ sealed class PrototypeRetrieval : Story
             StandardFame = true,
             KeepsDamage = true,
         });
-        area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, hidden: true) with { DistanceMax = 1000 });
+        area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1800, MarkerVisibility.Hidden) with { DistanceMax = 1000, Tags = [Game.Tag("poi_unknown")] });
         station.Is(Spawns.Existing(Game.Tag("trade_station")));
 
         recover.Is((Steps.Recover(Core, carrier, Game.Part("yarden_zamir.prototype_core")) with

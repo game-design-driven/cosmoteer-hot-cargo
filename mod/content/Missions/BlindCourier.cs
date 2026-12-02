@@ -14,7 +14,7 @@ sealed class BlindCourier : Story
     public override void Define()
     {
         station.Is(Spawns.Group() with { Anchor = Anchor.Tag, AnchorTag = Game.Tag("trade_station"), Children = [jump, courier] });
-        jump.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 500, hidden: true) with
+        jump.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 500, MarkerVisibility.Hidden) with
         {
             Distance = 4500,
             DistanceMax = 6500,
