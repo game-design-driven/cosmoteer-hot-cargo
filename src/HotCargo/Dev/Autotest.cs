@@ -451,10 +451,14 @@ public static class Autotest
     /// A teleport into an unloaded area must not land on objects that load out of stasis around the ship, or they crush it.
     /// It also stays out of the heat zone of a sun (Worlds.HeatZone): the heat sets the ship on fire, and the fire kills crew. Under
     /// godmode the parts never burn out, so the fire never ends (friendly-troublemaker, #184).
-    /// It tries 16 directions on rings that grow by 150 from minDistance, and throws when 20 rings have no free point.
+    /// It tries 16 directions on rings that grow by 150 from minDistance, and throws when ClearSpotRings rings have no free point.
     /// Human ships are no obstacle by default (a teleport moves them all). avoidHumanShips: they are, for a new ship next to them.
     /// It reads only sim state, so the result is the same on every machine (co-op inputs can use it).
     /// </summary>
+    // 40 rings reach 5,850 past minDistance: a sun heat zone (edge 3,750 for the default sun) can cover every point of 20 rings
+    // (merge queue run 46995544258, mp:coop-economy, ev_signal 3,000 from a ship near the sun).
+    const int ClearSpotRings = 40;
+
     public static Halfling.Geometry.Vector2 ClearSpotNear(Cosmoteer.Simulation.SimRoot sim, Halfling.Geometry.Vector2 target, float minDistance, float shipRadius,
         bool avoidHumanShips = false)
     {
@@ -476,7 +480,7 @@ public static class Autotest
             }
         }
         foreach (var sun in Worlds.HeatZone.Suns(sim)) solids.Add((new(sun.Center, sun.EdgeRadius), "sun heat zone"));
-        for (int ring = 0; ring < 20; ring++)
+        for (int ring = 0; ring < ClearSpotRings; ring++)
         {
             float r = minDistance + ring * 150f;
             for (int k = 0; k < 16; k++)
@@ -491,7 +495,7 @@ public static class Autotest
                 if (ring == 0 && k == 0) Log.Info($"AUTOTEST clear spot: the first try {p} overlaps {string.Join(", ", blockers)}");
             }
         }
-        throw new InvalidOperationException($"no clear spot within {minDistance + 19 * 150f:0} of {target}");
+        throw new InvalidOperationException($"no clear spot within {minDistance + (ClearSpotRings - 1) * 150f:0} of {target}");
     }
 
     static void AddBaseCommands()
