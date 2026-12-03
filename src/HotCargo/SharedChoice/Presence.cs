@@ -39,9 +39,6 @@ public static class Presence
     static Target _sent = Target.None;
     static double _sentAt = double.MinValue;
 
-    /// <summary>Test only: replaces the mouse hover of this machine (headless games have no mouse). Null uses the mouse.</summary>
-    internal static int? ForcedOption;
-
     /// <summary>Hover messages that this machine sent, for the autotest check of the send rate.</summary>
     internal static int Sent;
 
@@ -52,7 +49,7 @@ public static class Presence
     /// </summary>
     public static void Report(string domain, int serial, int option)
     {
-        _want = new(domain, serial, ForcedOption ?? option);
+        _want = new(domain, serial, Run.Current?.Test.PresenceForcedOption ?? option);
         _wantAt = App.Clock.Time.Seconds; // determinism: UI hover presence send timestamp only
     }
 
@@ -91,6 +88,23 @@ public static class Presence
         Sent++;
         _sent = want;
         _sentAt = now;
+    }
+
+    /// <summary>Clears per-run hover state on game start (new run, load, co-op join or resync).</summary>
+    internal static void Reset(Run run)
+    {
+        Remote.Clear();
+        _want = Target.None;
+        _wantAt = double.MinValue;
+        _sent = Target.None;
+        _sentAt = double.MinValue;
+        if (_mp is not null && !ReferenceEquals(_mp, run.Game.NetManager))
+        {
+            if (_rpc is not null) _rpc.Channel = null;
+            _mp = null;
+            _rpc = null;
+            _send = null;
+        }
     }
 
     /// <summary>Opens the channel on the current MP connection. A resync or a new game makes a new MP manager.</summary>

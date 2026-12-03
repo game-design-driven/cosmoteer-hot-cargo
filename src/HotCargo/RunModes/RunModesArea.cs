@@ -19,7 +19,11 @@ namespace HotCargo.RunModes;
 /// </summary>
 public static class RunModesArea
 {
-    public static void Register() => RegisterAutotest();
+    public static void Register()
+    {
+        Run.Hooks.GameStarted += _ => Ironman.Reset();
+        RegisterAutotest();
+    }
 
     /// <summary>Lines for the run intro: the difficulty factors (spec 684) and the Ironman rule (spec 685). Empty when neither applies.</summary>
     public static string IntroLines(Run run)

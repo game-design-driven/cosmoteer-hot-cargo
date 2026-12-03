@@ -296,7 +296,7 @@ public static class DebtArea
             foreach (var ship in Sim().Ships.Where(sh => DebtHelp.IsEnemyOfPlayers(Sim(), sh)).ToList()) Sim().Ships.Remove(ship, dispose: true, handleLostShip: false);
         };
         // debt_help_on: the help trigger works in this test (it is off in tests by default). In co-op run it through "mp".
-        Autotest.Commands["debt_help_on"] = _ => DebtHelp.OnInTests = true;
+        Autotest.Commands["debt_help_on"] = _ => Autotest.RequireRun().Test.DebtHelpOnInTests = true;
         // debt_attack: single player. The acting ship attacks the nearest enemy of the players.
         Autotest.Commands["debt_attack"] = _ =>
         {

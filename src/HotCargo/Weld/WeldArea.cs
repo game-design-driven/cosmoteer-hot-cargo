@@ -22,6 +22,7 @@ public static class WeldArea
 
     public static void Register()
     {
+        Run.Hooks.GameStarted += _ => Welded.Clear();
         Run.Hooks.Tick += (run, sim, dt) => Errors.Guard("weld tick", () => OnTick(run, sim, (float)dt));
         WeldTool.Register();
         WeldDraw.Register();

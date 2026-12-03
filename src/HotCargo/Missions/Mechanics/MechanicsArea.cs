@@ -114,7 +114,7 @@ public static class MechanicsArea
             switch (arg)
             {
                 case "sun":
-                    Worlds.HeatZone.TestSuns.Add(new(field.Center + new Vector2(field.Radius + 1000f, 0f), 500f, 1500f));
+                    RequireRun().Test.HeatZoneTestSuns.Add((field.Center + new Vector2(field.Radius + 1000f, 0f), 500f, 1500f));
                     break;
                 case "pirate" or "wanderer":
                     int enemy = ((CareerSimModeManager)sim.Mode).AllocUniquePlayerIndex();
@@ -134,7 +134,7 @@ public static class MechanicsArea
             }
             finally
             {
-                Worlds.HeatZone.TestSuns.Clear();
+                RequireRun().Test.HeatZoneTestSuns.Clear();
                 if (hostile is not null) sim.Ships.Remove(hostile, dispose: true, handleLostShip: false);
             }
         };

@@ -18,6 +18,7 @@ public static class ChainsArea
 
     public static void Register()
     {
+        Run.Hooks.GameStarted += ChainRunner.OnGameStarted;
         Run.Hooks.Tick += ChainRunner.OnTick;
         Run.Hooks.SystemEntered += ChainRunner.OnSystemEntered;
         EventRunner.OutcomeChosen += ChainRunner.OnOutcomeChosen;

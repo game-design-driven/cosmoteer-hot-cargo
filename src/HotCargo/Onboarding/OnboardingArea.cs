@@ -17,6 +17,7 @@ public static class OnboardingArea
 {
     public static void Register()
     {
+        Run.Hooks.GameStarted += _ => Hints.Reset();
         AddPagesOfExistingAreas();
         RunLog.Register();
         OnboardingAutotest.Register();

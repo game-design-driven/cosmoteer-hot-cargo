@@ -381,6 +381,8 @@ internal sealed class CounterKiteTactic(CounterKiteTacticRules rules) : AITactic
     // Per sim tick cache of the nebula point by kiter, not sim state: every attacker of one kiter asks in the same tick.
     static readonly Dictionary<ObjectID, (SimRoot Sim, int Tick, Vector2? Point)> Cache = [];
 
+    internal static void Reset() { lock (Cache) Cache.Clear(); }
+
     /// <summary>
     /// Spec 1906: the nearest sample point around the kiter inside an AnvilNebulas nebula at AnvilNebulaStrength or more, nearest ring
     /// first, then by angle from +X. Null when none. An unknown nebula type throws, so a tunables typo shows.

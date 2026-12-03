@@ -15,6 +15,8 @@ static class Ironman
 {
     static Run? _handled;
 
+    internal static void Reset() => _handled = null;
+
     /// <summary>Saves deleted since game start. For autotests.</summary>
     internal static int Deleted;
 

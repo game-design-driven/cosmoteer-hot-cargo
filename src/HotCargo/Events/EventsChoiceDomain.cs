@@ -55,6 +55,8 @@ static class EventFramePatch
 {
     static double _next;
 
+    internal static void Reset() => _next = 0;
+
     static void Postfix(CareerGameModeManager __instance)
     {
         // Spec 872: the dialog builds its page from sim state, so it updates every HudRefreshSeconds, not in every frame.

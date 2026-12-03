@@ -56,6 +56,8 @@ public static class LeftBehind
     /// </summary>
     static (Run Run, string System)? _leftFrom;
 
+    internal static void Reset() => _leftFrom = null;
+
     /// <summary>
     /// Spec 2521: removes every unit of <see cref="Split"/> that stays from the old sim and the run state, in a stable order, and
     /// archives the old sim again when it changed. Runs on every machine at the same point of the switch (Run.Hooks.SystemLeaving).

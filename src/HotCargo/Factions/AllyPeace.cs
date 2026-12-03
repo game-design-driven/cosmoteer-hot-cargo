@@ -27,6 +27,7 @@ public static class AllyPeace
 
     internal static void Register()
     {
+        Run.Hooks.GameStarted += _ => _current = null;
         Run.Hooks.Tick += OnTick;
         Run.Hooks.RunEnded += _ => _current = null;
         AllyPeaceAutotest.Register();

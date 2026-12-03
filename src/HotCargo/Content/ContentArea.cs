@@ -21,6 +21,7 @@ public static class ContentArea
 {
     public static void Register()
     {
+        Run.Hooks.GameStarted += _ => ContentObjective.LastCreated = null;
         Autotest.Fields["content_errors"] = () => ContentRuntime.Problems.Count(p => p.StartsWith("error", StringComparison.Ordinal));
         Autotest.Fields["content_warnings"] = () => ContentRuntime.Problems.Count(p => p.StartsWith("warning", StringComparison.Ordinal));
         Autotest.Fields["content_missions"] = () => ContentRuntime.All.Count;
@@ -118,7 +119,7 @@ public static class ContentArea
         {
             var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             bool hit = parts[0] switch { "hit" => true, "miss" => false, _ => throw new InvalidOperationException("ms_when hit|miss [outcome]") };
-            ContentObjective.Forced = (hit, parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) : 0);
+            Autotest.RequireRun().Test.ContentForced = (hit, parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) : 0);
         };
         // ms_clock <seconds>: single player. Adds seconds to the clock of the running step (a Stay: its held time).
         Autotest.Commands["ms_clock"] = arg =>

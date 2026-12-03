@@ -77,6 +77,8 @@ static class VaultDropPatch
     static readonly object Gate = new();
     static (Cosmoteer.Game.ObjectID, Halfling.Geometry.IntVector2, long)? _last;
 
+    internal static void Reset() { lock (Gate) _last = null; }
+
     /// <summary>Destroyed vaults whose tech burned since start. For autotests.</summary>
     internal static int LostMessages;
 }

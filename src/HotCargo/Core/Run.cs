@@ -115,6 +115,66 @@ public sealed class Run
     public Tunables T => State.Tunables;
     public bool IsMultiplayer => Game.NetManager.IsMultiplayer;
 
+    /// <summary>
+    /// Run-scoped test overrides set by autotest commands. Each <see cref="Run"/> starts with a fresh instance, and
+    /// <see cref="Dev.Autotest"/> resets it at step boundaries so overrides never leak across runs or steps.
+    /// Uses area-neutral types so Core takes no area dependencies.
+    /// </summary>
+    public sealed class TestOverrides
+    {
+        // Sim-affecting overrides (reset on new Run, CloseStep, and co-op mpstep on every machine).
+        public (bool Hit, int Outcome)? ContentForced;
+        public string? ExpectedError;
+        public bool VanillaGuardExpectHit;
+        public bool DebtHelpOnInTests;
+        public string? EventForcedPick;
+        public int? EventForcedOutcome;
+        public (string Kind, int Loot)? HulkForced;
+        public int? ItemForcedContent;
+        public bool? PatrolListenForced;
+        public Cosmoteer.GalaxyMap.MapNode? LockdownTestClosed;
+        public int? EnemyScaleTestPlayers;
+        public float? SettleForcedRoll;
+        public bool ShipTacticsVanillaRead;
+        public int? PresenceForcedOption;
+        public readonly List<(Halfling.Geometry.Vector2 Center, float KillRadius, float EdgeRadius)> HeatZoneTestSuns = [];
+
+        // Local UI / profiler overrides (reset on new Run and CloseStep; kept across delayed mpstep so host commands
+        // right after "step" such as "selfprof on" are not cleared when the barrier input runs ticks later).
+        public bool SimPhaseAsInPlay;
+        public bool EventDialogPauseInAutotest;
+
+        /// <summary>Resets all sim-affecting overrides (called on every machine at co-op mpstep boundaries).</summary>
+        public void ResetSim()
+        {
+            ContentForced = null;
+            ExpectedError = null;
+            VanillaGuardExpectHit = false;
+            DebtHelpOnInTests = false;
+            EventForcedPick = null;
+            EventForcedOutcome = null;
+            HulkForced = null;
+            ItemForcedContent = null;
+            PatrolListenForced = null;
+            LockdownTestClosed = null;
+            EnemyScaleTestPlayers = null;
+            SettleForcedRoll = null;
+            ShipTacticsVanillaRead = false;
+            PresenceForcedOption = null;
+            HeatZoneTestSuns.Clear();
+        }
+
+        /// <summary>Resets every override (called at autotest step boundaries).</summary>
+        public void Reset()
+        {
+            ResetSim();
+            SimPhaseAsInPlay = false;
+            EventDialogPauseInAutotest = false;
+        }
+    }
+
+    public TestOverrides Test { get; } = new();
+
     ObjectID? _nodeBeforeSwitch;
     EventHandler<ValueChangedEventArgs<int>>? _fameChanged;
 

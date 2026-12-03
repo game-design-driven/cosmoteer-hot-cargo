@@ -15,9 +15,6 @@ public static class VanillaGuards
     public static int Hits => _hits;
     static int _hits;
 
-    /// <summary>Test only: the next skipped call is on purpose. It counts in Hits and logs no ERROR.</summary>
-    internal static bool ExpectHit;
-
     internal static void Register()
     {
         Dev.Autotest.Fields["vanilla_guard_hits"] = () => Hits;
@@ -25,8 +22,9 @@ public static class VanillaGuards
         // a bad search origin does. Without the guard the game crashes.
         Dev.Autotest.Commands["vg_search_outside"] = _ =>
         {
-            var ship = Dev.Autotest.RequireRun().Game.Sim.Ships.HumanPlayerShips.OrderBy(s => s.UniqueID).First();
-            ExpectHit = true;
+            var run = Dev.Autotest.RequireRun();
+            var ship = run.Game.Sim.Ships.HumanPlayerShips.OrderBy(s => s.UniqueID).First();
+            run.Test.VanillaGuardExpectHit = true;
             int found = ship.Paths.SearchCrewFrom(new IntRect(5000, 5000, 1, 1), useTraffic: true).Count();
             if (found != 0) throw new InvalidOperationException($"the search found {found} crew");
         };
@@ -36,7 +34,8 @@ public static class VanillaGuards
         // The crew member then gets its home, side and place back.
         Dev.Autotest.Commands["vg_homeless_pathless"] = _ =>
         {
-            var sim = Dev.Autotest.RequireRun().Game.Sim;
+            var run = Dev.Autotest.RequireRun();
+            var sim = run.Game.Sim;
             var ship = sim.Ships.HumanPlayerShips.OrderBy(s => s.UniqueID).First();
             var part = ship.Parts.OrderBy(p => p.Location.Y).ThenBy(p => p.Location.X).FirstOrDefault(p => p.ContiguousPathSets is not { Count: > 0 })
                 ?? throw new InvalidOperationException($"{ship.Metadata.PlainShipName} has no part without a crew path");
@@ -50,9 +49,9 @@ public static class VanillaGuards
             try
             {
                 if (crew.CurrentPart != part) throw new InvalidOperationException($"the crew member stands on {crew.CurrentPart?.Rules.ID}, not on {part.Rules.ID}");
-                ExpectHit = true;
+                run.Test.VanillaGuardExpectHit = true;
                 var to = sim.Crew.HomelessJob.GetDestination(soul);
-                if (ExpectHit) throw new InvalidOperationException("the guard did not skip the call");
+                if (run.Test.VanillaGuardExpectHit) throw new InvalidOperationException("the guard did not skip the call");
                 if (to.Part != part) throw new InvalidOperationException($"the guard sent the crew member to {to.Part?.Rules.ID}, not to its own part");
                 Dev.Invariants.HomelessCrew(sim);
             }
@@ -70,7 +69,7 @@ public static class VanillaGuards
     {
         // Crew jobs can run on worker threads of the sim (parallel fixed update buckets).
         Interlocked.Increment(ref _hits);
-        if (ExpectHit) { ExpectHit = false; Log.Info($"vanilla guard {what} skipped a call as the test expects: {message}"); return; }
+        if (Run.Current is { Test.VanillaGuardExpectHit: true } r) { r.Test.VanillaGuardExpectHit = false; Log.Info($"vanilla guard {what} skipped a call as the test expects: {message}"); return; }
         Errors.Report($"vanilla guard {what}", message);
     }
 

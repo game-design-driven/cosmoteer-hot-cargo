@@ -24,6 +24,8 @@ public static class Hints
     static double _nextCheck;
     static bool _validated;
 
+    internal static void Reset() => _nextCheck = 0;
+
     /// <summary>Times a trigger showed each page since game start. For autotests; a page shows at most once.</summary>
     internal static readonly Dictionary<string, int> Shown = [];
 

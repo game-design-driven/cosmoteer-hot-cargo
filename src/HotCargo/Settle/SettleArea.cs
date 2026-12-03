@@ -26,9 +26,6 @@ namespace HotCargo.Settle;
 /// </summary>
 public static class SettleArea
 {
-    /// <summary>Tests: the next late pay roll, instead of the random draw.</summary>
-    internal static float? ForcedRoll;
-
     /// <summary>Tests: the last late pay (money for all players, 0 for a refusal) and the last news reputation change.</summary>
     static int _lastPay = -1, _lastNewsReputation;
 
@@ -189,8 +186,8 @@ public static class SettleArea
     static void LatePay(Run run, LeftMission l, Cosmoteer.Ships.Ship station)
     {
         var (chance, share) = Deal(run, l.FactionId);
-        float roll = ForcedRoll ?? new FastRand(l.Seed, 0x4C41_5445_5041_59UL).Single();
-        ForcedRoll = null;
+        float roll = run.Test.SettleForcedRoll ?? new FastRand(l.Seed, 0x4C41_5445_5041_59UL).Single();
+        run.Test.SettleForcedRoll = null;
         bool hit = roll < chance;
         int pay = hit ? SettleModel.Pay(l.Reward, share, run.T.Settle.LatePayRoundTo) : 0;
         if (pay > 0)
@@ -293,7 +290,7 @@ public static class SettleArea
         // settle_set <SettleTunables field> <value>: changes a live tunable for this run.
         Autotest.Commands["settle_set"] = arg => Autotest.SetField(R().T.Settle, arg);
         // settle_force <roll>: the next late pay roll (0 always pays, 0.99 never at the default chances).
-        Autotest.Commands["settle_force"] = arg => ForcedRoll = float.Parse(arg, CultureInfo.InvariantCulture);
+        Autotest.Commands["settle_force"] = arg => Autotest.RequireRun().Test.SettleForcedRoll = float.Parse(arg, CultureInfo.InvariantCulture);
         // settle_client_here: every unpaid record now names the faction of the nearest station here that gives missions, and the
         // players move next to that station. Test only: the next system may have no station of the real client.
         Autotest.Commands["settle_client_here"] = _ =>

@@ -26,7 +26,7 @@ public static class ScalingArea
         Run.Hooks.NewRunStarted += OnNewRun;
 
         // enemyplayers <n|off>: counts n human players for enemy scaling, in single player. Test only.
-        Autotest.Commands["enemyplayers"] = arg => EnemyScale.TestPlayers = arg == "off" ? null : int.Parse(arg, CultureInfo.InvariantCulture);
+        Autotest.Commands["enemyplayers"] = arg => Autotest.RequireRun().Test.EnemyScaleTestPlayers = arg == "off" ? null : int.Parse(arg, CultureInfo.InvariantCulture);
         // enemyscale <setting>: sets the run's setting, as if chosen on the new-game screen. Test only; use "mp enemyscale" in co-op.
         Autotest.Commands["enemyscale"] = arg =>
         {

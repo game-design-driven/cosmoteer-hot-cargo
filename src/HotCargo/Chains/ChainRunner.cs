@@ -34,6 +34,8 @@ public static class ChainRunner
 
     static bool Off(Run run) => !run.T.Chains.Enabled || ChainLibrary.LoadError is not null || EventLibrary.LoadError is not null;
 
+    internal static void OnGameStarted(Run run) => Watch(run);
+
     internal static void OnSystemEntered(Run run, bool firstVisit) => Errors.Guard("chain system switch", () =>
     {
         if (Off(run)) return;

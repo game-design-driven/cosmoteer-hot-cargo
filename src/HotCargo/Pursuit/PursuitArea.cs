@@ -18,6 +18,7 @@ public static class PursuitArea
     {
         HunterSpawner.ScaleShips = Director.ScaleShips;
         Run.Hooks.StrikeWaveIntervalFactor = Director.IntervalFactor;
+        Run.Hooks.GameStarted += _ => Outage.LastBlockedShownAt = double.MinValue;
         Run.Hooks.HeatGainsBlocked = Outage.Active;
         Run.Hooks.HeatGainBlocked += Outage.OnGainBlocked;
         HunterOrders.Overrides.Add(ship => Run.Current is { } run && run.PressureActive && (Scout.Override(run, ship) || Blockade.Override(run, ship)));

@@ -17,11 +17,9 @@ public static class Lockdown
     /// <summary>Set when a switch to a closed system starts (the jump switch of the Factions area), read at the arrival. Not saved: a save never holds a jump.</summary>
     static Run? _closedArrival;
 
-    /// <summary>Tests: a system that counts as closed, for a jump test when the random map gave the start no closable choice.</summary>
-    internal static MapNode? TestClosed;
-
     internal static void Register()
     {
+        Run.Hooks.GameStarted += _ => { _closedArrival = null; _view = null; };
         Run.Hooks.Tick += OnTick;
         Run.Hooks.SystemEntered += OnSystemEntered;
         AddAutotest();
@@ -90,7 +88,7 @@ public static class Lockdown
             var choices = Here();
             bool closed = arg.Trim() == "closed";
             var next = choices.FirstOrDefault(n => Closed(run, n) == closed && n != RunMap.BuyerNode(run));
-            if (next is null && closed) next = TestClosed = choices.FirstOrDefault() ?? throw new InvalidOperationException("no choice");
+            if (next is null && closed) next = run.Test.LockdownTestClosed = choices.FirstOrDefault() ?? throw new InvalidOperationException("no choice");
             if (next is null) throw new InvalidOperationException($"no {arg} choice");
             Dev.Autotest.JumpWhenAllowed(run, next, "line_jump");
         };
@@ -132,7 +130,7 @@ public static class Lockdown
     public static bool Closed(Run run, MapNode node)
     {
         if (!Active(run) || node == RunMap.BuyerNode(run)) return false;
-        if (node == TestClosed) return true;
+        if (node == run.Test.LockdownTestClosed) return true;
         if (LineModel.Behind(RunMap.Band(node), FurthestBand(run))) return true;
         return run.State.Journey.Choices.TryGetValue(node.UniqueID, out var c) && c.Closed;
     }
@@ -180,7 +178,7 @@ public static class Lockdown
         s.Choices.Clear();
         bool closed = ArrivalClosed(run);
         _closedArrival = null;
-        TestClosed = null;
+        run.Test.LockdownTestClosed = null;
         if (!closed || !Active(run)) return;
         // Spec 2560: hunters wait in a closed system. They attack after a short delay, when the fleet is in the system.
         s.ClosedWaveAt = run.State.GameSeconds + run.T.Journey.ClosedWaveDelaySeconds;

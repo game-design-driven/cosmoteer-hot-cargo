@@ -51,6 +51,7 @@ internal static class MissionMarkers
 
     internal static void Register()
     {
+        Run.Hooks.GameStarted += OnGameStarted;
         Run.Hooks.Tick += (run, sim, _) =>
         {
             Watch(run);
@@ -59,6 +60,12 @@ internal static class MissionMarkers
             Errors.Guard("mission area rings", () => SyncAreaRings(run, sim));
         };
         Run.Hooks.SystemEntered += (run, _) => Errors.Guard("mission markers arrival", () => OnSystemEntered(run));
+    }
+
+    static void OnGameStarted(Run run)
+    {
+        Withdrawn.Clear();
+        Watch(run);
     }
 
     /// <summary>
@@ -192,7 +199,7 @@ internal static class MissionMarkers
     {
         static void Postfix(MissionList __instance, Mission m)
         {
-            if (Run.Current is { } run && !ReferenceEquals(__instance, run.Mode.Missions)) Withdrawn.Add(m);
+            if (Run.Current is { } run && ReferenceEquals(m.Game, run.Game) && !ReferenceEquals(__instance, run.Mode.Missions)) Withdrawn.Add(m);
         }
     }
 

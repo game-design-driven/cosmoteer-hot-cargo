@@ -23,6 +23,8 @@ public static class TechDecay
     /// <summary>True when at least one stack was exposed in the last tick. Only for the "tech decays" toast, which is UI only.</summary>
     static bool _wasExposed;
 
+    internal static void Reset() => _wasExposed = false;
+
     /// <summary>Stacks destroyed by decay since start. For autotests.</summary>
     internal static int Destroyed;
 

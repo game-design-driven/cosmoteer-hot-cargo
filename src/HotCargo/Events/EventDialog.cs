@@ -27,6 +27,16 @@ internal sealed class EventDialog : WindowBox
     static bool _pausedByUs;
     static bool _broken;
 
+    /// <summary>Clears per-run dialog state on game start (including any prior error state).</summary>
+    internal static void Reset()
+    {
+        _open = null;
+        _run = null;
+        _resultShown = 0;
+        _pausedByUs = false;
+        _broken = false;
+    }
+
     /// <summary>True while the window shows. For autotests.</summary>
     internal static bool IsShown => _open is { Parent: not null };
 
@@ -99,14 +109,11 @@ internal sealed class EventDialog : WindowBox
     /// <summary>Autotests: the local player closes the result page of the last choice, like its OK button. A waiting page stays open.</summary>
     internal static void DismissResult(Run run) => _resultShown = Math.Max(_resultShown, run.State.Events.LastResult?.Serial ?? 0);
 
-    /// <summary>Autotests: false (the default) keeps windowed test games unpaused too. A test sets it with the ev_pause command.</summary>
-    internal static bool PauseInAutotest;
-
     /// <summary>Single player only: pauses while the window is open. Headless test games have no viewer and stay unpaused.</summary>
     static void PauseIfWanted(Run run)
     {
         if (run.IsMultiplayer || GameApp.IsHeadlessMode || !run.T.Events.PauseOnEvent || run.Game.Sim.IsPaused.Displayed) return;
-        if (Dev.Autotest.IsActive && !PauseInAutotest) return;
+        if (Dev.Autotest.IsActive && !run.Test.EventDialogPauseInAutotest) return;
         _pausedByUs = true;
         run.Game.NetManager.EnqueueInput(new MPSetPausedInput(paused: true));
     }

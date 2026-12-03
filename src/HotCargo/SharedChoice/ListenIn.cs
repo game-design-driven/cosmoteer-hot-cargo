@@ -43,6 +43,15 @@ public static class ListenIn
     static List<Hail<Ship, ObjectID>> _shown = [];
     const float BarWidth = 440f, ButtonHeight = 40f, Gap = 8f;
 
+    /// <summary>Clears per-run UI widget and bar state on game start.</summary>
+    internal static void Reset()
+    {
+        _bar = null;
+        _barGame = null;
+        _shown = [];
+        FramePatch.Reset();
+    }
+
     /// <summary>The speaker's name when the window is a listen window, else null.</summary>
     public static string? SpeakerOf(CommWindow? window) => window is not null && Windows.TryGetValue(window, out var l) ? l.Speaker : null;
 
@@ -113,6 +122,8 @@ public static class ListenIn
     static class FramePatch
     {
         static double _next;
+
+        internal static void Reset() => _next = 0;
 
         static void Postfix(CareerGameModeManager __instance)
         {

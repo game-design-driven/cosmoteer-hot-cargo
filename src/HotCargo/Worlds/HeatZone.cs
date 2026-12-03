@@ -21,13 +21,12 @@ public static class HeatZone
 {
     public readonly record struct Sun(Vector2 Center, float KillRadius, float EdgeRadius);
 
-    /// <summary>Suns that an autotest adds for one check (the Mining Escort field test). Empty outside of that check.</summary>
-    internal static readonly List<Sun> TestSuns = [];
-
     /// <summary>Planets with a kill radius and a wider effects radius, that is suns.</summary>
     public static List<Sun> Suns(SimRoot sim)
     {
-        var suns = new List<Sun>(TestSuns);
+        var suns = new List<Sun>();
+        if (Run.Current is { } run)
+            foreach (var s in run.Test.HeatZoneTestSuns) suns.Add(new Sun(s.Center, s.KillRadius, s.EdgeRadius));
         foreach (var doodad in sim.Doodads)
         {
             if (doodad is not PlanetDoodad p || p.Rules.ProximityEffects is not { InstantKillRadiusFactor: { } kill, EffectsRadiusFactor: { } edge }) continue;
@@ -56,6 +55,8 @@ public static class HeatZone
     static readonly ConditionalWeakTable<SimRoot, List<Sun>> SunCache = new();
 
     static double _next;
+
+    internal static void Reset() => _next = 0;
 
     internal static void OnFrame(Run run)
     {

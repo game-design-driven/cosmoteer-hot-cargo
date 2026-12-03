@@ -445,9 +445,10 @@ public static class ShipAiArea
         {
             var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             _loadedDesign?.Dispose();
-            ShipTactics.VanillaRead = parts.Length > 1 && parts[1] == "vanilla";
+            var run = Autotest.RequireRun();
+            run.Test.ShipTacticsVanillaRead = parts.Length > 1 && parts[1] == "vanilla";
             try { _loadedDesign = Ship.Load(DesignPath(parts[0]), blueprintsOnly: true); }
-            finally { ShipTactics.VanillaRead = false; }
+            finally { run.Test.ShipTacticsVanillaRead = false; }
             Log.Info($"AUTOTEST loaded design {parts[0]}: parts={_loadedDesign.BlueprintParts.Count} tactics='{ShipTactics.Of(_loadedDesign)?.Text}'");
         };
         // loadreplace <name>: the build menu's "Load ship (replace)" blueprint copy from a saved design into the test ship. Its tactics follow.

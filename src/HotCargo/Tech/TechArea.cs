@@ -14,6 +14,12 @@ public static class TechArea
         Run.Hooks.CountFleetTech = Vaults.CountFleetTech;
         // Spec 2623: the content effect TechCrate.
         ContentEffects.DropTech = HunterGrab.Drop;
+        Run.Hooks.GameStarted += _ =>
+        {
+            LeftBehind.Reset();
+            TechDecay.Reset();
+            VaultDropPatch.Reset();
+        };
         Run.Hooks.NewRunStarted += StartingVault.OnNewRun;
         Run.Hooks.NewRunStarted += StartingResearch.OnNewRun;
         Run.Hooks.Tick += LossTimer.OnTick;
