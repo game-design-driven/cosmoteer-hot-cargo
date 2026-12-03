@@ -16,7 +16,6 @@ Rules (check):
   A prefixed range "SA-x to SA-y" needs the same section, x < y, and both ends to exist.
   A legacy range "A to B" needs both ends to be requirements (A < B), or A to exist with every defined requirement in
   [A, B] belonging to the same spec file and B within 30 of the highest defined requirement in [A, B].
-  The requirements column of spec/16-default-tunables.md counts as references too when present.
 Limit: a reference without one of those words (a bare "(1880)") is not seen. Revisit if such references appear.
 Called by: scripts/check-spec-numbers.sh (CI spec-numbers and pr-text).
 """
@@ -30,7 +29,6 @@ from pathlib import Path
 
 SPEC_DIR = Path("spec")
 RENUMBERED_REL = Path("spec/renumbered.txt")
-TABLE_REL = Path("spec/16-default-tunables.md")
 SELF_TEST_REL = Path("tools/test_spec_refs.py")
 
 NUM = r"\d+(?![\d.,]\d)"
@@ -93,22 +91,12 @@ def tracked(root: Path = Path(".")) -> list[Path]:
     return out
 
 
-def table_cells(line: str) -> tuple[int, int] | None:
-    """The span of the requirements column (the last cell) of a table row in spec/16-default-tunables.md."""
-    if not line.startswith("|") or line.startswith("|--") or line.count("|") < 3:
-        return None
-    end = line.rstrip().rfind("|")
-    start = line.rfind("|", 0, end)
-    return start + 1, end
-
-
 def references(rel_path: Path, text: str):
     """(line number, start, end, first_token, last_token) of each referenced ID or range; last_token is None for a single ID."""
+    del rel_path
     for no, line in enumerate(text.splitlines(), 1):
-        spans = [(m.start(1), m.group(1)) for m in PHRASE.finditer(line)]
-        if rel_path == TABLE_REL and (cell := table_cells(line)):
-            spans.append((cell[0], line[cell[0]:cell[1]]))
-        for base, chunk in spans:
+        for m_phrase in PHRASE.finditer(line):
+            base, chunk = m_phrase.start(1), m_phrase.group(1)
             for m in ITEM.finditer(chunk):
                 yield no, base + m.start(), base + m.end(), m.group(1), m.group(2)
 

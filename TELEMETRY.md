@@ -166,24 +166,41 @@ The `ai` object of a snapshot holds sums for the session:
 
 ## Tunables
 
-Section `Telemetry` in `tunables.rules`. Defaults:
+Section `Telemetry` in `tunables.rules` (generated from `src/HotCargo/Telemetry/TelemetryTunables.cs` via `python3 tools/gen-catalog-docs.py`):
 
-| Tunable | Default | Meaning |
+<!-- BEGIN GENERATED: telemetry-tunables — tools/gen-catalog-docs.py (do not edit by hand) -->
+| Tunable | Default | Description |
 |---|---|---|
-| `Enabled` | true | Master switch. |
-| `Run`, `Heat`, `Tech`, `Economy`, `Missions`, `Story`, `Combat`, `Ai`, `Snapshots`, `Perf`, `Coop`, `Log`, `Trace`, `Diplomacy` | true | Category switches. |
-| `SnapshotSeconds` | 30 | Game seconds between snapshots. |
-| `PerfSeconds` | 10 | Real seconds between perf events. |
-| `AccrualSeconds` | 5 | Game seconds over which time heat, trail heat and damage are summed. |
-| `ScanSeconds` | 5 | Game seconds between scans for new offers and ships that spawned into stasis. |
-| `TravelMinDistance` | 1500 | A move order to a point at least this far away counts as travel in the time use. |
-| `FightGapSeconds` | 90 | Game seconds without damage to the players or their enemies and without a wreck that end a fight. |
-| `AiSwitchMinSeconds`, `AiEventsPerMinute` | 3, 600 | Limits of `ai.switch` events. |
-| `CallerLookupsPerSecond` | 50 | Limit of stack walks for `src`. |
-| `MaxFileMegabytes`, `MaxFolderMegabytes` | 32, 1024 | File rotation and folder size. |
-| `NoteKey` | `BackslashPipe` (`\`) | The key of a playtest note. Vanilla binds nothing to it. |
-| `RelayToHost` | true | Co-op: a client sends its files to the host (`players/<name>/`). Each machine follows its own switch. |
-| `TraceMethods` | see `TelemetryTunables.cs` | Methods for `trace` events, as `Namespace.Type:Method`. Read at the first game start; a change needs a restart. A missing method is skipped with a log line. |
+| `Enabled` | `true` | Master switch. Off: no file, no events. |
+| `NoteKey` | `BackslashPipe` | Spec 1984: the key that opens a playtest note: type a short note, Enter saves it (with a screenshot where the platform can), Escape cancels. The default, backslash, has no vanilla binding. |
+| `Run` | `true` | run.*, system.*: session, new run, load, save, jump, system entry, win, loss, quit. |
+| `Heat` | `true` | heat.*: every heat change with its source, stage starts, strike waves, heat accrual sums. |
+| `Tech` | `true` | tech.*: fleet tech count changes with a cause, tech value steps, vault hits. |
+| `Economy` | `true` | econ.*: money and fame changes with a source, reputation, station trades with prices. |
+| `Missions` | `true` | mission.*: offers, accepts with contract terms, results with time to finish, positions of mission objects. |
+| `Story` | `true` | event.*: event pages shown and choices with the rolled outcome. Chain calls come through Trace. |
+| `Combat` | `true` | combat.*: ship spawns, census at system entry, derelict and captured ships, damage sums. |
+| `Ai` | `true` | ai.*: AI strategy and tactics module switches per ship (rate limited) and module activity sums. |
+| `Snapshots` | `true` | snap: a full run state summary every SnapshotSeconds. |
+| `Perf` | `true` | perf: frame time, sim tick time, GC, memory and telemetry overhead every PerfSeconds. |
+| `Coop` | `true` | mp.*: player count changes and desyncs. |
+| `Log` | `true` | log: a copy of every hot_cargo_log.txt line, with the event context. |
+| `Trace` | `true` | trace: calls of the methods in Trace, with their arguments, result and duration. |
+| `Diplomacy` | `true` | dip.*: hails, surrender demands and offers, hail choices with their odds, price and result. |
+| `SnapshotSeconds` | `30` | Game seconds between two snapshots. |
+| `PerfSeconds` | `10` | Real seconds between two perf events. |
+| `AccrualSeconds` | `5` | Game seconds over which continuous heat (time, trail) and combat damage are summed into one event. |
+| `ScanSeconds` | `5` | Game seconds between two scans for new mission offers and ships that spawned into stasis. |
+| `FightGapSeconds` | `90` | Game seconds without damage to the players or their enemies that end a fight (combat.fight). |
+| `TravelMinDistance` | `1500` | A player ship with a move order to a point at least this far away travels (time use, spec 1761). |
+| `AiSwitchMinSeconds` | `3` | A ship logs at most one AI module switch per this many game seconds. |
+| `AiEventsPerMinute` | `600` | At most this many AI switch events per real minute, over all ships. The sums in snapshots count every switch. |
+| `CallerLookupsPerSecond` | `50` | At most this many stack walks per real second to find the caller of a money or heat change. Later ones log caller "rate_limited". |
+| `MaxFileMegabytes` | `32` | A file that reaches this size continues in a new part file. |
+| `MaxFolderMegabytes` | `1024` | At session start the oldest files go until the telemetry folder is below this size. |
+| `RelayToHost` | `true` | Co-op: a client sends its telemetry files to the host, which keeps a copy of each in telemetry/players/<player name>/. Each machine follows its own switch. |
+| `TraceMethods` | `["HotCargo.Hunters.HunterSpawner:StartStage", "HotCargo.Hunters.HunterSpawner:SpawnWave", "HotCargo.Hunters.HunterSpawner:PullNextWave", "HotCargo.Contracts.ContractBook:OnAccepted", …] (17 items)` | Methods to trace, as "Namespace.Type:Method". Every overload of the name gets traced. A missing method is a warning (telemetry.warning event and the autotest field tele_trace_missing), not an error. A change needs a game restart. |
+<!-- END GENERATED: telemetry-tunables -->
 
 Telemetry is not sim state. Each co-op machine writes its own file with its own switches, and the switches can differ without a desync. The relay to the host is no MP input either.
 

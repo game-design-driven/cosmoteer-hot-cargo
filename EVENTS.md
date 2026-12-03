@@ -48,339 +48,123 @@ FTL-style choice events for the Hot Cargo run. Spec requirements 67 to 87 (`spec
 
 ## 3. Catalog
 
-Odds are at the default weights. "Sector" is the sector index (1 to 8). All numbers live in the event pages of `mod/content/Events` (spec 77).
+Generated from `mod/content/Events/*.cs` (`python3 tools/gen-catalog-docs.py`). Percentages are at default weights; `w` shows heat- or tech-dependent outcome weights.
 
-### Implemented
+<!-- BEGIN GENERATED: events-catalog — tools/gen-catalog-docs.py (do not edit by hand) -->
+### Arrival (27)
 
-#### 1. Clean Getaway? (removed)
-Removed after a playtest: a popup at the start of a run confused players. The forged codes (flag `fake_codes`) now come only from the Fence's Ledger chain (CHAINS.md).
-
-#### 2. Distress Beacon (Arrival, any sector; the tender hails, spec 1815)
-| Choice | Need | Outcomes |
+| Event | Meta & conditions | Choices and outcomes |
 |---|---|---|
-| Answer the call | — | 40 %: 0.4 money, 0.3 fame. 20 %: +1 crew (if a bunk is free), 0.3 fame. 20 %: pirate lure, 2 raiders (tier − 1). 20 %: a broken-down ship, page 24 (Dead in Space). |
-| Scan the tender first | Sensor Array | 55 %: 0.5 money, 0.3 fame. 25 %: you spot the trap and leave. 20 %: Dead in Space. |
-| Ignore it | — | Nothing. |
+| **A Lab That Won't Take No**<br>`research_shakedown` | w 6+0.1×heat; carrier `LabShip`; ResearchTrade; sector 2+; 2+ tech | **Trade {value} (worth {value}) for research worth {value}** (cost: offer crates; need: 1+ tech): unlocks research<br>**Pay them to forget you** (cost: 0.6 money): nothing<br>**Refuse**: heat +20 |
+| **Apprentice**<br>`apprentice` | w 5; carrier `Recruit` | **Let them follow**: effect `apprentice`<br>**Not now**: nothing |
+| **Corporate Checkpoint**<br>`corporate_checkpoint` | w 8+0.15×heat; carrier `CustomsCutter`; sector 2+; heat 10+; options: A private fee for the inspector (0.6 money), One crate as a "seized sample" (tech, sure), Transmit the forged transponder codes (sure, heat -10, clear `fake_codes`) | **Settle it quietly** (options ≥1; gamble): 80%: heat -10 / 20%: heat +10<br>**Submit to the scan and hope** (gamble): w 60 -8×tech: nothing / w 20 +8×tech: → `checkpoint_caught`<br>**Run the checkpoint** (gamble): 60%: heat +15 / 40%: heat +10, spawn `CorporatePatrol` |
+| **Data Broker**<br>`research_buyer` | w 6; carrier `BrokerShip`; ResearchSale; sector 2+ | **Sell copies for {value}** (gamble): w 80: nothing / w 20 +0.2×heat: heat +15<br>**Keep your data**: nothing |
+| **Dead in Space**<br>`broken_down` | w 8; carrier `BrokenFreighter`; options: Steel plating (25+5/tier steel), Coils (5+1/tier coil) | **Hand over the selected parts** (options ≥1): 0.5 money, fame +0.3, rep +0.5<br>**Tow them to the nearest station** (need: part: tractor_beam_emitter): mission `tow_job`<br>**Strip their cargo while they cannot run**: heat +10, rep -1, steel<br>**Leave them for someone else**: nothing |
+| **Distress Beacon**<br>`distress_beacon` | carrier `BrokenFreighter` | **Answer the call** (gamble): 40%: 0.4 money, fame +0.3 / 20%: fame +0.3, crew +1 / 20%: spawn `Raiders` / 20%: → `broken_down`<br>**Scan the tender before you go in** (need: part: sensor_array; gamble): 55%: 0.5 money, fame +0.3 / 25%: nothing / 20%: → `broken_down`<br>**Ignore it. You have your own problems**: nothing |
+| **Freighter Under Fire**<br>`siege` | sector 2+ | **Go help them**: mission `freighter_siege`<br>**Stay out of it. A fight means attention**: nothing |
+| **Join Request**<br>`join_request` | w 5; carrier `Recruit` | **Take them in** (cost: 1 money): effect `join`<br>**Not now**: nothing |
+| **Pirate Toll Gate**<br>`toll_gate` | carrier `TollGunship`; sector 2+; options: Credits (0.3 money), Steel (30+6/tier steel), Crew who join them (crew) | **Pay the toll** (options ≥1): nothing<br>**Pay double, and they report you heading the wrong way** (options ≥2): heat -20<br>**Run the gate**: heat +15, spawn `TollGuards` |
+| **Refugee Convoy**<br>`refugee_convoy` | carrier `ConvoyLead`; sector 3+; options: Take refugees aboard (fame +0.15, heat +5, rep +0.5, crew +1), Fuel and food for the trip (15+3/tier hyperium, fame +0.3, rep +1) | **Help them** (options ≥0.5): nothing<br>**Sell their position to the corporation**: 1 money, fame -0.5, heat -15, rep -2<br>**Wish them luck and fly on**: nothing |
+| **Riddle Ship**<br>`riddle_dark` | w 1; carrier `RiddleShip`; heat 10+; no flag `riddle_met` | **Silence**: heat +3, set `riddle_met`<br>**A mirror**: heat +3, set `riddle_met`<br>**Darkness**: set `riddle_met`, effect `halve_heat`<br>**No time for games**: nothing |
+| **Riddle Ship**<br>`riddle_egg` | w 1; carrier `RiddleShip`; heat 10+; no flag `riddle_met` | **A vow**: heat +3, set `riddle_met`<br>**An egg**: set `riddle_met`, effect `halve_heat`<br>**A mirror**: heat +3, set `riddle_met`<br>**No time for games**: nothing |
+| **Riddle Ship**<br>`riddle_hole` | w 1; carrier `RiddleShip`; heat 10+; no flag `riddle_met` | **A hole**: set `riddle_met`, effect `halve_heat`<br>**A debt**: heat +3, set `riddle_met`<br>**A shadow**: heat +3, set `riddle_met`<br>**No time for games**: nothing |
+| **Riddle Ship**<br>`riddle_keys` | w 1; carrier `RiddleShip`; heat 10+; no flag `riddle_met` | **A map**: heat +3, set `riddle_met`<br>**A keyboard**: set `riddle_met`, effect `halve_heat`<br>**A prison**: heat +3, set `riddle_met`<br>**No time for games**: nothing |
+| **Riddle Ship**<br>`riddle_stamp` | w 1; carrier `RiddleShip`; heat 10+; no flag `riddle_met` | **A stamp**: set `riddle_met`, effect `halve_heat`<br>**A comet**: heat +3, set `riddle_met`<br>**A ghost**: heat +3, set `riddle_met`<br>**No time for games**: nothing |
+| **Running on Empty**<br>`stranded_freighter` | carrier `DryFreighter`; options: Hyperium (20+5/tier hyperium) | **Give them the fuel** (options ≥1): fame +0.4, heat -10<br>**Sell it to them at three times the price** (options ≥0.25; gamble): 70%: 0.8 money / 30%: 0.8 money, heat +8<br>**Take their cargo instead** (gamble): 60%: heat +15, steel, coil / 40%: heat +10, spawn `Raiders`<br>**Leave them**: nothing |
+| **The Buyer's Agent**<br>`buyers_agent` | w 40; carrier `BuyerCourier`; 1–2 sectors before Buyer; 1+ tech | **Take a small advance: the Buyer pays 80% at delivery**: 1.5× tech value, Buyer ×0.8<br>**Take a large advance: the Buyer pays 60% at delivery**: 3× tech value, Buyer ×0.6<br>**Decline. You will be paid in full or not at all**: nothing |
+| **The Debtor**<br>`debtor` | w 5; carrier `Recruit` | **Buy their debt** (cost: 1.5 money): effect `debtor`<br>**Not my problem**: nothing |
+| **The Defector**<br>`defector` | carrier `EscapePod`; sector 3+ | **Bring her aboard** (gamble): w 75: heat -20, crew +1, set `defector` / w 25 +0.2×heat: heat +25, spawn `CorporatePatrol`<br>**Turn her in for the reward**: 1 money, heat +15<br>**Leave the pod drifting**: nothing |
+| **The Magpies**<br>`rival_crew` | carrier `RookShip`; sector 2+; 2+ tech; options: One crate (tech, set `magpies_paid`), Credits (1.5 money) | **Pay Rook off** (options ≥1): nothing<br>**Fake a vault breach on your own transponder** (need: part: sensor_array; gamble): 60%: nothing / 40%: → `rival_crew_bluff`<br>**Tell Rook to come and take it**: mission `First` |
+| **The Magpies Return**<br>`magpies_return` | w 30; carrier `RookShip`; 3+ tech; flag `magpies_paid` (2+ sectors); options: Crates (tech), Credits (2 money) | **Pay Rook** (need: 1+ tech; options ≥1): nothing<br>**Hand over a crate that Varga rigged to blow** (cost: 1 tech; need: 1+ tech, flag `defector`): fame +0.5, heat +5, clear `magpies_paid`<br>**Not this time. Come and take them**: mission `Return`, clear `magpies_paid` |
+| **The Odd Merchant**<br>`odd_merchant` | carrier `OddMerchant` | **Buy the crate** (cost: 0.5 money; gamble): 35%: processor / 20%: diamond / 20%: crew +1 / 15%: nothing / 10%: heat +15<br>**Offer him one tech crate for his whole hold** (cost: 1 tech; need: 1+ tech): 0.6 money, processor, steel<br>**No thanks**: nothing |
+| **The Troublemaker**<br>`troublemaker` | w 5; carrier `Recruit` | **Take them aboard**: effect `troublemaker`<br>**Not our problem**: nothing |
+| **Varga's Old Office**<br>`defector_contact` | w 30; sector 5+; 2+ tech; flag `defector` | **Sell one crate through her assistant** (cost: 1 tech; need: 1+ tech; gamble): w 80: 1.6× tech value, heat -10 / w 20 +0.2×heat: heat +25, spawn `CorporatePatrol`<br>**Ask her to clean the tags one more time instead**: heat -20, clear `defector`<br>**Too risky**: nothing |
+| **Vault Coolant Leak**<br>`vault_coolant_leak` | Unavoidable; no run limit; 2+ tech; options: Vent one crate (tech), Crew with extinguishers (crewwork, hull damage 7.5%), Emergency coolant from a station tug (0.5 money) | **Stop the leak** (options ≥1): nothing<br>**Let it run hot**: hull damage 15% |
+| **Wandering Trader**<br>`wandering_trader` | w 5; carrier `Trader`; options: 40 steel for 1 processor (40 steel, processor), 10 coils for 10 tristeel (10 coil, tristeel), 40 hyperium for 1 diamond (40 hyperium, diamond) | **Make the trades** (options ≥1): nothing<br>**Not today**: nothing |
+| **Wanted Broadcast**<br>`wanted_broadcast` | w 6+0.1×heat; sector 2+; heat 60+ | **Pay the broadcaster to pull the bounty notice** (cost: 1 money): heat -10<br>**Jam the nearest buoy and broadcast static** (need: part: sensor_array; gamble): 70%: heat -5 / 30%: mission `bounty_hunters`<br>**Let them come. Bounty hunters have bounties too**: mission `bounty_hunters`<br>**Ignore it and keep moving** (gamble): w 50: nothing / w 50 +0.3×heat: mission `bounty_hunters` |
 
-Reads as: classic FTL beacon. The Sensor Array turns a gamble into a safe gain.
+### Station (5)
 
-#### 3. Running on Empty (Arrival, any sector; the dry freighter hails, spec 2420)
-A dry freighter wants hyperium.
-| Choice | Cost | Outcomes |
+| Event | Meta & conditions | Choices and outcomes |
 |---|---|---|
-| Give them the fuel | option: one share of 20 + 5/tier hyperium | 0.4 fame, heat −10 (they send the corporation the wrong way). |
-| Sell at triple price | option: a quarter to two shares | 70 %: 0.8 money per share. 30 %: the same, heat +8. |
-| Take their cargo | — | 60 %: steel and coil, heat +15. 40 %: 2 raiders, heat +10. |
-| Leave | — | Nothing. |
+| **Smugglers' Den**<br>`smuggler_den` | sector 2+; heat 20+ | **Pay for a new transponder and a repaint** (cost: 1 money; gamble): w 85: heat -35 / w 15 +0.15×heat: heat +10<br>**Trade a crate for the full treatment, no questions** (cost: 1 tech; need: 1+ tech): heat -50<br>**Leave**: nothing |
+| **The Archive**<br>`research_trade` | w 8; ResearchTrade; 2+ tech | **Trade {value} (worth {value}) for research worth {value}** (cost: offer crates; need: 1+ tech): unlocks research<br>**Keep the crates**: nothing |
+| **The Fence**<br>`the_fence` | 2+ tech; options: Crates to sell (tech, 0.75× tech value, heat -15) | **Sell through the fence** (need: 1+ tech; options ≥1): nothing<br>**Not today**: nothing |
+| **The Informant**<br>`informant` | sector 2+ | **Pay for the information** (cost: 0.3 money): heat -15<br>**Lean on him until he talks** (need: 3+ crew; gamble): 55%: heat -15 / 45%: heat +15<br>**Tell him to get lost**: nothing |
+| **The Scientist**<br>`scientist` | w 5 | **Welcome aboard**: effect `scientist`<br>**No passengers**: nothing |
 
-Reads as: fuel is a currency. Kindness buys heat, greed buys money, piracy buys trouble.
+### Signal (4)
 
-#### 4. Corporate Checkpoint (Arrival, sector 2+, heat 10+; weight 8 + 0.15 × heat; the customs cutter hails, spec 2420)
-| Choice | Cost / Need | Outcomes |
+| Event | Meta & conditions | Choices and outcomes |
 |---|---|---|
-| Settle it quietly | options: a private fee (0.6 money), one crate (sure), forged codes (flag `fake_codes` from the Fence's Ledger chain, hidden without it; sure, extra heat −10, flag cleared) | 80 %: heat −10. 20 %: heat +10. A crate or the codes take the good outcome. |
-| Submit to the scan | — | Clean weight 60 − 8 × tech, caught weight 20 + 8 × tech (6 tech: 12 vs 68, so 85 % caught). Caught opens page 4b. |
-| Run the checkpoint | — | 60 %: heat +15. 40 %: heat +10 and a corporate patrol. |
+| **Derelict Survey Ship**<br>`derelict_survey` | — | — |
+| **Ghost Signal**<br>`ghost_signal` | w 2; no run limit | **Sweep the debris**: steel<br>**Move on**: nothing |
+| **Hunter Wreck**<br>`hunter_wreck` | sector 3+ | — |
+| **Old Handshake**<br>`old_handshake` | — | **Let the stolen tech answer** (need: 1+ tech; gamble): 35%: tech +1 / 35%: spawn `Drone` / 30%: heat +20<br>**Record it and sell the recording**: 0.3 money<br>**Move on**: nothing |
 
-**4b. Caught** (follow-up): hand over 1 crate (heat +5), or break away (heat +20, corporate patrol of 2 hunters at the system tier).
+### Wanted (2)
 
-Reads as: the more tech you hold, the less a scan can hide. Selling down makes this event safer.
-
-#### 5. The Defector (Arrival, sector 3+; her escape pod hails, spec 2420)
-Dr. Ines Varga, a corporate engineer in an escape pod: the mod's Escape Pod design, a crewed lifeboat smaller than any vanilla ship (spec 2605).
-| Choice | Outcomes |
-|---|---|
-| Bring her aboard | Weights 75 vs 25 + 0.2 × heat (at heat 50: 68 % vs 32 %). Good: +1 crew, heat −20, flag `defector`. Bad: a plant, heat +25, corporate patrol. |
-| Turn her in | 1 money, heat +15. |
-| Leave her | Nothing. |
-
-#### 6. Varga's Old Office (Arrival, sector 5+, flag `defector`, 2+ tech; weight 30)
-The defector's payoff, two or more systems later.
-| Choice | Cost | Outcomes |
+| Event | Meta & conditions | Choices and outcomes |
 |---|---|---|
-| Sell a crate through her assistant | 1 tech | 80 %: 1.6 × tech value, heat −10. 20 % + heat: heat +25, corporate patrol. |
-| Clean the tags once more | — | Heat −20, flag cleared. |
-| Too risky | — | Nothing. |
+| **A Clean Record**<br>`clean_record` | options: Credits (0.4 money), One crate (tech, sure, heat -5) | **Buy the clean record** (options ≥1; gamble): w 80: clears wanted / w 20 +0.2×heat: heat +15<br>**Handle it yourself**: nothing |
+| **Decoy Run**<br>`decoy_run` | — | **Hire the decoy** (cost: 0.5 money; gamble): w 70: heat -10, clears wanted / w 30 +0.3×heat: nothing<br>**Fly the decoy yourself: a sensor ghost on the far side** (need: part: sensor_array; gamble): w 60: clears wanted / w 40 +0.2×heat: heat +5<br>**No thanks**: nothing |
 
-Reads as: an FTL quest chain. A choice in sector 3 pays off in sector 5.
+### Callback (6)
 
-#### 7. The Magpies (Arrival, sector 2+, 2+ tech; Rook's gunship hails, spec 2420)
-A rival thief crew, Captain Rook, wants one crate.
-| Choice | Cost / Need | Outcomes |
+| Event | Meta & conditions | Choices and outcomes |
 |---|---|---|
-| Pay Rook off | options: one crate (keeps the last one; sets flag `magpies_paid`), credits (up to 1.5 money); one crate or 1.5 money pays | Nothing more. |
-| Fake a vault breach | Sensor Array | 60 %: they leave. 40 %: page 7b. |
-| Come and take it | — | The Magpies attack: one fleet at the system tier with the hunter AI (they go for the vault). A "Rival Crew" mission pays a bounty (1 standard mission) when the fleet is gone. |
+| **An Old Debt**<br>`cb_spared` | 40% chance; recalls `Spared`; carrier `Returning` | **Fly with us** (cost: join price (or free)): effect `join`<br>**Share what you can spare**: 0.5 money<br>**Tell the patrols you saw us go the other way**: heat -10<br>**Go in peace**: nothing |
+| **Pirate's Honor**<br>`cb_pirate_debt` | 40% chance; recalls `SparedPirate`; carrier `Returning` | **Take the crates**: processor, steel<br>**Keep your crates**: nothing |
+| **Sold Out**<br>`cb_route_sold` | 20% chance; recalls `PaidOff`; carrier `Returning` | **Top it** (cost: 0.5 money): nothing<br>**Come and take it**: spawn `CorporatePatrol`<br>**Let them talk**: heat +15 |
+| **Thank-You Run**<br>`cb_rescued` | 50% chance; recalls `Rescued`; carrier `Trader` | **Take the cargo**: steel, coil<br>**Put in a quiet word for us**: heat -10<br>**Tell your friends about us**: fame +0.3 |
+| **That Wasn't All**<br>`cb_bluff_grudge` | 15% chance; recalls `Bluffed`; carrier `Returning` | **Hand over a crate** (cost: 1 tech; need: 1+ tech): nothing<br>**Come and take it**: spawn `CorporatePatrol` |
+| **Unfinished Business**<br>`cb_pirate_grudge` | 25% chance; recalls `SparedPirate`; carrier `Returning` | **Pay the boss** (cost: 0.6 money): nothing<br>**Come and take it**: spawn `TollGuards` |
 
-**7b. Bluff called** (follow-up): hand over a crate, or fight.
+### Relic (1)
 
-Reads as: tech, money or blood. Vault damage destroys tech, so the fight risks the cargo.
-
-#### 8. Freighter Under Fire (Arrival, sector 2+)
-A freighter with failing shields and two raiders (tier − 1), 2,000 to 2,600 away.
-- Help: a "Freighter Under Fire" mission with a 4-minute time limit. Defeat the raiders and keep the freighter alive. Pays 2 × standard money, 2 × fame and reputation with the freighter's faction.
-- Stay out: nothing.
-
-Reads as: FTL's station under siege. The time limit makes "move on or burn" a real choice; fame from the rescue adds heat.
-
-#### 9. The Odd Merchant (Arrival, any sector; the merchant's ship hails, spec 2420)
-The merchant flies Three Hulls, the mod's design of three hulls welded along one corridor (spec 2606).
-| Choice | Cost | Outcomes |
+| Event | Meta & conditions | Choices and outcomes |
 |---|---|---|
-| Buy the mystery crate | 0.5 money | 35 % processors, 20 % diamonds, 20 % +1 crew, 15 % scrap, 10 % a corporate tracker (heat +15). |
-| Trade one crate for his hold | 1 tech | 0.6 money, processors and steel (scale with tier). |
-| No thanks | — | Nothing. |
+| **Dead Courier**<br>`relic_ship` | no run limit; no flag `relic_taken` | **Recover the crate** (gamble): w 85: tech +1, set `relic_taken` / w 15 +0.1×heat: tech +1, spawn `CorporatePatrol`, set `relic_taken`<br>**Leave it for now**: nothing |
 
-#### 10. The Fence (Station, 2+ tech)
-| Choice | Cost | Outcomes |
+### Hail (8)
+
+| Event | Meta & conditions | Choices and outcomes |
 |---|---|---|
-| Sell through the fence | option: 1 to 3 crates (keeps the last one) | Each crate 0.75 × tech value. Heat −20 for the first crate, −15 for each more. |
-| Not today | — | Nothing. |
+| **Delivery**<br>`deliver_goods` | no run limit; hail contact; options: Unload (resource, sure) | **Hand it over** (options ≥1): nothing<br>**Not yet**: nothing |
+| **Off the Books**<br>`codes_fence` | no run limit; hail station | **Sell the codes** (cost: yarden_zamir.access_codes): 0.5 money<br>**Not now**: nothing |
+| **Off the Books**<br>`off_books` | no run limit; hail station; 2+ tech | **Set up the meet** (need: 1+ tech): effect `off_books_meet`<br>**Changed my mind**: nothing |
+| **Patrol Chatter**<br>`hunter_intel` | no run limit; hail factionship; heat 10+ | **Pay for their patrol logs** (cost: 0.2 money): heat -8<br>**Never mind**: nothing |
+| **The Black Box: The Broker**<br>`blackbox_broker` | no run limit; hail contact | **Hand it over** (cost: yarden_zamir.flight_recorder): nothing<br>**Not yet**: nothing |
+| **The Fence**<br>`off_books_meet` | no run limit; hail contact; options: Crates to hand over (tech) | **Hand them over** (need: 1+ tech; options ≥1): effect `off_books_sale`<br>**Not yet**: nothing |
+| **The Hand-Over**<br>`courier_handover` | no run limit; hail contact | **Hand over the sealed case** (cost: yarden_zamir.sealed_case): nothing<br>**Hand over the opened case** (cost: yarden_zamir.opened_case; gamble): w 40: nothing / w 30: nothing / w 15 +0.15×heat: nothing / w 15 +0.1×heat: nothing<br>**Not yet**: nothing |
+| **The Quiet Defector: The Airlock**<br>`okafor_pickup` | no run limit; hail contact | **Bring her aboard**: crew +1<br>**Not yet**: nothing |
 
-Reads as: below market price, but the corporation chases the pieces. The heat drop is the product.
+### Follow-up and scripted (7)
 
-#### 11. Smugglers' Den (Station, sector 2+, heat 20+)
-| Choice | Cost | Outcomes |
+| Event | Meta & conditions | Choices and outcomes |
 |---|---|---|
-| New transponder and repaint | 1 money | Weights 85 vs 15 + 0.15 × heat. Good: heat −35. Bad: sold out, heat +10. |
-| Trade a crate, no questions | 1 tech | Heat −50. |
-| Leave | — | Nothing. |
+| **A Challenge**<br>`scientist_partner` | no run limit; slot `Scientist.Partner` | **We accept**: effect `partner_accept`<br>**We decline**: effect `partner_decline` |
+| **Corporate Checkpoint**<br>`checkpoint_caught` | — | **Hand over one crate as evidence and take the fine** (cost: 1 tech; need: 1+ tech): heat +5<br>**Break away and fight**: heat +20, spawn `CorporatePatrol` |
+| **I Yield**<br>`scientist_partner_yield` | no run limit; slot `Scientist.PartnerYield` | **Welcome aboard**: effect `partner_join`<br>**Go home**: effect `partner_home` |
+| **Mayday**<br>`station_attack` | no run limit; slot `StationAttack.Hail` | **Understood**: nothing |
+| **Revenge**<br>`scientist_revenge` | no run limit; slot `Scientist.Revenge` | **Bring it on**: nothing |
+| **The Magpies**<br>`rival_crew_bluff` | — | **Hand over one crate** (cost: 1 tech; need: 1+ tech): set `magpies_paid`<br>**Fight**: mission `First` |
+| **The Wayfarers**<br>`pay_it_forward` | no run limit; slot `PayItForward.Hail` | **We will**: effect `wayfarers_leave` |
+<!-- END GENERATED: events-catalog -->
 
-#### 12. The Informant (Station, sector 2+)
-| Choice | Cost / Need | Outcomes |
-|---|---|---|
-| Pay for the information | 0.3 money | Heat −15. |
-| Lean on him | 3 crew | 55 %: heat −15. 45 %: heat +15. |
-| Get lost | — | Nothing. |
+### World and non-page event mechanics
 
-#### 13. Derelict Survey Ship (Signal, any sector; a wreck, no page)
-The signal spawns a dark survey ship (hulk kind `survey_wreck`, spec 2353, 2354). Wreck or salvage it and tractor in what drops. Loot: 50 % steel and coil, 25 % processors, 25 % less steel and a reactor blast: each player ship within 300 loses 30 % of max health on its 6 parts nearest to the wreck.
+Some events happen in the world without an event page (or pair a world mechanic with a page above):
 
-#### 14. Old Handshake (Signal, any sector)
-A corporate authentication request, and the stolen tech hums in answer.
-| Choice | Need | Outcomes |
-|---|---|---|
-| Let the tech answer | 1 tech, 1 vault room | 35 %: +1 tech. 35 %: a security drone (tier + 1, hunter AI). 30 %: heat +20. |
-| Sell the recording | — | 0.3 money. |
-| Move on | — | Nothing. |
-
-Reads as: FTL's mysterious signal. The only event that can give tech back.
-
-#### 15. Hunter Wreck (Signal, sector 3+; a wreck, no page)
-The signal spawns a dead corporate hunter (hulk kind `hunter_wreck`, spec 2353 to 2355). Its own hold carries a Hunter Recorder and tristeel; a hull without storage gets one vanilla storage bay. Salvage the hunter for its armor, and break its hold open for the loot; 25 %: the hold is wired to a charge (20 % of max health on the 6 nearest parts of each player ship within 300). In the hold, "Read the search pattern" uses the recorder up: heat −25, anywhere and at any time.
-
-#### 16. Ghost Signal (Signal fallback; weight 2, no run limit)
-Debris only: sweep it for a little steel, or move on. A signal always shows something.
-
-#### 17. Wanted Broadcast (Arrival, sector 2+, heat 60+; weight 6 + 0.1 × heat)
-Every buoy plays your hull number and a reward. Local bounty hunters: 2 ships with local faction designs, named "Bounty Hunter ...", their own content tag (never `hc_hunter`), with a bounty mission that pays 1 × a standard mission's money (BALANCE.md, finding 10).
-| Choice | Cost / Need | Outcomes |
-|---|---|---|
-| Pay the broadcaster | 1 money | Heat −10. |
-| Jam the buoy | Sensor Array | 70 %: heat −5. 30 %: bounty hunters. |
-| Let them come | — | Bounty hunters. |
-| Ignore it | — | Weights 50 vs 50 + 0.3 × heat (at heat 80: 40 % vs 60 %). Bad: bounty hunters. |
-
-Reads as: high heat has a local price too, not only corporate waves.
-
-#### 18. The Magpies Return (Arrival, 3+ tech, flag `magpies_paid` set 2+ sectors ago; weight 30; Rook's gunship hails, spec 2420)
-Rook is back with two friends and wants two crates. Paying once made you a mark.
-| Choice | Cost / Need | Outcomes |
-|---|---|---|
-| Pay Rook | options: 1 or 2 crates (each half the price; renews the flag), credits (up to 2 money); keeps the last crate | The flag renews when crates pay (the event opens once per run, so this ends it). |
-| Hand over a crate that Varga rigged | flag `defector`, 1 tech, hidden without the flag | Rook's ship blows up: 0.5 fame, heat +5, flag cleared. |
-| Come and take them | — | The Magpies attack: one fleet at the system tier + 1, hunter AI, bounty 1.5 × a standard mission. Flag cleared. |
-
-Reads as: an FTL extortion arc, and a payoff for the Defector chain.
-
-#### 20. Refugee Convoy (Arrival, sector 3+; a vanilla crew transport hails, spec 2420)
-Miners fleeing a corporate company town. The corporation searches every convoy.
-| Choice | Cost | Outcomes |
-|---|---|---|
-| Help them | options, either or both: 1 to 4 refugees aboard (each +1 crew if a bunk is free, 0.15 fame, +0.5 reputation with the system's faction, heat +5); fuel and food, half a share to two shares of 15 + 3/tier hyperium (each share 0.3 fame, +1 reputation) | The effects of the options. |
-| Sell their position | — | 1 money, heat −15, −0.5 fame, −2 reputation. |
-| Fly on | — | Nothing. |
-
-Reads as: a moral choice with a heat cost on the kind side and a fame and reputation cost on the cruel side.
-
-#### 21. Pirate Toll Gate (Arrival, sector 2+; the toll gunship hails, spec 2420)
-The twist: the pirates sell sightings to the corporation, so the toll grows with your heat. A vanilla pirate base wants to be destroyed; this gate wants to be paid, and the price is the bounty on you.
-| Choice | Cost | Outcomes |
-|---|---|---|
-| Pay the toll | options, in tolls: credits (one toll is 0.3 + 0.01 × heat money; heat 50: 0.8), steel (one toll is 30 + 6/tier), crew who join them (2 crew are one toll); one toll | Nothing more. |
-| Pay double for a false sighting | the same options; two tolls | Heat −20. |
-| Run the gate | — | Heat +15, 3 pirates at the system tier (no bounty). |
-
-#### 22. The Buyer's Agent (Arrival, 1 to 2 sectors before the Buyer, 1+ tech; weight 40; the Buyer's courier hails, spec 2420)
-An advance against the final sale. The run state keeps a Buyer price multiplier; the Buyer price and the score use it (spec 7, 84).
-| Choice | Outcomes |
-|---|---|
-| Small advance | 1.5 × tech value now; the Buyer pays 80 % later. |
-| Large advance | 3 × tech value now; the Buyer pays 60 % later. |
-| Decline | Nothing. |
-
-Reads as: the last hold-or-sell question. Money now buys repairs and escorts for the final jumps; the score pays for it. With 4 units delivered, the small advance costs about 1.2 tech values of score at the end.
-
-#### 23. Courier Job (station mission offer)
-Not an event page: a Hot Cargo mission in the station's mission list (spec 85). The first trade station that the players reach in a system offers it with chance `CourierChance` (50 %), once per system.
-- The job: the accept puts a Sealed Case in your hold (it needs a free storage slot). Find the neutral contact ("Quiet Contact", "The Night Ferry", ...) 4,000 to 6,000 away (8,000 to 12,000 times the system scale) and hail it within 7 minutes: hand the case over. You can open the case in the hold first (select its storage, "Open the case"): it holds corporate access codes to sell at a station, or a tracer beacon that adds heat each minute until you space it. The contact may notice an opened case: it pays less, turns hostile or jumps away. Then collect the pay at the station. A lost case fails the job (spec 1100 to 1104, 1115 to 1118).
-- Pay: 1.25 × a standard mission's money, 1 × its fame (BALANCE.md, finding 10). A quiet job: good money and no fight.
-- Contract terms (economy): free, flat heat 3, trail weight 0.5, informant chance 15 %.
-
-#### 19. Vault Coolant Leak (Arrival, 2+ tech; category Unavoidable)
-A ship event: the vault's coolant line ruptures. Every choice costs something (user decision: at most one Unavoidable event per run, tunable `MaxUnavoidablePerRun`).
-| Choice | Cost / Need | Outcomes |
-|---|---|---|
-| Stop the leak | options, any mix that reaches one fix: vent one crate (keeps the last one); 1 or 2 crew on hand (each half a fix, hull damage 7.5 %, 20 % to lose one crew); emergency coolant, a quarter to a full 0.5 money | Nothing more. Vaults are never damaged. |
-| Let it run hot | nothing (the way out of spec 476, when the players can pay nothing) | Hull damage 15 %. Vaults are never damaged. |
-
-Reads as: FTL's ship fire. The player picks which resource to lose: tech, crew and hull, or money.
-
-#### 24. Dead in Space (Arrival, any sector; weight 8; also a Distress Beacon outcome)
-From Cosmoteer's Career 2.0 dev blog: a distress signal can be "a broken-down ship needing supplies for repairs or a tow to the nearest shipyard".
-| Choice | Cost / Need | Outcomes |
-|---|---|---|
-| Hand over the selected parts | options: steel (shares of 25 + 5/tier), coils (shares of 5 + 1/tier); a share of each, or two of one | 0.5 money, 0.3 fame, +0.5 reputation. |
-| Tow them to the nearest station | Tractor Beam Emitter | A Tow Job mission: pull the freighter (no AI, no drive) to the nearest trade station at least 3,000 away. Pays 1 × standard money, 1 × fame and reputation. Fails if the freighter is destroyed. |
-| Strip their cargo | — | Steel, heat +10, −1 reputation. |
-| Leave them | — | Nothing. |
-
-Reads as: a use for the tractor beam, and a slow, visible job for a ship that wants to stay hidden.
-
-### Wanted and hunted (spec 470-473)
-
-Vanilla wanted (police of one faction hunt you) stacks with corporate heat. When both are true (heat stage 1 or more), a warning names the ways out: pay the bounty (hail one of their police ships, the vanilla surrender dialogue offers it), leave the system, outlast the search timer, or a smuggler. The warning also opens a Wanted event with chance 70 %.
-
-#### 25. A Clean Record (Wanted)
-| Choice | Cost | Outcomes |
-|---|---|---|
-| Buy the clean record | options: credits (0.4 + 0.01 × heat money), or one crate (keeps the last one; sure, heat −5) | Weights 80 vs 20 + 0.2 × heat (at heat 50: 67 % vs 33 %). Good: wanted clears. Bad: sold out, heat +15, still wanted. A crate takes the good outcome. |
-| Handle it yourself | — | Nothing. |
-
-#### 26. Decoy Run (Wanted)
-| Choice | Cost / Need | Outcomes |
-|---|---|---|
-| Hire the decoy | 0.5 money | Weights 70 vs 30 + 0.3 × heat. Good: wanted clears, heat −10. Bad: money gone, still wanted. |
-| Fly a sensor ghost yourself | Sensor Array | Weights 60 vs 40 + 0.2 × heat. Good: wanted clears. Bad: heat +5. |
-| No thanks | — | Nothing. |
-
-Reads as: the hotter you are, the less a fixer can do for you. A crate is the sure way out, and it costs score.
-
-### Research (spec 760-763)
-
-Offers are built from the vanilla tech tree when the page opens, never from a list. Research value = what buying the tech costs in this system (vanilla `Cost` × your reputation price factor). A trade always gives at least 1.2 × the tech value of the crates it asks for (default `ResearchRate` 1.5 is the target), and can bundle up to 3 techs.
-
-#### 27. The Archive (Station, 2+ tech; weight 8)
-Trade {offer_units} for research (shown: "Trade 1 crate (worth 15,000) for research worth 21,000"), or keep the crates.
-
-#### 28. A Lab That Won't Take No (Arrival, sector 2+, 2+ tech; weight 6 + 0.1 × heat)
-Extortion from the rival lab's ship, which hails (spec 1815): trade, pay 0.6 money units, or refuse (heat +20). It jumps out after the answer.
-
-#### 29. Data Broker (Arrival, sector 2+; weight 6)
-The broker's ship hails (spec 1815): copies of research you have, for 1.3 × their worth (cap 1.5 money units). It jumps out after the answer. You keep the research. 20 % + 0.2 × heat: the transfer carried a tracker (heat +15).
-
-Reads as: tech units are also research currency. Spending one buys parts now and lowers the heat multiplier, at a cost to the final score.
-
-### Abandoned ships (spec 764-765)
-
-Vanilla 0.30.5 spawns abandoned civilian ships. 60 % of them hold Hot Cargo loot (spec 1124 to 1126, `mod/events/hulks.rules`). No dialog: the loot is real cargo in the hulk's storage and tanks, rolled when the hulk first shows up live. Flying within 800 shows the hulk's message. Wreck it or salvage it the vanilla way and tractor in what drops (vanilla drop rates). When the hold breaks open, a message names the outcome. The signal wrecks (13, 15) use the same hulk loot, but only a signal spawns them (spec 2353). The Rumoured Stash spawns its cache ship the same way (spec 973).
-
-#### 30. Abandoned Ship (hulk loot; weight 10; no run limit)
-Loot: 40 % steel and processors, 30 % hyperium, 15 % nothing, 15 % + 0.25 × heat the corporate trap: bait steel and a Tracer Beacon (spec 1116). Shots destroy the beacon; careful salvage drops it, and once aboard it calls home each minute until you space it.
-
-#### 31. Cold Hulk (hulk loot; weight 5; twice per run)
-Loot: 70 % hyperium, 30 % less hyperium and a reactor that coughs: when the hold breaks open, the tanks blow. Each player ship within 300 loses 20 % of max health on its 6 parts nearest to the hulk. Salvage it from a distance.
-
-#### 32. Dead Courier (the run's relic ship)
-One per run, in a sector from 2 to the one before the Buyer. Within 3,000 the vault senses it: "Your vault hums: stolen tech nearby". Within 900 the event opens; leaving and coming back opens it again until you take the crate.
-| Choice | Need | Outcomes |
-|---|---|---|
-| Recover the crate | 1 vault slot | +1 tech. 15 % + 0.1 × heat: also a corporate patrol. |
-| Leave it for now | — | Nothing; it waits. |
-
-### Events in ship comms (spec 767-771)
-
-Events do not only pop up. Ships carry them and talk:
-- **Ship-carried pages.** An event with a `Carrier` spawns its ship when it opens. The ship calls ("Courier is calling. Fly within comms range to answer, or hail it."), hails you in comms range, and its comms tab shows the page and the choices. It stays a real ship: attack it and the page closes ("The ship is gone, and so is the offer"), or leave it behind. Dead in Space now comes from its freighter, and the tow choice tows that freighter.
-- **More ships hail.** Distress Beacon (the tender), A Lab That Won't Take No (the lab's ship) and Data Broker (the broker's ship) come from ships too (spec 1815). So do Running on Empty, Corporate Checkpoint, The Defector, The Magpies, The Magpies Return, The Odd Merchant, Refugee Convoy, Pirate Toll Gate and The Buyer's Agent (spec 2420). Each ship jumps out when it has nothing left to do.
-- **Stations hail.** A Station event (The Fence, Smugglers' Den, The Informant, The Archive) comes from the station's comms.
-- **Hot Cargo lines in vanilla hails.** Stations offer "Sell crates off the books." Faction ships offer "Ask about hunters nearby." (heat 10+). Once per ship and line.
-
-#### 33. Off the Books (Hail line, trade stations; 2+ tech; spec 1801 to 1809)
-The dock officer quotes a price per crate (0.85 × tech value, less with heat and hunters, more with good standing) and an informant chance per crate (4 % + 10 % per 100 heat, less with good standing). "Set up the meet": a fence waits 3,000 to 4,000 out for 5 minutes. Fly the crates there and hand over 1 to 3 in its comms. Corporate ships near the fence add 15 % each. Clean: the money and heat −10 per crate. Sting: the same money, but heat +15 and corporate ships jump in. Against the trade screen (full price, no heat cut) and the Buyer (the best price, at the end).
-
-#### 34. Patrol Chatter (Hail line, faction ships; heat 10+)
-Pay 0.2 money units for patrol logs (heat −8, less after recent paid heat cuts or at low heat; spec 2230), or never mind. A clear deal only. The line hides while paid heat cuts are closed.
-
-The gamble is in the world (spec 1122, 1123): select a sensor array and press "Listen to patrol chatter" while a faction ship is within 1,500. A bar above the sensor array fills for 8 seconds. Distance over 1,500, weapons fire within 800 (the listening ship's own shots too), a lost sensor array or a channel that goes dead (the ship leaves or turns hostile) stop it. Success: heat −4. Failure, "they log your question": heat +5. The chance falls in a line from 100 % at heat 0 to 60 % at heat 100. Each faction ship is heard once; a stopped listen can start again.
-
-Hunter demands ("hand over the tech") are the diplomacy area's, through the same comms hook.
-
-Page options (spec 810 to 812): the "options" above are rows of a multiselect page. Players select them and set their amounts, then pick the submit choice. The old choices cost the same for the same result.
-
-#### 35. Rescue Beacon (an item; trade stations sell it; spec 2350 to 2352)
-Trade stations stock 1 or 2 and sell it in their trade window, like other goods, for 0.3 money units (times the station's heat markup). In the hold, select its storage and press "Fire the beacon". The button tooltip shows the fee (0.4 money units in credits) and the heat (+10). A tug comes, takes the ship on a tow line and tows it to the nearest trade station that is not hostile, around the heat zones of stars. The mission log shows the Rescue Tow. Too little money: the tug takes what there is and comes anyway. No friendly station in the system: nothing happens, and the beacon stays. The tug destroyed: the tow stops, and the mission stays for the players.
-
-All catalog items are implemented.
-
-### Friendly encounters (spec 1360 to 1399)
-
-Friendly ships carry their page in comms and ask for something. Every choice is a clear deal; the result shows on the ship and in a message.
-
-#### Join Request (Arrival; weight 5)
-A small armed crew asks to fly under your colors. Take them in for 1 money unit: the ship becomes yours (spec 1361). Or not now.
-
-#### Apprentice (Arrival; weight 5)
-A young crew asks to follow you and learn. Let them follow (free): for 6 minutes it fights at your side. Its label counts the enemy ships that die near it. With 3 or more it joins your fleet; with fewer it thanks you and leaves; hurt badly, it leaves early (spec 1362, 1363).
-
-#### Wandering Trader (Arrival; weight 5)
-| Trade (1 to 3 times) | About |
-|---|---|
-| 40 steel for 1 processor | 2.5 × value |
-| 10 coils for 10 tristeel | 2 × value |
-| 40 hyperium for 1 diamond | 2 × value |
-
-After a trade it jumps away (spec 1364).
-
-#### Riddle Ship (Arrival; heat 10+; once per run; a pool of 5 riddles)
-A painted ship asks a riddle. Right: they talk to their contacts, and heat halves. Wrong: heat +3, and your name is in their story. Or no time for games (spec 1365, 1366).
-
-#### The Debtor (Arrival; weight 5)
-Buy their debt for 1.5 money units. The debtor fights at your side for 30 minutes, then pays you the same amount back and leaves. If it dies first, the money is gone. Its label shows what it owes and the time left (spec 1367, 1368).
-
-#### The Troublemaker (Arrival; weight 5; needs a free bunk)
-A ship pays you a quarter of a mission's pay to take its troublemaker aboard as crew. 70 %: just a crew member. 30 %: at the next station they take twice the pay from your account and slip off. Refuse: the ship leaves (spec 480 to 485).
-
-#### The Scientist (Station; weight 5; needs a free bunk)
-A scientist asks to join your crew. 10 minutes later: 75 %, they research one of the 5 cheapest techs you can research; 25 %, they take up to 5 processors and defect to the next ship you pass. If they die aboard, their partner comes 10 minutes later and challenges you to a duel, one ship against one. Fight fair, and at low health the partner yields and asks to join (80 % research later). Let another ship or an ally join in, or decline, and the partner comes back 15 minutes later with a fleet (spec 486 to 499).
-
-#### Pay It Forward (in a fight; at most once per run; 15 % per qualifying fight)
-When you are clearly outclassed in an actual fight (enemies near you at least twice your strength, and shots fired in the last 5 seconds; the first time in a system counts), the Wayfarers may drop in: 2 ships with their own allegiance that fight your enemies. When the fight is over they repair, their captain hails ("Pay it forward to the next one in need."), and they leave (spec 1369 to 1371).
-
-### Callbacks (spec 2500 to 2510)
-
-What you did comes back. A surrender you accept, a hunter you pay off or fool, a freighter you save: the run remembers the ship, its faction and the system. In a later sector, at the arrival, that ship may come back under its old name and hail: "You let us live at <system>." At most 4 callbacks a run, each of another kind, 15 game minutes apart (the big event pacer), at most one per sector. Each callback has its own chance at each new sector while its memory waits. Each memory comes back once, at the earliest one sector later.
-
-| Callback | Trigger | Chance | Choices | Tone |
-|---|---|---|---|---|
-| An Old Debt (`cb_spared`) | You accepted a faction ship's surrender. | 40 % | Fly with us: the ship joins your fleet, free or at half the Join Request price. Better standing with its faction makes free likelier (10 % at the worst standing, 50 % at neutral, 90 % at the best); the hail names the price and the odds. Share what you can spare: 0.5 money. Tell the patrols: heat −10. Go in peace. | good |
-| Pirate's Honor (`cb_pirate_debt`) | You accepted a pirate's surrender (an even pick with Unfinished Business). | 40 % | Take the crates: they push processors and steel out of their cargo bay. Keep your crates. | good |
-| Unfinished Business (`cb_pirate_grudge`) | You accepted a pirate's surrender (an even pick with Pirate's Honor). | 25 % | Pay the boss: 0.6 money. Come and take it: three pirates attack. | bad |
-| Sold Out (`cb_route_sold`) | A hunter took your pay-off. | 20 % | Top it: 0.5 money. Come and take it: a corporate patrol. Let them talk: heat +15. | bad |
-| That Wasn't All (`cb_bluff_grudge`) | A hunter believed your bluff. | 15 % | Hand over a crate (one stays). Come and take it: a corporate patrol. | bad |
-| Thank-You Run (`cb_rescued`) | You won a mayday. | 50 % | Take the cargo: steel and coils. A quiet word: heat −10. Tell your friends: fame +0.3. | good |
-
-Reads as: FTL's returning crews. Mercy is a gamble that can pay, a pay-off or a bluff has a price that can come back, and none of them is common enough to decide a choice.
-
-### Station under attack (spec 90 to 98)
-
-From sector 2, the first trade station that you come near in a new system can be under attack (20 %, at most 2 per run, paced with the other big events). Three raiders, 2 tiers above the system, hit it from the far side. Their first strike takes out most of its guns.
-
-- **Warning:** a MAYDAY text, a hail from the station, and UNDER ATTACK and RAIDER tags on the blips.
-- **The raiders** go for the station. They turn on your ship only when it is in their way: close to a raider, or on its line of fire.
-- **Help** (hit a raider) and drive them off: 1 money unit and 1 reputation unit with the station's faction. Keep clear, and mind your fire: a shot that hits the station counts against you.
-- **The end:** the raiders die, or the station falls below 80 % health, or it holds for 4 minutes. In the last two cases the raiders that are left jump out.
-- **The rebuild:** the station pulls in the wreckage near it, piece by piece, and its destroyed parts come back. Wrecks that still hold cargo are your loot; it leaves those alone. With no wreckage left, it rebuilds from its own stock.
+- **Signal wrecks (spec 2353 to 2355):** Derelict Survey Ship (`survey_wreck`) and Hunter Wreck (`hunter_wreck`) spawn real wrecks at signals instead of opening a page. Break open the hold for loot; the Hunter Wreck carries a Hunter Recorder (`Read the search pattern`: heat −25).
+- **Abandoned ships (spec 764 to 765, 1124 to 1126):** 60 % of vanilla abandoned ships carry Hot Cargo loot (`mod/events/hulks.rules`): Abandoned Ship (steel/processors, hyperium, nothing, or corporate trap with a Tracer Beacon, spec 1116) and Cold Hulk (hyperium, or tanks that blow on hull breach).
+- **Wanted and hunted (spec 470 to 473):** When vanilla police hunt you at heat stage 1+, a warning names ways out and opens a Wanted event above with chance `WantedEventChance` (70 %).
+- **Research offers (spec 760 to 763):** Offers are built dynamically from the vanilla tech tree (`ResearchRate` 1.5, minimum `ResearchMinRate` 1.2, up to `ResearchMaxTechs` 3 techs).
+- **Patrol Chatter listen (spec 1122 to 1123):** Select a sensor array within 1,500 of a faction ship and press "Listen to patrol chatter" (8 s bar; interrupted by distance > 1,500 or fire within 800). Success: heat −4; failure: heat +5 (chance falls linearly from 100 % at heat 0 to 60 % at heat 100).
+- **Rescue Beacon (spec 2350 to 2352):** Trade stations sell 1–2 for 0.3 money units. Firing it from storage (fee 0.4 money units, heat +10) summons a tug (`rescue_tow`) to tow the ship to the nearest non-hostile trade station.
+- **Friendly encounters (spec 1360 to 1371, 480 to 499):** Friendly ships carry their pages above in comms; Pay It Forward drops in during outclassed fights (at most once per run, 15 % chance) and hails afterward (`pay_it_forward`).
+- **Callbacks (spec 2500 to 2510):** Returning ships from remembered surrenders, payoffs, bluffs, or rescues hail at arrival (at most 4 per run, 15 game minutes apart, once per kind).
+- **Station under attack (spec 90 to 98):** From sector 2, the first trade station approached in a new system can come under attack (20 %, at most 2 per run). Help drive off the raiders for 1 money unit and 1 reputation; afterward the station pulls in nearby wreckage to rebuild.
 
 ## 4. Content rules for authors
 

@@ -4,7 +4,8 @@
 # - the lines of the Game tests block (scripts/ci-test-set.sh);
 # - spec requirement IDs, per-file prefixes, and references (scripts/check-spec-numbers.sh);
 # - the co-op determinism lint (tools/determinism-lint.py);
-# - the area dependency ratchet (tools/area-deps.py).
+# - the area dependency ratchet (tools/area-deps.py);
+# - generated catalog docs drift (tools/gen-catalog-docs.py --check).
 # Usage: check-rules.sh <pr number> [--no-comment]   a PR: then it updates its one rule comment, or deletes it when all pass
 #        check-rules.sh --group <base sha> <head sha>  a merge queue group: the texts of its PRs, and the merged tree
 # Needs gh with a token (GH_TOKEN) and GITHUB_REPOSITORY (or a gh login), and the git history of the base.
@@ -29,6 +30,7 @@ if [[ "${1:-}" == --group ]]; then
   rule "Spec numbers" scripts/check-spec-numbers.sh
   rule "Co-op determinism" python3 tools/determinism-lint.py
   rule "Area dependencies" python3 tools/area-deps.py
+  rule "Catalog docs" python3 tools/gen-catalog-docs.py --check
   cat "$report"
   exit "$failed"
 fi
@@ -39,6 +41,7 @@ rule "Game tests block" scripts/ci-test-set.sh "$pr"
 rule "Spec numbers" scripts/check-spec-numbers.sh
 rule "Co-op determinism" python3 tools/determinism-lint.py
 rule "Area dependencies" python3 tools/area-deps.py
+rule "Catalog docs" python3 tools/gen-catalog-docs.py --check
 cat "$report"
 [[ "${2:-}" == --no-comment ]] && exit "$failed"
 
