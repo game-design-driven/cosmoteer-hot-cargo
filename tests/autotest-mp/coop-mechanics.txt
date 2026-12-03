@@ -1,0 +1,65 @@
+# Co-op session: Mining Escort and Claim Jumpers leave-early flow (spec 137, 141, 1850, 1860-1866).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+
+step mechanics.mining-escort
+# Spec 1850, 1860 to 1866: the client answers the miner's "Ready" from its machine (the shared choice input). The miner mines
+# and takes in dropped ore on both machines, the two waves come at the same ore count, and it docks. The state hash compares the objective.
+mp ms_force mining_escort
+mp ms_use mining_escort
+mp ms_goto
+pause off
+waitfor ms_m_hailed == 1 60
+as 1 ms_ready
+waitfor ms_step == 1 15
+on 1 waitfor ms_step == 1 15
+mp mech_mine_field
+# Spec 1888: mech_mine_field puts the players 600 away, past EscortGuardRadius (400): bring them within EscortPaceGap (260).
+mp hc_guard_gap 150
+pause off
+mp_sync
+waitfor mech_mine_ore > 0 120
+mp mech_mine_drop 40
+waitfor ms_step == 3 240
+on 1 waitfor ms_step == 3 60
+expect ms_ships_raiders >= 2
+on 1 expect ms_ships_raiders >= 2
+mp mech_mine_dock
+# Spec 1887: on the way back the miner keeps the players' pace, so they walk behind it toward the station.
+mp hc_guard_walk 40
+pause off
+mp_sync
+waitfor ms_state == 1 60
+on 1 waitfor ms_state == 1 60
+mp hc_guard_walk 0
+mp debt_kill_enemies
+
+step mechanics.claim-jumpers
+# Spec 137, 141: the barge mines and the first wave comes at the same ore count on both machines. The client leaves early from its own
+# machine: its click opens the dialog there, its "End the job" sends the leave input, and the job ends with the ore share on both.
+mp mech_claim_set OreGoal 20
+# The barge moves from rock to rock in its field: a wide guard radius keeps the parked ships on guard.
+mp mech_claim_set GuardRadius 4000
+mp ms_force claim_jumpers
+mp ms_use claim_jumpers
+mp ms_goto
+pause off
+waitfor mech_mine_ore > 0 120
+waitfor ms_m_fired >= 1 60
+on 1 waitfor ms_m_fired >= 1 30
+mp_sync
+expect ms_earned > 0
+expect ms_earned < 1
+on 1 ms_leave
+on 1 waitfor mech_leave_open == 1 10
+on 1 jw_answer yes
+waitfor ms_step == 1 30
+on 1 waitfor ms_step == 1 30
+mp mech_claim_clear
+mp ms_use any
+mp_sync
+
+end

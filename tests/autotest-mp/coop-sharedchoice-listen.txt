@@ -1,0 +1,75 @@
+# Co-op session: listening in on host comms in first-pick mode (event carrier) and vote mode (hunter, spec 1131-1137).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+mp debt_set LoanStationChance 0
+closepanel
+on 1 closepanel
+
+step sharedchoice.listen-event
+# Spec 1131 to 1137: the host talks to a ship that carries an event page. The client sees one listen button, listens and votes.
+# In first pick mode the vote is advisory: both pages show it and the page stays. The host picks; both machines see the result,
+# and the client's listen window closes after the host's channel.
+mp event broken_down
+waitfor ev_carrier == 1 20
+on 1 expect listen_hails == 0
+mp ev_carrier_goto
+listen_target carrier
+waitfor listen_reach == 1 30
+ev_open carrier
+on 1 waitfor listen_hails == 1 30
+on 1 listen 1
+on 1 expect listen_open == 1
+on 1 listen_click Strip their cargo
+waitfor sc_votes == 1 30
+on 1 waitfor sc_votes == 1 30
+expect ev_pending == 1
+expect comms_vote_marks == 1
+on 1 expect listen_vote_marks == 1
+ev_mark
+on 1 ev_mark
+comms_click Strip their cargo
+waitfor ev_pending == 0 30
+on 1 waitfor ev_pending == 0 30
+expect ev_res_steel_gain == 30
+on 1 expect ev_res_steel_gain == 30
+dip_close
+on 1 waitfor listen_open == 0 30
+
+step sharedchoice.listen-hunter
+# Spec 1131 to 1137 in vote mode: the host talks to a hunter and the client listens. Both vote to fight; the vote is unanimous on
+# both machines. The host's dialogue with an enemy pauses the game (vanilla setting), so the vote decides in its input (spec 604).
+mp aiset FleeEnabled false
+mp aiset CallEnabled false
+mp dip_set DemandHailChance 0
+mp spawnstage Warning
+waitfor hunters >= 1 30
+mp sc_reset
+votemode on
+waitfor sc_votemode == 1 10
+mp dip_near hunter0
+listen_target hunter0
+waitfor listen_reach == 1 30
+dip_open hunter0
+on 1 waitfor listen_hails == 1 30
+on 1 listen 1
+on 1 listen_click Come and take it
+# With 3 players the second client listens too, so the vote can be unanimous.
+@3p on 2 waitfor listen_hails == 1 30
+@3p on 2 listen 1
+@3p on 2 listen_click Come and take it
+waitfor comms_vote_marks == 1 30
+on 1 waitfor listen_vote_marks == 1 30
+comms_click Come and take it
+waitfor sc_decided_reason == 1 30
+on 1 waitfor sc_decided_reason == 1 30
+votemode off
+waitfor sc_votemode == 0 10
+dip_close
+on 1 waitfor listen_open == 0 30
+pause off
+waitfor ev_paused == 0 10
+
+end

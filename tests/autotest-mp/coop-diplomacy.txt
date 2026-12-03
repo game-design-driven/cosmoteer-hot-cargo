@@ -1,0 +1,36 @@
+# Co-op session: shared hunter pay-off draft and completion (spec 587).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+
+step diplomacy.payoff
+# Spec 587 (#25): the client ticks tech on the hunter page, and the draft is shared, so the host adds money to it. The client
+# sends the pay-off through the shared choice input. Both machines see the hunters leave and the same vault tech.
+mp aiset FleeEnabled false
+mp aiset CallEnabled false
+mp dip_set DemandHailChance 0
+mp dip_set MercChance 0
+mp dip_set HunterLeaveSeconds 2
+mp dip_set PayChanceCap 1
+mp dip_set PayMoneyChance 5
+mp dip_set PayMaxOtherHunters 1000
+as 1 spawnstage Warning
+waitfor hunters >= 1 30
+as 1 dip_near hunters
+# The fleet's guns can kill the picked hunter before the pay-off; the shield keeps it alive.
+mp dip_shield hunter
+mp_sync
+as 1 dip_pick hunter tech 2
+waitfor dip_picks >= 1 30
+dip_pick hunter money 5
+waitfor dip_picks >= 2 30
+as 1 dip_payoff hunter
+waitfor dip_vaulttech == 6 30
+waitfor dip_leaving >= 1 60
+waitfor hunters == 0 60
+mp dip_shield off
+mp_sync
+
+end

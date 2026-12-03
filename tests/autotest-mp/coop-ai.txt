@@ -1,0 +1,32 @@
+# Co-op session: enemy AI personalities, call interception, and combat fallbacks (spec 196, 369, 1303, 1313).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+
+step ai.personalities
+# Spec 369: hostile pirates and hunters with personalities, cover rocks and teams fight both players' ships.
+# Spec 1303: the starting control room stands in for the sensor array, so calls in this fight are intercepted on both machines.
+mp tacticlog on
+mp aiset CallInterceptParts cosmoteer.control_room_small
+mp airocks 6 600
+mp aispawn pirates 3 2
+mp spawnstage Strike
+# Spec 196: a call starts when the players see the caller. The Strike hunters come next to the host's ship, in its sight.
+mp_sync
+mp hunternear all 600
+mp aispawn monolith 3 2
+# Spec 1313: the spawned pirates and Monolith ships fall back and pick repair plans on both machines.
+mp aidamage new 0.3
+wait 40  # lint: let AI combat fight, call interception, and fallbacks run for 40s
+aiprofiles host
+expect ai_personality > 0
+on 1 aiprofiles client
+on 1 expect ai_personality > 0
+expect ai_call_intercept >= 1
+on 1 expect ai_call_intercept >= 1
+expect tactic_fallback >= 1
+on 1 expect tactic_fallback >= 1
+
+end

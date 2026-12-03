@@ -21,9 +21,9 @@ source scripts/autotest-lib.sh
 # The baseline: fast tests that every pull request with game changes runs, so that a change outside the mapped areas
 # still meets the main flow of a run (heat, stages, save and load; the tech vaults and their sale).
 BASELINE=(core tech-start)
-# One shard job per this much test weight; a co-op session weighs as many single-player tests (2 sim slots for its
-# whole real-time run). At most MAX_SHARDS jobs: two merge queue groups must fit in the ~20 parallel jobs.
-SHARD_WEIGHT=24 SESSION_WEIGHT=6 MAX_SHARDS=6
+# One shard job per this much test weight; a small co-op session weighs 3 single-player tests (2 sim slots running
+# in real time). At most MAX_SHARDS jobs: two merge queue groups must fit in the ~20 parallel jobs.
+SHARD_WEIGHT=24 SESSION_WEIGHT=3 MAX_SHARDS=6
 
 REPO="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY must be set}"
 fail() { echo "ci-test-set: $*" >&2; exit 1; }

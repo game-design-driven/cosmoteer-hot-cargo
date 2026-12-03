@@ -1,0 +1,61 @@
+# Co-op session: shared option drafts, event memory callbacks, and mod ship designs in event spawns.
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+closepanel
+on 1 closepanel
+
+step events.options-draft
+# Spec 810, 592: the client selects two crates on the Fence page, the host sees the same shared draft and submits it,
+# and both machines sell the same two crates.
+mp tech add 2
+mp event the_fence
+waitfor ev_pending == 1 10
+ev_mark
+on 1 ev_mark
+on 1 pick 1 2
+expectoption 1 selected
+choose 1
+waitfor ev_answered == 1 30
+expect ev_tech_gain == -2
+on 1 expect ev_tech_gain == -2
+
+step events.callback
+# Spec 2503, 2506: a memory and its callback page. Both machines record the same memory, the page opens on it under the memory's
+# ship name, and the client's shared choice (the ship joins) uses the memory up on both machines.
+mp ev_remember Spared
+waitfor ev_memories == 1 20
+on 1 waitfor ev_memories == 1 20
+mp event cb_spared
+waitfor ev_pending == 1 20
+on 1 waitfor ev_recall_named == 1 20
+mp ev_carrier_goto
+mp_sync
+on 1 ev_comms carrier Fly with us
+waitfor ev_pending == 0 30
+on 1 waitfor ev_pending == 0 30
+on 1 expect fr_joined == 1
+on 1 expecteligible cb_spared 0
+expecteligible cb_spared 0
+
+step events.mod-design
+# Spec 2600, 2605: content spawns a mod design, the Escape Pod of The Defector, from the built-in ship database. Each machine finds the
+# same design live, and the client's answer in the pod's comms closes the page on both.
+mp event defector
+waitfor ev_pending == 1 20
+on 1 waitfor ev_pending == 1 30
+design_track hc_escape_pod
+on 1 design_track hc_escape_pod
+waitfor design_live == 1 20
+on 1 waitfor design_live == 1 30
+mp ev_carrier_goto
+mp_sync
+on 1 ev_comms carrier Leave the pod drifting
+waitfor ev_pending == 0 30
+on 1 waitfor ev_pending == 0 30
+expect design_live == 1
+on 1 expect design_live == 1
+
+end

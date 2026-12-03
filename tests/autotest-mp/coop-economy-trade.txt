@@ -1,0 +1,55 @@
+# Co-op session: paid contract payer isolation and faction fence/markup station prices (spec 102, 644, 650, 655).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+mp debt_set LoanStationChance 0
+
+step contracts.client-pays
+# Spec 102: the client accepts a paid contract from its own machine. The client pays the fee and collects the bonus;
+# the host's money does not change.
+mp tostation
+mp_sync
+# Wait for the station to wake up and ContractBook to stamp terms onto its offers.
+wait 3
+money_mark
+as 1 contract_money 500000
+mp contract_pick paid
+mp contract_terms informant 0
+mp_sync
+on 1 contract_accept
+waitfor contract_accepted == 1 30
+on 1 expect contract_fee_diff == 0
+on 1 expect contract_bonus_payer_local == 1
+expect contract_money_change == 0
+expect contract_bonus_payer_local == 0
+mp contract_give_bonus
+waitfor contract_bonus_given == 1 30
+on 1 expect contract_money_change >= 1000
+expect contract_money_change == 0
+
+step factions.prices
+# Spec 644, 650, 655: prices are sim state. The client's trades at a fence and at a heat markup pass the sim's exact price check.
+mp heat -100
+mp tostation
+as 1 tostation
+@3p as 2 tostation
+mp_sync
+mp fa_roles - station
+mp fa_base
+mp_sync
+expect fa_rivalsell == 1.5
+on 1 expect fa_rivalsell == 1.5
+# One unit to the rival's station pays the fence premium (x1.5 of the tech value).
+on 1 tech sell 1
+on 1 waitfor moneygain >= 22000 60
+mp heat 80
+mp_sync
+expect fa_markup == 1.2
+on 1 expect fa_buyratio == 1.2
+on 1 fa_buy 5
+on 1 waitfor fa_spent > 0 120
+on 1 expect fa_buygap == 0
+
+end

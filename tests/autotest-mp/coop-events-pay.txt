@@ -1,0 +1,67 @@
+# Co-op session: patrol listen, client toll payment + late click, and split event payout.
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+# Loan offers make stations answer with a dialogue page (spec 1402), which changes the listen checks.
+mp debt_set LoanStationChance 0
+closepanel
+on 1 closepanel
+
+step events.patrol-listen
+# Spec 1122, 1123: the client's sensor array listens to a faction ship (the real MP input from its machine). The roll and the heat
+# change run in the sim, so both machines see the same result (forced on both).
+mp ev_set ListenCombatSeconds 0
+mp ev_set ListenCombatRadius -1
+as 1 ev_sensor_build
+mp heat 30
+mp ev_faction_goto 150
+mp ev_listen_force 1
+mp_sync
+ev_mark
+on 1 ev_mark
+on 1 ev_listen
+waitfor ev_listened == 1 30
+expect ev_heat_gain < 0
+on 1 waitfor ev_listened == 1 30
+on 1 expect ev_heat_gain < 0
+mp ev_set ListenCombatSeconds 5
+mp ev_set ListenCombatRadius 800
+
+step events.client-pays
+# The client pays the toll (choice 1, costs the chooser money).
+mp event toll_gate
+waitfor ev_pending == 1 10
+expectevent toll_gate
+ev_mark
+on 1 ev_mark
+# The toll is a page option (spec 810): 4 steps of credits make one toll. The client's draft is shared, so the host sees it.
+on 1 pick 1 4
+expectoption 1 selected
+as 1 choose 1
+waitfor ev_answered == 1 30
+expect ev_money_gain == 0
+on 1 expect ev_money_gain < 0
+# A click on the answered page arrives late. The sim ignores it: no new result, and the host pays nothing.
+mpchoose marked 1
+mp_sync
+expect ev_pending == 0
+expect ev_money_gain == 0
+
+step events.split
+mp ev_set Enabled false
+# The host sells one crate through the fence: a tech cost, and the money splits between the players.
+mp event the_fence
+waitfor ev_pending == 1 10
+ev_mark
+on 1 ev_mark
+pick 1
+expectoption 1 selected
+choose 1
+waitfor ev_answered == 1 30
+expect ev_tech_gain == -1
+expect ev_money_gain > 0
+on 1 expect ev_money_gain > 0
+on 1 expect ev_pending == 0
+
+end

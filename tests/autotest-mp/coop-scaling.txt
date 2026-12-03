@@ -1,0 +1,31 @@
+# Co-op session: session crew shield (#410) and host enemy scaling in system generation (spec 330 to 336).
+# Before the join: the host's enemy slider is 2.0 and the client's is 1.0. The host's value counts (factor 2 for 2p, 3 for 3p).
+enemysetting 2.0
+client: enemysetting 1.0
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+
+step telemetry.crew-shield
+# #410: the session shield keeps the crew alive, so no ship turns derelict because its crew died.
+on 1 expect crew_mine > 0
+mp crewkill 1
+mp_sync
+on 1 expect crew_mine > 0
+
+step scaling.generation
+# Spec 330 to 336: the host's value reaches the client. Both machines generate the first system with factor 2 (8 pirates for 2p,
+# 12 for 3p at SystemScale 0.5). The state hash compares the ship counts.
+expect enemysetting == 2
+@2p expect enemyfactor == 2
+@3p expect enemyfactor == 3
+on 1 expect enemysetting == 2
+@2p on 1 expect enemyfactor == 2
+@3p on 1 expect enemyfactor == 3
+counttag pirate
+@2p expect tagcount == 8
+@3p expect tagcount == 12
+
+end
