@@ -258,6 +258,6 @@ internal sealed class StayRun : StepRun<StayStep>
         Held = [.. points.Select(_ => d.Seconds(c.T))];
         Started = true;
         var player = SimQueries.NearestHumanShip(c.Sim, points[^1].Center) ?? throw new InvalidOperationException("no human ship");
-        Dev.Autotest.Teleport(player, Dev.Autotest.ClearSpotNear(c.Sim, points[^1].Center, 100f + points[^1].Radius, player.WorldBoundingRadius));
+        SimQueries.Teleport(player, SimQueries.ClearSpotNear(c.Sim, points[^1].Center, 100f + points[^1].Radius, player.WorldBoundingRadius));
     }
 }

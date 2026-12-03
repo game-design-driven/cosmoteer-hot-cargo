@@ -427,13 +427,7 @@ internal static class MissionAutotest
     /// </summary>
     internal static void TeleportPlayers(Vector2 near, bool clear = false)
     {
-        var sim = RequireSim();
-        int i = 0;
-        foreach (Ship s in sim.Ships.HumanPlayerSignificantShips.ToList())
-        {
-            var spot = near + new Vector2(400 + 250 * i++, 0);
-            Autotest.Teleport(s, clear ? Autotest.ClearSpotNear(sim, spot, 0f, s.WorldBoundingRadius) : spot);
-        }
+        SimQueries.TeleportPlayers(RequireSim(), near, clear);
         Autotest.Wait(3);
     }
 

@@ -571,7 +571,7 @@ internal static class ContentRuntime
     {
         static void Postfix(CareerSimModeManager __instance) => Errors.Guard("content board offers", () =>
         {
-            if (!Activation.IsModEnabled() || Dev.TestWorld.MissionsOff(__instance.Sim.Game)) return;
+            if (!Activation.IsModEnabled() || TestHarness.MissionsOff(__instance.Sim.Game)) return;
             var sim = __instance.Sim;
             var t = sim.Game is { } game ? TunablesFor(game) : Defaults;
             foreach (var plan in Plans.Values.OrderBy(p => p.Handle.FullId, StringComparer.Ordinal))

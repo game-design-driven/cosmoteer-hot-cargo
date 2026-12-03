@@ -10,7 +10,7 @@ public sealed class StorytellerTunables
     /// Spec 1720. Off: the pressure is 1. The default is off in autotest games, like the Pursuit (spec 943); a test turns it on with
     /// story_set Enabled true.
     /// </summary>
-    [Serialize(Optional = true)] public bool Enabled = !Dev.Autotest.IsActive;
+    [Serialize(Optional = true)] public bool Enabled = !Core.TestHarness.Active;
     /// <summary>Spec 1732: the pressure also scales the fights that are not hunter waves (rules spawns, mechanics waves, thieves, police).</summary>
     [Serialize(Optional = true)] public bool AllFightsEnabled = true;
     /// <summary>Spec 1721, 1724: the lowest adapt minutes; the pressure there is PressureMin.</summary>

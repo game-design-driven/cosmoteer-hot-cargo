@@ -53,7 +53,8 @@ internal sealed class ScavengeStrategy(ScavengeStrategyRules rules) : AIStrategy
         var step = ScavengeStep.Idle;
         // Spec 1337: a ship that a mission uses (the convoy freighter) leaves the steering to the mission. Playtest 2026-11-24: the freighter
         // collected a wreck and ignored the route after Ready.
-        if (Run.Current is { } run && run.T.Scavenge.Enabled && SideMay(run.T.Scavenge, ship) && ScavengeAutotest.MayScavenge(ship)
+        if (Run.Current is { } run && run.T.Scavenge.Enabled && SideMay(run.T.Scavenge, ship)
+            && (TestHarness.ScavengeAloneShipId is not { } alone || ship.UniqueID == alone)
             && !Scavenger.OnMission(run, ship))
         {
             _keep ??= new Dictionary<string, int>(Autonomy.AutonomyWorld.CargoByType(ship), StringComparer.Ordinal);

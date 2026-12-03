@@ -57,6 +57,7 @@ internal static class ScavengeAutotest
         Autotest.Commands["scav_alone"] = _ =>
         {
             _alone = TestShip().UniqueID;
+            TestHarness.ScavengeAloneShipId = _alone;
             Log.Info($"AUTOTEST scav_alone: only {_name} id={_alone} scavenges");
         };
         Autotest.Fields["scav_live"] = () => Sim().Ships.AllShips.Count(s => s.Metadata.PlainShipName == _name && !s.IsJunk);

@@ -866,7 +866,7 @@ internal sealed class TacticsEditor : WindowBox
     /// <summary>
     /// Autotests never touch the system clipboard: test games run on a PC that a person uses. They use the in-game buffer only.
     /// </summary>
-    static bool UseSystemClipboard => !Dev.Autotest.IsActive;
+    static bool UseSystemClipboard => !TestHarness.Active;
 
     /// <summary>Spec 1063: the rows, and the cargo text on a second line when the ship has cargo settings.</summary>
     void Copy()

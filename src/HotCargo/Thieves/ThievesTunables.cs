@@ -10,7 +10,7 @@ public sealed class ThievesTunables
     /// Off: no thief joins a group or arrives. Thieves already in the system keep their behavior. The default is off in autotest games
     /// (like the Pursuit, spec 943), so random thieves never change other game tests; a test turns it on with th_set Enabled true.
     /// </summary>
-    [Serialize(Optional = true)] public bool Enabled = !Dev.Autotest.IsActive;
+    [Serialize(Optional = true)] public bool Enabled = !Core.TestHarness.Active;
     /// <summary>Spec 1780: chance that a pirate group, the first time it is live, gets a thief at its side.</summary>
     [Serialize(Optional = true)] public float JoinChance = 0.25f;
     /// <summary>Spec 1781: chance, on the first visit of a system from MinSector on, of a thief-only encounter (paced, kind Thieves).</summary>

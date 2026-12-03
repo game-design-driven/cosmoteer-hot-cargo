@@ -49,7 +49,24 @@ public static class MpAutotest
     const int StateLogTicks = 150;
 
     /// <summary>Set by "mp mpresync": the next out-of-sync call is a test resync, not a desync.</summary>
-    internal static bool ExpectResync;
+    internal static bool ExpectResync
+    {
+        get => TestHarness.ExpectResync;
+        set => TestHarness.ExpectResync = value;
+    }
+
+    internal static bool HandleDesync(BaseMPManager mp)
+    {
+        if (ExpectResync)
+        {
+            ExpectResync = false;
+            Log.Info($"AUTOTEST test resync at input tick {mp._curInputTick} (host={mp.IsHost})");
+            return true;
+        }
+        Desyncs++;
+        HashTrail.Dump();
+        return false;
+    }
     static int _mark;
 
     /// <summary>Set when a command from the host ("on") failed on this client. The next "mpack" reports it and clears it.</summary>
@@ -598,25 +615,8 @@ public static class MpAutotest
         .OrderBy(m => m.Name, StringComparer.Ordinal)
         .ToArray();
 
-    static readonly HashSet<string> _hashErrorsLogged = [];
-
     /// <summary>The first 4 bytes of the SHA-256 of the value as the save writes it (object bits), as hex. "error" when it cannot serialize.</summary>
-    internal static string Hash(string name, object? value, Type type)
-    {
-        try
-        {
-            var node = new Halfling.ObjectBits.OBNode();
-            App.ObjectBitsSerializer.Write(node, value, type);
-            using var stream = new MemoryStream();
-            node.WriteTo(stream);
-            return Convert.ToHexString(SHA256.HashData(stream.ToArray()), 0, 4);
-        }
-        catch (Exception ex)
-        {
-            if (_hashErrorsLogged.Add(name)) Log.Info($"MPHASH cannot serialize {name} ({type.Name}): {ex.Message}");
-            return "error";
-        }
-    }
+    internal static string Hash(string name, object? value, Type type) => WorldHash.HashObjectBits(name, value, type);
 
     /// <summary>
     /// Every StateLogTicks sim ticks in co-op autotests, logs a hash of the whole Hot Cargo run state and of key vanilla values
@@ -697,31 +697,6 @@ public static class MpAutotest
         {
             if (Port is { } p) __result = p;
         }
-    }
-}
-
-/// <summary>
-/// Logs each desync that the game detects, in normal play too: the game then resyncs from the host.
-/// The log line holds the Hot Cargo state of this machine, to compare with the other player's log.
-/// It is an ERROR line, so an autotest with a desync fails.
-/// </summary>
-[HarmonyPatch(typeof(BaseMPManager), nameof(BaseMPManager.OnOutOfSyncRpc))]
-static class DesyncPatch
-{
-    static void Prefix(BaseMPManager __instance)
-    {
-        if (__instance._isOutOfSync) return;
-        if (MpAutotest.ExpectResync)
-        {
-            MpAutotest.ExpectResync = false;
-            Log.Info($"AUTOTEST test resync at input tick {__instance._curInputTick} (host={__instance.IsHost})");
-            return;
-        }
-        MpAutotest.Desyncs++;
-        HashTrail.Dump();
-        var s = Run.Current?.State;
-        Log.Error($"MP DESYNC at input tick {__instance._curInputTick}, game={MpAutotest._mpGames} sim tick={Autotest.Game?.Sim.Tick} (host={__instance.IsHost}); the game resyncs from the host. " +
-                  $"Hot Cargo state: heat={s?.Heat:0.000} stages={s?.StagesStarted} sector={s?.SectorIndex} tech={s?.FleetTech} result={s?.Result}");
     }
 }
 

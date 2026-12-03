@@ -11,7 +11,7 @@ public sealed class PursuitTunables
     /// The default is off in autotest games (spec 943), so each parse of a tunables file (new run, file change, settings
     /// request, co-op host values) keeps it off unless the file sets it. A test turns it on with pu_set Enabled true.
     /// </summary>
-    [Serialize(Optional = true)] public bool Enabled = !Dev.Autotest.IsActive;
+    [Serialize(Optional = true)] public bool Enabled = !Core.TestHarness.Active;
 
     // ---- Director (spec 900 to 904)
 

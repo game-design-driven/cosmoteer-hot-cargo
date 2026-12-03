@@ -93,7 +93,7 @@ public sealed class Run
         internal static void RaiseFrame(Run r) => Each(Frame, h =>
         {
             h(r);
-            if (Dev.Autotest.IsActive) SimPhase.Checkpoint($"frame hook {h.Method.DeclaringType?.Name}.{h.Method.Name}");
+            if (TestHarness.Active) SimPhase.Checkpoint($"frame hook {h.Method.DeclaringType?.Name}.{h.Method.Name}");
         });
         internal static void RaiseTunablesApplied(Run r) => Each(TunablesApplied, h => h(r));
         internal static void RaiseGameStarted(Run r) => Each(GameStarted, h => h(r));
@@ -453,7 +453,7 @@ public sealed class Run
     public void Lose(string reason)
     {
         if (State.Result != RunResult.Running) return;
-        if (Dev.Autotest.GodMode) { Log.Info($"run loss blocked by autotest godmode: {reason}"); return; }
+        if (TestHarness.GodMode) { Log.Info($"run loss blocked by autotest godmode: {reason}"); return; }
         State.Result = RunResult.Lost;
         State.EndReason = reason;
         Hooks.SetScore(this);

@@ -65,7 +65,7 @@ static class DebtHelp
         if (s.Help is not { } g)
         {
             var node = sim.NodeId();
-            if (!t.HelpEnabled || (Dev.Autotest.IsActive && !run.Test.DebtHelpOnInTests) || s.HelpSystems.Contains(node) || EnemiesNear(run, sim) < t.HelpMinEnemies) return;
+            if (!t.HelpEnabled || (TestHarness.Active && !run.Test.DebtHelpOnInTests) || s.HelpSystems.Contains(node) || EnemiesNear(run, sim) < t.HelpMinEnemies) return;
             s.HelpSystems.Add(node);
             // A roll of its own, so a fight without help leaves the sim random stream as it was.
             if (new Halfling.Random.FastRand((uint)node, HelpSalt).Single() >= t.HelpChance || Helper(run, sim) is not { } faction || Anchor(run, sim) is not { } anchor)

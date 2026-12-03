@@ -1,4 +1,5 @@
 using Cosmoteer.Game;
+using HotCargo.Core;
 
 namespace HotCargo.Dev;
 
@@ -12,7 +13,11 @@ static class TestWorld
     internal const string RandomMissionsLine = "# missions: random";
 
     /// <summary>Set by Autotest.Init from the script, before the first world generates.</summary>
-    internal static bool RandomMissions;
+    internal static bool RandomMissions
+    {
+        get => TestHarness.RandomMissions;
+        set => TestHarness.RandomMissions = value;
+    }
 
-    internal static bool MissionsOff(GameRoot? game) => Autotest.IsActive && !RandomMissions && game?.NetManager.IsMultiplayer != true;
+    internal static bool MissionsOff(GameRoot? game) => TestHarness.MissionsOff(game);
 }

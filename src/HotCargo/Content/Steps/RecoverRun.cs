@@ -226,7 +226,7 @@ internal sealed class RecoverRun : StepRun<RecoverStep>
     {
         var ship = SimQueries.FirstHumanShip(c.Sim) ?? throw new InvalidOperationException("no human ship");
         if (!Loose) Drop(c, ship.DetWorldCenter, ship.DetWorldBoundingCircle.Radius, "test finish");
-        Dev.Autotest.Commands["ev_collect"](Def(c).Item.Value);
+        TestHarness.RunCommand("ev_collect", Def(c).Item.Value);
     }
 
     /// <summary>Tests: "installed" (the part is on a live hull), "piece" (the part is on a junk piece of at most 4 parts), "loose".</summary>

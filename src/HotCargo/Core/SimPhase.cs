@@ -147,7 +147,7 @@ public static class SimPhase
     /// and the game's own integrity hash (with the run state in it) finds a co-op difference at the next input tick.
     /// A test that profiles the mod ("selfprof on") measures the cost of play, so it runs without it too.
     /// </summary>
-    static int StateHash(Run run) => Dev.Autotest.IsActive && !run.Test.SimPhaseAsInPlay ? RunHash.Of(run.State) : 0;
+    static int StateHash(Run run) => TestHarness.Active && !run.Test.SimPhaseAsInPlay ? RunHash.Of(run.State) : 0;
 
     static int Hash(Action<IntegrityHash> add)
     {

@@ -16,7 +16,6 @@ using Cosmoteer.Simulation.Stasis;
 using Halfling.Geometry;
 using Halfling.Serialization;
 using HotCargo.Core;
-using HotCargo.Dev;
 using HotCargo.Missions.Mechanics;
 using HotCargo.Pursuit;
 
@@ -55,7 +54,7 @@ internal static class Mayday
     /// </summary>
     static void OnArrival(Run run)
     {
-        if (Autotest.IsActive || run.Game.Sim is not { } sim) return;
+        if (TestHarness.Active || run.Game.Sim is not { } sim) return;
         Roll(run, sim, run.T.Missions.MaydayChance);
     }
 

@@ -575,7 +575,7 @@ static class TelemetryPatches
             {
                 w.WriteNumber("input_tick", __instance._curInputTick);
                 w.WriteBoolean("host", __instance.IsHost);
-                w.WriteBoolean("expected", Dev.MpAutotest.ExpectResync);
+                w.WriteBoolean("expected", Core.TestHarness.ExpectResync);
             });
         }
     }

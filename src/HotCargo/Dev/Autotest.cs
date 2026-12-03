@@ -131,6 +131,11 @@ public static class Autotest
         TestWorld.RandomMissions = lines.Any(l => l.Trim() == TestWorld.RandomMissionsLine);
         File.Move(path, Path.Combine(Mod.ModRoot, "autotest.done"), overwrite: true);
         _script = new(Parse(lines, firstLine: 1));
+        TestHarness.Active = true;
+        TestHarness.CommandRunner = (name, arg) => Commands[name](arg);
+        TestHarness.WaitHook = Wait;
+        TestHarness.OnDesync = MpAutotest.HandleDesync;
+        TestHarness.MpGameNumber = () => MpAutotest._mpGames;
         // Load-time session rules: a broken rule fails the run before its first command.
         if (SessionRulesModel.ShieldProblem(_script.Select(c => (c.Name, c.Arg))) is { } problem)
         {
@@ -422,16 +427,7 @@ public static class Autotest
     }
 
     /// <summary>Moves a ship and stops it. Test only: it changes sim state from a GUI frame, so single player only.</summary>
-    public static void Teleport(Ship ship, Halfling.Geometry.Vector2 location)
-    {
-        ship.WorldCenter = location;
-        ship.Physics.PhysicsWrapper.LinearVelocity = Halfling.Geometry.Vector2.Zero;
-        // A forced move must update the ship lookup tree, or area queries (sun heat, nebula tracking) miss the ship until it moves.
-        ship.Sim?.Ships.RefreshShipPosition(ship);
-    }
-
-    /// <summary>Radius that a stasis ship blocks. Stasis ships keep no size; this covers a trade station.</summary>
-    const float StasisShipRadius = 800f;
+    public static void Teleport(Ship ship, Halfling.Geometry.Vector2 location) => SimQueries.Teleport(ship, location);
 
     /// <summary>
     /// Screenshots: fits a square of this world size around the camera center, also in a minimized test slot (UI only).
@@ -446,58 +442,8 @@ public static class Autotest
             view.FRMinZoomScale, view.FRMaxZoomScale);
     }
 
-    /// <summary>
-    /// Test only. A point at least <paramref name="minDistance"/> from <paramref name="target"/> where a ship of radius
-    /// <paramref name="shipRadius"/> overlaps no solid object: live AI ships and asteroids, and ships, asteroids and gates in stasis.
-    /// A teleport into an unloaded area must not land on objects that load out of stasis around the ship, or they crush it.
-    /// It also stays out of the heat zone of a sun (Worlds.HeatZone): the heat sets the ship on fire, and the fire kills crew. Under
-    /// godmode the parts never burn out, so the fire never ends (friendly-troublemaker, #184).
-    /// It tries 16 directions on rings that grow by 150 from minDistance, and throws when ClearSpotRings rings have no free point.
-    /// Human ships are no obstacle by default (a teleport moves them all). avoidHumanShips: they are, for a new ship next to them.
-    /// It reads only sim state, so the result is the same on every machine (co-op inputs can use it).
-    /// </summary>
-    // 40 rings reach 5,850 past minDistance: a sun heat zone (edge 3,750 for the default sun) can cover every point of 20 rings
-    // (merge queue run 46995544258, mp:coop-economy, ev_signal 3,000 from a ship near the sun).
-    const int ClearSpotRings = 40;
-
     public static Halfling.Geometry.Vector2 ClearSpotNear(Cosmoteer.Simulation.SimRoot sim, Halfling.Geometry.Vector2 target, float minDistance, float shipRadius,
-        bool avoidHumanShips = false)
-    {
-        var solids = new List<(Halfling.Geometry.Circle Area, string What)>();
-        foreach (Ship s in sim.Ships)
-            if (avoidHumanShips || !s.IsHumanPlayerShip) solids.Add((s.DetWorldBoundingCircle, s.Metadata.PlainShipName));
-        foreach (var stasis in sim.Stasis)
-        {
-            switch (stasis)
-            {
-                // A ship that the generator placed and has not loaded yet, or a ship that was live and went into stasis (vanilla
-                // SerializedStasisShip, for example a Claim Jumpers barge far from the players): both load back where they are.
-                case Cosmoteer.Simulation.Stasis.StasisShipSpawner or Cosmoteer.Simulation.Stasis.SimStasisManager.SerializedStasisShip:
-                    solids.Add((new(stasis.Location, StasisShipRadius), $"stasis ship [{string.Join(" ", SimQueries.StasisTags(stasis) ?? [])}]"));
-                    break;
-                case Cosmoteer.Simulation.Stasis.StasisDoodadSpawner { DoodadRules: Cosmoteer.Simulation.Doodads.ShipDoodadRules or Cosmoteer.Simulation.Doodads.GeneratedShipDoodadRules or Cosmoteer.Simulation.Doodads.FtlGateDoodadRules } d:
-                    solids.Add((new(d.Location, d.DoodadRules.SpawnRadius * d.ScaleFactor), d.DoodadID.ToString()));
-                    break;
-            }
-        }
-        foreach (var sun in Worlds.HeatZone.Suns(sim)) solids.Add((new(sun.Center, sun.EdgeRadius), "sun heat zone"));
-        for (int ring = 0; ring < ClearSpotRings; ring++)
-        {
-            float r = minDistance + ring * 150f;
-            for (int k = 0; k < 16; k++)
-            {
-                var p = target + Halfling.Geometry.Vector2.FromAngle(k * MathF.Tau / 16f) * r;
-                var blockers = solids.Where(c => c.Area.Center.DistanceTo(p) < c.Area.Radius + shipRadius + 50f).Select(c => c.What).ToList();
-                if (blockers.Count == 0)
-                {
-                    if (ring > 0 || k > 0) Log.Info($"AUTOTEST clear spot: moved from the first try to {p} ({r:0} from {target})");
-                    return p;
-                }
-                if (ring == 0 && k == 0) Log.Info($"AUTOTEST clear spot: the first try {p} overlaps {string.Join(", ", blockers)}");
-            }
-        }
-        throw new InvalidOperationException($"no clear spot within {minDistance + (ClearSpotRings - 1) * 150f:0} of {target}");
-    }
+        bool avoidHumanShips = false) => SimQueries.ClearSpotNear(sim, target, minDistance, shipRadius, avoidHumanShips);
 
     static void AddBaseCommands()
     {
@@ -634,6 +580,7 @@ public static class Autotest
             {
                 if (_godmode is not null) game.EventHub.Tick -= _godmode;
                 _godmode = null;
+                TestHarness.GodMode = false;
                 foreach (var ship in game.Sim.Ships.HumanPlayerShips) ship.SelfInvulnerable = false;
                 return;
             }
@@ -647,6 +594,7 @@ public static class Autotest
                         if (part.Health < part.Rules.MaxHealth) part.Health = part.Rules.MaxHealth;
                 }
             };
+            TestHarness.GodMode = true;
             game.EventHub.Tick += _godmode;
         };
         // step <area>.<name>: starts a step. Each step logs its own result, and a failure skips only the rest of its step.
