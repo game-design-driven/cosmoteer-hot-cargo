@@ -31,7 +31,7 @@ static class FrameProbe
     static readonly FieldInfo OverlayEvent = AccessTools.Field(typeof(SimOverlayRenderer), nameof(SimOverlayRenderer.DrawingCustomOverlays))
         ?? throw new InvalidOperationException("SimOverlayRenderer.DrawingCustomOverlays field not found");
     static readonly StringBuilder MapText = new();
-    static readonly Assembly Ours = typeof(FrameProbe).Assembly;
+    static readonly Assembly Ours = typeof(Mod).Assembly;
     static bool _hooked, _on;
     static long _frames;
 

@@ -28,7 +28,7 @@ static class OffBooks
 
     static EventsTunables T(Run run) => run.T.Events;
     /// <summary>The price per crate of the last sale. For autotests; not sim state.</summary>
-    static int LastPrice; // static-state: autotest diagnostic last quote price
+    internal static int LastPrice; // static-state: autotest diagnostic last quote price
     static string Text(string key, params object?[] args) => Strings.FormatText("HotCargoOffBooks/" + key, args);
 
     internal static void Register()
@@ -38,11 +38,6 @@ static class OffBooks
         Run.Hooks.Tick += OnTick;
         Run.Hooks.SystemEntered += (run, _) => run.State.Events.OffBooks = null;
         EventText.Tokens.Add(Fill);
-        // Test fields (spec 1809): 1 while a meet runs, the meet's price per crate, the fence live.
-        Dev.Autotest.Fields["ob_meet"] = () => Dev.Autotest.RequireRun().State.Events.OffBooks is null ? 0 : 1;
-        Dev.Autotest.Fields["ob_price"] = () => Dev.Autotest.RequireRun().State.Events.OffBooks?.PricePerCrate ?? 0;
-        Dev.Autotest.Fields["ob_last_price"] = () => LastPrice;
-        Dev.Autotest.Fields["ob_fence"] = () => Dev.Autotest.RequireRun().State.Events.OffBooks?.Fence is { } f && Dev.Autotest.RequireRun().Game.Sim.Ships[f] is not null ? 1 : 0;
     }
 
     // ---- The quote (spec 1802, 1803)

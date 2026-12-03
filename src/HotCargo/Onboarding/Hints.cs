@@ -3,7 +3,6 @@ using Cosmoteer.Codex;
 using Cosmoteer.Localization;
 using Halfling;
 using HotCargo.Core;
-using HotCargo.Dev;
 
 namespace HotCargo.Onboarding;
 
@@ -38,8 +37,9 @@ public static class Hints
         if (!pageId.StartsWith(PagePrefix, StringComparison.Ordinal)) throw new ArgumentException($"Hot Cargo page IDs start with '{PagePrefix}': {pageId}");
         if (All.Any(h => h.PageId == pageId)) throw new ArgumentException($"page {pageId} already has a trigger");
         All.Add(new Hint(pageId, due));
-        Autotest.Fields[$"hint_{pageId}"] = () => Shown.GetValueOrDefault(pageId);
     }
+
+    internal static bool HasTrigger(string pageId) => All.Any(h => h.PageId == pageId);
 
     public static bool IsHotCargo(CodexPageRules page) => page.ID.StartsWith(PagePrefix, StringComparison.Ordinal);
 

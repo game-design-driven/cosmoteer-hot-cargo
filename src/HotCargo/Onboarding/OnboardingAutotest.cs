@@ -71,6 +71,9 @@ static class OnboardingAutotest
         Autotest.Commands["onboarding"] = arg => Autotest.SetField(Autotest.RequireRun().T.Onboarding, arg);
 
         Autotest.Fields["hints_unread"] = () => Hints.AnyUnread() ? 1 : 0;
+        Autotest.FieldPrefixes["hint_"] = pageId => Hints.HasTrigger(pageId)
+            ? Hints.Shown.GetValueOrDefault(pageId)
+            : throw new InvalidOperationException($"no hint trigger for '{pageId}'");
         Autotest.Fields["codex_hud_buttons"] = () => Hud().Children.OfType<CodexPageWindowItem>().Count();
         // 1 when the first How to Play button is a Hot Cargo page, 0 when it is vanilla, -1 with no buttons.
         Autotest.Fields["codex_hud_first_hc"] = () => Hud().Children.OfType<CodexPageWindowItem>().FirstOrDefault() is { } first ? (Hints.IsHotCargo(first._page) ? 1 : 0) : -1;

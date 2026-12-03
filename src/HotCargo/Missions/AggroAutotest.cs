@@ -19,12 +19,10 @@ namespace HotCargo.Missions;
 internal static class AggroAutotest
 {
     static ObjectID? _tracked;
-    static Vector2 _markedAt;
-    static float _markedGap;
 
     public static void Register()
     {
-        // hc_track <spawn tag>: the ship that the hc_track_* fields read: the live ship with the tag nearest to the fleet now (an offer
+        // hc_track <spawn tag>: the ship that hc_track_turned reads: the live ship with the tag nearest to the fleet now (an offer
         // elsewhere can spawn a ship with the same tag), then that ship by ID.
         Autotest.Commands["hc_track"] = arg =>
         {
@@ -37,22 +35,10 @@ internal static class AggroAutotest
             _tracked = ship.UniqueID;
             Log.Info($"AUTOTEST track {tag}: {ship.Metadata.PlainShipName} id={ship.UniqueID} ai={ship.AI?.Rules.ID}");
         };
-        // Remembers the tracked ship's place and its gap to the nearest player ship, for hc_track_moved and hc_track_closed.
-        Autotest.Commands["hc_track_mark"] = _ =>
-        {
-            var ship = Tracked();
-            (_markedAt, _markedGap) = (ship.DetWorldCenter, Gap(ship));
-        };
         // 1 while its order turns its hull away from its course or makes it fight: a move with forced rotation
         // (AIAggroEnemiesModule.TacticalRetreat) or an attack order.
         Autotest.Fields["hc_track_turned"] = () =>
             Tracked().Commands.CurConfirmedCommand is MoveCommand { ForceDestinationRotation: true } or AttackCommand ? 1 : 0;
-        Autotest.Fields["hc_track_speed"] = () => Tracked().Physics.Body?.LinearVelocity.Length() ?? 0f;
-        Autotest.Fields["hc_track_moved"] = () => Tracked().DetWorldCenter.DistanceTo(_markedAt);
-        Autotest.Fields["hc_track_closed"] = () => _markedGap - Gap(Tracked());
-        // hc_track_leave <distance>: the player ships go about <distance> from the tracked ship, on clear spots (MissionArea.TeleportPlayers).
-        Autotest.Commands["hc_track_leave"] = arg =>
-            MissionArea.TeleportPlayers(Tracked().DetWorldCenter + new Vector2(float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture) - 400f, 0f), clear: true);
         // hc_watcher <distance>: a hostile Small Point Defense Platform with no AI, <distance> from the tracked ship, square to the
         // line from it to the nearest player ship. It stays where it spawns, and its point defense does not reach far.
         Autotest.Commands["hc_watcher"] = arg => SpawnWatcher(float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture));
@@ -67,8 +53,6 @@ internal static class AggroAutotest
     }
 
     static Ship Nearest(Ship ship) => SimQueries.NearestHumanShip(ship.Sim, ship.DetWorldCenter) ?? throw new InvalidOperationException("no player ship");
-
-    static float Gap(Ship ship) => ship.DetWorldCenter.DistanceTo(Nearest(ship).DetWorldCenter);
 
     static void SpawnWatcher(float distance)
     {

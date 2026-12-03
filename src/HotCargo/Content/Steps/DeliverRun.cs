@@ -217,7 +217,7 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
         var dest = DestinationPoint(c);
         var at = dest + (ship.DetWorldCenter - dest).Normalize() * (within - inside);
         Dev.Autotest.Teleport(ship, at);
-        Missions.MissionArea.TeleportPlayers(at, clear: true);
+        Missions.MissionAutotest.TeleportPlayers(at, clear: true);
     }
 
     /// <summary>Tests (ms_advance): the live ship at this share of its route, the players next to it on the destination side.</summary>
@@ -243,7 +243,7 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
         // The nearest player stays within half of EscortPaceGap of the ship's hull: an escort or a lead arrives only while guarded (spec
         // 2698). TeleportPlayers puts the first player 400 beside the point that it gets.
         float gap = c.T.Missions.EscortPaceGap / 2f;
-        Missions.MissionArea.TeleportPlayers(at + new Vector2(ship.DetWorldBoundingCircle.Radius + gap - 400f, 0f), clear: true);
+        Missions.MissionAutotest.TeleportPlayers(at + new Vector2(ship.DetWorldBoundingCircle.Radius + gap - 400f, 0f), clear: true);
     }
 
 }

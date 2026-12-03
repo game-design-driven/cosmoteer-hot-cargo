@@ -281,7 +281,7 @@ public static class MpAutotest
         {
             var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length != 2) throw new InvalidOperationException("mpchoose needs: serial|marked choice");
-            int serial = parts[0] == "marked" ? Events.EventsArea.MarkedSerial : int.Parse(parts[0], CultureInfo.InvariantCulture);
+            int serial = parts[0] == "marked" ? Events.EventsAutotest.MarkedSerial : int.Parse(parts[0], CultureInfo.InvariantCulture);
             if (serial <= 0) throw new InvalidOperationException("mpchoose marked needs an ev_mark while a page is pending");
             RequireMpGame().NetManager.EnqueueInput(Events.EventsChoiceDomain.Pick(serial, int.Parse(parts[1], CultureInfo.InvariantCulture) - 1));
         };

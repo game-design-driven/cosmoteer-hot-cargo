@@ -1,0 +1,365 @@
+using System.Globalization;
+using Cosmoteer.Data;
+using Cosmoteer.Game;
+using Cosmoteer.Generators.Simulation;
+using Cosmoteer.Modes.Career;
+using Cosmoteer.Modes.Career.Missions;
+using Cosmoteer.Modes.Career.Missions.Objectives;
+using Cosmoteer.Resources;
+using Cosmoteer.Ships;
+using Cosmoteer.Ships.Parts;
+using Cosmoteer.Ships.Statuses;
+using Cosmoteer.Simulation;
+using Halfling.Geometry;
+using HotCargo.Core;
+using HotCargo.Dev;
+
+namespace HotCargo.Missions.Mechanics;
+
+/// <summary>Autotest commands and fields of the Mechanics area. Test only.</summary>
+internal static class MechanicsAutotest
+{
+    static readonly ID<ResourceRules> OreId = new("yarden_zamir.helion_ore");
+    static readonly ID<SimObjectSpawner> SunOreTag = new("hc_sun_ore");
+    static readonly ID<SimObjectSpawner> SunTag = new("sun");
+
+    static int _markedOre; // static-state: autotest ore baseline
+    static int _maxFoam; // static-state: autotest diagnostic peak foam count
+
+    internal static void Register()
+    {
+        // mech_set <MechanicsTunables field> <value>: changes a live tunable for this run (spawn chances apply from the next system). Test only.
+        Autotest.Commands["mech_set"] = arg => Autotest.SetField(RequireRun().T.Mechanics, arg);
+        // Placement census (spec 105 smaller systems): asteroid fields that Claim Jumpers can use, mission objects outside the
+        // gate ring, and a log line per kind with its offers and object distances.
+        Autotest.Fields["mech_asteroid_fields"] = () => Tagged(MissionArea.ExistingSpawnTags(RequireSim()), "asteroid_field_poi").Count;
+        Autotest.Fields["mech_beyond_gates"] = () => Census(log: false);
+        Autotest.Commands["mech_census"] = _ => Census(log: true);
+
+        // Spec 141: the leave dialog of content steps (ms_leave opens it). mech_leave_dialogs counts the dialogs that opened.
+        Autotest.Fields["mech_leave_dialogs"] = () => LeaveEarly.DialogsShown;
+        Autotest.Fields["mech_leave_open"] = () => LeaveEarly.OpenDialogText is null ? 0 : 1;
+        // mech_leave_lines: missions in progress in the log that show a leave line now.
+        Autotest.Fields["mech_leave_lines"] = () => RequireRun().Mode.Missions.Count(m => m.Completion == CompletionState.InProgress && LeaveLines(m).Count > 0);
+
+        // Mining Escort and Claim Jumpers (spec 137, 1860 to 1867): the miner of the newest content mission (ContentAutotest.Miner).
+        // mech_mine_field: the miner and the players at the field. mech_mine_drop <n>: n units of the miner's ore loose next to the miner,
+        // as a player drops them. mech_mine_dock: the miner of the running Deliver next to its destination (the station).
+        Autotest.Commands["mech_mine_field"] = _ =>
+        {
+            var (ship, field, _) = Content.ContentAutotest.Miner();
+            Ship miner = ship.TargetShip ?? throw new InvalidOperationException("miner is not live");
+            var sim = RequireSim();
+            Autotest.Teleport(miner, Autotest.ClearSpotNear(sim, field.Center, 0f, miner.WorldBoundingRadius));
+            MissionAutotest.TeleportPlayers(miner.DetWorldCenter + new Vector2(0f, 600f));
+        };
+        Autotest.Commands["mech_mine_drop"] = arg =>
+        {
+            var (ship, _, ore) = Content.ContentAutotest.Miner();
+            Ship miner = ship.TargetShip ?? throw new InvalidOperationException("miner is not live");
+            SimQueries.DropLoose(RequireSim(), miner.DetWorldCenter, miner.WorldBoundingRadius + 100f, ore, int.Parse(arg, CultureInfo.InvariantCulture));
+        };
+        // mech_mine_skipped_pois: POIs with the field tag that the last field pick skipped for their POI type (graveyards, spec 1860).
+        Autotest.Fields["mech_mine_skipped_pois"] = () => Content.ContentMining.LastSkippedPois;
+        // mech_mine_skip_gap: ship graveyards (POIs with the field tag of type poi_graveyard) in this system minus the POIs that the last
+        // field pick skipped. Expect 0: the pick skips every graveyard and nothing else, in any test world.
+        Autotest.Fields["mech_mine_skip_gap"] = () =>
+        {
+            var sim = RequireSim();
+            var tag = new ID<SimObjectSpawner>("asteroid_field_poi");
+            int graveyards = MissionArea.ExistingSpawnTags(sim).TryGetValue(tag, out var pois)
+                ? pois.Count(p => p.UniqueID is { } id && sim.Doodads[id]?.Rules.ID.ToString() == "cosmoteer.poi_graveyard")
+                : 0;
+            return graveyards - Content.ContentMining.LastSkippedPois;
+        };
+        // mech_mine_away <distance>: the miner and the players this far from the field center. mech_mine_rock_in_field: 1 when the miner's
+        // next rock is inside its field and out of the heat (spec 1862), 0 when it picks another rock, -1 when it has none.
+        Autotest.Commands["mech_mine_away"] = arg =>
+        {
+            var (ship, field, _) = Content.ContentAutotest.Miner();
+            Ship miner = ship.TargetShip ?? throw new InvalidOperationException("miner is not live");
+            var sim = RequireSim();
+            var spot = field.Center + new Vector2(float.Parse(arg, CultureInfo.InvariantCulture), 0f);
+            Autotest.Teleport(miner, Autotest.ClearSpotNear(sim, spot, 0f, miner.WorldBoundingRadius));
+            MissionAutotest.TeleportPlayers(miner.DetWorldCenter + new Vector2(0f, 600f));
+        };
+        Autotest.Fields["mech_mine_rock_in_field"] = () =>
+        {
+            var (ship, field, ore) = Content.ContentAutotest.Miner();
+            Ship miner = ship.TargetShip ?? throw new InvalidOperationException("miner is not live");
+            if (MinerWork.Rock(miner, ore, field) is not { } rock) return -1;
+            bool inField = rock.Center.DistanceTo(field.Center) <= field.Radius;
+            Log.Info($"AUTOTEST miner rock {rock.Id} at {rock.Center} ({rock.Center.DistanceTo(field.Center):0} from the field center, radius {field.Radius:0}), miner {miner.DetWorldCenter.DistanceTo(field.Center):0} from it");
+            return inField && !Worlds.HeatZone.Touches(Worlds.HeatZone.Suns(RequireSim()), new Circle(rock.Center, rock.Radius)) ? 1 : 0;
+        };
+        // mech_mine_block <sun|pirate|wanderer>: the field pick (spec 1860) on the field of the newest miner. Unblocked it picks the field
+        // (the control). sun: a test sun whose heat zone reaches 500 into the field; not picked. pirate: a hostile ship with a spawn tag of
+        // the field's own group, at 80 % of its radius; not picked. wanderer: a hostile ship without such a tag at the same place; still picked.
+        Autotest.Commands["mech_mine_block"] = arg =>
+        {
+            var (_, field, _) = Content.ContentAutotest.Miner();
+            var sim = RequireSim();
+            var own = MiningFields.OwnShipTags(sim, new ID<Cosmoteer.Simulation.Doodads.DoodadRules>("cosmoteer.poi_asteroid_field"));
+            Log.Info($"AUTOTEST field own ship tags: [{string.Join(" ", own.Order())}]");
+            Autotest.Check(MiningFields.Pick(sim, [field], own) is not null, $"unblocked, the field at {field.Center} is picked");
+            Ship? hostile = null;
+            switch (arg)
+            {
+                case "sun":
+                    RequireRun().Test.HeatZoneTestSuns.Add((field.Center + new Vector2(field.Radius + 1000f, 0f), 500f, 1500f));
+                    break;
+                case "pirate" or "wanderer":
+                    int enemy = ((CareerSimModeManager)sim.Mode).AllocUniquePlayerIndex();
+                    float at = field.Radius * 0.8f;
+                    var tag = arg == "pirate" ? own.Order().First() : new ID<SimObjectSpawner>("hc_test_wanderer");
+                    WaveSpawns.Spawn(sim, field.Center, 0f, 1, 1, RequireRun().T.Mechanics.MiningEscort.ShipTags, enemy, tag, at, at);
+                    hostile = sim.Ships.Single(s => s.Metadata.PlayerIndex == enemy);
+                    break;
+                default:
+                    throw new InvalidOperationException($"mech_mine_block needs sun, pirate or wanderer, not '{arg}'");
+            }
+            try
+            {
+                bool picked = MiningFields.Pick(sim, [field], own) is not null;
+                bool want = arg == "wanderer";
+                Autotest.Check(picked == want, $"with a {arg}, the field at {field.Center} is {(want ? "" : "not ")}picked");
+            }
+            finally
+            {
+                RequireRun().Test.HeatZoneTestSuns.Clear();
+                if (hostile is not null) sim.Ships.Remove(hostile, dispose: true, handleLostShip: false);
+            }
+        };
+        // mech_claim_set <ClaimJumpersTunables field> <value>: changes a tunable for this run. Test only.
+        Autotest.Commands["mech_claim_set"] = arg => Autotest.SetField(RequireRun().T.Mechanics.ClaimJumpers, arg);
+        Autotest.Commands["mech_mine_dock"] = _ =>
+        {
+            var deliver = Content.ContentAutotest.RunOf<Content.DeliverRun>(out var c);
+            Ship miner = Content.ContentAutotest.Miner().Ship.TargetShip ?? throw new InvalidOperationException("miner is not live");
+            // The station can still be in stasis: use its place. ClearSpotNear moves the spot off its hull. The spot is 1000 past the
+            // delivery gap (spec 1877) from the station center, so the miner flies the rest with the players.
+            var sim = RequireSim();
+            float away = 1000f + Content.Escorts.ShipDelivery.Gap(c.Game) + miner.WorldBoundingRadius;
+            Autotest.Teleport(miner, Autotest.ClearSpotNear(sim, deliver.DestinationPoint(c), away, miner.WorldBoundingRadius));
+            MissionAutotest.TeleportPlayers(miner.DetWorldCenter + new Vector2(0f, 600f));
+        };
+        // mech_mine_camera <size>: centers the camera on the miner's place (also in stasis), this many units wide (screenshots, UI only).
+        Autotest.Commands["mech_mine_camera"] = arg =>
+        {
+            var at = Content.ContentAutotest.Miner().Ship.DetLocation() ?? throw new InvalidOperationException("miner is not in this system");
+            Autotest.Commands["camera"](string.Create(CultureInfo.InvariantCulture, $"{at.X} {at.Y} {arg.Trim()}"));
+        };
+        // mech_mine_kill: removes the miner.
+        Autotest.Commands["mech_mine_kill"] = _ => RemoveShip(MinerLive());
+        // mech_mine_ore: the miner's ore in its hold, in any step. mech_mine_mark: remembers it; mech_mine_gain is the ore since.
+        Autotest.Fields["mech_mine_ore"] = () => MinerOre();
+        Autotest.Commands["mech_mine_mark"] = _ => _markedOre = MinerOre();
+        Autotest.Fields["mech_mine_gain"] = () => MinerOre() - _markedOre;
+
+        // Claim Jumpers (spec 137). mech_claim_away <distance>: the players this far from the barge's hull. mech_claim_clear: removes the
+        // live raiders, as the guards kill them.
+        Autotest.Commands["mech_claim_away"] = arg =>
+        {
+            var barge = MinerLive();
+            float d = float.Parse(arg, CultureInfo.InvariantCulture);
+            MissionAutotest.TeleportPlayers(Autotest.ClearSpotNear(RequireSim(), barge.DetWorldCenter, barge.WorldBoundingRadius + d, 200f));
+        };
+        Autotest.Commands["mech_claim_clear"] = _ =>
+        {
+            foreach (var r in Raiders().Where(r => r.Live is not null).ToList()) RemoveShip(r.Live!);
+        };
+        // mech_claim_fire <parts>: stray hits set this many parts of the barge on fire at full fire strength (vanilla cosmoteer.fire), spread
+        // from nose to tail. mech_claim_fires counts the burning cells; mech_claim_health is the barge's health in percent.
+        Autotest.Commands["mech_claim_fire"] = arg =>
+        {
+            var barge = MinerLive();
+            int n = int.Parse(arg, CultureInfo.InvariantCulture);
+            var fire = Cosmoteer.GameApp.Rules.Statuses[new ID<StatusType>("cosmoteer.fire")];
+            var parts = barge.Parts.OrderBy(p => p.Location.Y).ThenBy(p => p.Location.X).ToList();
+            for (int i = 0; i < n; i++)
+                foreach (var cell in parts[i * parts.Count / n].PhysicalRect)
+                    barge.Statuses.ApplyStatus(fire, cell, -1f, 75f, null, null, null);
+            _maxFoam = 0;
+            Log.Info($"AUTOTEST barge fire on {n} parts: {barge.Statuses.GetStatusCount(fire)} burning cells, crew {barge.Crew.Assigned.Count}");
+        };
+        Autotest.Fields["mech_claim_fires"] = () =>
+        {
+            var barge = MinerLive();
+            // Vanilla crew deliver foam to a burning cell (statuses/fire/fire.rules DeliveryHitEffects: cosmoteer.fire_foam). Its peak since
+            // mech_claim_fire shows that the crew fought the fire, not that it died alone.
+            _maxFoam = Math.Max(_maxFoam, barge.Statuses.GetStatusCount(Cosmoteer.GameApp.Rules.Statuses[new ID<StatusType>("cosmoteer.fire_foam")]));
+            return barge.Statuses.GetStatusCount(Cosmoteer.GameApp.Rules.Statuses[new ID<StatusType>("cosmoteer.fire")]);
+        };
+        Autotest.Fields["mech_claim_foam"] = () => _maxFoam;
+        // mech_claim_diag <label>: one log line with the barge's fire, foam, extinguisher stock, crew jobs and AI.
+        Autotest.Commands["mech_claim_diag"] = label =>
+        {
+            var barge = MinerLive();
+            StatusType S(string id) => Cosmoteer.GameApp.Rules.Statuses[new ID<StatusType>(id)];
+            var ext = new ID<ResourceRules>("fire_extinguisher");
+            string jobs = string.Join(",", barge.Crew.Assigned.GroupBy(c => c.Job?.GetType().Name ?? "none").OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
+            var (_, field, ore) = Content.ContentAutotest.Miner();
+            MinerDiag("CLAIMWORK", label, barge, b => MinerWork.Rock(b, ore, field), $"{MinerWork.OreHeld(barge, ore)} raiders={Raiders().Count}");
+            Log.Info($"AUTOTEST CLAIMDIAG {label}: fire {barge.Statuses.GetStatusCount(S("cosmoteer.fire"))} foam {barge.Statuses.GetStatusCount(S("cosmoteer.fire_foam"))} " +
+                     $"extinguisher {barge.Resources.GetResourceTotal(ext, includeStored: true, includeCarried: true)} crew [{jobs}] ai={barge.AI?.Rules.ID} " +
+                     $"player={barge.Metadata.PlayerIndex} health={100f * Hunters.HunterOrders.HealthFraction(barge):0}");
+        };
+        Autotest.Fields["mech_claim_crew"] = () => MinerLive().Crew.Assigned.Count;
+        Autotest.Fields["mech_claim_health"] = () => 100f * Hunters.HunterOrders.HealthFraction(MinerLive());
+        // Raiders whose attack command targets the barge.
+        Autotest.Fields["mech_claim_on_barge"] = () =>
+        {
+            var barge = Content.ContentAutotest.Miner().Ship.TargetShip;
+            return barge is null ? 0 : Raiders().Count(t => t.Live?.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.AttackCommand a && a.Target == barge);
+        };
+        // mech_trade_census: logs, for each vanilla built-in ship with the trade tag (the old Claim Jumpers barge pool), its crew and its
+        // fire extinguishers. Fire needs the extinguisher part: crew fetch the foam from it (vanilla statuses/fire/fire.rules ResourceSink).
+        Autotest.Commands["mech_trade_census"] = _ =>
+        {
+            var trade = new ID<BuiltinShipTag>("trade");
+            var extinguisher = new ID<PartRules>("cosmoteer.fire_extinguisher");
+            int ships = 0, without = 0;
+            foreach (var rules in Cosmoteer.GameApp.Rules.BuiltinShips.Where(b => b.Tags?.Contains(trade) == true).OrderBy(b => b.ID.ToString()))
+            {
+                var ship = rules.File.LoadShipBlueprints();
+                int count = ship.BlueprintParts.Count(p => p.Rules.ID == extinguisher);
+                ships++;
+                if (count == 0) without++;
+                Log.Info($"AUTOTEST TRADE {rules.ID} tier {rules.Tier}: extinguishers {count}, crew {ship.Crew.TotalCrewCapacity}");
+            }
+            Log.Info($"AUTOTEST TRADE census: {without} of {ships} trade ships have no fire extinguisher");
+        };
+
+        // Spec 1973. mission_parts: parts with the tag hc_mission_only; mission_parts_buildable: those of them that the build menu offers
+        // (vanilla IsBuildable). part_buildable_set <part ID> on|off and part_check: break the rule on purpose, then run the check again
+        // (test only; it changes shared rules objects).
+        static IEnumerable<PartRules> MissionParts() => Cosmoteer.GameApp.Rules.Ships.SelectMany(s => s.Parts).DistinctBy(p => p.ID)
+            .Where(p => p.TypeCategories?.Contains(new ID<PartCategory>("hc_mission_only")) == true);
+        Autotest.Fields["mission_parts"] = () => MissionParts().Count();
+        Autotest.Fields["mission_parts_buildable"] = () => MissionParts().Count(p => p.IsBuildable);
+        Autotest.Commands["part_buildable_set"] = arg =>
+        {
+            var p = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            foreach (var part in Cosmoteer.GameApp.Rules.Ships.SelectMany(s => s.Parts).Where(r => r.ID.ToString() == p[0])) part.IsBuildable = p[1] == "on";
+        };
+        Autotest.Commands["part_check"] = _ => Invariants.MissionPartsNotBuildable(force: true);
+
+        // Sun mining (spec 138): helion ore deposits on live asteroids, and their distance to the nearest sun.
+        Autotest.Commands["mech_sun_goto"] = _ => MissionAutotest.TeleportPlayers(SunOreShips().FirstOrDefault()?.DetWorldCenter ?? SunOreStasis().First());
+        Autotest.Commands["mech_deliver_goto"] = _ => MissionAutotest.TeleportPlayers(Deliver().Contact.DetLocation() ?? throw new InvalidOperationException("delivery station is not in this system"));
+        Autotest.Fields["mech_sun_ore_asteroids"] = () => SunOreShips().Count() + SunOreStasis().Count();
+        Autotest.Fields["mech_sun_ore_units"] = () => SunOreShips().Sum(s => s.Parts.Where(p => p.Rules.Resources.Any(r => r.Type == OreId)).Sum(p => p.Rules.Resources.First(r => r.Type == OreId).Quantity));
+        Autotest.Fields["mech_sun_ore_maxdist"] = () => SunOreShips().Select(s => s.DetWorldCenter).Concat(SunOreStasis()).Max(SunDistance);
+        Autotest.Fields["mech_sun_ore_mindist"] = () => SunOreShips().Select(s => s.DetWorldCenter).Concat(SunOreStasis()).Min(SunDistance);
+        Autotest.Fields["mech_deliver_min"] = () => Deliver().MinAmount;
+        Autotest.Fields["mech_deliver_max"] = () => Deliver().MaxAmount;
+    }
+
+    static List<Vector2> Tagged(SpawnedObjectCollection objects, string tag) =>
+        objects.TryGetValue(new ID<SimObjectSpawner>(tag), out var list) ? [.. list.Select(so => so.Location.Center)] : [];
+
+    /// <summary>
+    /// Counts the objects of the content board offers (spec 2626: objects with the spawn tag of a board mission's spawn) that lie farther
+    /// from the system center than the farthest FTL gate. With log, it also writes one line: the offers, and each object's distance from
+    /// the center and the nearest gate.
+    /// </summary>
+    static int Census(bool log)
+    {
+        var sim = RequireSim();
+        var objects = MissionArea.ExistingSpawnTags(sim);
+        var gates = Tagged(objects, "ftl_gate");
+        if (gates.Count == 0) throw new InvalidOperationException("no FTL gate in this system");
+        float gateRing = gates.Max(g => g.Length);
+        var board = Content.ContentRuntime.All.Where(p => p.Definition.Offer is Content.BoardOffer).ToList();
+        var tags = board.SelectMany(p => p.OfferSpawns).Select(Content.ContentRuntime.SpawnTag).Distinct().Order(StringComparer.Ordinal);
+        int beyond = 0;
+        var parts = new List<string>();
+        foreach (string tag in tags)
+        {
+            var at = Tagged(objects, tag);
+            beyond += at.Count(p => p.Length > gateRing);
+            if (at.Count > 0) parts.Add($"{tag}=[{string.Join(" ", at.Select(p => $"{p.Length:0}/{gates.Min(g => g.DistanceTo(p)):0}"))}]");
+        }
+        if (log)
+        {
+            var metatypes = board.Select(p => p.Metatype).ToHashSet();
+            Log.Info($"AUTOTEST CENSUS {RequireRun().Mode.CurrentSectorType.ID}: offers={MissionArea.Offers(sim).Count(m => metatypes.Contains(m.MetatypeID.ToString()))} "
+                + $"objects (center/gate): {string.Join(" ", parts)}");
+            Log.Info($"AUTOTEST CENSUS gates at {string.Join(" ", gates.Select(g => $"{g.Length:0}"))}; asteroid fields={Tagged(objects, "asteroid_field_poi").Count}; military stations={Tagged(objects, "military_station").Count}; mission objects past the farthest gate={beyond}");
+        }
+        return beyond;
+    }
+
+    static Run RequireRun() => Autotest.RequireRun();
+    static SimRoot RequireSim() => RequireRun().Game.Sim ?? throw new InvalidOperationException("no sim");
+
+    /// <summary>The leave lines (spec 141) that the mission's objectives show now.</summary>
+    static List<Objective.DisplayLine> LeaveLines(Mission m)
+    {
+        var game = RequireRun().Game;
+        var found = new List<Objective>();
+        m.GetObjectives(found);
+        return found.OfType<ILeaveEarly>().Select(o => LeaveEarly.Line(o, game)).OfType<Objective.DisplayLine>().ToList();
+    }
+
+    static Ship MinerLive() => Content.ContentAutotest.Miner().Ship.TargetShip ?? throw new InvalidOperationException("miner is not live");
+
+    static int MinerOre()
+    {
+        var (ship, _, ore) = Content.ContentAutotest.Miner();
+        return MinerWork.OreHeld(ship.TargetShip ?? throw new InvalidOperationException("miner is not live"), ore);
+    }
+
+    /// <summary>The raiders of the newest content mission (its waves and guard raids), live or in stasis.</summary>
+    static List<SimQueries.TaggedShip> Raiders()
+    {
+        int allegiance = Content.ContentAutotest.RaiderAllegiance();
+        if (allegiance == 0) return [];
+        var sim = RequireSim();
+        var live = Enumerable.Range(0, sim.Ships.Count).Select(i => sim.Ships[i]).Where(s => !s.IsJunk && s.Metadata.PlayerIndex == allegiance)
+            .Select(s => new SimQueries.TaggedShip(s.UniqueID, allegiance, s.DetWorldCenter, s));
+        var frozen = sim.Stasis.OfType<Cosmoteer.Simulation.Stasis.StasisShipSpawner>().Where(s => s.ObjectAllegiance == allegiance)
+            .Select(s => new SimQueries.TaggedShip(s.ReservedObjectID, allegiance, s.Location, null));
+        return [.. live, .. frozen];
+    }
+
+    /// <summary>One log line with a miner's order, rock, salvage jobs, mining weapons (target, toggles), pickup jobs, crew jobs and loose ore near.</summary>
+    static void MinerDiag(string tag, string label, Ship ship, Func<Ship, Autonomy.AsteroidRef?> rockOf, string ore)
+    {
+        var sim = RequireSim();
+        string cmd = ship.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.MoveCommand { Location: { } to } ? $"move {to.DistanceTo(ship.DetWorldCenter):0} away" : ship.Commands.CurConfirmedCommand?.GetType().Name ?? "none";
+        string rock = rockOf(ship) is { } a ? $"{a.Id} live={a.Live is not null} edge={Math.Max(0f, Autonomy.AutonomyWorld.EdgeDistance(ship, a.Center) - a.Radius):0}" : "none";
+        string weapons = string.Join("; ", ship.Weapons.Where(w => w.Part.Rules.ID.ToString().Contains("mining")).Select(w =>
+            $"{w.Part.Rules.ID.ToString().Replace("cosmoteer.", "")} target={(w is Cosmoteer.Ships.Parts.Weapons.TurretWeapon { Target: { } t } ? t.GetType().Name : "none")} " +
+            $"on={string.Join(",", w.Part.Components.OfType<Cosmoteer.Ships.Parts.Logic.IPartComponentToggle>().Where(c => ((PartComponent)c).Rules.ID.ToString() is "IsOperational" or "PowerToggle" or "AutoTargetToggle").Select(c => (c.IsToggleOn ? 1 : 0)))}"));
+        string jobs = string.Join(",", ship.Crew.Assigned.GroupBy(c => c.Job?.GetType().Name ?? "none").OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
+        int loose = 0;
+        for (int i = 0; i < sim.Nuggets.Count; i++)
+            if (sim.Nuggets[i].DetWorldLocation.DistanceTo(ship.DetWorldCenter) <= 1500f) loose += sim.Nuggets[i].Quantity;
+        Log.Info($"AUTOTEST {tag} {label}: ore {ore} cmd={cmd} rock={rock} salvage={ship.Resources.GetSalvageJobs(Cosmoteer.Game.Multiplayer.MPValueType.Confirmed).Count()} " +
+                 $"speed={(ship.Physics.Body?.LinearVelocity.Length() ?? 0f):0} pickups={ship.Resources.ManualTransferJobs.Count} loose1500={loose} crew=[{jobs}] weapons=[{weapons}]");
+    }
+
+    /// <summary>Spec 2384: the sun mining delivery, a goods hand-over.</summary>
+    static Events.HandOverObjective Deliver() =>
+        MissionAutotest.FindObjective<Events.HandOverObjective>() is { Goods: true } h ? h : throw new InvalidOperationException("the latest hand-over in the log is no goods delivery");
+
+    static void RemoveShip(Ship ship)
+    {
+        RequireSim().Ships.Remove(ship, dispose: true, handleLostShip: false);
+        Autotest.Wait(2);
+    }
+
+    static IEnumerable<Ship> SunOreShips()
+    {
+        var sim = RequireSim();
+        for (int i = 0; i < sim.Ships.Count; i++)
+            if (sim.Ships[i].HasTag(SunOreTag)) yield return sim.Ships[i];
+    }
+
+    static IEnumerable<Vector2> SunOreStasis() =>
+        RequireSim().Stasis.Where(s => s is Cosmoteer.Simulation.Stasis.StasisDoodadSpawner d && d.Tags?.Contains(SunOreTag) == true).Select(s => s.Location);
+
+    static float SunDistance(Vector2 at) =>
+        RequireSim().Doodads.Where(d => d.Tags?.Contains(SunTag) == true).Select(d => d.Location.DistanceTo(at)).DefaultIfEmpty(float.NaN).Min();
+}

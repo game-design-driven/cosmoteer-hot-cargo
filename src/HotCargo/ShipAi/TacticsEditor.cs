@@ -122,7 +122,7 @@ internal sealed class TacticsEditor : WindowBox
     /// savepreset &lt;name&gt; | deletepreset &lt;name&gt; | toselected | loot v&lt;n&gt;|&lt;id,id&gt; | sell|mine|buy &lt;id,id&gt;|none |
     /// recall on|off | design &lt;slot&gt; &lt;test design&gt;|clear. Rows and terms count from 1, like the window shows them.
     /// </summary>
-    internal static void TestCommand(Run run, Ship ship, string arg)
+    internal static void TestCommand(Run run, Ship ship, string arg, Func<string, string>? designPath = null)
     {
         var a = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (a.Length == 0) throw new InvalidOperationException("tactics_editor needs a verb");
@@ -185,7 +185,7 @@ internal sealed class TacticsEditor : WindowBox
             // design <slot> <test design name>|clear: picks a design for the slot, as the ship library would (spec 1084).
             case "design":
                 if (a[2] == "clear") e.SetDesign(Num(1), null);
-                else e.PickedDesign(Num(1), ShipAiArea.DesignPath(a[2]));
+                else e.PickedDesign(Num(1), (designPath ?? throw new InvalidOperationException("design path resolver not set"))(a[2]));
                 break;
             default: throw new InvalidOperationException($"unknown tactics_editor verb '{a[0]}'");
         }
