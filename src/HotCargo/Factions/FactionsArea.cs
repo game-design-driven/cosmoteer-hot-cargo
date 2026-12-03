@@ -175,7 +175,7 @@ public static class FactionsArea
         var faction = FactionRules.GetShipFaction(station);
         if (faction is null || IsRival(run, faction) || Shelters(run, faction) || Relays.RelaysArea.CollectsFee(run, station)) return false;
         if (caller is not null && OwesReward(station, caller)) return false;
-        float roll = new FastRand(0x4843_5245_4655_5345UL ^ (uint)station.UniqueID.GetHashCode(), (ulong)run.State.SectorIndex).Single();
+        float roll = new FastRand(0x4843_5245_4655_5345UL ^ (uint)station.UniqueID.GetHashCode(), (ulong)run.State.SectorIndex).Single(); // determinism: ObjectID.GetHashCode is the deterministic object ID
         return FactionsModel.Refuses(run.State.Heat, t.RefuseHeat, t.RefuseChance, roll);
     }
 

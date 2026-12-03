@@ -122,7 +122,7 @@ static class Markers
     /// <summary>Cached for half a second of real time. UI only.</summary>
     internal static List<(MapNode Node, string Label)> Targets(Run run)
     {
-        double now = App.Clock.Time.Seconds;
+        double now = App.Clock.Time.Seconds; // determinism: UI map marker cache TTL only
         if (_cache is { } c && c.Run == run && now - c.Time < 0.5) return c.List;
         var list = Compute(run);
         _cache = (run, now, list);

@@ -368,7 +368,7 @@ public static class EventRunner
         {
             Log.Info($"event choice ignored: {e.ID} choice {choiceIndex + 1} needs {unmet}");
             // UI only, for the player who clicked: the choice did nothing, so say why.
-            if (playerIndex == run.Game.LocalPlayerIndex) Ux.UxKit.ChatLine(run.Game, EventText.Reason(unmet));
+            if (playerIndex == run.Game.LocalPlayerIndex) Ux.UxKit.ChatLine(run.Game, EventText.Reason(unmet)); // determinism: chat refusal line for the local player only
             return;
         }
         var lines = new List<string>();

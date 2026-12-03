@@ -380,7 +380,7 @@ internal static class ShipAiController
             int amount = Math.Min(left, Math.Min(capacity, room));
             if (amount <= 0) break;
             var job = ship.Resources.ManualResourceTransfer(n, sink, amount, sticky: false, TradeType.None, 0, autoCancel: true, confirmed: true, ship.Jobs.AllocGlobalJobID());
-            job.PlayerTimeIssued = App.Clock.Time;
+            job.PlayerTimeIssued = App.Clock.Time; // determinism: vanilla display timestamp only (not read by sim)
             left -= amount;
             room -= amount;
         }
@@ -593,7 +593,7 @@ internal static class ShipAiController
         if (current?.Target is Part p && p.Ship == target && Fits(p.Rules, act)) return;
         if (!picks.TryGetValue((act, target), out var part)) picks[(act, target)] = part = PickPart(ship, target, act);
         if (part is null || weapon.Rules.IsShipWideExplicitTargetingSuppressed(ship, part)) return;
-        var wt = new WeaponTarget(weapon, part, ship.Weapons.AllocGlobalTargetID()) { PlayerTimeGiven = App.Clock.Time };
+        var wt = new WeaponTarget(weapon, part, ship.Weapons.AllocGlobalTargetID()) { PlayerTimeGiven = App.Clock.Time }; // determinism: vanilla display timestamp only (not read by sim)
         weapon.ExplicitTargets.EnqueueTarget(wt, append: false, confirmed: true);
     }
 

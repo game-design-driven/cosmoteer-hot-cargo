@@ -213,7 +213,7 @@ static class CurrentArrows
         middle /= _centers.Count;
         float share = run.T.Worlds.CurrentSideShare;
         float spacing = sim.Nebulas.TriangleSize / 3f;
-        float phase = (float)(App.Clock.Time.Seconds * 120.0 % spacing);
+        float phase = (float)(App.Clock.Time.Seconds * 120.0 % spacing); // determinism: UI current arrow animation phase only
         Rect view = sim.WorldViewRect.BoundingRect.Inflate(spacing);
         var line = sim.Rules.SimGui.ShipVelocityLine;
         var color = new Color(0.55f, 0.95f, 1f, 0.5f);

@@ -127,7 +127,7 @@ public static class SharedChoiceArea
         {
             var run = RequireRun();
             var mode = (Cosmoteer.Modes.Career.CareerSimModeManager)run.Game.Sim.Mode;
-            Log.Info($"AUTOTEST LISTEN player {run.Game.LocalPlayerIndex}: channels [{string.Join(", ", mode.OpenComms.SelectMany(kv => kv.Value.Select(c => $"{c.Metadata.PlainShipName} (player {c.Metadata.PlayerIndex}) to {kv.Key.Metadata.PlainShipName}")))}]; " +
+            Log.Info($"AUTOTEST LISTEN player {run.Game.LocalPlayerIndex}: channels [{string.Join(", ", mode.OpenComms.SelectMany(kv => kv.Value.Select(c => $"{c.Metadata.PlainShipName} (player {c.Metadata.PlayerIndex}) to {kv.Key.Metadata.PlainShipName}")))}]; " + // determinism: autotest listen-in diagnostic log line only
                      $"hails {ListenIn.Hails(run).Count}, shown {ListenIn.ShownCount}; windows [" +
                      string.Join(", ", run.Game.Gui.FloatingWindows.Children.OfType<Cosmoteer.Modes.Career.Comms.CommWindow>().Select(w =>
                          $"{w.Caller.Metadata.PlainShipName} to {w.Callee.Metadata.PlainShipName}: call {mode.CanShipCallShip(w.Caller, w.Callee)} answer {mode.WillShipAnswerCall(w.Caller, w.Callee)} dialogue {w.Callee.AI?.WillProvideDialogue(w.Caller)} listen {ListenIn.SpeakerOf(w) is not null}")) + "]");

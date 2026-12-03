@@ -67,6 +67,6 @@ public static class Outage
     /// <summary>Spec 922: a blocked gain. Discrete gains show "+0" on the heat panel; time and trail heat come in tiny steps and do not.</summary>
     internal static void OnGainBlocked(Run run, float amount)
     {
-        if (amount >= 0.5f) LastBlockedShownAt = Halfling.App.Clock.Time.Seconds;
+        if (amount >= 0.5f) LastBlockedShownAt = Halfling.App.Clock.Time.Seconds; // determinism: UI heat panel flash timestamp only
     }
 }

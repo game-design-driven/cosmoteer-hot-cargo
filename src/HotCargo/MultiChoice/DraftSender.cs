@@ -28,7 +28,7 @@ public static class DraftSender
     public static void Flush()
     {
         if (Pending.Count == 0 || Run.Current is not { } run) return;
-        double now = Halfling.App.Clock.Time.Seconds;
+        double now = Halfling.App.Clock.Time.Seconds; // determinism: UI draft hover send rate limit only
         // Old pages leave their send times behind; they matter only for SendSeconds.
         if (LastSend.Count > 256) LastSend.Clear();
         foreach (var (key, value) in Pending.ToList())

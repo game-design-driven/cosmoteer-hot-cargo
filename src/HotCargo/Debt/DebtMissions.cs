@@ -80,7 +80,7 @@ static class DebtMissions
             if (__result is null || RunOf(game) is not { } run) return;
             try
             {
-                if (PaidDebt(run, __instance._mission, run.Game.LocalPlayerIndex) is not { } d) return;
+                if (PaidDebt(run, __instance._mission, run.Game.LocalPlayerIndex) is not { } d) return; // determinism: mission window payoff line for the local player only
                 __result = $"<bad>{DebtArea.Format("PayoffLineFmt", __instance.GetScaledMoney(game).ToString("N0"), Lenders.Name(d.Faction))}</bad>";
             }
             catch (Exception ex) { Errors.Report("debt payoff line", ex.Message, ex); }

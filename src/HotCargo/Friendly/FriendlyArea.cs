@@ -94,19 +94,19 @@ public static class FriendlyArea
         Autotest.Commands["fr_money_mark"] = _ =>
         {
             var run = Autotest.RequireRun();
-            _money = run.Game.GetPlayerState(run.Game.LocalPlayerIndex, deterministic: true).Money;
+            _money = run.Game.GetPlayerState(run.Game.LocalPlayerIndex, deterministic: true).Money; // determinism: autotest command records local player money
             _theft = -(int)MathF.Round((run.State.Friendly.Troublemakers.FirstOrDefault()?.Pay ?? 0) * run.T.Friendly.TroublemakerTheftFactor);
             _crew = Sim().Ships.HumanPlayerSignificantShips.Sum(s => s.Crew.Assigned.Count);
         };
         // fr_trouble_theft: minus the theft of the first troublemaker at the mark. fr_crew_delta: crew change since the mark.
         Autotest.Fields["fr_trouble_theft"] = () => _theft;
         Autotest.Fields["fr_crew_delta"] = () => Sim().Ships.HumanPlayerSignificantShips.Sum(s => s.Crew.Assigned.Count) - _crew;
-        Autotest.Fields["fr_money_delta"] = () => Autotest.RequireRun().Game.GetPlayerState(Autotest.RequireRun().Game.LocalPlayerIndex, deterministic: true).Money - _money;
+        Autotest.Fields["fr_money_delta"] = () => Autotest.RequireRun().Game.GetPlayerState(Autotest.RequireRun().Game.LocalPlayerIndex, deterministic: true).Money - _money; // determinism: autotest field reads local player money
         // fr_set <field> <value>: sets a Friendly tunable.
         Autotest.Commands["fr_set"] = arg => Autotest.SetField(Autotest.RequireRun().T.Friendly, arg);
         AddApprenticeAutotest();
         // fr_player_ships: ships of the local player. fr_joined: 1 when the last joined ship is the local player's, commandable and without AI.
-        Autotest.Fields["fr_player_ships"] = () => Sim().Ships.HumanPlayerShips.Count(s => s.Metadata.PlayerIndex == Autotest.RequireRun().Game.LocalPlayerIndex);
+        Autotest.Fields["fr_player_ships"] = () => Sim().Ships.HumanPlayerShips.Count(s => s.Metadata.PlayerIndex == Autotest.RequireRun().Game.LocalPlayerIndex); // determinism: autotest field counts local player ships
         Autotest.Fields["fr_joined"] = () => Join.Last is { } id && Sim().Ships[id] is { } s && s.Commands.IsCommandableByLocalPlayer && s.AI is null ? 1 : 0;
         // fr_joined_crew: crew of the last joined ship, when all of them have its allegiance; else -1.
         Autotest.Fields["fr_joined_crew"] = () => Join.Last is { } id && Sim().Ships[id] is { } s

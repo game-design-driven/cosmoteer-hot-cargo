@@ -57,7 +57,7 @@ public static class DebtArea
     internal static string MoneyTipLines(Run run)
     {
         if (run.State.Result != RunResult.Running || run.Game.Sim is not { } sim) return "";
-        int me = run.Game.LocalPlayerIndex;
+        int me = run.Game.LocalPlayerIndex; // determinism: money tooltip text for the local player only
         string credit = Format("MoneyTipCreditFmt", Cosmoteer.Extensions.ToXmlCostString((int)Math.Min(int.MaxValue, Lenders.CreditLeft(run, sim, me))),
             Lenders.Name(Lenders.OverdraftLender(run, sim, me)));
         var mine = run.State.Debt.OfPlayer(me).ToList();

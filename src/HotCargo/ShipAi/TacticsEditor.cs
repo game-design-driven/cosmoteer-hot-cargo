@@ -859,7 +859,7 @@ internal sealed class TacticsEditor : WindowBox
         }
         string text = ShipAiModel.Encode(_rows), cargo = Autonomy.AutonomyModel.Encode(_cargo);
         _sent = _shown = StateKey(text, _auto, cargo, _recall);
-        _sentAt = App.Clock.Time.Seconds;
+        _sentAt = App.Clock.Time.Seconds; // determinism: UI editor send debounce timer only
         _run.Game.NetManager.EnqueueInput(new TacticsInput(_ship, text, _auto, cargo, _recall));
     }
 
@@ -960,7 +960,7 @@ internal sealed class TacticsEditor : WindowBox
         Note(Format("ToSelectedFmt", ships.Count));
     }
 
-    void Note(string text) => (_note, _noteUntil) = (text, App.Clock.Time.Seconds + 3.0);
+    void Note(string text) => (_note, _noteUntil) = (text, App.Clock.Time.Seconds + 3.0); // determinism: UI editor status note timer only
 
     // ---- Sim state
 
@@ -984,7 +984,7 @@ internal sealed class TacticsEditor : WindowBox
 
     void Refresh()
     {
-        double now = App.Clock.Time.Seconds;
+        double now = App.Clock.Time.Seconds; // determinism: UI editor refresh timer only
         if (now >= _nextRefresh)
         {
             _nextRefresh = now + 0.25;
@@ -1024,7 +1024,7 @@ internal sealed class TacticsEditor : WindowBox
     void UpdateStatus(ShipTactics? t)
     {
         string status;
-        if (_note is not null && App.Clock.Time.Seconds < _noteUntil) status = _note;
+        if (_note is not null && App.Clock.Time.Seconds < _noteUntil) status = _note; // determinism: UI editor status note expiry check only
         else if (!_run.T.ShipAi.Enabled) status = Text("StatusDisabled");
         else if (t is not { Auto: true }) status = Text("StatusOff");
         else if (t.Waiting) status = Text("StatusWaiting");

@@ -408,12 +408,12 @@ public static class ShipAiArea
             var run = Autotest.RequireRun();
             if (run.IsMultiplayer) throw new InvalidOperationException("tactics_ally is single player only");
             var sim = run.Game.Sim;
-            var first = sim.Ships.HumanPlayerShips.Where(s => s.IsLocalPlayerShip).MinBy(s => s.UniqueID) ?? throw new InvalidOperationException("no own ship");
+            var first = sim.Ships.HumanPlayerShips.Where(s => s.IsLocalPlayerShip).MinBy(s => s.UniqueID) ?? throw new InvalidOperationException("no own ship"); // determinism: single-player autotest command selects own ship
             using var stream = new MemoryStream();
             first.SaveDesign(stream);
             var ally = Ship.Load(stream.ToArray(), first.Metadata.PlainShipName + " II", first.Metadata.PlayerIndex, builtByPlayer: true, randSeed: 777UL);
             // Each copy one ring further out: two copies on the same ring can land side by side, closer than the spacing rules.
-            int own = sim.Ships.HumanPlayerShips.Count(s => s.IsLocalPlayerShip);
+            int own = sim.Ships.HumanPlayerShips.Count(s => s.IsLocalPlayerShip); // determinism: single-player autotest command counts own ships
             ally.WorldCenter = Autotest.ClearSpotNear(sim, first.DetWorldCenter, own * (first.WorldBoundingRadius * 2f + 300f), ally.WorldBoundingRadius);
             sim.Ships.Add(ally);
             ally.InitializeToMax();

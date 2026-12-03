@@ -22,7 +22,7 @@ static class ReadyBlockPatch
     {
         if (Run.Current is not { } run || run.Game != game || !RelaysArea.Blocks(run)) return true;
         Log.Info("relays: a relay jump is blocked by the lockdown");
-        if (playerID == game.NetManager.LocalPlayerID)
+        if (playerID == game.NetManager.LocalPlayerID) // determinism: UI blocked notice for the local player only
         {
             string line = RelaysArea.Text("Blocked" + RelaysArea.ActiveHere(run)!.Kind);
             Run.OnNextFrame(() => UxKit.Guard("relay blocked line", () => game.Gui.ShowAreaName(line)));

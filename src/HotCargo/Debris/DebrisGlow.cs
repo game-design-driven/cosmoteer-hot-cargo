@@ -52,7 +52,7 @@ static class DebrisGlow
         }
         if (count == 0) return;
         // One color for the batch: the oldest glowing piece sets the brightness.
-        float pulse = 0.55f + 0.45f * MathF.Sin((float)Halfling.App.Clock.Time.Seconds * (3f + 6f * level));
+        float pulse = 0.55f + 0.45f * MathF.Sin((float)Halfling.App.Clock.Time.Seconds * (3f + 6f * level)); // determinism: glow pulse animation only, never read by sim
         _renderer.Draw(_sim, new Color(1f, 0.45f + 0.25f * (1f - level), 0.1f, (0.35f + 0.65f * level) * pulse));
     });
 }

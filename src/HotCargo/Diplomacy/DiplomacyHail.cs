@@ -124,7 +124,7 @@ public sealed class DiplomacyHail : IHailProvider
     {
         var run = Run.Current ?? throw new InvalidOperationException("no run");
         var sim = caller.Sim ?? throw new InvalidOperationException("caller has no sim");
-        int player = run.Game.LocalPlayerIndex;
+        int player = run.Game.LocalPlayerIndex; // determinism: comms page view for the local player only
         // One shared choice domain per page (CommsHail limit): a page that another provider owns (an event page) shows no diplomacy options.
         if (page.Shared is { } owner && owner.Domain != DiplomacyChoiceDomain.Name) return;
         page.Shared = (DiplomacyChoiceDomain.Name, DiplomacyChoiceDomain.Serial(callee));
