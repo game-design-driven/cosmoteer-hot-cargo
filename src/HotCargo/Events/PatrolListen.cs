@@ -75,7 +75,7 @@ public static class PatrolListen
         s.Listen = new PatrolListenState { Ship = ship.UniqueID, Cell = sensor.Location, Target = target.UniqueID, StartSeconds = run.State.GameSeconds };
         Log.Info($"patrol listen: {ship.Metadata.PlainShipName} listens to {target.Metadata.PlainShipName}");
         // UI only.
-        Ux.UxKit.ChatLine(run.Game, Text("StartFmt", ship.Metadata.XmlShipName, target.Metadata.XmlShipName));
+        Ui.UxKit.ChatLine(run.Game, Text("StartFmt", ship.Metadata.XmlShipName, target.Metadata.XmlShipName));
     }
 
     /// <summary>Sim tick (Run.Hooks): breaks the listen, or ends it with a roll from the sim random generator.</summary>
@@ -128,8 +128,8 @@ public static class PatrolListen
     /// <summary>UI only: every machine shows the same line in the center and in the chat.</summary>
     static void Say(GameRoot game, string xml)
     {
-        Ux.UxKit.CenterText(game, xml);
-        Ux.UxKit.ChatLine(game, xml);
+        Ui.UxKit.CenterText(game, xml);
+        Ui.UxKit.ChatLine(game, xml);
     }
 
     // ---- Progress bar (UI only): above the sensor array, every frame, for every player.
@@ -158,7 +158,7 @@ public static class PatrolListen
     public static float? Progress(Run run) =>
         run.State.Events.Listen is { } l ? PatrolListenModel.Progress(run.State.GameSeconds, l.StartSeconds, run.T.Events.ListenSeconds) : null;
 
-    static void OnDrawOverlays(object? sender, EventArgs e) => Ux.UxKit.Guard("patrol listen bar", () =>
+    static void OnDrawOverlays(object? sender, EventArgs e) => Ui.UxKit.Guard("patrol listen bar", () =>
     {
         if (Run.Current is not { } run || _sim is null || run.Game.Sim != _sim || run.State.Events.Listen is not { } l) return;
         if (SensorOf(_sim, l) is not { Ship: { } ship } part || Progress(run) is not { } progress) return;

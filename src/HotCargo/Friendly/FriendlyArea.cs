@@ -44,7 +44,7 @@ public static class FriendlyArea
         if (sim.Ships[id] is not { IsJunk: false } ship) return;
         ship.Tags?.Remove(EventHail.CarrierTag);
         run.State.Diplomacy.Leaving.Add(new Diplomacy.Leaving { Ship = id, Due = run.State.GameSeconds + run.T.Friendly.LeaveDelaySeconds });
-        Ux.UxKit.ChatLine(run.Game, Text("LeavesFmt", ship.Metadata.XmlShipName));
+        Ui.UxKit.ChatLine(run.Game, Text("LeavesFmt", ship.Metadata.XmlShipName));
         Log.Info($"friendly: {ship.Metadata.PlainShipName} leaves the system");
     }
 
@@ -67,8 +67,8 @@ public static class FriendlyArea
     /// <summary>UI only: every machine shows the same line in the center and in the chat.</summary>
     internal static void Say(GameRoot game, string xml)
     {
-        Ux.UxKit.CenterText(game, xml);
-        Ux.UxKit.ChatLine(game, xml);
+        Ui.UxKit.CenterText(game, xml);
+        Ui.UxKit.ChatLine(game, xml);
     }
 
     static int _money, _theft, _crew; // static-state: autotest baseline counters

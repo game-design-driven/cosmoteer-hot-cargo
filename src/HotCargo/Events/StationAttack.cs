@@ -47,8 +47,8 @@ static class StationAttack
     /// <summary>UI only: every machine shows the same line in the center and in the chat.</summary>
     static void Say(GameRoot game, string xml)
     {
-        Ux.UxKit.CenterText(game, xml);
-        Ux.UxKit.ChatLine(game, xml);
+        Ui.UxKit.CenterText(game, xml);
+        Ui.UxKit.ChatLine(game, xml);
     }
 
     /// <summary>Spec 90: the roll is due a while after the first arrival in a system. A jump leaves a running attack behind.</summary>
@@ -206,7 +206,7 @@ static class StationAttack
                     if (amount != 0) { run.Mode.AddFactionReputation(faction.ID, amount); lines.Add(EventText.Reputation(faction.ID, amount)); }
                 }
                 Say(run.Game, Text("RepelledHelpedFmt", name));
-                foreach (var line in lines) Ux.UxKit.ChatLine(run.Game, line);
+                foreach (var line in lines) Ui.UxKit.ChatLine(run.Game, line);
                 break;
             case AttackEnd.Repelled:
                 Say(run.Game, Text("RepelledFmt", name));
@@ -228,7 +228,7 @@ static class StationAttack
         }
         a.Phase = AttackPhase.Rebuild;
         a.Since = a.DebrisSeen = run.State.GameSeconds;
-        Ux.UxKit.ChatLine(run.Game, Text("RebuildStartFmt", name));
+        Ui.UxKit.ChatLine(run.Game, Text("RebuildStartFmt", name));
     }
 
     /// <summary>
@@ -252,7 +252,7 @@ static class StationAttack
         if (destroyed == 0)
         {
             Log.Info($"station attack: {station.Metadata.PlainShipName} is rebuilt: {a.Rebuilt} parts from {a.DebrisTaken} debris parts");
-            Ux.UxKit.ChatLine(run.Game, Text("RebuildDoneFmt", name));
+            Ui.UxKit.ChatLine(run.Game, Text("RebuildDoneFmt", name));
             run.State.Events.Attack = null;
             return;
         }
@@ -260,7 +260,7 @@ static class StationAttack
         {
             if (now - a.DebrisSeen < t.StationRebuildWaitSeconds) return;
             Log.Info($"station attack: no debris near {station.Metadata.PlainShipName}; {destroyed} parts left to its own stock");
-            Ux.UxKit.ChatLine(run.Game, Text("RebuildStockFmt", name));
+            Ui.UxKit.ChatLine(run.Game, Text("RebuildStockFmt", name));
             run.State.Events.Attack = null;
             return;
         }

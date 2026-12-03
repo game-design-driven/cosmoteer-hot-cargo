@@ -115,7 +115,7 @@ internal sealed class PastRunsDialog : DialogBase
     public override void Pushed()
     {
         base.Pushed();
-        Ux.UxKit.FitToScreen(_window, RootWidget.ScreenRect);
+        Ui.UxKit.FitToScreen(_window, RootWidget.ScreenRect);
         Open = this;
     }
 

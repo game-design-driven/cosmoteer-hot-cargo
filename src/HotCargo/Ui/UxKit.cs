@@ -3,15 +3,16 @@ using Cosmoteer.Game.Gui;
 using Cosmoteer.Localization;
 using Halfling;
 using Halfling.Events;
+using Halfling.Geometry;
 using Halfling.Graphics.Text;
 using Halfling.Gui;
 using Halfling.Gui.Components.Text;
 using Cosmoteer.Gui;
 using HotCargo.Core;
 
-namespace HotCargo.Ux;
+namespace HotCargo.Ui;
 
-/// <summary>Small shared helpers for the UX area: switches, strings, the chat log.</summary>
+/// <summary>Small shared UI helpers: switches, strings, the chat log, banners and window fitting.</summary>
 public static class UxKit
 {
     static readonly UxTunables Defaults = new();
@@ -79,6 +80,62 @@ public static class UxKit
 
     /// <summary>Center texts on screen now. A new one goes below them, so two alerts at once do not draw over each other.</summary>
     static readonly List<Label> CenterTexts = [];
+    static int _bannerCount;
+
+    /// <summary>A colored banner under the area name position. Banners that come together stack instead of overlapping.</summary>
+    public static async void Banner(GameRoot game, string text, Halfling.Graphics.Color color)
+    {
+        // async void: an exception here would end the game, so it reports instead.
+        try { await ShowBanner(game, text, color); }
+        catch (Exception ex) { Errors.Report("ux banner", ex.Message, ex); }
+    }
+
+    static async Task ShowBanner(GameRoot game, string text, Halfling.Graphics.Color color)
+    {
+        var lbl = new Label
+        {
+            AnchorRect = AnchorPresets.TopCenter,
+            Y = 165f + 40f * (_bannerCount++ % 4),
+            Text = text,
+            InputBlockMode = InputBlockMode.Never,
+        };
+        lbl.TextRenderer.Font = WidgetRules.Instance.ShadowFont;
+        lbl.TextRenderer.FontSize = 30;
+        lbl.TextRenderer.Color = color;
+        lbl.TextRenderer.HAlignment = HAlignment.Center;
+        lbl.TextRenderer.VAlignment = VAlignment.Top;
+        lbl.TextRenderer.OversizeMode = OversizeMode.None;
+        lbl.TextRenderer.Clip = false;
+        lbl.AutoSize.AutoWidthMode = AutoSizeMode.Enable;
+        lbl.AutoSize.AutoHeightMode = AutoSizeMode.Enable;
+        lbl.AutoSize.Anchor = new Vector2(0.5f, 0f);
+        game.Gui.RootWidget.AddChild(lbl);
+        try
+        {
+            await lbl.FadeIn(0.3f);
+            await App.Clock.UntilElapsed(4f);
+            await lbl.FadeOut(1f);
+        }
+        finally
+        {
+            game.Gui.RootWidget.Children.Remove(lbl);
+            _bannerCount = Math.Max(0, _bannerCount - 1);
+        }
+    }
+
+    /// <summary>Strips XML tags from a formatted string (keeps raw text and entities).</summary>
+    public static string StripXml(string xml)
+    {
+        var sb = new System.Text.StringBuilder(xml.Length);
+        bool inTag = false;
+        foreach (char ch in xml)
+        {
+            if (ch == '<') inTag = true;
+            else if (ch == '>') inTag = false;
+            else if (!inTag) sb.Append(ch);
+        }
+        return sb.ToString();
+    }
 
     static async Task ShowCenterText(GameRoot game, string xml, float holdSeconds)
     {

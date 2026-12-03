@@ -226,7 +226,7 @@ public static class HunterSpawner
         }
         LastSpawned = spawnedIds;
         WavesSpawned++;
-        ShowAlert(run, firstOfStage ? Ux.UxKit.StageText(stageName) : Ux.UxKit.Text("StageGeneric"));
+        ShowAlert(run, firstOfStage ? Ui.UxKit.StageText(stageName) : Ui.UxKit.Text("StageGeneric"));
     }
 
     static int StoredFuel(Ship ship) => ship.Resources.GetResourceTotal(GameApp.Rules.FtlFuelResource, includeStored: true, includeCarried: false);
@@ -359,7 +359,7 @@ public static class HunterSpawner
     /// <summary>UI and audio only. It changes no sim state, so it is safe in the sim tick on every client.</summary>
     static void ShowAlert(Run run, string text)
     {
-        if (run.T.Ux.HunterCenterText) Ux.UxKit.CenterText(run.Game, text);
+        if (run.T.Ux.HunterCenterText) Ui.UxKit.CenterText(run.Game, text);
         App.Audio.Play(GameApp.Rules.CareerMode.Wanted.WantedAlertSound, AudioGroups.Interface);
     }
 }

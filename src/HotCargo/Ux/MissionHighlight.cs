@@ -12,6 +12,7 @@ using Halfling.Pooling;
 using HarmonyLib;
 using HotCargo.Core;
 using System.Runtime.CompilerServices;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 

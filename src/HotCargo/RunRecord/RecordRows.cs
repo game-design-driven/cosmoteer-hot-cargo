@@ -36,14 +36,14 @@ public static class RecordRows
 
     /// <summary>Spec 2591: the tooltip of a score in the Past Runs table: its parts in the breakdown style, or why it has none.</summary>
     public static string ScoreTip(RunEntry e) => ScoreSteps(e) is { } b
-        ? Ux.BreakdownText.Tooltip(Format("ScoreTipFmt", Cell(e, RunColumn.Score)), b, higherIsGood: true)
+        ? Ui.BreakdownText.Tooltip(Format("ScoreTipFmt", Cell(e, RunColumn.Score)), b, higherIsGood: true)
         : Text("ScoreNoParts");
 
     /// <summary>Spec 2591: the score parts of the selected run under the Past Runs table, or "" without a selection.</summary>
     public static string ScoreDetail(RunEntry? e) => e switch
     {
         null => "",
-        _ when ScoreSteps(e) is { } b => Format("DetailFmt", Date(e)) + Ux.BreakdownText.Steps(b, higherIsGood: true),
+        _ when ScoreSteps(e) is { } b => Format("DetailFmt", Date(e)) + Ui.BreakdownText.Steps(b, higherIsGood: true),
         _ => Format("DetailNoPartsFmt", Date(e)),
     };
 
@@ -55,7 +55,7 @@ public static class RecordRows
     {
         var numbers = Enum.GetValues<RunColumn>().Where(c => c > RunColumn.Score)
             .Select(c => Format("EndNumberFmt", Text("Col" + c), Cell(e, c)));
-        string parts = ScoreSteps(e) is { } b ? Ux.BreakdownText.Steps(b, higherIsGood: true) : "";
+        string parts = ScoreSteps(e) is { } b ? Ui.BreakdownText.Steps(b, higherIsGood: true) : "";
         return Format("EndResultFmt", Cell(e, RunColumn.Result), reason) + Format("EndScoreFmt", Cell(e, RunColumn.Score)) + parts
             + "\n\n" + string.Join(Text("EndNumberSep"), numbers);
     }

@@ -8,7 +8,7 @@ using Cosmoteer.Simulation;
 using HarmonyLib;
 using HotCargo.Core;
 using HotCargo.Hunters;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Factions;
 

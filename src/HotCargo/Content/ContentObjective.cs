@@ -22,7 +22,7 @@ using Halfling.Serialization;
 using Halfling.Serialization.Generic;
 using HotCargo.Core;
 using VanillaMission = Cosmoteer.Modes.Career.Missions.Mission;
-using HotCargo.Ux;
+using HotCargo.Ui;
 using HotCargo.Content.Escorts;
 
 namespace HotCargo.Content;
@@ -1132,5 +1132,5 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         Run.OnNextFrame(() => UxKit.Guard("content line", () => { game.Gui.ShowAreaName(line); UxKit.ChatLine(game, line); }));
 
     static void Alert(GameRoot game, string line) =>
-        Run.OnNextFrame(() => UxKit.Guard("content alert", () => { UxKit.ChatLine(game, line); ShipAlerts.Banner(game, line, Cosmoteer.Gui.WidgetRules.Instance.BadTextColor); }));
+        Run.OnNextFrame(() => UxKit.Guard("content alert", () => { UxKit.ChatLine(game, line); UxKit.Banner(game, line, Cosmoteer.Gui.WidgetRules.Instance.BadTextColor); }));
 }

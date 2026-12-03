@@ -49,8 +49,8 @@ static class VaultDropPatch
         // Destruction can run on a worker thread, so the toast and the chat line wait for the next frame.
         Run.OnNextFrame(() =>
         {
-            Ux.UxKit.CenterText(run.Game, text);
-            Ux.UxKit.ChatLine(run.Game, text);
+            Ui.UxKit.CenterText(run.Game, text);
+            Ui.UxKit.ChatLine(run.Game, text);
         });
     });
 

@@ -365,7 +365,7 @@ public static class EventRunner
         {
             Log.Info($"event choice ignored: {e.ID} choice {choiceIndex + 1} needs {unmet}");
             // UI only, for the player who clicked: the choice did nothing, so say why.
-            if (playerIndex == run.Game.LocalPlayerIndex) Ux.UxKit.ChatLine(run.Game, EventText.Reason(unmet)); // determinism: chat refusal line for the local player only
+            if (playerIndex == run.Game.LocalPlayerIndex) Ui.UxKit.ChatLine(run.Game, EventText.Reason(unmet)); // determinism: chat refusal line for the local player only
             return;
         }
         var lines = new List<string>();
@@ -389,7 +389,7 @@ public static class EventRunner
         {
             run.CountHeatBuy();
             Log.Info($"heat buy: {e.ID} choice {choiceIndex + 1}; recent buys {run.State.HeatBuys:0.00}, factor now {run.HeatBuyFactor():0.00}");
-            if (!run.HeatBuyOpen()) Run.OnNextFrame(() => Ux.UxKit.ChatLine(run.Game, Cosmoteer.Localization.Strings.GetText("HotCargoEvents/HeatBuyClosedChat")));
+            if (!run.HeatBuyOpen()) Run.OnNextFrame(() => Ui.UxKit.ChatLine(run.Game, Cosmoteer.Localization.Strings.GetText("HotCargoEvents/HeatBuyClosedChat")));
         }
         // Tokens fill after the effects, so a text sees the counts that the choice left.
         string outcomeText = EventText.Fill(outcome.Text, Vaults.CountFleetTech(sim), p);
@@ -706,7 +706,7 @@ public static class EventRunner
         if (o.ContactTurns != ContactReaction.None) HandOverObjective.React(run, sim, p.Carrier, o.ContactTurns);
         if (o.Effect.Length > 0) Effects[o.Effect](run, sim, playerIndex, p, lines);
         // UI only: the chat tells every player the result.
-        if (o.Chat && o.Text.Length > 0) Ux.UxKit.ChatLine(run.Game, EventText.Fill(o.Text, run.State.FleetTech, p));
+        if (o.Chat && o.Text.Length > 0) Ui.UxKit.ChatLine(run.Game, EventText.Fill(o.Text, run.State.FleetTech, p));
     }
 
     /// <summary>Gains split between the human players like a mission reward. A loss comes from the chooser and stops at 0.</summary>

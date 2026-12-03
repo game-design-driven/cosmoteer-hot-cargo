@@ -72,7 +72,7 @@ internal sealed class ShareResourcesInput : MPInput
         run.State.SharedResources = On;
         string who = SharedChoice.SharedChoices.PlayerName(run, playerID);
         Log.Info($"share resources: {who} (player {playerIndex}) turns it {(On ? "on" : "off")}");
-        Ux.UxKit.ChatLine(game, $"<limited_color>{Halfling.StringTools.EscapeForXml(Ai.AiText.Format(On ? "ShareOnFmt" : "ShareOffFmt", who))}</limited_color>");
+        Ui.UxKit.ChatLine(game, $"<limited_color>{Halfling.StringTools.EscapeForXml(Ai.AiText.Format(On ? "ShareOnFmt" : "ShareOffFmt", who))}</limited_color>");
     });
 }
 

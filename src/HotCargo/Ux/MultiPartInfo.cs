@@ -4,6 +4,7 @@ using Halfling;
 using Halfling.Geometry;
 using Halfling.Graphics;
 using HarmonyLib;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 

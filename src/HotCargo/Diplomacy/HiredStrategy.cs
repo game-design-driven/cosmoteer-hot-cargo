@@ -38,7 +38,7 @@ internal sealed class HiredStrategy : AIStrategyModule
         if (!hire.Fleeing && health < (hire.Merc ? t.MercFleeHealth : t.HiredFleeHealth))
         {
             hire.Fleeing = true;
-            Ux.UxKit.ChatLine(run.Game, DipText.Format("HireFleeFmt", ship.Metadata.XmlShipName));
+            Ui.UxKit.ChatLine(run.Game, DipText.Format("HireFleeFmt", ship.Metadata.XmlShipName));
             Log.Info($"diplomacy: hired {ship.Metadata.PlainShipName} runs at health {health:0.00}");
         }
         if (hire.Fleeing)

@@ -253,8 +253,8 @@ public static class ContractBook
         // did not fail. A withdrawn offer never reaches the mission log, so the vanilla MISSION FAILED banner cannot show. Mission names are XML already.
         if (dismissed.Count == 0) return;
         foreach (string name in dismissed.Values)
-            Ux.UxKit.ChatLine(run.Game, Strings.FormatText("HotCargoContracts/RivalDismissedChatFmt", name, m.Name.Text));
-        Ux.UxKit.CenterText(run.Game, dismissed.Count == 1
+            Ui.UxKit.ChatLine(run.Game, Strings.FormatText("HotCargoContracts/RivalDismissedChatFmt", name, m.Name.Text));
+        Ui.UxKit.CenterText(run.Game, dismissed.Count == 1
             ? Strings.FormatText("HotCargoContracts/RivalDismissedBannerFmt", dismissed.Values.Single(), m.Name.Text)
             : Strings.FormatText("HotCargoContracts/RivalsDismissedBannerFmt", dismissed.Count, m.Name.Text));
         RivalNotices++;
@@ -293,8 +293,8 @@ public static class ContractBook
         Onboarding.RunLog.SoldOut(run, ClientName(m), m.Name.Text, heat);
         InformantWarnings++;
         // UI only, after the wave alert so that this text replaces the generic one.
-        Ux.UxKit.CenterText(run.Game, Strings.FormatText("HotCargoContracts/InformantBannerFmt", client, contract));
-        Ux.UxKit.ChatLine(run.Game, Strings.FormatText("HotCargoContracts/InformantChatFmt", client, contract, heat.ToString("0.#")));
+        Ui.UxKit.CenterText(run.Game, Strings.FormatText("HotCargoContracts/InformantBannerFmt", client, contract));
+        Ui.UxKit.ChatLine(run.Game, Strings.FormatText("HotCargoContracts/InformantChatFmt", client, contract, heat.ToString("0.#")));
     }
 
     /// <summary>Heat that the trail added since game start. For autotests only; not sim state.</summary>

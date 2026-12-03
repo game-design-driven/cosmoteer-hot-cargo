@@ -17,7 +17,7 @@ static class FlatButton
         foreach (var r in new[] { b.StateNormalTextRenderer, b.StateHighlightedTextRenderer, b.StatePressedTextRenderer, b.StateDisabledTextRenderer })
             r.XmlFormatting = true;
         b.Text = text;
-        if (tip is not null) b.ToolTips.TextProvider = new Ux.LiveText(() => tip);
+        if (tip is not null) b.ToolTips.TextProvider = new LiveText(() => tip);
         b.Clicked += (_, _) => Errors.Guard("button " + text, click);
         return b;
     }

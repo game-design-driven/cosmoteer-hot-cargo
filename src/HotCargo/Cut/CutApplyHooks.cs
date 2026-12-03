@@ -54,19 +54,19 @@ static class CutApplyHooks
     }
 
     [HarmonyPostfix, HarmonyPatch("OnConstructClicked")]
-    static void Construct(BuildToolbox __instance) => Ux.UxKit.Guard("edit apply", () =>
+    static void Construct(BuildToolbox __instance) => Ui.UxKit.Guard("edit apply", () =>
     {
         if (__instance._ship is not { IsConstructionLegal: true }) return;
         Send(__instance, (run, ship, e) => e.Pending(run, ship) ? e.Apply(ship, discard: false) : null);
     });
 
     [HarmonyPostfix, HarmonyPatch("OnDiscardBlueprintChangesClicked")]
-    static void Discard(BuildToolbox __instance) => Ux.UxKit.Guard("edit discard", () =>
+    static void Discard(BuildToolbox __instance) => Ui.UxKit.Guard("edit discard", () =>
         Send(__instance, (run, ship, e) => e.Pending(run, ship) ? e.Apply(ship, discard: true)
             : __instance.IsEditingBlueprints && e.Running(run, ship) ? e.Cancel(ship) : null));
 
     [HarmonyPostfix, HarmonyPatch("OnCancelAllClicked")]
-    static void CancelAll(BuildToolbox __instance) => Ux.UxKit.Guard("edit cancel all", () =>
+    static void CancelAll(BuildToolbox __instance) => Ui.UxKit.Guard("edit cancel all", () =>
         Send(__instance, (run, ship, e) => e.Running(run, ship) ? e.Cancel(ship) : null));
 
     /// <summary>

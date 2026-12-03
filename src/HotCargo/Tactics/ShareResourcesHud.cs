@@ -28,10 +28,10 @@ static class ShareResourcesHud
     /// For autotests: the state that the switch shows now ("Share resources: ON" or "OFF"), or null while the players cannot see it:
     /// hidden, off the screen, or under a vanilla panel or an open window (Ux.HudStack.Visible).
     /// </summary>
-    internal static string? Label => _button is { } b && _game is { } g && _shown is { } on && Ux.HudStack.Visible(g.Gui, b) ? State(on) : null;
+    internal static string? Label => _button is { } b && _game is { } g && _shown is { } on && Ui.HudStack.Visible(g.Gui, b) ? State(on) : null;
 
     /// <summary>For test logs: where the switch is and what covers it.</summary>
-    internal static string Report() => _button is { } b && _game is { } g ? Ux.HudStack.Report(g.Gui, b) : "no switch yet";
+    internal static string Report() => _button is { } b && _game is { } g ? Ui.HudStack.Report(g.Gui, b) : "no switch yet";
 
     static string State(bool on) => Ai.AiText.Text(on ? "ShareButtonOn" : "ShareButtonOff");
 
@@ -50,7 +50,7 @@ static class ShareResourcesHud
 
         static void Postfix(CareerGameModeManager __instance)
         {
-            if (Run.Current is not { } run || run.Mode != __instance || !Ux.UxKit.HudDue(ref _next)) return;
+            if (Run.Current is not { } run || run.Mode != __instance || !Ui.UxKit.HudDue(ref _next)) return;
             Errors.Guard("share resources switch", () => Update(run, __instance));
         }
     }
@@ -70,14 +70,14 @@ static class ShareResourcesHud
             b.AnchorRect = AnchorPresets.BottomLeft;
             b.InputBlockMode = InputBlockMode.Auto;
             b.ToolTipDisplay = game.Gui.ToolTipAbove;
-            b.ToolTips.TextProvider = new Ux.LiveText(() => Tip(run.State.SharedResources));
+            b.ToolTips.TextProvider = new Ui.LiveText(() => Tip(run.State.SharedResources));
             b.Clicked += (_, _) => Errors.Guard("share resources click", () =>
                 game.NetManager.EnqueueInput(new ShareResourcesInput(!run.State.SharedResources)));
             // Under the floating windows, like the listen-in list.
             var top = game.Gui.RootWidget.Children;
             int windows = top.IndexOf(game.Gui.FloatingWindows);
             if (windows >= 0) top.Insert(windows, b); else top.Add(b);
-            Ux.HudStack.Register(game.Gui, b);
+            Ui.HudStack.Register(game.Gui, b);
             (_button, _game, _shown) = (b, game, false);
         }
         _button.SelfActive = game.HumanPlayersIndexes.Count > 1 && game.MapDisplayFactor < 1f;
@@ -88,6 +88,6 @@ static class ShareResourcesHud
             _button.ImageSprite.CopySpriteFrom(Icon(on));
             _shown = on;
         }
-        Ux.HudStack.Place(game.Gui, _button, []);
+        Ui.HudStack.Place(game.Gui, _button, []);
     }
 }

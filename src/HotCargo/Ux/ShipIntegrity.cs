@@ -11,6 +11,7 @@ using Halfling.Graphics.Text;
 using Halfling.Gui;
 using Halfling.Gui.Components.Rects;
 using HarmonyLib;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 

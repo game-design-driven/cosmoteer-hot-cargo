@@ -8,7 +8,12 @@ namespace HotCargo.Autonomy;
 /// <summary>Autonomous ships (spec 1050 to 1099). Mod.Boot calls Register once at startup.</summary>
 public static class AutonomyArea
 {
-    public static void Register() => AutonomyAutotest.Register();
+    public static void Register()
+    {
+        TunablesFile.Validators.Add((t, require) =>
+            require(t.Autonomy.MineReach is > 0f and <= 1f && t.Autonomy.MineDistance >= 0f, "Autonomy.MineReach must be above 0 and at most 1, MineDistance not negative"));
+        AutonomyAutotest.Register();
+    }
 
     /// <summary>
     /// The autonomy tick runs on sim ticks that are a multiple of TickSeconds, read from the sim's own tick counter, so a co-op client

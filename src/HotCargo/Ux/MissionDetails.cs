@@ -5,6 +5,7 @@ using Cosmoteer.Modes.Career.Missions;
 using Halfling.Gui;
 using HarmonyLib;
 using HotCargo.Core;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 

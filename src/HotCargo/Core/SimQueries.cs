@@ -1,7 +1,11 @@
 using Cosmoteer.Data;
 using Cosmoteer.Game;
 using Cosmoteer.Modes;
+using Cosmoteer.Resources;
 using Cosmoteer.Ships.Crew.Jobs;
+using Cosmoteer.Ships.Parts;
+using Cosmoteer.Ships.Parts.Logic;
+using Cosmoteer.Ships.Parts.Resources;
 using Cosmoteer.Generators.Simulation;
 using Cosmoteer.Ships;
 using Cosmoteer.Simulation;
@@ -117,6 +121,40 @@ public static class SimQueries
     /// <summary>The significant human ship nearest to a point, or null when the players have none in this system.</summary>
     public static Ship? NearestHumanShip(SimRoot sim, Vector2 at) =>
         sim.Ships.HumanPlayerSignificantShips.MinBy(s => s.DetWorldCenter.DistanceSquaredTo(at));
+
+    static readonly ID<ResourceRules> TechResourceId = new("yarden_zamir.stolen_tech");
+    static ShipRules? _watchedSuppliesRules; // static-state: process-lifetime ShipRules cache for WatchedSupplies
+    static HashSet<ID<ResourceRules>> _watchedSupplies = []; // static-state: process-lifetime ShipRules cache for WatchedSupplies
+
+    /// <summary>
+    /// Supplies that ship parts burn in operation: every resource consumed by a ResourceConsumer component on a non-factory part
+    /// (excluding stolen tech). Cached per ShipRules instance.
+    /// </summary>
+    public static IReadOnlySet<ID<ResourceRules>> WatchedSupplies(ShipRules rules)
+    {
+        if (rules == _watchedSuppliesRules) return _watchedSupplies;
+        var set = new HashSet<ID<ResourceRules>>();
+        foreach (var part in rules.Parts)
+        {
+            if (part.TypeCategories?.Any(c => c.ToString().StartsWith("provides_", StringComparison.Ordinal)) == true) continue;
+            AddConsumedResources(part.Components, set);
+        }
+        set.Remove(TechResourceId);
+        _watchedSuppliesRules = rules;
+        _watchedSupplies = set;
+        Log.Info($"ux: watched supplies: {string.Join(", ", set.Select(id => id.ToString()).Order())}");
+        return set;
+    }
+
+    /// <summary>Adds every resource consumed by a ResourceConsumer component, including inside toggled component sets.</summary>
+    public static void AddConsumedResources(IEnumerable<PartComponentRules> components, HashSet<ID<ResourceRules>> set)
+    {
+        foreach (var c in components)
+        {
+            if (c is ResourceConsumerRules consumer) set.Add(consumer.ResourceType);
+            else if (c is PartToggledComponentsRules toggled) AddConsumedResources(toggled.Components, set);
+        }
+    }
 
     /// <summary>
     /// Issue 350: deletes the crew aboard the ship that have no home ship and that the game culls (SimModeManager.AllowCullHomelessCrew;

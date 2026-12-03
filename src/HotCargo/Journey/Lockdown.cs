@@ -3,7 +3,7 @@ using Cosmoteer.Localization;
 using Cosmoteer.Simulation;
 using Halfling.Random;
 using HotCargo.Core;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Journey;
 
@@ -69,17 +69,6 @@ public static class Lockdown
             Dev.Autotest.Teleport(ship, Dev.Autotest.ClearSpotNear(run.Game.Sim, at, 900f, ship.DetWorldBoundingCircle.Radius));
             Dev.Autotest.Commands["camera"](string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{at.X} {at.Y} {arg.Trim()}"));
         };
-        // line_confirm: sets the jump destination to a closed choice (the vanilla input) and logs the ENGAGE dialog text.
-        Dev.Autotest.Commands["line_confirm"] = _ =>
-        {
-            var run = R();
-            var dest = Here().FirstOrDefault(n => Closed(run, n)) ?? throw new InvalidOperationException("no closed choice");
-            run.Game.NetManager.EnqueueInput(new Cosmoteer.Game.Multiplayer.MPInputs.MPSetDestinationMapNodeInput(dest, playLocalSound: false));
-            Dev.Autotest.WaitFor(() => run.Game.DestinationMapNode.Confirmed == dest, 10, "the jump destination", () =>
-                Log.Info($"AUTOTEST LINE confirm: {Ux.JumpWarnings.DialogText(run.Game, Ux.JumpWarnings.JumpLines(run.Game)).Replace('\n', ' ')}"));
-        };
-        Dev.Autotest.Fields["line_confirm_lines"] = () =>
-            Ux.JumpWarnings.JumpLines(R().Game).Count(l => l == ConfirmLine(R(), R().Game.DestinationMapNode.Confirmed));
         // line_jump closed|open: single player. A jump to a closed or an open choice, without the animation ("fa_nextjump RelayClear"
         // first makes it a relay jump, spec 650). "closed" takes a closed choice, or else marks the first choice closed for the test.
         Dev.Autotest.Commands["line_jump"] = arg =>

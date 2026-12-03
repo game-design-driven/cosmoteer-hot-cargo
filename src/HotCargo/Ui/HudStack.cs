@@ -1,7 +1,7 @@
 using Cosmoteer.Game.Gui;
 using Halfling.Gui;
 
-namespace HotCargo.Ux;
+namespace HotCargo.Ui;
 
 /// <summary>
 /// Spec 1132, 1318. Places the bottom-left HUD widgets of Hot Cargo (the Share resources switch, the listen-in list) next to the ship tool

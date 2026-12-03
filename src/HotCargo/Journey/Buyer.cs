@@ -87,7 +87,7 @@ public static class Buyer
             // The jump shows the system name for about 4 s after the switch. Wait so the two texts do not overlap.
             await App.Clock.UntilElapsed(6f); // determinism: UI toast delay after jump animation only
             if (Run.Current != run) return;
-            Ux.UxKit.CenterText(run.Game, Strings.GetText("HotCargoJourney/BuyerHere"));
+            Ui.UxKit.CenterText(run.Game, Strings.GetText("HotCargoJourney/BuyerHere"));
             var missions = run.Mode.Missions;
             var mission = missions.FirstOrDefault(Slots.Journey.Buyer.Fills);
             if (mission is not null && !missions.IsTracked(mission)

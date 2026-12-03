@@ -103,7 +103,7 @@ internal static class Scavengers
             run.State.Scavenge.ProvokedUntil = run.State.GameSeconds + run.T.Scavenge.ProvokedSeconds;
             if (was) return;
             Log.Info($"scavengers: provoked by player {source.PlayerId} (hit {hitShip.Metadata.PlainShipName}) until {run.State.Scavenge.ProvokedUntil:0}");
-            Ux.UxKit.ChatLine(run.Game, Strings.FormatText("HotCargoScavenge/ProvokedFmt", hitShip.Metadata.XmlShipName));
+            Ui.UxKit.ChatLine(run.Game, Strings.FormatText("HotCargoScavenge/ProvokedFmt", hitShip.Metadata.XmlShipName));
         });
     }
 
@@ -130,6 +130,6 @@ internal static class Scavengers
             }
         }
         Log.Info("scavengers: no longer hostile to the players");
-        Ux.UxKit.ChatLine(run.Game, Strings.GetText("HotCargoScavenge/Peace"));
+        Ui.UxKit.ChatLine(run.Game, Strings.GetText("HotCargoScavenge/Peace"));
     }
 }

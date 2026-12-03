@@ -124,8 +124,8 @@ static class OffBooks
             EventRunner.ChangeHeat(run, sim, t.OffBooksStingHeat * t.HeatScale, lines);
             Slots.OffBooks.Sting.Spawn(sim, new FastRand(p.Seed, StingSalt + 1), fence.DetWorldCenter);
             lines.Add(Text("Sting"));
-            Ux.UxKit.CenterText(run.Game, Text("Sting"));
-            Ux.UxKit.ChatLine(run.Game, Text("Sting"));
+            Ui.UxKit.CenterText(run.Game, Text("Sting"));
+            Ui.UxKit.ChatLine(run.Game, Text("Sting"));
         }
         else EventRunner.ChangeHeat(run, sim, t.OffBooksHeatPerCrate * crates * t.HeatScale, lines);
         Leave(run, fence.UniqueID);
@@ -149,7 +149,7 @@ static class OffBooks
         if (!live && !frozen)
         {
             run.State.Events.OffBooks = null;
-            Ux.UxKit.ChatLine(run.Game, Text("FenceGone"));
+            Ui.UxKit.ChatLine(run.Game, Text("FenceGone"));
             Log.Info("off the books: the fence is gone; the meet is off");
             return;
         }
@@ -157,7 +157,7 @@ static class OffBooks
         if (live) Leave(run, fence);
         else foreach (var x in sim.Stasis.OfType<StasisShipSpawner>().Where(x => x.ReservedObjectID == fence).ToList()) sim.Stasis.RemoveStasisSpawner(x);
         run.State.Events.OffBooks = null;
-        Ux.UxKit.ChatLine(run.Game, Text("FenceLeft"));
+        Ui.UxKit.ChatLine(run.Game, Text("FenceLeft"));
         Log.Info("off the books: the fence waited long enough and leaves");
     });
 

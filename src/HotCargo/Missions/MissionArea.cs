@@ -31,6 +31,7 @@ public static partial class MissionArea
 
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, _) => MissionTunables.Validate(t.Missions));
         MissionMarkers.Register();
         RegisterPaceAutotest();
         // Spec 2600: content can name the Ore Tender and the Blind Courier; both fly for a faction, so one copy per faction.

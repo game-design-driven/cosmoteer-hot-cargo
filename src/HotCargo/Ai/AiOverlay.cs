@@ -25,14 +25,14 @@ static class AiText
     {
         if (ship.Sim?.Game is not { } game || !ship.IsWithinRadarOfPlayer(game.LocalPlayerIndex)) return;
         string text = StringTools.EscapeForXml(Format(key, ship.Metadata.PlainShipName));
-        Ux.UxKit.ChatLine(game, $"<limited_color>{text}</limited_color>");
+        Ui.UxKit.ChatLine(game, $"<limited_color>{text}</limited_color>");
     }
 
     /// <summary>A log line for every player, also without the ship on radar: a player's sensor picked it up. GUI only.</summary>
     public static void ChatAll(Ship ship, string key, params object?[] args)
     {
         if (ship.Sim?.Game is not { } game) return;
-        Ux.UxKit.ChatLine(game, $"<limited_color>{StringTools.EscapeForXml(Format(key, args))}</limited_color>");
+        Ui.UxKit.ChatLine(game, $"<limited_color>{StringTools.EscapeForXml(Format(key, args))}</limited_color>");
     }
 }
 

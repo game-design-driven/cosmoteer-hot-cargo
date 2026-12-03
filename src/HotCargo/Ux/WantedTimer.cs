@@ -6,6 +6,7 @@ using Halfling.Geometry;
 using Halfling.Graphics.Text;
 using Halfling.Gui;
 using HarmonyLib;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 

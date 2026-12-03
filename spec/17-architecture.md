@@ -31,8 +31,8 @@ src/HotCargo/
   Thieves/                 pirate thieves (section 63): thief ships (ThiefShip), the cargo trigger, collect and flee (Thieves, ThievesModel), the HcThief and HcRob AI modules
   Friendly/                friendly encounters (section 54): the outcome effects of friendly ship pages (join, and later ones)
   Content/                 mission content (section 77): the game ID types and their check, the loader and checks (ContentCheckModel), the binding and board offers (ContentRuntime), the step objective (ContentObjective), the public API in Content/Api
-  Ui/                      overlay, heat panel (areas add lines through HeatPanel.ExtraLines), run intro and end panels
-  Dev/Autotest.cs          headless test commands
+  Ui/                      shared UI base: widgets (CenterPanel, ChoiceButton, FlatButton, OptionRows, SliderRow, HudStack), helpers (UxKit, UxTunables, BreakdownText, TipCache, MissionTitle), CommsHail, overlay, heat panel, run intro and end panels (feature areas plug in through registered hooks)
+  Dev/                     headless test commands (Autotest), BreakdownHover, Screenshot
   Telemetry/               session telemetry files (TELEMETRY.md); read-only hooks and patches
 tests/HotCargo.Tests/      fast unit tests for the pure model files
 tests/autotest/            game tests that scripts/autotest.sh runs on the PC and scripts/autotest-sim.sh runs in the headless sim

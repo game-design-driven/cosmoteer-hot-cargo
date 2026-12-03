@@ -97,7 +97,7 @@ static class PlaytestNotes
             Relay.SendNote(line);
         }
         Log.Info($"playtest note saved{(file is null ? "" : $" with {file}")}");
-        Ux.UxKit.ChatLine(game, Halfling.StringTools.EscapeForXml(Text(file is null ? "NoteSaved" : "NoteSavedShot")));
+        Ui.UxKit.ChatLine(game, Halfling.StringTools.EscapeForXml(Text(file is null ? "NoteSaved" : "NoteSavedShot")));
     }
 
     static readonly Lock LiveGate = new();

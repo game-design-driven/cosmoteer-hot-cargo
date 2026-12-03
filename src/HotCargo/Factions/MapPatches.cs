@@ -8,7 +8,7 @@ using Halfling.Graphics;
 using HarmonyLib;
 using HotCargo.Chains;
 using HotCargo.Core;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Factions;
 

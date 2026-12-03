@@ -16,6 +16,7 @@ public static class PursuitArea
 {
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) => t.Pursuit.Validate(require, t.Heat.Stages.Select(s => s.Name).ToList()));
         HunterSpawner.ScaleShips = Director.ScaleShips;
         Run.Hooks.StrikeWaveIntervalFactor = Director.IntervalFactor;
         Run.Hooks.GameStarted += _ => Outage.LastBlockedShownAt = double.MinValue;
@@ -41,6 +42,17 @@ public static class PursuitArea
         // First provider: the hacker owns his page's shared choices (one domain per page), and diplomacy then adds nothing there.
         CommsHail.Providers.Insert(0, Hacker.Instance);
         SharedChoices.Register(Hacker.Instance);
+        HeatPanel.OutageDisplay = (run, now) =>
+        {
+            bool active = Outage.Active(run);
+            bool blocked = now - Outage.LastBlockedShownAt < 2.5;
+            if (!active && !blocked) return null;
+            return new HeatPanel.OutageView(
+                active,
+                active ? PursuitText.Blue(PursuitText.Format("PanelOutageFmt", PursuitModel.Clock(Outage.SecondsLeft(run)))) : null,
+                blocked ? PursuitText.Blue(PursuitText.Text("PanelBlocked")) : null,
+                PursuitText.OutageColor);
+        };
         AddAutotest();
     }
 

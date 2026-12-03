@@ -16,6 +16,9 @@ public static class StorytellerArea
 
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) =>
+            t.Storyteller.Validate(require, Cosmoteer.GameApp.Assets?.Rules is null ? null
+                : static l => Cosmoteer.GameApp.Rules.CareerMode.CombatDifficultyLevels.Any(c => c.ID.ToString() == l)));
         Run.Hooks.Tick += (run, sim, _) => Errors.Guard("storyteller tick", () => Update(run, sim));
         Run.Hooks.SystemEntered += OnSystemEntered;
         // Spec 1732: the pressure scales the other fights too. By game, not by sim: a new system generates in a new sim.

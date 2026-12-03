@@ -18,10 +18,10 @@ static class PursuitText
     public static string Blue(string xml) => OutageColor.FormatWithXml(xml);
 
     /// <summary>Local chat line. UI only, safe in the sim tick on every machine.</summary>
-    public static void Chat(Run run, string xml) => Ux.UxKit.ChatLine(run.Game, xml);
+    public static void Chat(Run run, string xml) => Ui.UxKit.ChatLine(run.Game, xml);
 
     /// <summary>A big text in the middle of the screen. UI only.</summary>
-    public static void Center(Run run, string xml) => Ux.UxKit.CenterText(run.Game, xml);
+    public static void Center(Run run, string xml) => Ui.UxKit.CenterText(run.Game, xml);
 }
 
 /// <summary>Ships that jump out: the FTL effect now, removal at its end. Saved in the run state, so a save in between keeps it.</summary>

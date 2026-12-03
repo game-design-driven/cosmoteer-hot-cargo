@@ -21,7 +21,7 @@ using Halfling.Serialization;
 using Halfling.Serialization.Generic;
 using HotCargo.Core;
 using VanillaMission = Cosmoteer.Modes.Career.Missions.Mission;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Content;
 

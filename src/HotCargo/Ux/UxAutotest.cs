@@ -5,6 +5,7 @@ using Halfling;
 using Halfling.Geometry;
 using HotCargo.Dev;
 using HotCargo.Tech;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 
@@ -480,6 +481,21 @@ static class UxAutotest
         {
             var dialog = App.Director.States.OfType<Halfling.Gui.Dialogs.TwoButtonDialog>().LastOrDefault() ?? throw new InvalidOperationException("no jump dialog");
             (arg == "yes" ? dialog.Option1Button : dialog.Option2Button).ClickController.InvokeClicked();
+        };
+        // line_confirm: sets the jump destination to a closed choice (the vanilla input) and logs the ENGAGE dialog text.
+        Autotest.Commands["line_confirm"] = _ =>
+        {
+            var run = Autotest.RequireRun();
+            var dest = Journey.Lockdown.Choices(run, run.Game.CurrentMapNode).FirstOrDefault(n => Journey.Lockdown.Closed(run, n))
+                ?? throw new InvalidOperationException("no closed choice");
+            run.Game.NetManager.EnqueueInput(new Cosmoteer.Game.Multiplayer.MPInputs.MPSetDestinationMapNodeInput(dest, playLocalSound: false));
+            Autotest.WaitFor(() => run.Game.DestinationMapNode.Confirmed == dest, 10, "the jump destination", () =>
+                Log.Info($"AUTOTEST LINE confirm: {JumpWarnings.DialogText(run.Game, JumpWarnings.JumpLines(run.Game)).Replace('\n', ' ')}"));
+        };
+        Autotest.Fields["line_confirm_lines"] = () =>
+        {
+            var run = Autotest.RequireRun();
+            return JumpWarnings.JumpLines(run.Game).Count(l => l == Journey.Lockdown.ConfirmLine(run, run.Game.DestinationMapNode.Confirmed));
         };
     }
 }

@@ -20,7 +20,7 @@ public readonly record struct OptionSlot(ImageButton Button, int Option);
 /// buttons, calls Update each frame and sends clicks through Click. In single player the bar stays hidden and Click only chooses.
 /// UI only: it reads sim state, sends SharedChoiceInput and reports hovers to Presence.
 /// </summary>
-public sealed class SharedChoicePanel
+public sealed class SharedChoicePanel : Ui.ICommsSharedPanel
 {
     /// <summary>Marker colors of the players, by their place in the voter order, so every machine shows the same color.</summary>
     static readonly Color[] PlayerColors =
@@ -119,6 +119,9 @@ public sealed class SharedChoicePanel
         _run.Game.NetManager.EnqueueInput(new SharedChoiceInput(_domain, _serial, action, option));
 
     VoteBox? Box() => _run.State.SharedChoice.Box(_domain, _serial);
+
+    void Ui.ICommsSharedPanel.Update(int serial, IReadOnlyList<(ImageButton Button, int Option)> slots) =>
+        Update(serial, slots.Select(s => new OptionSlot(s.Button, s.Option)).ToList());
 
     /// <summary>Call each frame while the page shows. Reports the local hover and draws the hovers and votes of all players.</summary>
     public void Update(int serial, IReadOnlyList<OptionSlot> slots)

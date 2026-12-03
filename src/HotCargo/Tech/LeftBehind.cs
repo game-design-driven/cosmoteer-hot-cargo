@@ -120,8 +120,8 @@ public static class LeftBehind
         // The new sim shows after the switch, so the toast and the chat line wait for the next frame.
         Run.OnNextFrame(() =>
         {
-            Ux.UxKit.CenterText(run.Game, line);
-            Ux.UxKit.ChatLine(run.Game, line);
+            Ui.UxKit.CenterText(run.Game, line);
+            Ui.UxKit.ChatLine(run.Game, line);
         });
     }
 

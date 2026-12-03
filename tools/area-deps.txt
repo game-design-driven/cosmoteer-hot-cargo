@@ -6,7 +6,6 @@ Ai Hunters
 Ai ShipAi
 Ai Tactics
 Ai Tech
-Ai Ux
 Autonomy Factions
 Autonomy Hunters
 Autonomy ShipAi
@@ -18,7 +17,6 @@ Balance Journey
 Balance Tech
 Balance Thieves
 Breach Events
-Breach Ux
 Chains Ai
 Chains Contracts
 Chains Events
@@ -31,17 +29,10 @@ Contracts Missions
 Contracts Onboarding
 Contracts RunModes
 Contracts Tech
-Contracts Ux
-Core Missions
-Core RunModes
-Core Scaling
-Core Tactics
-Cut Ux
 Debris Ai
 Debris Events
 Debris ShipAi
 Debris Tech
-Debris Ux
 Debt Diplomacy
 Debt Events
 Debt Factions
@@ -53,7 +44,6 @@ Debt Pursuit
 Debt SharedChoice
 Debt Tech
 Debt Telemetry
-Debt Ux
 Dev Ai
 Dev Chains
 Dev Content  # ShipCheckAutotest puts the Prototype Core on a hull with RecoverRun.PutPart
@@ -73,7 +63,6 @@ Diplomacy MultiChoice
 Diplomacy Scaling
 Diplomacy SharedChoice
 Diplomacy Tech
-Diplomacy Ux
 Events Contracts
 Events Debris
 Events Diplomacy
@@ -85,7 +74,6 @@ Events MultiChoice
 Events Pursuit
 Events SharedChoice
 Events Tech
-Events Ux
 Events Worlds
 Factions Chains
 Factions Hunters
@@ -93,19 +81,15 @@ Factions Journey
 Factions Missions
 Factions Relays
 Factions Tech
-Factions Ux
 Friendly Diplomacy
 Friendly Events
 Friendly Hunters
-Friendly Ux
 Hunters Ai
 Hunters RunModes
 Hunters Scaling
 Hunters Tactics
 Hunters Tech
-Hunters Ux
 Journey Tech
-Journey Ux
 Missions Ai
 Missions Autonomy
 Missions Contracts
@@ -114,7 +98,6 @@ Missions Hunters
 Missions Pursuit
 Missions Scaling
 Missions SharedChoice
-Missions Ux
 Missions Worlds
 Onboarding Chains
 Onboarding Content  # the New Jobs page counts content mission offers
@@ -124,14 +107,12 @@ Onboarding Hunters
 Onboarding Journey
 Onboarding RunRecord
 Onboarding Tech
-Onboarding Ux
 Pursuit Diplomacy
 Pursuit Events
 Pursuit Hunters
 Pursuit Scaling
 Pursuit SharedChoice
 Pursuit Storyteller
-Pursuit Ux
 Relays Diplomacy
 Relays Events
 Relays Journey
@@ -139,13 +120,10 @@ Relays MultiChoice
 Relays Pursuit
 Relays SharedChoice
 Relays Tech
-Relays Ux
 RunModes Contracts
 RunModes Hunters
 RunModes Tech
-RunModes Ux
 RunRecord Onboarding
-RunRecord Ux
 Scaling Missions
 Scavenge Ai
 Scavenge Autonomy
@@ -154,23 +132,19 @@ Scavenge Events
 Scavenge Hunters
 Scavenge ShipAi
 Scavenge Tech
-Scavenge Ux
 Settle Diplomacy  # spec 2705: the reputation share of the late pay chance
 Settle Events  # spec 2703: the money and reputation result texts (EventText)
 Settle Factions  # spec 2703, 2704: the corporate ally and rival as enemies; a refusing station pays no late pay
 Settle Missions  # spec 2702: the escort and hold-out steps are guard steps
 Settle Onboarding  # run log lines
 Settle Telemetry  # mission.left, mission.left_news, mission.late_pay
-Settle Ux  # chat lines, banners, mission titles, the chain mission kind
 SharedChoice Diplomacy
 SharedChoice Events
 SharedChoice Tactics
-SharedChoice Ux
 ShipAi Ai
 ShipAi Autonomy
 ShipAi Hunters
 ShipAi Tech
-ShipAi Ux
 Storyteller Pursuit
 Storyteller Scaling
 Storyteller Telemetry
@@ -181,12 +155,10 @@ Tactics Hunters
 Tactics Scavenge
 Tactics SharedChoice
 Tactics Tech
-Tactics Ux
 Tech Hunters
 Tech Onboarding
 Tech RunModes
 Tech Telemetry
-Tech Ux
 Telemetry Ai
 Telemetry Chains
 Telemetry Contracts
@@ -198,7 +170,6 @@ Telemetry Journey
 Telemetry RunModes
 Telemetry Scaling
 Telemetry Tech
-Telemetry Ux
 Thieves Ai
 Thieves Autonomy
 Thieves Diplomacy
@@ -208,17 +179,7 @@ Thieves Pursuit
 Thieves Scaling
 Thieves Tech
 Thieves Telemetry
-Thieves Ux
 TunablesMenu Hunters
-TunablesMenu Ux
-Ui Contracts
-Ui MultiChoice
-Ui Pursuit
-Ui RunModes
-Ui RunRecord
-Ui SharedChoice
-Ui Tech
-Ui Ux
 Ux Chains
 Ux Content  # spec 38: the mission list shows the risk of a content offer and sorts content missions with Hot Cargo
 Ux Contracts
@@ -233,13 +194,10 @@ Ux Tech
 Ux Weld
 Weld Cut
 Weld Events
-Weld Ux
 Worlds Missions
 Worlds Tech
-Worlds Ux
 Content Missions  # spec 2697 batch 1: the offer, accept and marker helpers of MissionArea; they move to Content as the missions move (batch 11)
 Content Telemetry  # spec 2674: content.step, content.roll, content.spawn, content.order and content.end for every content mission
-Content Ux  # chat lines and the center text of outcomes (UxKit), like every area that talks to the players
 Telemetry Content  # spec 2674: the event content.loaded reads the content load summary
 Content Events  # spec 2610: the binding builds the EventRules of content pages; the page API names the event enums; spec 2678: a loot hull is a hulk
 Content Contracts  # spec 2628: the binding builds the contract terms of chain stages

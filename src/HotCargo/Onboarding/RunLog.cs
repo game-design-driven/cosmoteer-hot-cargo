@@ -13,7 +13,7 @@ using HotCargo.Core;
 using HotCargo.Events;
 using HotCargo.Journey;
 using HotCargo.Tech;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Onboarding;
 

@@ -137,8 +137,8 @@ internal static class Mayday
         Pacer.Started(run, PacedKinds.Mayday);
 
         Log.Info($"mayday: {victim.Metadata.PlainShipName} ({hull.ID}, {faction.ID}) at {at}, {count} tier-{attackerTier} attackers, pay at {home.Station.StationID}");
-        Ux.UxKit.ChatLine(game, Strings.FormatText("HotCargoMissions/MaydayStartFmt", victim.Metadata.XmlShipName));
-        Ux.ShipAlerts.Banner(game, Strings.FormatText("HotCargoMissions/MaydayStartFmt", victim.Metadata.PlainShipName), Cosmoteer.Gui.WidgetRules.Instance.BadTextColor);
+        Ui.UxKit.ChatLine(game, Strings.FormatText("HotCargoMissions/MaydayStartFmt", victim.Metadata.XmlShipName));
+        Ui.UxKit.Banner(game, Strings.FormatText("HotCargoMissions/MaydayStartFmt", victim.Metadata.PlainShipName), Cosmoteer.Gui.WidgetRules.Instance.BadTextColor);
         return mission;
 
         Mission? Skip(string why)

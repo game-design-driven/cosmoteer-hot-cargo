@@ -14,7 +14,7 @@ using Halfling.ObjectText;
 using Halfling.Random;
 using HotCargo.Core;
 using HotCargo.Tech;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Relays;
 
@@ -30,6 +30,7 @@ public static class RelaysArea
 
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) => t.Relays.Validate(require));
         Run.Hooks.Tick += (run, sim, dt) => Errors.Guard("relays tick", () => OnTick(run, sim));
         // The switch hook starts a lockdown before the first tick in the new system; the tick covers the first system and loads.
         Run.Hooks.SystemEntered += (run, _) => Errors.Guard("relays arrival", () => Enter(run));

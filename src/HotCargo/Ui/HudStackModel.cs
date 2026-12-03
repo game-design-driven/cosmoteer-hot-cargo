@@ -1,4 +1,4 @@
-namespace HotCargo.Ux;
+namespace HotCargo.Ui;
 
 /// <summary>An axis-aligned box in GUI units, Y down. No game types.</summary>
 public readonly record struct HudBox(float X, float Y, float Width, float Height)

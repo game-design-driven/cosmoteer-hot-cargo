@@ -52,13 +52,13 @@ static class CutDraw
             Read<ISoundEffect>("WorkSound"), Read<ISoundEffect>("Clunk"));
     }
 
-    internal static void Register() => Run.Hooks.Frame += run => Ux.UxKit.Guard("cut draw", () =>
+    internal static void Register() => Run.Hooks.Frame += run => Ui.UxKit.Guard("cut draw", () =>
     {
         WorkSound();
         // The overlay renderer belongs to the sim, and a jump makes a new sim: subscribe to each new one.
         if (run.Game.Sim is not { } sim || sim == _sim) return;
         _sim = sim;
-        sim.Overlays.DrawingCustomOverlays += (_, _) => Ux.UxKit.Guard("cut draw orders", () => DrawOrders(sim));
+        sim.Overlays.DrawingCustomOverlays += (_, _) => Ui.UxKit.Guard("cut draw orders", () => DrawOrders(sim));
     });
 
     static double Now => App.Clock.Time; // determinism: animation time of a drawing, never read by the sim

@@ -85,7 +85,7 @@ static class Apprentice
     {
         var list = S(run).Apprentices;
         if (list.Count == 0) return;
-        Ux.UxKit.ChatLine(run.Game, FriendlyArea.Text("ApprenticeBehind"));
+        Ui.UxKit.ChatLine(run.Game, FriendlyArea.Text("ApprenticeBehind"));
         Log.Info($"friendly: {list.Count} apprentices stay behind with the jump");
         list.Clear();
     }

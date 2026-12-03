@@ -21,6 +21,8 @@ public static class UxArea
 
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) =>
+            require(t.Ux.CommsMaxScreenShare is >= 0.2f and <= 1, "Ux.CommsMaxScreenShare must be 0.2 to 1"));
         Run.Hooks.NewRunStarted += run => RunEndUi.IntroPending = run;
         HeatPanel.ExtraLines.Add(JumpWarnings.StrandedLine);
         Run.Hooks.Frame += run => UxKit.Guard("tech watch", () => TechWatch.OnFrame(run));

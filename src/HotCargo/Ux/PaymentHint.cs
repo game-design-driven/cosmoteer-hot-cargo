@@ -5,6 +5,7 @@ using Cosmoteer.Modes.Career.Missions.Objectives;
 using Halfling;
 using HarmonyLib;
 using HotCargo.Core;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 
@@ -74,7 +75,7 @@ static class PaymentHint
                 Log.Info($"ux: payment hint for {plain}");
                 // The title is XML (a chain stage carries a color tag): the chat line renders it, the banner label shows plain text.
                 UxKit.ChatLine(game, $"<fame_color>{UxKit.Format("PaymentHintFmt", MissionTitle.Xml(mission))}</fame_color>");
-                ShipAlerts.Banner(game, UxKit.Format("PaymentHintFmt", plain), WidgetRules.Instance.LimitedTextColor);
+                UxKit.Banner(game, UxKit.Format("PaymentHintFmt", plain), WidgetRules.Instance.LimitedTextColor);
             }
     }
 }

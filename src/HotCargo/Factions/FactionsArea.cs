@@ -9,7 +9,7 @@ using Cosmoteer.Simulation;
 using Halfling.Random;
 using HotCargo.Core;
 using HotCargo.Journey;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Factions;
 
@@ -22,6 +22,7 @@ public static class FactionsArea
 {
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) => t.Factions.Validate(require));
         var timeHeat = Run.Hooks.TimeHeatTerms;
         Run.Hooks.TimeHeatTerms = (run, b) =>
         {

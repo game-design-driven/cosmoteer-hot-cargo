@@ -184,7 +184,7 @@ static class ScreenSize
             var parts = arg.Split('|');
             if (parts.Length > 3 || parts[0].Trim().Length == 0) throw new InvalidOperationException("matrix needs: LABEL [| OPEN [| CLOSE]]");
             string[] Lines(int i) => i < parts.Length ? [.. parts[i].Split(';').Select(l => l.Trim()).Where(l => l.Length > 0)] : [];
-            Dev.Autotest.Inject(MatrixLines(parts[0].Trim(), Lines(1), Lines(2), Screenshot.ForceRender));
+            Dev.Autotest.Inject(MatrixLines(parts[0].Trim(), Lines(1), Lines(2), Dev.Screenshot.ForceRender));
         };
         // onscreen LABEL: fails when a window or a panel leaves the screen (spec 1481). "onscreen report LABEL" only logs them.
         Dev.Autotest.Commands["onscreen"] = arg =>

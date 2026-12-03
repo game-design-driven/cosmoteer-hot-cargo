@@ -12,6 +12,7 @@ using Cosmoteer.Simulation;
 using Halfling;
 using Halfling.Gui;
 using HarmonyLib;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 
@@ -29,9 +30,6 @@ namespace HotCargo.Ux;
 /// </summary>
 static class LowSupplies
 {
-    static ShipRules? _rulesFor;
-    static HashSet<ID<ResourceRules>> _watched = [];
-
     /// <summary>Supply state per ship and resource: true after an alert, until the supply is above the low fraction again.</summary>
     static readonly Dictionary<(Ship Ship, ID<ResourceRules> Resource), bool> Alerted = [];
     static SimRoot? _sim;
@@ -40,32 +38,7 @@ static class LowSupplies
     /// <summary>Alerts since start. For autotests.</summary>
     internal static int AlertsShown;
 
-    public static IReadOnlySet<ID<ResourceRules>> Watched(ShipRules rules)
-    {
-        if (rules == _rulesFor) return _watched;
-        var set = new HashSet<ID<ResourceRules>>();
-        foreach (var part in rules.Parts)
-        {
-            if (part.TypeCategories?.Any(c => c.ToString().StartsWith("provides_", StringComparison.Ordinal)) == true) continue;
-            AddConsumed(part.Components, set);
-        }
-        // The Tech Vault consumes stolen tech, but tech is cargo with its own UI (heat panel, loss rules), not a supply.
-        set.Remove(Tech.Vaults.TechId);
-        _rulesFor = rules;
-        _watched = set;
-        Log.Info($"ux: watched supplies: {string.Join(", ", set.Select(id => id.ToString()).Order())}");
-        return set;
-    }
-
-    /// <summary>Consumers inside toggled component sets count too (the missile launcher keeps one set per missile type).</summary>
-    static void AddConsumed(IEnumerable<PartComponentRules> components, HashSet<ID<ResourceRules>> set)
-    {
-        foreach (var c in components)
-        {
-            if (c is ResourceConsumerRules consumer) set.Add(consumer.ResourceType);
-            else if (c is PartToggledComponentsRules toggled) AddConsumed(toggled.Components, set);
-        }
-    }
+    public static IReadOnlySet<ID<ResourceRules>> Watched(ShipRules rules) => Core.SimQueries.WatchedSupplies(rules);
 
     sealed class ShipUse { public int PartCount = -1; public HashSet<ID<ResourceRules>> Used = []; }
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Ship, ShipUse> Use = new();
@@ -80,7 +53,7 @@ static class LowSupplies
         foreach (var part in ship.Parts)
         {
             if (part.Rules.TypeCategories?.Any(c => c.ToString().StartsWith("provides_", StringComparison.Ordinal)) == true) continue;
-            AddConsumed(part.Rules.Components, used);
+            Core.SimQueries.AddConsumedResources(part.Rules.Components, used);
         }
         used.IntersectWith(watched);
         u.PartCount = ship.Parts.Count;
@@ -133,7 +106,7 @@ static class LowSupplies
         var rr = GameApp.Rules.GetResourceRules(id);
         string text = UxKit.Format("SupplyLowFmt", ship.Metadata.PlainShipName, (rr.PluralNameKey ?? rr.NameKey).Text, f * 100f);
         UxKit.ChatLine(game, $"<limited_color>{Halfling.StringTools.EscapeForXml(text)}</limited_color>");
-        ShipAlerts.Banner(game, text, WidgetRules.Instance.LimitedTextColor);
+        UxKit.Banner(game, text, WidgetRules.Instance.LimitedTextColor);
         game.Gui.PlayerResourcesDisplay.FlashResource(id, 6, 0.25f);
         Log.Info($"ux: low supply {ship.Metadata.PlainShipName} {id} {f:P0}");
     }

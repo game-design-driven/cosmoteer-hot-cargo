@@ -18,6 +18,7 @@ using Halfling.Serialization;
 using HarmonyLib;
 using HotCargo.Core;
 using Num = System.Numerics.Vector2;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 

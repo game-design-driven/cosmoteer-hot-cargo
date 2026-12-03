@@ -20,6 +20,9 @@ public static class SharedChoiceArea
             SharedChoices.LastDecision = null;
         };
         Run.Hooks.Tick += SharedChoices.OnTick;
+        Ui.CommsHail.SpeakerOf = ListenIn.SpeakerOf;
+        Ui.CommsHail.IsVoting = SharedChoices.Voting;
+        Ui.CommsHail.CreateSharedPanel = (run, domain, speaker) => new SharedChoicePanel(run, domain) { ListeningTo = speaker };
         AddAutotest();
     }
 

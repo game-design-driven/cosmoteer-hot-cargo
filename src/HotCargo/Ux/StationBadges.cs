@@ -5,6 +5,7 @@ using Cosmoteer.Ships;
 using Halfling;
 using Halfling.Graphics;
 using HarmonyLib;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 

@@ -4,8 +4,6 @@ using Cosmoteer.Modes.Career;
 using Halfling.Gui.Dialogs;
 using HarmonyLib;
 using HotCargo.Core;
-using HotCargo.RunRecord;
-using HotCargo.Ux;
 
 namespace HotCargo.Ui;
 
@@ -21,6 +19,15 @@ public static class RunEndUi
     /// <summary>Set by the NewRunStarted hook. The intro shows on the next frame, when the HUD exists.</summary>
     internal static Run? IntroPending;
 
+    /// <summary>Extra lines appended to the run intro body (RunModes adds difficulty and Ironman lines).</summary>
+    public static readonly List<Func<Run, string>> IntroExtraLines = [];
+
+    /// <summary>Extra lines appended to the win panel / win dialog (RunModes adds Ironman line).</summary>
+    public static readonly List<Func<Run, string>> WinExtraLines = [];
+
+    /// <summary>Builds the end screen body for a win or loss. Set by RunRecordArea.</summary>
+    public static Func<Run, string> EndScreenBody = run => run.State.EndReason;
+
     internal static void Update(Run run)
     {
         ShowIntro(run);
@@ -34,7 +41,7 @@ public static class RunEndUi
         }
         else if (panel)
         {
-            string body = Body(run) + $"\n\n<gray>{UxKit.Text("WinContinue")}</gray>" + RunModes.RunModesArea.WinLines(run);
+            string body = Body(run) + $"\n\n<gray>{UxKit.Text("WinContinue")}</gray>" + string.Concat(WinExtraLines.Select(f => f(run)));
             // "End run" leaves to the main menu like the game-over screen's quit, so only the host (or a single player) gets it.
             (string, Action)? end = run.Game.NetManager.IsHost ? (UxKit.Text("WinEndRun"), () => Halfling.App.Director.PopState(run.Game)) : null;
             CenterPanel.Show(run.Game, UxKit.Text("WinTitle"), WidgetRules.Instance.GoodTextColor, body, UxKit.Text("WinButton"),
@@ -42,7 +49,7 @@ public static class RunEndUi
         }
         else
         {
-            _ = OneButtonDialog.Show($"{UxKit.Text("WinTitle")}\n\n{run.State.EndReason}\n{UxKit.Format("ScoreFmt", run.State.Score.ToString("N0"), run.State.DeliveredUnits)}\n\n{UxKit.Text("WinContinue")}" + RunModes.RunModesArea.WinLines(run));
+            _ = OneButtonDialog.Show($"{UxKit.Text("WinTitle")}\n\n{run.State.EndReason}\n{UxKit.Format("ScoreFmt", run.State.Score.ToString("N0"), run.State.DeliveredUnits)}\n\n{UxKit.Text("WinContinue")}" + string.Concat(WinExtraLines.Select(f => f(run))));
         }
     }
 
@@ -50,7 +57,7 @@ public static class RunEndUi
     /// Spec 7, 10: the body of the end screen, the same for a win and a loss: the run's record entry (requirement 1221) as the
     /// result, the reason, the score, its parts and the Past Runs numbers. Every machine reads the same run state, so co-op players see the same.
     /// </summary>
-    internal static string Body(Run run) => RecordRows.EndScreen(Recorder.Entry(run), run.State.EndReason);
+    internal static string Body(Run run) => EndScreenBody(run);
 
     static void ShowIntro(Run run)
     {
@@ -60,7 +67,7 @@ public static class RunEndUi
         if (!run.T.Ux.RunIntro) return;
         var t = run.T;
         string body = UxKit.Format("IntroBodyFmt", run.Steps, t.Heat.Stages.Length,
-            t.Factions.RelayWatchedHeatCut, t.Factions.RelayClearHeatCut) + RunModes.RunModesArea.IntroLines(run);
+            t.Factions.RelayWatchedHeatCut, t.Factions.RelayClearHeatCut) + string.Concat(IntroExtraLines.Select(f => f(run)));
         // Wider than the win panel, so each rule fits on one line at 1280 x 720.
         CenterPanel.Show(run.Game, UxKit.Text("IntroTitle"), WidgetRules.Instance.FameTextColor, body, UxKit.Text("IntroButton"), width: 760f);
     }

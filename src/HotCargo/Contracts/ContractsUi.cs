@@ -67,7 +67,7 @@ static class ContractsUi
             F("TrailTipFmt", Num(run.T.Contracts.TrailFreeContracts), Num(run.T.Contracts.TrailHeatPerContractMinute))));
         foreach (var (rival, station) in ContractBook.RivalsOf(run, m.Game.Sim, m))
         {
-            string text = station is null ? F("RivalFmt", Ux.MissionTitle.Xml(rival)) : F("RivalAtFmt", Ux.MissionTitle.Xml(rival), Esc(station));
+            string text = station is null ? F("RivalFmt", Ui.MissionTitle.Xml(rival)) : F("RivalAtFmt", Ui.MissionTitle.Xml(rival), Esc(station));
             lines.Add(($"<limited_color>{text}</limited_color>", T("RivalTip")));
         }
         lines.Add(terms.InformantChance > 0
@@ -188,7 +188,7 @@ static class ContractsUi
             // Spec 103: an offer with live rivals says which offers the accept withdraws. Plain names: the button shows no markup.
             if (offer && canPay && m.Game.Sim is { } here && ContractBook.RivalsOf(run!, here, m) is { Count: > 0 } rivals)
                 text = rivals.Count == 1
-                    ? F("AcceptRivalFmt", text ?? Strings.GetText("CommWindow/AcceptMission"), Ux.MissionTitle.Plain(rivals[0].Mission))
+                    ? F("AcceptRivalFmt", text ?? Strings.GetText("CommWindow/AcceptMission"), Ui.MissionTitle.Plain(rivals[0].Mission))
                     : F("AcceptRivalsFmt", text ?? Strings.GetText("CommWindow/AcceptMission"), rivals.Count);
             return (text, canPay);
         }

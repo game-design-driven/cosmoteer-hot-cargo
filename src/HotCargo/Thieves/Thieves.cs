@@ -178,7 +178,7 @@ internal static class Thieves
             foreach (var (id, th) in group) { th.Phase = ThiefPhase.Collect; th.Since = now; }
             foreach (var ship in ships) ship.Commands.RemoveAll(c => c is IAttackCommand);
             Log.Info($"thieves: group {group.Key} triggers: player loot {value} >= {threshold} (tier {tier}); {ships.Count} thieves collect");
-            Ux.UxKit.ChatLine(run.Game, Text("TriggerFmt", ships[0].Metadata.XmlShipName));
+            Ui.UxKit.ChatLine(run.Game, Text("TriggerFmt", ships[0].Metadata.XmlShipName));
             Tele.Emit(Cat.Combat, "thief.trigger", (group.Key, tier, value, threshold, ships.Count), static (w, x) =>
             {
                 w.WriteNumber("group", x.Key);
@@ -310,7 +310,7 @@ internal static class Thieves
             s.EscapingCargo.Remove(id);
             if (escaped) s.Escaped++; else s.Died++;
             Log.Info($"thieves: {id} {(escaped ? $"escaped with cargo worth {stolen}" : "died")} (phase {th.Phase})");
-            if (escaped) Ux.UxKit.ChatLine(run.Game, Text("EscapedFmt", stolen.ToString("N0")));
+            if (escaped) Ui.UxKit.ChatLine(run.Game, Text("EscapedFmt", stolen.ToString("N0")));
             Tele.Emit(Cat.Combat, "thief.end", (th, escaped, stolen), static (w, x) =>
             {
                 w.WriteNumber("group", x.th.Group);

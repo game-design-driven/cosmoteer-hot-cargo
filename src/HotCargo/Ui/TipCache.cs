@@ -1,7 +1,7 @@
 using Cosmoteer.GalaxyMap;
 using HotCargo.Core;
 
-namespace HotCargo.Ux;
+namespace HotCargo.Ui;
 
 /// <summary>
 /// Spec 872: the extra lines of a galaxy map node tooltip, kept for `Ux.HudRefreshSeconds` of real time. The game asks for the tooltip of

@@ -189,7 +189,7 @@ static class PayItForward
         foreach (var id in s.Wayfarers)
             if (sim.Ships[id] is not null && !run.State.Diplomacy.Leaving.Any(l => l.Ship == id))
                 run.State.Diplomacy.Leaving.Add(new Leaving { Ship = id, Due = due });
-        Ux.UxKit.ChatLine(run.Game, FriendlyArea.Text("WayfarersLeave"));
+        Ui.UxKit.ChatLine(run.Game, FriendlyArea.Text("WayfarersLeave"));
         Log.Info("friendly: the Wayfarers leave");
         Reset(s);
     }

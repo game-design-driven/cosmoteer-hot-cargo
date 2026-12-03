@@ -99,7 +99,7 @@ public static class WeldArea
     {
         End(ship, order, orders);
         Log.Info($"weld: order on {ship.Metadata.PlainShipName} ended: {why}");
-        if (ship.IsHumanPlayerShip) Ux.UxKit.ChatLine(sim.RequireGame(), Strings.GetText(key));
+        if (ship.IsHumanPlayerShip) Ui.UxKit.ChatLine(sim.RequireGame(), Strings.GetText(key));
     }
 
     static void OnTick(Run run, SimRoot sim, float dt)
@@ -168,7 +168,7 @@ public static class WeldArea
                 // play the piece stays a free object.
                 Welded.Remove(target.UniqueID);
                 Errors.Report("weld merge", ex.Message, ex);
-                if (ship.IsHumanPlayerShip) Ux.UxKit.ChatLine(sim.RequireGame(), Strings.GetText("HotCargoWeld/Failed"));
+                if (ship.IsHumanPlayerShip) Ui.UxKit.ChatLine(sim.RequireGame(), Strings.GetText("HotCargoWeld/Failed"));
                 continue;
             }
             CutDraw.Clunk(); // determinism: a sound only, nothing in the sim reads it

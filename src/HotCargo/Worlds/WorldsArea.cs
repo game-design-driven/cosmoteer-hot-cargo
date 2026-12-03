@@ -5,7 +5,7 @@ using Cosmoteer.Modes.Career.Map;
 using Halfling;
 using HarmonyLib;
 using HotCargo.Core;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Worlds;
 
@@ -17,6 +17,14 @@ public static class WorldsArea
 {
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) =>
+        {
+            require(t.Worlds.SystemTypeWeights.All(w => w.Type.Length > 0 && w.Weight >= 0) && t.Worlds.SystemTypeWeights.Any(w => w.Weight > 0),
+                "Worlds.SystemTypeWeights entries need a Type and a weight of 0 or more, and one weight above 0");
+            require(t.Worlds.ClosePassDeadlineSeconds > 0f && t.Worlds.ClosePassRunLength > 0f && t.Worlds.ClosePassRunSeconds > 0f && t.Worlds.ClosePassRunFactorPerHullTier >= 1f && t.Worlds.ClosePassFreighters >= 1 && t.Worlds.ClosePassEscorts >= 0
+                    && t.Worlds.ClosePassFreighterTags.Length > 0 && t.Worlds.ClosePassEscortTags.Length > 0,
+                "Worlds.ClosePass: the deadline, run length and run seconds must be above 0, the hull tier factor at least 1, at least 1 freighter, escorts not negative, the tags not empty");
+        });
         Run.Hooks.GameStarted += _ => HeatZone.Reset();
         Run.Hooks.SystemEntered += OnSystemEntered;
         ContentEffects.HeatDepth = (sim, at) => HeatZone.Depth(sim, at);

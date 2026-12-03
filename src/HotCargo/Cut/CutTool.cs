@@ -21,7 +21,7 @@ static class CutTool
 {
     static ImageListItem? _button; // static-state: UI build toolbox button handle
 
-    static void Postfix(BuildToolbox __instance, LayoutBox box, GameGui gameGui) => Ux.UxKit.Guard("cut button", () =>
+    static void Postfix(BuildToolbox __instance, LayoutBox box, GameGui gameGui) => Ui.UxKit.Guard("cut button", () =>
     {
         var btn = new ImageListItem(Ui.ModSprite.Read("cut/icons.rules", "Tool"), WidgetRules.Instance.ToolButton);
         btn.ImageSprite.ScaleMode = SpriteScaleMode.FitMaintainAspect;
@@ -40,7 +40,7 @@ static class CutTool
     /// <summary>Picks the Cut tool, like a click on its button (screenshots).</summary>
     internal static void Select() => (_button ?? throw new InvalidOperationException("the build window has no Cut button")).IsSelected = true;
 
-    internal static void Register() => Run.Hooks.Frame += run => Ux.UxKit.Guard("cut button", () =>
+    internal static void Register() => Run.Hooks.Frame += run => Ui.UxKit.Guard("cut button", () =>
     {
         if (_button is { } btn && btn.SelfActive != run.T.Cut.Enabled) btn.SelfActive = run.T.Cut.Enabled;
     });
