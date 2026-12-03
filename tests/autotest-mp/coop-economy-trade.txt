@@ -9,6 +9,10 @@ mp debt_set LoanStationChance 0
 step contracts.client-pays
 # Spec 102: the client accepts a paid contract from its own machine. The client pays the fee and collects the bonus;
 # the host's money does not change.
+mp tostation
+mp_sync
+# Wait for the station to wake up and ContractBook to stamp terms onto its offers.
+wait 3
 money_mark
 as 1 contract_money 500000
 mp contract_pick paid

@@ -17,6 +17,8 @@ mp ev_tostation
 mp_sync
 mp ev_courier_offer
 waitfor ev_courier_offers >= 1 20
+# Wait for ContractBook to stamp terms onto the new offer before picking it.
+wait 2
 # No informant (the rules give the Courier Job 15 %): keeps later steps clean.
 mp contract_pick any hc_c_courier
 mp contract_terms informant 0

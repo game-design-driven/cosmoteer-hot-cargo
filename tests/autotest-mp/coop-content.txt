@@ -11,14 +11,12 @@ step content.stash
 mp ms_force rumoured_stash
 waitfor ms_active == 1 20
 on 1 waitfor ms_active == 1 30
-mp ms_use rumoured_stash
 mp ms_when hit 0
 mp ms_step
 waitfor ms_state == 1 30
 on 1 waitfor ms_state == 1 30
 expect ms_paid == 0
 on 1 expect ms_paid == 0
-mp ms_use any
 
 step missions.trap
 # A forced trap of the Discreet Bounty (content). The client kills the ambush; the survival pay pays both players.
