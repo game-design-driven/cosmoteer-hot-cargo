@@ -4,10 +4,7 @@ using Cosmoteer.Gui;
 using Cosmoteer.Ships;
 using Cosmoteer.Simulation;
 using Halfling;
-using Halfling.Geometry;
-using Halfling.Graphics.Text;
-using Halfling.Gui;
-using Cosmoteer.Game.Gui;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 
@@ -25,7 +22,6 @@ static class ShipAlerts
     static readonly HashSet<Ship> Seen = [];
     static SimRoot? _polledSim;
     static double _nextPoll;
-    static int _bannerCount;
 
     internal static void OnFrame()
     {
@@ -74,47 +70,6 @@ static class ShipAlerts
         };
         UxKit.ChatLine(game, $"<bad>{Halfling.StringTools.EscapeForXml(text)}</bad>");
         game.Gui.PlayErrorSound();
-        Banner(game, text, WidgetRules.Instance.BadTextColor);
-    }
-
-    /// <summary>A red banner under the area name position. Banners that come together stack instead of overlapping.</summary>
-    internal static async void Banner(GameRoot game, string text, Halfling.Graphics.Color color)
-    {
-        // async void: an exception here would end the game, so it reports instead.
-        try { await ShowBanner(game, text, color); }
-        catch (Exception ex) { Core.Errors.Report("ux banner", ex.Message, ex); }
-    }
-
-    static async Task ShowBanner(GameRoot game, string text, Halfling.Graphics.Color color)
-    {
-        var lbl = new Label
-        {
-            AnchorRect = AnchorPresets.TopCenter,
-            Y = 165f + 40f * (_bannerCount++ % 4),
-            Text = text,
-            InputBlockMode = InputBlockMode.Never,
-        };
-        lbl.TextRenderer.Font = WidgetRules.Instance.ShadowFont;
-        lbl.TextRenderer.FontSize = 30;
-        lbl.TextRenderer.Color = color;
-        lbl.TextRenderer.HAlignment = HAlignment.Center;
-        lbl.TextRenderer.VAlignment = VAlignment.Top;
-        lbl.TextRenderer.OversizeMode = OversizeMode.None;
-        lbl.TextRenderer.Clip = false;
-        lbl.AutoSize.AutoWidthMode = AutoSizeMode.Enable;
-        lbl.AutoSize.AutoHeightMode = AutoSizeMode.Enable;
-        lbl.AutoSize.Anchor = new Vector2(0.5f, 0f);
-        game.Gui.RootWidget.AddChild(lbl);
-        try
-        {
-            await lbl.FadeIn(0.3f);
-            await App.Clock.UntilElapsed(4f);
-            await lbl.FadeOut(1f);
-        }
-        finally
-        {
-            game.Gui.RootWidget.Children.Remove(lbl);
-            _bannerCount = Math.Max(0, _bannerCount - 1);
-        }
+        UxKit.Banner(game, text, WidgetRules.Instance.BadTextColor);
     }
 }

@@ -129,8 +129,8 @@ internal static class EscortGuard
     {
         string plain = Strings.FormatText(key, escort.GetPlainTargetName(sim), Clock(seconds));
         Log.Info($"escort warning: {plain}");
-        Ux.UxKit.ChatLine(sim.RequireGame(), Strings.FormatText(key, escort.GetXmlTargetName(sim), Clock(seconds)));
-        Ux.ShipAlerts.Banner(sim.RequireGame(), plain, Cosmoteer.Gui.WidgetRules.Instance.BadTextColor);
+        Ui.UxKit.ChatLine(sim.RequireGame(), Strings.FormatText(key, escort.GetXmlTargetName(sim), Clock(seconds)));
+        Ui.UxKit.Banner(sim.RequireGame(), plain, Cosmoteer.Gui.WidgetRules.Instance.BadTextColor);
     }
 
     static string Clock(double seconds)
@@ -176,7 +176,7 @@ internal static class EscortGuard
     {
         int count = SpawnRaid(sim, escort.DetWorldCenter, sim.Rand.Direction(), t.EscortRaidDistanceMin, t.EscortRaidDistanceMax, state, tier, tag);
         Log.Info($"escort {escort.Metadata.PlainShipName} raided: {count} ships after {state.ExposedSeconds:0} s alone");
-        Ux.UxKit.ChatLine(sim.RequireGame(), Strings.FormatText("HotCargoObjectives/EscortRaidFmt", escort.Metadata.XmlShipName));
+        Ui.UxKit.ChatLine(sim.RequireGame(), Strings.FormatText("HotCargoObjectives/EscortRaidFmt", escort.Metadata.XmlShipName));
     }
 
     /// <summary>
@@ -208,7 +208,7 @@ internal static class EscortGuard
         if (escort.TargetShip is { } ship) ship.Metadata.PlayerIndex = raiders;
         else if (escort.TargetSpawner is Cosmoteer.Simulation.Stasis.StasisShipSpawner spawner) spawner.ObjectAllegiance = raiders;
         else throw new InvalidOperationException("a lost escort must be live or in stasis");
-        Ux.UxKit.ChatLine(sim.RequireGame(), Strings.FormatText("HotCargoObjectives/EscortLostFmt", escort.GetXmlTargetName(sim)));
+        Ui.UxKit.ChatLine(sim.RequireGame(), Strings.FormatText("HotCargoObjectives/EscortLostFmt", escort.GetXmlTargetName(sim)));
         Log.Info($"escort {escort.GetPlainTargetName(sim)} lost: raiders took it after {state.ExposedSeconds:0} s alone (live {escort.TargetShip is not null})");
     }
 

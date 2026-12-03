@@ -217,7 +217,7 @@ static class DebtTick
         var mine = charged.Where(c => c.Player == run.Game.LocalPlayerIndex).ToList(); // determinism: interest notice and sound for the local player only
         if (mine.Count == 0) return;
         InterestNotices++;
-        Ux.UxKit.Guard("debt interest sound", () => App.Audio.Play(GameApp.Rules.Game.GameGui.MoneyTickDownSound, Cosmoteer.AudioGroups.Interface));
+        Ui.UxKit.Guard("debt interest sound", () => App.Audio.Play(GameApp.Rules.Game.GameGui.MoneyTickDownSound, Cosmoteer.AudioGroups.Interface));
         DebtArea.Center(run, DebtArea.Format("InterestCenterFmt", DebtArea.DebtMoney(mine.Sum(c => c.Added))));
         foreach (var c in mine)
             DebtArea.Chat(run, DebtArea.Format("InterestChatFmt", Lenders.Name(c.Faction), DebtArea.DebtMoney(c.Added), DebtArea.DebtMoney(c.Balance)));

@@ -9,8 +9,6 @@ using Halfling.Graphics.Text;
 using Halfling.Gui;
 using Halfling.Gui.Components.Graphics;
 using HotCargo.Core;
-using HotCargo.Tech;
-using HotCargo.Ux;
 
 namespace HotCargo.Ui;
 
@@ -41,8 +39,26 @@ sealed class HeatPanel : LayoutBox
     /// <summary>The tech line as the panel last showed it. For autotests.</summary>
     internal static string TechText = "";
 
+    /// <summary>Outage overlay view for the heat panel, provided by PursuitArea.</summary>
+    public readonly record struct OutageView(bool Active, string? StatusPrefix, string? BlockedAlert, Color BarColor);
+
     /// <summary>Lines that areas add under the contracts line, in registration order, or null for none (spec 1412).</summary>
     public static readonly List<Func<Run, string?>> ExtraLines = [];
+
+    /// <summary>Raised when a HeatPanel is constructed. RunModes attaches the difficulty tooltip here.</summary>
+    public static event Action<LayoutBox, CareerGameModeManager>? Created;
+
+    /// <summary>Outage state for the panel status, alert flash and bar color. Set by PursuitArea.</summary>
+    public static Func<Run, double, OutageView?>? OutageDisplay;
+
+    /// <summary>Steps added to the heat rate breakdown after TimeHeat (when not in outage). Set by ContractsArea.</summary>
+    public static Action<Run, Breakdown> HeatRateTerms = (_, _) => { };
+
+    /// <summary>The contracts summary line under the tech line, or null. Set by ContractsArea.</summary>
+    public static Func<Run, string?>? ContractsLine;
+
+    /// <summary>The tech line and its breakdown tooltip. Set by TechArea.</summary>
+    public static Func<Run, (string Line, string Tip)>? TechDisplay;
 
     /// <summary>The extra lines as the panel last showed them. For autotests.</summary>
     internal static string ExtraText = "";
@@ -61,10 +77,9 @@ sealed class HeatPanel : LayoutBox
     internal static Breakdown HeatRate(Run run)
     {
         var b = run.TimeHeat(run.State.FleetTech);
-        if (Pursuit.Outage.Active(run)) return b.Times("Outage", 0);
-        int open = Contracts.ContractBook.Open(run).Count();
-        return b.Plus("Trail", Contracts.ContractBook.TrailPerMinute(run, Contracts.ContractBook.OpenWeight(run)),
-            open.ToString(System.Globalization.CultureInfo.InvariantCulture), "HintCloseContracts");
+        if (OutageDisplay?.Invoke(run, App.Clock.Time.Seconds) is { Active: true }) return b.Times("Outage", 0);
+        HeatRateTerms(run, b);
+        return b;
     }
 
     static string RateTip(Run run)
@@ -123,7 +138,7 @@ sealed class HeatPanel : LayoutBox
         AddChild(_debug);
 
         BeforeFrameDraw += (_, _) => Refresh();
-        RunModes.RunModesArea.AttachHeatPanelTip(this, mode);
+        Created?.Invoke(this, mode);
     }
 
     static Label NewLabel(int size, string text)
@@ -150,9 +165,10 @@ sealed class HeatPanel : LayoutBox
         var t = run.T;
         double now = App.Clock.Time.Seconds;
         DetectStageStart(run, now);
+        var outage = OutageDisplay?.Invoke(run, now);
         // Spec 922: a blocked heat gain shows "+0" for a moment, unless a stage alert shows.
-        bool blockedFlash = now - Pursuit.Outage.LastBlockedShownAt < 2.5 && now >= _alertUntil;
-        if (blockedFlash) _alert.Text = Pursuit.PursuitText.Blue(Pursuit.PursuitText.Text("PanelBlocked"));
+        bool blockedFlash = outage?.BlockedAlert is not null && now >= _alertUntil;
+        if (blockedFlash) _alert.Text = outage!.Value.BlockedAlert!;
         _alert.SelfActive = now < _alertUntil || blockedFlash;
         // Spec 872: the texts below refresh every HudRefreshSeconds, not in every frame.
         if (!UxKit.HudDue(ref _nextText)) return;
@@ -165,17 +181,14 @@ sealed class HeatPanel : LayoutBox
             RunResult.Lost => $"<bad>{UxKit.Text("StatusLost")}</bad>",
             _ when !s.HeatEnabled => $"<gray>{UxKit.Text("StatusHeatOff")}</gray>",
             // Spec 923: during an outage the panel turns blue, shows the time left and a heat rate of 0.
-            _ when Pursuit.Outage.Active(run) => Pursuit.PursuitText.Blue(Pursuit.PursuitText.Format("PanelOutageFmt", Pursuit.PursuitModel.Clock(Pursuit.Outage.SecondsLeft(run))))
-                + "\n" + StatusLine(s, t.Heat, 0f),
+            _ when outage is { Active: true, StatusPrefix: { } prefix } => prefix + "\n" + StatusLine(s, t.Heat, 0f),
             _ => StatusLine(s, t.Heat, (float)HeatRate(run).Total),
         };
         _status.ToolTips.Text = StatusTip = s.Result == RunResult.Running && s.HeatEnabled ? RateTip(run) : "";
-        long value = run.TechValue();
-        _tech.ToolTips.Text = TechTip = BreakdownText.Tooltip(UxKit.Format("TechTipFmt", value.ToString("N0")), run.TechValueTerms(), higherIsGood: true);
-        // Spec 1550: tech in normal storage decays; its line goes under the tech line.
-        _tech.Text = TechText = (LossTimer.PanelLine(run) ?? UxKit.Format("TechFmt", s.FleetTech, value.ToString("N0")) + TechSplit(run, s.FleetTech))
-            + (TechDecay.PanelLine(run) is { } decay ? "\n" + decay : "");
-        string? contracts = Contracts.ContractsUi.HeatPanelLine(run);
+        var (techLine, techTip) = TechDisplay?.Invoke(run) ?? ("", "");
+        _tech.ToolTips.Text = TechTip = techTip;
+        _tech.Text = TechText = techLine;
+        string? contracts = ContractsLine?.Invoke(run);
         _contracts.SelfActive = contracts is not null;
         _contracts.Text = contracts ?? "";
         string extra = string.Join("\n", ExtraLines.Select(f => f(run)).Where(l => l is not null));
@@ -187,27 +200,6 @@ sealed class HeatPanel : LayoutBox
             _debug.Text = run.IsMultiplayer
                 ? $"<gray>tunables {s.TunablesHash} (mp, no reload)</gray>"
                 : $"<gray>heat {s.Heat:0.0}  x{mult:0.00}  tunables {s.TunablesHash}  F9/F10</gray>";
-    }
-
-    /// <summary>
-    /// Spec 449: where the tech is, under the total. Inside the total: the local player's share in co-op (when others hold some too)
-    /// the units in derelict ships and tech that waits for a rebuilt vault (spec 1554). Outside it: crates in space and tech that hunters hold.
-    /// Empty when the total says it all.
-    /// </summary>
-    static string TechSplit(Run run, int total)
-    {
-        var sim = run.Game.Sim;
-        var (mine, derelict) = Vaults.Split(sim, run.Game.LocalPlayerIndex);
-        int crates = Vaults.CrateUnits(sim);
-        int hunters = run.State.Tech.HunterHeld.Sum(h => h.Units);
-        int waiting = run.State.Tech.Waiting.Sum(w => w.Units);
-        var parts = new List<string>(5);
-        if (run.IsMultiplayer && mine != total) parts.Add(UxKit.Format("TechYouFmt", mine));
-        if (derelict > 0) parts.Add(UxKit.Format("TechDerelictFmt", derelict));
-        if (waiting > 0) parts.Add(UxKit.Format("TechWaitingFmt", waiting));
-        if (crates > 0) parts.Add(UxKit.Format("TechCratesFmt", crates));
-        if (hunters > 0) parts.Add(UxKit.Format("TechHuntersFmt", hunters));
-        return parts.Count == 0 ? "" : $"\n<gray>{string.Join(", ", parts)}</gray>";
     }
 
     /// <summary>ratePerMinute: time heat plus the contract trail (spec 24, 101).</summary>
@@ -261,7 +253,7 @@ sealed class HeatPanel : LayoutBox
         gfx.Draw<Quad>(new Quad(r, new Color(0f, 0f, 0f, 0.55f) * colorScale));
 
         Color fill = s.StagesStarted == 0 ? Color.Lerp(Calm, Warm, f) : Color.Lerp(Warm, Hot, f);
-        if (Pursuit.Outage.Active(run)) fill = Pursuit.PursuitText.OutageColor;
+        if (OutageDisplay?.Invoke(run, now) is { Active: true } barOutage) fill = barOutage.BarColor;
         if (!s.HeatEnabled || s.Result != RunResult.Running) fill = new Color(0.5f, 0.5f, 0.5f);
         // Pulse when the next stage is close, and flash when a stage just started.
         bool close = s.StagesStarted < stages.Length && stages[s.StagesStarted].Heat - s.Heat <= run.T.Ux.StageWarnHeat;

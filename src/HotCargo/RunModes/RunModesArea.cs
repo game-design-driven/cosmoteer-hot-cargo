@@ -31,6 +31,9 @@ public static class RunModesArea
             b.Times("HeatDifficulty", run.Pressure().HeatRate, Difficulty.LevelNames(run.Mode));
         };
         Run.Hooks.GameStarted += _ => Ironman.Reset();
+        Ui.HeatPanel.Created += AttachHeatPanelTip;
+        Ui.RunEndUi.IntroExtraLines.Add(IntroLines);
+        Ui.RunEndUi.WinExtraLines.Add(WinLines);
         RegisterAutotest();
     }
 
@@ -162,7 +165,7 @@ public static class RunModesArea
                 && box.PrimaryToolTip.TooltipLabel.Text == Difficulty.Tooltip(R()) ? 1 : 0;
         };
         // rm_tipshot <name>: a screenshot that keeps the open tooltips (the screenshot command hides them).
-        Autotest.Commands["rm_tipshot"] = arg => { Ux.Screenshot.Capture(arg, keepToolTips: true); Autotest.Wait(1.5); };
+        Autotest.Commands["rm_tipshot"] = arg => { Dev.Screenshot.Capture(arg, keepToolTips: true); Autotest.Wait(1.5); };
         // rm_ironman_newgame <name>: a new Ironman career in the fixed test galaxy (spec 1702) with the save HotCargoTest_<name>. Test only.
         Autotest.Commands["rm_ironman_newgame"] = arg =>
         {

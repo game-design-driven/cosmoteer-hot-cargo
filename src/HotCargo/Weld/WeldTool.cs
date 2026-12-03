@@ -26,7 +26,7 @@ static class WeldTool
     static ImageListItem? _button; // static-state: UI build toolbox button handle
 
     [HarmonyPriority(Priority.Low)]
-    static void Postfix(BuildToolbox __instance, LayoutBox box, GameGui gameGui) => Ux.UxKit.Guard("weld button", () =>
+    static void Postfix(BuildToolbox __instance, LayoutBox box, GameGui gameGui) => Ui.UxKit.Guard("weld button", () =>
     {
         var btn = new ImageListItem(Ui.ModSprite.Read("weld/icons.rules", "Tool"), WidgetRules.Instance.ToolButton);
         btn.ImageSprite.ScaleMode = SpriteScaleMode.FitMaintainAspect;
@@ -45,7 +45,7 @@ static class WeldTool
     /// <summary>Picks or drops the Weld tool, like a click on its button (tests, screenshots).</summary>
     internal static void Select(bool on) => (_button ?? throw new InvalidOperationException("the build window has no Weld button")).IsSelected = on;
 
-    internal static void Register() => Run.Hooks.Frame += run => Ux.UxKit.Guard("weld button", () =>
+    internal static void Register() => Run.Hooks.Frame += run => Ui.UxKit.Guard("weld button", () =>
     {
         if (_button is { } btn && btn.SelfActive != run.T.Weld.Enabled) btn.SelfActive = run.T.Weld.Enabled;
     });

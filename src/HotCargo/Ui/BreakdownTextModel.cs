@@ -1,7 +1,7 @@
 using System.Globalization;
 using HotCargo.Core;
 
-namespace HotCargo.Ux;
+namespace HotCargo.Ui;
 
 /// <summary>Spec 2581: how a breakdown tooltip writes a factor (tunable Ux.BreakdownFactors).</summary>
 public enum FactorStyle { Percent, Multiplier }

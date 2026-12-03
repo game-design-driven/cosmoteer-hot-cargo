@@ -10,6 +10,7 @@ public static class RunRecordArea
     {
         Run.Hooks.Tick += (run, _, _) => run.State.RunRecord.PeakHeat = Math.Max(run.State.RunRecord.PeakHeat, run.State.Heat);
         Run.Hooks.Frame += run => Errors.Guard("run record", () => Recorder.Update(run));
+        Ui.RunEndUi.EndScreenBody = run => RecordRows.EndScreen(Recorder.Entry(run), run.State.EndReason);
         AddAutotest();
     }
 
@@ -52,8 +53,8 @@ public static class RunRecordArea
             var e = Recorder.Entry(run);
             string? shown = Ui.RunEndUi.ShownText(run);
             bool ok = shown is not null && shown.Contains(RecordRows.Cell(e, RunColumn.Result), StringComparison.Ordinal)
-                && shown.Contains(Ux.BreakdownText.TotalLine(Core.BreakdownUnit.Credits, e.Score), StringComparison.Ordinal)
-                && shown.Contains(Ux.BreakdownText.Text("ScoreMoney"), StringComparison.Ordinal);
+                && shown.Contains(Ui.BreakdownText.TotalLine(Core.BreakdownUnit.Credits, e.Score), StringComparison.Ordinal)
+                && shown.Contains(Ui.BreakdownText.Text("ScoreMoney"), StringComparison.Ordinal);
             Log.Info($"run end: screen ok={ok}:\n{shown ?? "(no end screen)"}");
             return ok ? 1 : 0;
         };
@@ -105,7 +106,7 @@ public static class RunRecordArea
         Autotest.Commands["pr_hoverscore"] = arg =>
         {
             int row = int.Parse(arg.Trim(), System.Globalization.CultureInfo.InvariantCulture);
-            Ux.BreakdownAutotest.Hover(Window().ScoreButton(row), $"score of row {row}", Core.BreakdownUnit.Credits, () => Window().Shown[row].Score);
+            Dev.BreakdownHover.Hover(Window().ScoreButton(row), $"score of row {row}", Core.BreakdownUnit.Credits, () => Window().Shown[row].Score);
         };
         // pr_pickscore <row>: clicks the score of a table row like a player; it fails when the player cannot click it.
         Autotest.Commands["pr_pickscore"] = arg =>
@@ -119,7 +120,7 @@ public static class RunRecordArea
         {
             var w = Window();
             var picked = w.Selected ?? throw new InvalidOperationException("no run is selected");
-            bool ok = w.DetailText.Contains(Ux.BreakdownText.TotalLine(Core.BreakdownUnit.Credits, picked.Score), StringComparison.Ordinal);
+            bool ok = w.DetailText.Contains(Ui.BreakdownText.TotalLine(Core.BreakdownUnit.Credits, picked.Score), StringComparison.Ordinal);
             Log.Info($"run record: detail ok={ok} for run {picked.Id}:\n{w.DetailText}");
             return ok ? 1 : 0;
         };

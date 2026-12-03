@@ -9,7 +9,7 @@ using Halfling.Gui;
 using Halfling.Network;
 using HarmonyLib;
 using HotCargo.Core;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Relays;
 

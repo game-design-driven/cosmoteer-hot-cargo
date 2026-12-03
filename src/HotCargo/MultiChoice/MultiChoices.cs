@@ -124,5 +124,11 @@ static class AllowMultiChoicePatch
 /// <summary>Entry point of the MultiChoice area. Mod.Boot calls Register; areas register their domains in their own Register.</summary>
 public static class MultiChoiceArea
 {
-    public static void Register() => Run.Hooks.Tick += MultiChoices.OnTick;
+    public static void Register()
+    {
+        Run.Hooks.Tick += MultiChoices.OnTick;
+        Ui.CommsHail.FlushDraft = DraftSender.Flush;
+        Ui.CommsHail.ToggleDraft = DraftSender.Toggle;
+        Ui.CommsHail.SetDraftValue = DraftSender.Value;
+    }
 }

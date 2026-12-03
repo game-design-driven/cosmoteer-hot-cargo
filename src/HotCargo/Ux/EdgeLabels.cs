@@ -1,6 +1,7 @@
 using Cosmoteer.Game.Gui;
 using Halfling.Graphics.Text;
 using HarmonyLib;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 

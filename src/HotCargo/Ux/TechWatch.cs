@@ -16,6 +16,7 @@ using HotCargo.Core;
 using HotCargo.Missions;
 using HotCargo.Tech;
 using static Halfling.StringTools;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 
@@ -177,7 +178,7 @@ internal static class TechWatch
     static void Warn(GameRoot game, string banner, string chat)
     {
         game.Gui.PlayErrorSound();
-        ShipAlerts.Banner(game, banner, WidgetRules.Instance.BadTextColor);
+        UxKit.Banner(game, banner, WidgetRules.Instance.BadTextColor);
         UxKit.ChatLine(game, chat);
     }
 

@@ -111,7 +111,7 @@ public static class ShipAiArea
         {
             var b = new ImageButton(Icon(CardState.Off), ShipGui.SHIP_COMMAND_BUTTON);
             // The game reads the tooltip text once while it builds the card, before the card has a sim: the ships come from the run.
-            b.ToolTips.TextProvider = new Ux.LiveText(() => Run.Current is { } run ? Tip(Selected(run.Game.Sim)) : "");
+            b.ToolTips.TextProvider = new Ui.LiveText(() => Run.Current is { } run ? Tip(Selected(run.Game.Sim)) : "");
             b.Clicked += (_, _) => Errors.Guard("tactics card click", Click);
             return b;
         }

@@ -2,7 +2,7 @@ using System.Text;
 using Cosmoteer.Localization;
 using HotCargo.Core;
 
-namespace HotCargo.Ux;
+namespace HotCargo.Ui;
 
 /// <summary>
 /// Spec 2581: a breakdown as tooltip XML: a title, one line for each step that changes the number, the total, then the hints.

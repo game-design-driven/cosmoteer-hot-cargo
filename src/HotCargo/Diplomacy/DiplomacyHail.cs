@@ -3,7 +3,6 @@ using Cosmoteer.Ships;
 using Cosmoteer.Ships.AI.CommsModules;
 using Cosmoteer.Simulation;
 using HotCargo.Core;
-using HotCargo.Ux;
 using HotCargo.Ui;
 
 namespace HotCargo.Diplomacy;

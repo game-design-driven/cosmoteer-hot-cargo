@@ -161,7 +161,7 @@ public static class HunterGrab
     /// <summary>A chat line, and a toast when asked. The sim tick can run on a worker thread, so both wait for the next frame.</summary>
     static void Tell(Run run, string text, bool toast) => Run.OnNextFrame(() =>
     {
-        Ux.UxKit.ChatLine(run.Game, text);
-        if (toast) Ux.UxKit.CenterText(run.Game, text);
+        Ui.UxKit.ChatLine(run.Game, text);
+        if (toast) Ui.UxKit.CenterText(run.Game, text);
     });
 }

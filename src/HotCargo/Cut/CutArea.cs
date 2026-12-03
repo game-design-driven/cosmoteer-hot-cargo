@@ -150,7 +150,7 @@ public static class CutArea
         if (!CutShip.Split(ship, gaps))
         {
             Log.Info($"cut: {ship.Metadata.PlainShipName} did not split");
-            if (ship.IsHumanPlayerShip) Ux.UxKit.ChatLine(sim.RequireGame(), Cosmoteer.Localization.Strings.GetText("HotCargoCut/NoSplit"));
+            if (ship.IsHumanPlayerShip) Ui.UxKit.ChatLine(sim.RequireGame(), Cosmoteer.Localization.Strings.GetText("HotCargoCut/NoSplit"));
             return;
         }
         CutDraw.Clunk(); // determinism: a sound only, nothing in the sim reads it

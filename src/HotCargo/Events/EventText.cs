@@ -59,8 +59,8 @@ public static class EventText
     /// </summary>
     public static void ShowWantedWarning(GameRoot game, string factions)
     {
-        Ux.UxKit.CenterText(game, Strings.GetText("HotCargoEvents/WantedWarning"));
-        Ux.UxKit.ChatLine(game, W.BadTextColor.FormatWithXml(Strings.FormatText("HotCargoEvents/WantedHintFmt", factions)));
+        Ui.UxKit.CenterText(game, Strings.GetText("HotCargoEvents/WantedWarning"));
+        Ui.UxKit.ChatLine(game, W.BadTextColor.FormatWithXml(Strings.FormatText("HotCargoEvents/WantedHintFmt", factions)));
     }
 
     public static string NoFaction() => "<gray>No faction controls this system.</gray>";
@@ -142,13 +142,13 @@ public static class EventText
 
     /// <summary>Spec 767: a ship that carries an event calls the players. UI only and local.</summary>
     public static void ShowCalling(GameRoot game, string shipName) =>
-        Ux.UxKit.ChatLine(game, Unlocked.FormatWithXml(Strings.FormatText("HotCargoEvents/CarrierCallingFmt", shipName)));
+        Ui.UxKit.ChatLine(game, Unlocked.FormatWithXml(Strings.FormatText("HotCargoEvents/CarrierCallingFmt", shipName)));
 
     /// <summary>Spec 765: the vault senses the relic ship. UI only and local.</summary>
     public static void ShowRelicMessage(GameRoot game)
     {
-        Ux.UxKit.CenterText(game, Strings.GetText("HotCargoEvents/RelicSensed"));
-        Ux.UxKit.ChatLine(game, Unlocked.FormatWithXml(Strings.GetText("HotCargoEvents/RelicSensedChat")));
+        Ui.UxKit.CenterText(game, Strings.GetText("HotCargoEvents/RelicSensed"));
+        Ui.UxKit.ChatLine(game, Unlocked.FormatWithXml(Strings.GetText("HotCargoEvents/RelicSensedChat")));
     }
 
     /// <summary>Short reason text for a need that is not met. Shown on a greyed choice.</summary>

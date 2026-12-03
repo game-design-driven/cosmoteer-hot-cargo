@@ -42,7 +42,7 @@ public static class TechDecay
         if (exposed && !_wasExposed)
         {
             string text = Strings.FormatText("HotCargoTech/DecayStartedFmt", LossTimer.FormatTime(t.DecaySeconds - Worst(run)));
-            Run.OnNextFrame(() => Ux.UxKit.CenterText(run.Game, text));
+            Run.OnNextFrame(() => Ui.UxKit.CenterText(run.Game, text));
         }
         _wasExposed = exposed;
         if (destroy.Count == 0) return;
@@ -62,8 +62,8 @@ public static class TechDecay
         // A co-op tick can run on a worker thread, so the toast and the chat line wait for the next frame.
         Run.OnNextFrame(() =>
         {
-            Ux.UxKit.CenterText(run.Game, line);
-            Ux.UxKit.ChatLine(run.Game, line);
+            Ui.UxKit.CenterText(run.Game, line);
+            Ui.UxKit.ChatLine(run.Game, line);
         });
     }
 

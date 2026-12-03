@@ -15,12 +15,12 @@ static class WeldDraw
 {
     static SimRoot? _sim; // static-state: UI overlay subscription handle keyed by SimRoot
 
-    internal static void Register() => Run.Hooks.Frame += run => Ux.UxKit.Guard("weld draw", () =>
+    internal static void Register() => Run.Hooks.Frame += run => Ui.UxKit.Guard("weld draw", () =>
     {
         // The overlay renderer belongs to the sim, and a jump makes a new sim: subscribe to each new one.
         if (run.Game.Sim is not { } sim || sim == _sim) return;
         _sim = sim;
-        sim.Overlays.DrawingCustomOverlays += (_, _) => Ux.UxKit.Guard("weld draw joints", () =>
+        sim.Overlays.DrawingCustomOverlays += (_, _) => Ui.UxKit.Guard("weld draw joints", () =>
         {
             if (Run.Current is not { } r || r.Game.Sim != sim) return;
             foreach (var order in r.State.Weld.Orders)

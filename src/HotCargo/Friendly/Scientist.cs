@@ -98,7 +98,7 @@ static class Scientist
                     // Spec 490: gone from the sim while aboard means dead. Limit: a crew member that a player fires counts too; revisit if
                     // the game gets another way to lose crew without death.
                     S(run).Scientists.Remove(st);
-                    Ux.UxKit.ChatLine(run.Game, Text("ScientistDiedFmt", st.Name));
+                    Ui.UxKit.ChatLine(run.Game, Text("ScientistDiedFmt", st.Name));
                     Log.Info($"friendly: scientist {st.Name} died aboard; partner {(st.HasPartner && P(run).Phase == PartnerPhase.None ? "comes" : "does not come")}");
                     if (st.HasPartner && P(run).Phase == PartnerPhase.None)
                         run.State.Friendly.Partner = new PartnerState { Phase = PartnerPhase.Due, At = now + t.PartnerMinutes * 60.0, Player = st.Player, Name = st.Name };
@@ -159,7 +159,7 @@ static class Scientist
             .OrderBy(x => x.Cost).ThenBy(x => x.ID.ToString(), StringComparer.Ordinal).Take(Math.Max(1, run.T.Friendly.ScientistCheapestTechs)).ToList();
         if (cheapest.Count == 0)
         {
-            Ux.UxKit.ChatLine(run.Game, Text("ScientistNothingFmt", st.Name));
+            Ui.UxKit.ChatLine(run.Game, Text("ScientistNothingFmt", st.Name));
             return;
         }
         var tech = cheapest[new FastRand(st.Seed, 0x5445_4348UL).Int32(0, cheapest.Count - 1)];

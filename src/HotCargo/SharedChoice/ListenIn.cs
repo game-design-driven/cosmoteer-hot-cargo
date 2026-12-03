@@ -128,7 +128,7 @@ public static class ListenIn
         static void Postfix(CareerGameModeManager __instance)
         {
             // Spec 872: the list reads sim state and builds texts, so it refreshes every HudRefreshSeconds. Clicks act at once.
-            if (Run.Current is not { } run || run.Mode != __instance || !Ux.UxKit.HudDue(ref _next)) return;
+            if (Run.Current is not { } run || run.Mode != __instance || !Ui.UxKit.HudDue(ref _next)) return;
             Errors.Guard("listen-in list", () => UpdateBar(run, __instance));
         }
     }
@@ -146,7 +146,7 @@ public static class ListenIn
             var top = game.Gui.RootWidget.Children;
             int windows = top.IndexOf(game.Gui.FloatingWindows);
             if (windows >= 0) top.Insert(windows, _bar); else top.Add(_bar);
-            Ux.HudStack.Register(game.Gui, _bar);
+            Ui.HudStack.Register(game.Gui, _bar);
             _barGame = game;
             _shown = [];
         }
@@ -182,7 +182,7 @@ public static class ListenIn
         }
         _bar.Height = _shown.Count * (ButtonHeight + Gap);
         // Above every vanilla panel in the tool button column, and above the co-op resource switch (spec 1318).
-        Ux.HudStack.Place(game.Gui, _bar, [Tactics.ShareResourcesHud.Button]);
+        Ui.HudStack.Place(game.Gui, _bar, [Tactics.ShareResourcesHud.Button]);
     }
 
     [HarmonyPatch(typeof(CommWindow), nameof(CommWindow.OnParented))]

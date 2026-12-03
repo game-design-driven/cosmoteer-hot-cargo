@@ -15,6 +15,7 @@ using HarmonyLib;
 using HotCargo.Core;
 using HotCargo.Journey;
 using HotCargo.Tech;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 

@@ -95,12 +95,12 @@ static class DiplomacyTick
             {
                 var rect = new RotRect(ship.DetWorldCenter, new Vector2(10f, 10f), Direction.Zero);
                 sim.Nuggets.DropNuggets(Vaults.TechId, h.Units, rect, Vector2.Zero, randomVelocity: true);
-                Ux.UxKit.ChatLine(run.Game, DipText.Format("HeldWreckFmt", h.ShipName, h.Units));
+                Ui.UxKit.ChatLine(run.Game, DipText.Format("HeldWreckFmt", h.ShipName, h.Units));
                 Log.Info($"diplomacy: holder {h.ShipName} is a wreck; {h.Units} tech dropped");
             }
             else
             {
-                Ux.UxKit.ChatLine(run.Game, DipText.Format("HeldGoneFmt", h.ShipName, h.Units));
+                Ui.UxKit.ChatLine(run.Game, DipText.Format("HeldGoneFmt", h.ShipName, h.Units));
                 Log.Info($"diplomacy: holder {h.ShipName} is gone with {h.Units} tech");
             }
             held.RemoveAt(i--);
@@ -154,7 +154,7 @@ static class DiplomacyTick
             CountDamage(run, h, ship);
             if (now < h.Until || h.Fleeing) continue;
             CountReturn(run, h);
-            Ux.UxKit.ChatLine(run.Game, DipText.Format("HireDoneFmt", ship.Metadata.XmlShipName));
+            Ui.UxKit.ChatLine(run.Game, DipText.Format("HireDoneFmt", ship.Metadata.XmlShipName));
             Log.Info($"diplomacy: hire of {ship.Metadata.PlainShipName} ended");
             hires.RemoveAt(i--);
         }

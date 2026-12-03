@@ -7,7 +7,7 @@ using Halfling.Geometry;
 using Halfling.Graphics;
 using HarmonyLib;
 using HotCargo.Core;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Journey;
 

@@ -178,11 +178,11 @@ static class DiplomacyAutotest
                 _ => throw new InvalidOperationException($"unknown chance '{p[0]}'"),
             };
             // The button of this chance: its tooltip holds the steps of the chance now.
-            string steps = Ux.BreakdownText.Steps(terms(), higherIsGood: true);
+            string steps = Ui.BreakdownText.Steps(terms(), higherIsGood: true);
             var button = R().Game.Gui.RootWidget.GetChainedWidgets(recursive: true).OfType<Halfling.Gui.ImageButton>()
                 .FirstOrDefault(b => b.IsActive && b.ToolTips.Text?.Contains(steps, StringComparison.Ordinal) == true)
                 ?? throw new InvalidOperationException($"the player cannot see a {p[0]} button with its chance tooltip on an open comms page");
-            Ux.BreakdownAutotest.Hover(button, p[0], BreakdownUnit.Chance, roll);
+            Dev.BreakdownHover.Hover(button, p[0], BreakdownUnit.Chance, roll);
         };
         // comms_rows_overflow: option rows of open comms pages whose text is taller than their box (a layout check, also headless).
         Autotest.Fields["comms_rows_overflow"] = () => CommsHail.OverflowingRows();

@@ -15,7 +15,7 @@ using HotCargo.Dev;
 using HotCargo.Events;
 using HotCargo.Onboarding;
 using HotCargo.Telemetry;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Settle;
 
@@ -83,7 +83,7 @@ public static class SettleArea
         var steps = ActiveSteps(m);
         var kind = SettleModel.Kind(m.Faction is not null, steps.Count > 0 && steps.All(o => o is ReceiveRewardsObjective), steps.Any(Guards));
         // Spec 2702: a chain stage keeps its own result rows for "abandoned" (spec 25), so it brings no news of its own.
-        return kind is LeftKind.Guard or LeftKind.Job && MissionSelect.KindOf(m) == MissionKind.Chain ? LeftKind.None : kind;
+        return kind is LeftKind.Guard or LeftKind.Job && Run.Hooks.IsChainMission(m) ? LeftKind.None : kind;
     }
 
     static void OnSystemEntered(Run run, bool firstVisit)
@@ -134,7 +134,7 @@ public static class SettleArea
         Run.OnNextFrame(() => UxKit.Guard("settle left lines", () =>
         {
             foreach (var l in lines) UxKit.ChatLine(game, l);
-            ShipAlerts.Banner(game, Text("LeftBanner"), Cosmoteer.Gui.WidgetRules.Instance.BadTextColor);
+            UxKit.Banner(game, Text("LeftBanner"), Cosmoteer.Gui.WidgetRules.Instance.BadTextColor);
         }));
     }
 
@@ -269,7 +269,7 @@ public static class SettleArea
         {
             UxKit.ChatLine(game, line);
             var w = Cosmoteer.Gui.WidgetRules.Instance;
-            ShipAlerts.Banner(game, MissionTitle.Plain(line), good ? w.GoodTextColor : w.BadTextColor);
+            UxKit.Banner(game, MissionTitle.Plain(line), good ? w.GoodTextColor : w.BadTextColor);
         }));
 
     static void AddAutotest()

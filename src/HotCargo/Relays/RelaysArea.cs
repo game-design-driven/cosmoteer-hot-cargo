@@ -14,7 +14,7 @@ using Halfling.ObjectText;
 using Halfling.Random;
 using HotCargo.Core;
 using HotCargo.Tech;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Relays;
 

@@ -72,7 +72,7 @@ static class MissionPositions
         w.WriteStartObject();
         w.WriteString("mission", m.MissionID.ToString());
         w.WriteString("type", m.MetatypeID.ToString());
-        w.WriteString("name", Ux.MissionTitle.Plain(m));
+        w.WriteString("name", Ui.MissionTitle.Plain(m));
         w.WriteStartArray("objectives");
         foreach (var o in active.Where(o => o.Completion == CompletionState.InProgress)) w.WriteStringValue(o.GetType().Name);
         w.WriteEndArray();

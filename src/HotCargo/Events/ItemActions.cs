@@ -192,7 +192,7 @@ static class TracerBeacon
         float heat = run.AddHeat(run.T.Events.TracerHeatPerMinute * units, sim);
         Log.Info($"tracer beacon: {units} aboard, heat +{heat:0.#}");
         // UI only.
-        Ux.UxKit.ChatLine(run.Game, Strings.FormatText("HotCargoItems/TracerPingFmt", heat.ToString("0.#")));
+        Ui.UxKit.ChatLine(run.Game, Strings.FormatText("HotCargoItems/TracerPingFmt", heat.ToString("0.#")));
     });
 }
 
@@ -220,8 +220,8 @@ internal sealed class ItemActionInput : MPInput
         if (Part?.Ship is not { } ship || !Part.ExistsInSim(sim) || Part.IsDestroyed || !ship.Commands.IsCommandableBy(playerIndex)) return;
         if (ItemActions.Apply(run, sim, Part, Item, Action, playerIndex) is not { Length: > 0 } message) return;
         // UI only: every machine shows the same result.
-        Ux.UxKit.CenterText(game, message);
-        Ux.UxKit.ChatLine(game, message);
+        Ui.UxKit.CenterText(game, message);
+        Ui.UxKit.ChatLine(game, message);
     });
 }
 

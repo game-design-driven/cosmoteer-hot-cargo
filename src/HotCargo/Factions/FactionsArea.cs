@@ -9,7 +9,7 @@ using Cosmoteer.Simulation;
 using Halfling.Random;
 using HotCargo.Core;
 using HotCargo.Journey;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Factions;
 

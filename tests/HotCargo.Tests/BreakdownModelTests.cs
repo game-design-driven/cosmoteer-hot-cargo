@@ -2,7 +2,7 @@ using HotCargo.Core;
 using HotCargo.Diplomacy;
 using HotCargo.MultiChoice;
 using HotCargo.Tech;
-using HotCargo.Ux;
+using HotCargo.Ui;
 using Xunit;
 
 namespace HotCargo.Tests;

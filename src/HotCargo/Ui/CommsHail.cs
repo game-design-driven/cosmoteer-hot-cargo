@@ -90,6 +90,15 @@ public interface IHailProvider
     bool Owns(Ship caller, Ship callee) => false;
 }
 
+/// <summary>Bridge to the co-op shared choice voting/hover panel, registered by SharedChoiceArea.</summary>
+public interface ICommsSharedPanel
+{
+    Halfling.Gui.LayoutBox Bar { get; }
+    bool Click(int serial, int option);
+    void Update(int serial, IReadOnlyList<(Halfling.Gui.ImageButton Button, int Option)> slots);
+    void Hide(IEnumerable<Halfling.Gui.ImageButton> buttons);
+}
+
 /// <summary>
 /// The one Hot Cargo hook into ship comms (spec 560). Providers register at boot. A ship with options from any provider answers
 /// calls and shows a dialogue tab; the page starts with the vanilla dialogue (surrender, bounty), then each provider adds its part.
@@ -101,6 +110,16 @@ public interface IHailProvider
 public static class CommsHail
 {
     public static readonly List<IHailProvider> Providers = [];
+
+    /// <summary>Multiselect draft hooks, registered by MultiChoiceArea.</summary>
+    public static Action FlushDraft = static () => { };
+    public static Action<Run, string, int, int, bool, int> ToggleDraft = static (_, _, _, _, _, _) => { };
+    public static Action<string, int, int, int> SetDraftValue = static (_, _, _, _) => { };
+
+    /// <summary>Shared choice and listen-in hooks, registered by SharedChoiceArea.</summary>
+    public static Func<CommWindow?, string?> SpeakerOf = static _ => null;
+    public static Func<Run, bool> IsVoting = static _ => false;
+    public static Func<Run, string, string?, ICommsSharedPanel>? CreateSharedPanel;
 
     /// <summary>Slider values by callee and slider key. Local UI state, never saved and never sent except inside an input.</summary>
     static readonly Dictionary<(ObjectID, string), int> Values = new();
@@ -117,7 +136,7 @@ public static class CommsHail
     sealed class SharedState(Halfling.Gui.ScrollBox pageBox)
     {
         public readonly Halfling.Gui.ScrollBox PageBox = pageBox;
-        public SharedChoice.SharedChoicePanel? Panel;
+        public ICommsSharedPanel? Panel;
         public string? Domain;
         public int LockedSerial;
         public double LockedUntil;
@@ -247,7 +266,7 @@ public static class CommsHail
         {
             if (Rows.TryGetValue(__instance, out var rows)) ShowRows(__instance, rows);
             UpdateShared(__instance);
-            MultiChoice.DraftSender.Flush();
+            FlushDraft();
         });
     }
 
@@ -255,7 +274,7 @@ public static class CommsHail
     {
         var page = tab._currentDialogue as HailPage;
         // A listener sees the shared draft but cannot change it (spec 1134).
-        bool listening = SharedChoice.ListenIn.SpeakerOf(tab._window) is not null;
+        bool listening = SpeakerOf(tab._window) is not null;
         var views = new List<OptionRowView>();
         if (page is not null)
             foreach (var r in page.Rows)
@@ -276,7 +295,7 @@ public static class CommsHail
     {
         float content = pageBox.ScrollBarController.ContentsBoundsProvider.ContentsBounds.Bottom + pageBox.Children.BorderPadding.Bottom;
         float chrome = window.Size.Y - pageBox.ScreenRect.Height;
-        float share = Ux.UxKit.Switches?.CommsMaxScreenShare ?? throw new InvalidOperationException("comms page without Hot Cargo switches");
+        float share = UxKit.Switches?.CommsMaxScreenShare ?? throw new InvalidOperationException("comms page without Hot Cargo switches");
         // Grow to the page, never shrink, but never above the cap: on a small screen the cap also cuts the starting height.
         float wanted = Math.Min(share * screen.Height, Math.Max(window.Size.Y, chrome + content));
         if (wanted != window.Size.Y) window.Size = new Halfling.Geometry.Vector2(window.Size.X, wanted);
@@ -291,9 +310,9 @@ public static class CommsHail
         if (Run.Current is not { } run || tab._currentDialogue is not HailPage page || RowOf(tab, view.Key) is not { } row) return;
         if (row.Toggle)
         {
-            if (page.Multi is not { } multi || SharedChoice.ListenIn.SpeakerOf(tab._window) is not null) return;
+            if (page.Multi is not { } multi || SpeakerOf(tab._window) is not null) return;
             int value = row.Slider is { } spec ? SliderValue(tab.Callee, spec) : 0;
-            MultiChoice.DraftSender.Toggle(run, multi.Domain, multi.Serial, row.Option, !row.Selected, value);
+            ToggleDraft(run, multi.Domain, multi.Serial, row.Option, !row.Selected, value);
             return;
         }
         if (page.Shared is not { } s || !Panels.TryGetValue(tab, out var shared) || shared.Panel is null || shared.Domain != s.Domain) return;
@@ -308,7 +327,7 @@ public static class CommsHail
         if (RowOf(tab, view.Key) is not { } row || row.Slider is null) return;
         Values[(tab.Callee.UniqueID, row.Slider.Key)] = value;
         if (!row.Toggle || !row.Selected || tab._currentDialogue is not HailPage { Multi: { } multi }) return;
-        MultiChoice.DraftSender.Value(multi.Domain, multi.Serial, row.Option, value);
+        SetDraftValue(multi.Domain, multi.Serial, row.Option, value);
     }
 
     /// <summary>
@@ -321,7 +340,7 @@ public static class CommsHail
         var page = tab._currentDialogue as HailPage;
         var buttons = tab._dialogueButtonsBox.Children;
         // A listener only votes (spec 1134): vanilla buttons and hail lines are not shared choices, so they are off.
-        string? speaker = SharedChoice.ListenIn.SpeakerOf(tab._window);
+        string? speaker = SpeakerOf(tab._window);
         if (speaker is not null && tab._currentDialogue is { } shown)
             for (int i = 0; i < shown.Buttons.Count && i < buttons.Count; i++)
                 if (shown.Buttons[i] is not HailChoice) buttons[i].SelfInputActive = false;
@@ -330,24 +349,25 @@ public static class CommsHail
         // or a page of another domain, gets a new panel in place of the old one.
         if (shared.Panel is null || shared.Domain != s.Domain)
         {
+            if (CreateSharedPanel is null) return;
             var box = shared.PageBox.Children;
             if (shared.Panel is not null) box.Remove(shared.Panel.Bar);
-            shared.Panel = new SharedChoice.SharedChoicePanel(run, s.Domain) { ListeningTo = speaker };
+            shared.Panel = CreateSharedPanel(run, s.Domain, speaker);
             shared.Domain = s.Domain;
             shared.LockedUntil = 0;
             box.Insert(box.IndexOf(tab._dialogueButtonsBox), shared.Panel.Bar);
         }
         var panel = shared.Panel;
         bool locked = shared.LockedSerial == s.Serial && Halfling.App.Clock.Time.Seconds < shared.LockedUntil;
-        var slots = new List<SharedChoice.OptionSlot>();
+        var slots = new List<(Halfling.Gui.ImageButton Button, int Option)>();
         for (int i = 0; i < page.Buttons.Count && i < buttons.Count; i++)
         {
             if (page.Buttons[i] is not HailChoice choice) continue;
             var widget = buttons[i];
             if (locked) widget.SelfInputActive = false;
-            slots.Add(new SharedChoice.OptionSlot(widget, choice.Option));
+            slots.Add((widget, choice.Option));
             // A vote (vote mode, or any click of a listener) is not a pick: the window stays open, so the voter sees the votes.
-            if (speaker is not null || SharedChoice.SharedChoices.Voting(run)) choice.CloseOnClick = false;
+            if (speaker is not null || IsVoting(run)) choice.CloseOnClick = false;
             choice.OnClick = (_, _) => Errors.Guard("hail choice", () =>
             {
                 if (!panel.Click(s.Serial, choice.Option)) return;
@@ -360,7 +380,7 @@ public static class CommsHail
                 if (!view.Toggle && RowOf(tab, view.Key) is { } row)
                 {
                     if (locked) button.SelfInputActive = false;
-                    slots.Add(new SharedChoice.OptionSlot(button, row.Option));
+                    slots.Add((button, row.Option));
                 }
         panel.Update(s.Serial, slots);
     }

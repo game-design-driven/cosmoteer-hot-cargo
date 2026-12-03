@@ -11,6 +11,7 @@ using Halfling;
 using Halfling.Gui.Dialogs;
 using HarmonyLib;
 using HotCargo.Core;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 
@@ -263,7 +264,7 @@ static class JumpWarnings
             Log.Info($"ux: jump notice {ship.Metadata.PlainShipName}: {reason}");
             UxKit.ChatLine(game, $"<bad>{head}</bad> {Fix(ship, reason, cost, planned: false)}");
             // The banner label shows plain text.
-            ShipAlerts.Banner(game, UxKit.Format("JumpStaysFmt", ship.Metadata.PlainShipName, Short(reason)), WidgetRules.Instance.LimitedTextColor);
+            UxKit.Banner(game, UxKit.Format("JumpStaysFmt", ship.Metadata.PlainShipName, Short(reason)), WidgetRules.Instance.LimitedTextColor);
         }
     }
 

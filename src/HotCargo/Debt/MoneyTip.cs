@@ -12,7 +12,7 @@ static class MoneyTip
     {
         var vanilla = __instance.ToolTips.TextProvider;
         var game = __instance.Game;
-        __instance.ToolTips.TextProvider = new Ux.LiveText(() =>
+        __instance.ToolTips.TextProvider = new Ui.LiveText(() =>
             (vanilla?.Text ?? "") + (Run.Current is { } run && run.Game == game ? DebtArea.MoneyTipLines(run) : ""));
     });
 }

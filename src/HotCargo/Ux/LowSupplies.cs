@@ -12,6 +12,7 @@ using Cosmoteer.Simulation;
 using Halfling;
 using Halfling.Gui;
 using HarmonyLib;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 
@@ -133,7 +134,7 @@ static class LowSupplies
         var rr = GameApp.Rules.GetResourceRules(id);
         string text = UxKit.Format("SupplyLowFmt", ship.Metadata.PlainShipName, (rr.PluralNameKey ?? rr.NameKey).Text, f * 100f);
         UxKit.ChatLine(game, $"<limited_color>{Halfling.StringTools.EscapeForXml(text)}</limited_color>");
-        ShipAlerts.Banner(game, text, WidgetRules.Instance.LimitedTextColor);
+        UxKit.Banner(game, text, WidgetRules.Instance.LimitedTextColor);
         game.Gui.PlayerResourcesDisplay.FlashResource(id, 6, 0.25f);
         Log.Info($"ux: low supply {ship.Metadata.PlainShipName} {id} {f:P0}");
     }

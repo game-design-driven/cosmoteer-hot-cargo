@@ -5,7 +5,7 @@ using Cosmoteer.Modes.Career.Map;
 using Halfling;
 using HarmonyLib;
 using HotCargo.Core;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Worlds;
 

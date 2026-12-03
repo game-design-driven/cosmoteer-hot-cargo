@@ -572,7 +572,7 @@ internal sealed class HandOverObjective : Objective, Missions.IMissionMarkers, I
                 Log.Info($"hand-over: the source of {item} is gone and no unit is loose; the job fails");
                 string lost = item.GetResourceRules().NameKey.Text;
                 Fail();
-                Ux.UxKit.CenterText(game, Strings.FormatText("HotCargoEventMissions/HandOverLostFmt", lost));
+                Ui.UxKit.CenterText(game, Strings.FormatText("HotCargoEventMissions/HandOverLostFmt", lost));
                 return;
             }
             Held = true;
@@ -586,7 +586,7 @@ internal sealed class HandOverObjective : Objective, Missions.IMissionMarkers, I
         string name = item.GetResourceRules().NameKey.Text;
         Fail();
         // UI only: tell the players why.
-        Ux.UxKit.CenterText(game, Strings.FormatText("HotCargoEventMissions/HandOverLostFmt", name));
+        Ui.UxKit.CenterText(game, Strings.FormatText("HotCargoEventMissions/HandOverLostFmt", name));
     }
 
     public override int GetTypeIntegrityHash() => 0x4843_484F; // "HCHO"

@@ -7,7 +7,7 @@ using Cosmoteer.Simulation;
 using HotCargo.Core;
 using HotCargo.Dev;
 using HotCargo.Tech;
-using HotCargo.Ux;
+using HotCargo.Ui;
 using Halfling.Gui;
 
 namespace HotCargo.Contracts;
@@ -27,6 +27,20 @@ public static class ContractsArea
             require(c.Metatypes.All(m => m.Metatype.Length > 0), "Contracts.Metatypes entries need a Metatype");
         });
         Run.Hooks.Tick += ContractBook.OnTick;
+        var rateTerms = HeatPanel.HeatRateTerms;
+        HeatPanel.HeatRateTerms = (run, b) =>
+        {
+            rateTerms(run, b);
+            int open = ContractBook.Open(run).Count();
+            b.Plus("Trail", ContractBook.TrailPerMinute(run, ContractBook.OpenWeight(run)),
+                open.ToString(CultureInfo.InvariantCulture), "HintCloseContracts");
+        };
+        HeatPanel.ContractsLine = ContractsUi.HeatPanelLine;
+        Overlay.ContractTrail = run =>
+        {
+            float open = ContractBook.OpenWeight(run);
+            return (open, ContractBook.TrailPerMinute(run, open));
+        };
         RegisterAutotest();
     }
 

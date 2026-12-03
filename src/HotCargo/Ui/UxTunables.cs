@@ -1,6 +1,6 @@
 using Halfling.Serialization;
 
-namespace HotCargo.Ux;
+namespace HotCargo.Ui;
 
 /// <summary>
 /// On/off switches for every UI change, so that a bad change can be turned off live (UX.md).

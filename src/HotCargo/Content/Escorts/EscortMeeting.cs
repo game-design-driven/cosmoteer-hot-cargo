@@ -34,7 +34,7 @@ internal static class EscortMeeting
             Log.Info($"escort {ship.Metadata.PlainShipName} hails the players (first {!hailed})");
             if (!hailed)
             {
-                Ux.UxKit.ChatLine(sim.RequireGame(), Strings.FormatText("HotCargoObjectives/EscortHailedFmt", ship.Metadata.XmlShipName));
+                Ui.UxKit.ChatLine(sim.RequireGame(), Strings.FormatText("HotCargoObjectives/EscortHailedFmt", ship.Metadata.XmlShipName));
                 hailed = true;
                 firstHail = true;
             }

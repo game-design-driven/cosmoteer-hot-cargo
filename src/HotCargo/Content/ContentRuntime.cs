@@ -344,13 +344,13 @@ internal static class ContentRuntime
     /// </summary>
     static IEnumerable<string> IconProblems(IEnumerable<string> sprites)
     {
-        const string prefix = Ux.MissionSelect.IconPrefix + ContentRuntimeModel.MetatypePrefix;
+        const string prefix = Ui.MissionTitle.IconPrefix + ContentRuntimeModel.MetatypePrefix;
         var missions = Plans.Values.Where(p => p.Definition.Offer is not StageOffer).Select(p => p.Metatype).ToHashSet(StringComparer.Ordinal);
-        var icons = sprites.Where(s => s.StartsWith(prefix, StringComparison.Ordinal)).Select(s => s[Ux.MissionSelect.IconPrefix.Length..]).ToHashSet(StringComparer.Ordinal);
+        var icons = sprites.Where(s => s.StartsWith(prefix, StringComparison.Ordinal)).Select(s => s[Ui.MissionTitle.IconPrefix.Length..]).ToHashSet(StringComparer.Ordinal);
         foreach (string m in missions.Except(icons).Order(StringComparer.Ordinal))
-            yield return $"error mission {m}: no text sprite {Ux.MissionSelect.IconPrefix}{m} in mod/ux/actions.rules";
+            yield return $"error mission {m}: no text sprite {Ui.MissionTitle.IconPrefix}{m} in mod/ux/actions.rules";
         foreach (string i in icons.Except(missions).Order(StringComparer.Ordinal))
-            yield return $"error text sprite {Ux.MissionSelect.IconPrefix}{i}: no content mission has the metatype {i}";
+            yield return $"error text sprite {Ui.MissionTitle.IconPrefix}{i}: no content mission has the metatype {i}";
     }
 
     /// <summary>Spec 2626: the spawn name of a mission that a page outcome starts (its metatype; Bind adds its start to the events).</summary>

@@ -6,8 +6,6 @@ using Halfling.Graphics.Text;
 using Halfling.Gui;
 using Halfling.Input;
 using HotCargo.Core;
-using HotCargo.Tech;
-using HotCargo.Ux;
 
 namespace HotCargo.Ui;
 
@@ -20,6 +18,12 @@ public static class Overlay
 {
     /// <summary>The newest failure that Errors.Report saw. Shown in red so the failure is not silent. It stays until the game restarts.</summary>
     public static string? FatalError;
+
+    /// <summary>Open contract weight and heat trail per minute for the plain overlay. Set by ContractsArea.</summary>
+    public static Func<Run, (float OpenWeight, float TrailPerMinute)>? ContractTrail;
+
+    /// <summary>Current tech value in credits for the plain overlay. Set by TechArea.</summary>
+    public static Func<Run, long> TechValue = _ => 0;
 
     internal static bool Visible = true;
 
@@ -68,8 +72,7 @@ public static class Overlay
         var s = run.State;
         var t = run.T;
         float mult = run.HeatMultiplier(s.FleetTech);
-        float open = Contracts.ContractBook.OpenWeight(run);
-        float trail = Contracts.ContractBook.TrailPerMinute(run, open);
+        var (open, trail) = ContractTrail?.Invoke(run) ?? (0f, 0f);
         float perMinute = run.TimeHeatPerMinute(s.FleetTech) + trail;
         string next = s.StagesStarted < t.Heat.Stages.Length
             ? $"{t.Heat.Stages[s.StagesStarted].Name} at {t.Heat.Stages[s.StagesStarted].Heat:0}"
@@ -88,7 +91,7 @@ public static class Overlay
             $"HOT CARGO  sector {run.Step}/{run.Steps}\n" +
             $"heat {s.Heat:0.0} / 100   +{perMinute:0.0}/min\n" +
             $"stage {stage}   next {next}\n" +
-            $"tech {s.FleetTech}   x{mult:0.00}   value {run.TechValue():N0}   notoriety {s.Notoriety:0}\n" +
+            $"tech {s.FleetTech}   x{mult:0.00}   value {TechValue(run):N0}   notoriety {s.Notoriety:0}\n" +
             $"contracts {open:0.#} open   trail +{trail:0.0}/min" +
             hash + result + error;
     }

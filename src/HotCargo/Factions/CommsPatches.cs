@@ -6,7 +6,7 @@ using Cosmoteer.Ships.Special;
 using HarmonyLib;
 using HotCargo.Core;
 using HotCargo.Journey;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Factions;
 

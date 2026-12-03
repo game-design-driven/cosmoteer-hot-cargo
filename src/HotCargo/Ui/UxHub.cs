@@ -1,5 +1,5 @@
 using Halfling.Serialization;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Core;
 

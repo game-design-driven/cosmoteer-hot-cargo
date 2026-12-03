@@ -89,7 +89,7 @@ public static class BreachArea
             s.Made++;
             foreach (var c in inSpace.Values.Where(c => c.Soul.HomeShip == ship)) s.Stuck.Remove(c.Soul.UniqueID);
             Log.Info($"breach: {crew.Soul.Name} cut a breach into {ship.Metadata.PlainShipName}");
-            if (ship.IsHumanPlayerShip) Ux.UxKit.ChatLine(run.Game, Text("DoneFmt", crew.Soul.Name, ship.Metadata.XmlShipName));
+            if (ship.IsHumanPlayerShip) Ui.UxKit.ChatLine(run.Game, Text("DoneFmt", crew.Soul.Name, ship.Metadata.XmlShipName));
         }
     }
 
@@ -123,7 +123,7 @@ public static class BreachArea
             s.Stuck.Remove(id);
             s.Cuts.Add(new BreachCut { Crew = id, Ship = ship!.UniqueID, Cell = site.Cell, Walk = site.Walk, Due = now + t.CutSeconds });
             Log.Info($"breach: {crew.Soul.Name} starts to cut into {ship.Metadata.PlainShipName} at {site.Cell}");
-            if (ship.IsHumanPlayerShip) Ux.UxKit.ChatLine(run.Game, Text("StartFmt", crew.Soul.Name, ship.Metadata.XmlShipName));
+            if (ship.IsHumanPlayerShip) Ui.UxKit.ChatLine(run.Game, Text("StartFmt", crew.Soul.Name, ship.Metadata.XmlShipName));
         }
     }
 

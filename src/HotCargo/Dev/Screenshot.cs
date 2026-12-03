@@ -4,7 +4,7 @@ using Halfling;
 using Halfling.Graphics;
 using HarmonyLib;
 
-namespace HotCargo.Ux;
+namespace HotCargo.Dev;
 
 /// <summary>
 /// Screen capture for autotests, without a visible window and without focus (UX.md, "Screenshots").

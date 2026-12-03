@@ -375,7 +375,7 @@ public static class Deals
         s.Results.Add(new HailResult { Ship = ship, Serial = s.Serial, Text = xml });
         // Keeps the saved list short: results of ships that are long gone do not matter.
         if (s.Results.Count > 40) s.Results.RemoveAt(0);
-        Ux.UxKit.ChatLine(run.Game, xml);
+        Ui.UxKit.ChatLine(run.Game, xml);
         Ui.CommsHail.Unlock(DiplomacyChoiceDomain.Name, unchecked((int)(uint)ship));
     }
 }

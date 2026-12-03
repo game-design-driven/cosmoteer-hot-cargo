@@ -4,7 +4,7 @@ using Cosmoteer.Simulation;
 using Cosmoteer.Simulation.Overlays;
 using Halfling.Graphics;
 using HotCargo.Core;
-using HotCargo.Ux;
+using HotCargo.Ui;
 
 namespace HotCargo.Debris;
 

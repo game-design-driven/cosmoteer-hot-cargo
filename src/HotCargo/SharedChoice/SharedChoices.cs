@@ -69,7 +69,7 @@ public static class SharedChoices
             s.VoteMode = on;
             s.Boxes.Clear();
             Log.Info($"shared choice: player {playerIndex} set vote mode {on}");
-            if (run.IsMultiplayer) Ux.UxKit.ChatLine(run.Game, Format(on ? "VoteOnFmt" : "VoteOffFmt", who));
+            if (run.IsMultiplayer) Ui.UxKit.ChatLine(run.Game, Format(on ? "VoteOnFmt" : "VoteOffFmt", who));
             return;
         }
         var domain = Domain(input.Domain);
@@ -161,11 +161,11 @@ public static class SharedChoices
         foreach (var (_, index) in payers)
         {
             if (!domain.Apply(run, sim, index, box.Serial, d.Option)) continue;
-            Ux.UxKit.ChatLine(run.Game, Format("DecidedFmt", d.Option + 1, Text("Reason" + d.Reason)));
+            Ui.UxKit.ChatLine(run.Game, Format("DecidedFmt", d.Option + 1, Text("Reason" + d.Reason)));
             return;
         }
         Log.Info($"shared choice: no voter of option {d.Option + 1} can take it; the votes clear");
-        Ux.UxKit.ChatLine(run.Game, Text("NobodyCanPay"));
+        Ui.UxKit.ChatLine(run.Game, Text("NobodyCanPay"));
     }
 }
 

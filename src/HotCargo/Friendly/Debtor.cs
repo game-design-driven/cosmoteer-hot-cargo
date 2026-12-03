@@ -72,7 +72,7 @@ static class Debtor
     /// <summary>A jump: the debtor cannot follow. It stays behind and still pays at its time (spec 1368).</summary>
     internal static void OnSystemEntered(Run run, bool firstVisit)
     {
-        if (S(run).Debtors.Count > 0) Ux.UxKit.ChatLine(run.Game, FriendlyArea.Text("DebtorBehind"));
+        if (S(run).Debtors.Count > 0) Ui.UxKit.ChatLine(run.Game, FriendlyArea.Text("DebtorBehind"));
     }
 
     /// <summary>Spec 1368: a debtor's ship label shows what it owes and the time left. Reads run state only.</summary>

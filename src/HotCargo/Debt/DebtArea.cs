@@ -15,9 +15,9 @@ public static class DebtArea
 
     internal static string Format(string key, params object?[] args) => Strings.FormatText("HotCargoDebt/" + key, args);
 
-    internal static void Chat(Run run, string xml) => Ux.UxKit.ChatLine(run.Game, xml);
+    internal static void Chat(Run run, string xml) => Ui.UxKit.ChatLine(run.Game, xml);
 
-    internal static void Center(Run run, string xml) => Ux.UxKit.CenterText(run.Game, xml);
+    internal static void Center(Run run, string xml) => Ui.UxKit.CenterText(run.Game, xml);
 
     public static void Register()
     {

@@ -200,7 +200,7 @@ public static class RescueBeacon
     /// <summary>UI only: every machine shows the same line in the center and in the chat.</summary>
     static void Say(GameRoot game, string xml)
     {
-        Ux.UxKit.CenterText(game, xml);
-        Ux.UxKit.ChatLine(game, xml);
+        Ui.UxKit.CenterText(game, xml);
+        Ui.UxKit.ChatLine(game, xml);
     }
 }

@@ -1,4 +1,4 @@
-using HotCargo.Ux;
+using HotCargo.Ui;
 using Xunit;
 
 namespace HotCargo.Tests;

@@ -37,7 +37,7 @@ static class AcceptPatch
             allow = false;
             Log.Info($"contracts: player {playerIndex} cannot accept {m.MetatypeID} {m.MissionID}: {refusal}");
             // UI only, for the player who clicked.
-            if (playerIndex == game.LocalPlayerIndex) Ux.UxKit.CenterText(game, refusal); // determinism: UI refusal text for the local player only
+            if (playerIndex == game.LocalPlayerIndex) Ui.UxKit.CenterText(game, refusal); // determinism: UI refusal text for the local player only
         });
         __state = allow ? m : null;
         return allow;

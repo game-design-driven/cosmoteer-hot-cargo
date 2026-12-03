@@ -84,7 +84,7 @@ internal sealed class TacticsEditor : WindowBox
         {
             if (IsOpen) Close();
             else if (DefaultShip(run) is { } ship) Open(run, ship);
-            else Ux.UxKit.CenterText(run.Game, Text("NoShip"));
+            else Ui.UxKit.CenterText(run.Game, Text("NoShip"));
         }
         if (_open is null) return;
         if (_open.Parent is null || _open._run != run || !_open._ship.ExistsInSim(run.Game.Sim, falseIfNoParts: false)) { Close(); return; }
@@ -104,7 +104,7 @@ internal sealed class TacticsEditor : WindowBox
         Close();
         _open = new TacticsEditor(run, ship);
         run.Game.Gui.FloatingWindows.AddChild(_open);
-        Ux.UxKit.FitToScreen(_open, run.Game.Gui.RootWidget.ScreenRect);
+        Ui.UxKit.FitToScreen(_open, run.Game.Gui.RootWidget.ScreenRect);
     }
 
     internal static void Close()
@@ -280,7 +280,7 @@ internal sealed class TacticsEditor : WindowBox
 
         var bar = Strip(40f);
         _autoToggle = new ToggleButton(ToggleButton.Style.Check) { Text = Text("Auto") };
-        _autoToggle.ToolTips.TextProvider = new Ux.LiveText(() => Text("AutoTip"));
+        _autoToggle.ToolTips.TextProvider = new Ui.LiveText(() => Text("AutoTip"));
         _autoToggle.SelectionChanged += (_, _) =>
         {
             if (_updating) return;
@@ -289,7 +289,7 @@ internal sealed class TacticsEditor : WindowBox
         };
         Place(bar, _autoToggle, 0f, 26f);
         _presets = new DropList();
-        _presets.ToolTips.TextProvider = new Ux.LiveText(() => Text("PresetTip"));
+        _presets.ToolTips.TextProvider = new Ui.LiveText(() => Text("PresetTip"));
         _presets.ListBox.SelectionManager.WidgetSelected += (_, _) => UpdatePresetButtons();
         Place(bar, _presets, 26f, 22f);
         Place(bar, Ui.FlatButton.New(Text("Apply"), ApplyPreset), 48f, 9f);
@@ -305,11 +305,11 @@ internal sealed class TacticsEditor : WindowBox
         nameLabel.TextRenderer.HAlignment = HAlignment.Right;
         Place(bar2, nameLabel, 0f, 26f);
         _presetName = new TextEditField(TextEditField.Style.SingleLine) { MaxTextLength = ShipAiModel.MaxPresetName };
-        _presetName.ToolTips.TextProvider = new Ux.LiveText(() => Text("PresetNameTip"));
+        _presetName.ToolTips.TextProvider = new Ui.LiveText(() => Text("PresetNameTip"));
         Place(bar2, _presetName, 26f, 22f);
         Place(bar2, Ui.FlatButton.New(Text("SavePreset"), SavePreset), 48f, 18f);
         _toSelected = Ui.FlatButton.New(Text("ToSelected"), ApplyToSelected);
-        _toSelected.ToolTips.TextProvider = new Ux.LiveText(() => Text("ToSelectedTip"));
+        _toSelected.ToolTips.TextProvider = new Ui.LiveText(() => Text("ToSelectedTip"));
         Place(bar2, _toSelected, 66f, 34f);
         page.Children.Add(bar2);
         FillPresets(null);
@@ -468,14 +468,14 @@ internal sealed class TacticsEditor : WindowBox
     {
         _cargoBar.Children.Clear();
         var title = new Label { Text = AText("Cargo") };
-        title.ToolTips.TextProvider = new Ux.LiveText(() => AText("CargoTip"));
+        title.ToolTips.TextProvider = new Ui.LiveText(() => AText("CargoTip"));
         Place(_cargoBar, title, 0f, 6f);
         // The loot mode list: the value steps, then "these types" (-1).
         var values = Autonomy.AutonomyModel.LootValueChoices.Append(-1);
         int current = _cargo.LootTypes.Length > 0 ? -1 : _cargo.LootMinValue;
         var loot = Choices(values, current, v => v < 0 ? AText("LootTypes") : v == 0 ? AText("LootAll") : AFormat("LootValueFmt", v),
             v => EditCargo(v < 0 ? _cargo with { LootTypes = Offered(false).Take(1).Select(r => r.ID.ToString()).ToArray() } : _cargo with { LootMinValue = v, LootTypes = [] }));
-        loot.ToolTips.TextProvider = new Ux.LiveText(() => AText("LootTip"));
+        loot.ToolTips.TextProvider = new Ui.LiveText(() => AText("LootTip"));
         Place(_cargoBar, loot, 6f, 16f);
         if (_cargo.LootTypes.Length > 0)
             Place(_cargoBar, Ui.FlatButton.New(AFormat("LootTypesFmt", Count(_cargo.LootTypes, "ListNone")),
@@ -494,7 +494,7 @@ internal sealed class TacticsEditor : WindowBox
     {
         _designBar.Children.Clear();
         var title = new Label { Text = AText("Designs") };
-        title.ToolTips.TextProvider = new Ux.LiveText(() => AText("DesignsTip"));
+        title.ToolTips.TextProvider = new Ui.LiveText(() => AText("DesignsTip"));
         Place(_designBar, title, 0f, 6f);
         for (int slot = 1; slot <= Autonomy.BuildModel.MaxDesigns; slot++)
         {
@@ -631,7 +631,7 @@ internal sealed class TacticsEditor : WindowBox
     DropList EntryList<T>(IReadOnlyList<T> entries, T current, Func<T, string> name, Func<T, string> desc, Action<T> picked) where T : notnull
     {
         var drop = Choices(Enumerable.Range(0, entries.Count), Math.Max(0, entries.ToList().IndexOf(current)), i => name(entries[i]), i => picked(entries[i]));
-        drop.ToolTips.TextProvider = new Ux.LiveText(() => desc(current));
+        drop.ToolTips.TextProvider = new Ui.LiveText(() => desc(current));
         return drop;
     }
 
@@ -776,7 +776,7 @@ internal sealed class TacticsEditor : WindowBox
     static Button TipButton(string key, string tipKey, Action click)
     {
         var b = Ui.FlatButton.New(Text(key), click);
-        b.ToolTips.TextProvider = new Ux.LiveText(() => Text(tipKey));
+        b.ToolTips.TextProvider = new Ui.LiveText(() => Text(tipKey));
         return b;
     }
 

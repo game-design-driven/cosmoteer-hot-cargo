@@ -14,6 +14,7 @@ using Halfling.Graphics;
 using Halfling.Graphics.Text;
 using Halfling.Gui;
 using HotCargo.Core;
+using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 

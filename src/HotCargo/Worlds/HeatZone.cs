@@ -6,7 +6,7 @@ using Halfling.Geometry;
 using Halfling.Graphics.Text;
 using Halfling.Gui;
 using HotCargo.Core;
-using HotCargo.Ux;
+using HotCargo.Ui;
 using System.Runtime.CompilerServices;
 using Cosmoteer.Localization;
 
