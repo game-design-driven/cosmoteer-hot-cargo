@@ -247,6 +247,19 @@ public sealed record MeetStep(Spawn Ship) : StepDef
 }
 
 /// <summary>
+/// Spec 2431 to 2433: the players defend the ship of the spawn from the attackers. The ship follows the nearest player ship, and a red
+/// ring follows the ship. The step completes when no attacker is alive, and fails when the ship is gone. A trigger row of the step spawns
+/// the attackers, so the step does not read them before it runs. The trigger rows run at the ship.
+/// </summary>
+public sealed record DefendStep(Spawn Ship, Spawn Attackers) : StepDef
+{
+    internal override IEnumerable<Spawn> Reads => [Ship];
+    internal override StepRun NewRun() => new DefendRun();
+    internal override Spawn? ShipSpawn => Ship;
+    internal override string? Gone(ContentObjective mission, GameRoot game) => mission.ShipGone(game, Ship, hull: false) ? "ship_lost" : null;
+}
+
+/// <summary>
 /// Spec 2632: the ship of the spawn arrives at the destination (requirement 1877): the hull gap to a ship, or to a point of a marker, is
 /// at most Mechanics.DeliveryRadius. Fails when the ship is gone or the destination ship dies. The role moves the ship (spec 2639).
 /// </summary>
@@ -525,6 +538,9 @@ public static class Steps
 
     /// <summary>The ship comes to the players and waits for "Ready".</summary>
     public static MeetStep Meet(Spawn ship) => new(ship);
+
+    /// <summary>The players defend the ship from the attackers; the ship follows them.</summary>
+    public static DefendStep Defend(Spawn ship, Spawn attackers) => new(ship, attackers);
 
     /// <summary>The ship arrives at the destination; the role moves it.</summary>
     public static DeliverStep Deliver(Spawn ship, Spawn to, Role role) => new(ship, to, role);
