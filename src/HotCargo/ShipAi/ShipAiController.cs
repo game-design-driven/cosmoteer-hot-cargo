@@ -654,12 +654,12 @@ internal static class ShipAiController
     static IReadOnlySet<ID<ResourceRules>>? _ammoFor; // static-state: process-lifetime rules cache keyed by ShipRules
     static ShipRules? _ammoRules; // static-state: cache key for _ammoFor
 
-    /// <summary>Ammo: the supplies that parts burn (Ux LowSupplies.Watched), without battery, FTL fuel and stolen tech.</summary>
+    /// <summary>Ammo: the supplies that parts burn (SimQueries.WatchedSupplies), without battery, FTL fuel and stolen tech.</summary>
     static IReadOnlySet<ID<ResourceRules>> AmmoIds(ShipRules rules)
     {
         if (rules == _ammoRules && _ammoFor is not null) return _ammoFor;
         if (!GameApp.Rules.HasResourceRules(Battery)) throw new InvalidOperationException($"resource '{Battery}' is not in the game rules");
-        var set = new HashSet<ID<ResourceRules>>(Ux.LowSupplies.Watched(rules));
+        var set = new HashSet<ID<ResourceRules>>(SimQueries.WatchedSupplies(rules));
         set.Remove(Battery);
         set.Remove(GameApp.Rules.FtlFuelResource);
         set.Remove(Vaults.TechId);

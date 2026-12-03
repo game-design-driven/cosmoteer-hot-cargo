@@ -1,7 +1,7 @@
 # Hot Cargo UX pass
 
 UI and UX findings for vanilla Cosmoteer 0.30.5a and the Hot Cargo mod, the changes, and their status.
-Each change has an on/off switch in `Ux` in `tunables.rules` (class `src/HotCargo/Ux/UxTunables.cs`). All switches default to on.
+Each change has an on/off switch in `Ux` in `tunables.rules` (class `src/HotCargo/Ui/UxTunables.cs`). All switches default to on.
 A switch change takes effect within a second (live reload: single player, and the host's file in co-op).
 
 All changes are GUI-only, with one exception: the comms pause (V17) pauses through the game's own pause input, which is deterministic. So co-op multiplayer stays in lockstep.
