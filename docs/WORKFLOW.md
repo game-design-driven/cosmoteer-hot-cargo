@@ -143,8 +143,8 @@ Hot Cargo:
 Generic:
 - The spec is one file per section in `spec/`, with numbered requirements that are unique across all files (`SPEC.md`).
 - A change makes the spec lines it touches true in the same PR. Patch stale lines in place. Never renumber.
-- Before you pick new numbers, check the open PRs. The coordinator gives parallel agents separate number blocks.
-- CI fails when two files share a section number or two requirements share a number (`scripts/check-spec-numbers.sh`). In the merge queue this finds a clash between two PRs.
+- New requirements use the file's prefix `S<section>-<n>` (no global registry needed); before picking a new section number, check open PRs.
+- CI fails when two files share a section number, two requirements share an ID, a prefixed ID does not match its file, or a new plain number is added (`scripts/check-spec-numbers.sh`). In the merge queue this finds a clash between two PRs.
 
 ## Screenshots
 

@@ -43,7 +43,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      # Every requirement in a block of its own file (spec/blocks.txt), and no reference to a missing requirement.
+      # Unique section/requirement IDs, per-file S<section>-<n> prefixes for new requirements, and valid references.
+      - run: python3 -m unittest tools/test_spec_refs.py
       - run: scripts/check-spec-numbers.sh
   build:
     runs-on: ubuntu-latest

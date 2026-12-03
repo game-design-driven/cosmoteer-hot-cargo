@@ -2,7 +2,7 @@
 # Every rule check that a PR must pass, in one run, with one PR comment that says what is wrong and how to fix it:
 # - the PR text (scripts/check-pr-text.sh: Decisions block, Game tests last, a test for "Fixes #N", no PLAN.md when ready);
 # - the lines of the Game tests block (scripts/ci-test-set.sh);
-# - spec numbers, their blocks and the references to them (scripts/check-spec-numbers.sh);
+# - spec requirement IDs, per-file prefixes, and references (scripts/check-spec-numbers.sh);
 # - the co-op determinism lint (tools/determinism-lint.py);
 # - the area dependency ratchet (tools/area-deps.py).
 # Usage: check-rules.sh <pr number> [--no-comment]   a PR: then it updates its one rule comment, or deletes it when all pass
