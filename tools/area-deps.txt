@@ -5,18 +5,11 @@ Ai Diplomacy
 Ai Hunters
 Ai ShipAi
 Ai Tactics
-Ai Tech
 Autonomy Factions
 Autonomy Hunters
 Autonomy ShipAi
 Autonomy Tech
-Balance Ai
-Balance Contracts
-Balance Hunters
 Balance Journey
-Balance Tech
-Balance Thieves
-Breach Events
 Chains Ai
 Chains Contracts
 Chains Events
@@ -28,7 +21,6 @@ Contracts Hunters
 Contracts Missions
 Contracts Onboarding
 Contracts RunModes
-Contracts Tech
 Debris Ai
 Debris Events
 Debris ShipAi
@@ -37,7 +29,6 @@ Debt Diplomacy
 Debt Events
 Debt Factions
 Debt Hunters
-Debt Journey
 Debt Missions
 Debt Onboarding
 Debt Pursuit
@@ -46,15 +37,11 @@ Debt Tech
 Debt Telemetry
 Dev Ai
 Dev Chains
-Dev Content  # ShipCheckAutotest puts the Prototype Core on a hull with RecoverRun.PutPart
 Dev Contracts
-Dev Events
 Dev Hunters
-Dev Journey
 Dev Missions
 Dev Tech
 Dev Telemetry
-Dev Worlds
 Diplomacy Ai
 Diplomacy Events
 Diplomacy Factions
@@ -63,7 +50,6 @@ Diplomacy MultiChoice
 Diplomacy Scaling
 Diplomacy SharedChoice
 Diplomacy Tech
-Events Contracts
 Events Debris
 Events Diplomacy
 Events Factions
@@ -78,7 +64,6 @@ Events Worlds
 Factions Chains
 Factions Hunters
 Factions Journey
-Factions Missions
 Factions Relays
 Factions Tech
 Friendly Diplomacy
@@ -120,14 +105,9 @@ Relays MultiChoice
 Relays Pursuit
 Relays SharedChoice
 Relays Tech
-RunModes Contracts
-RunModes Hunters
-RunModes Tech
 RunRecord Onboarding
-Scaling Missions
 Scavenge Ai
 Scavenge Autonomy
-Scavenge Diplomacy
 Scavenge Events
 Scavenge Hunters
 Scavenge ShipAi
@@ -138,14 +118,11 @@ Settle Factions  # spec 2703, 2704: the corporate ally and rival as enemies; a r
 Settle Missions  # spec 2702: the escort and hold-out steps are guard steps
 Settle Onboarding  # run log lines
 Settle Telemetry  # mission.left, mission.left_news, mission.late_pay
-SharedChoice Diplomacy
-SharedChoice Events
 SharedChoice Tactics
 ShipAi Ai
 ShipAi Autonomy
 ShipAi Hunters
 ShipAi Tech
-Storyteller Pursuit
 Storyteller Scaling
 Storyteller Telemetry
 Tactics Ai
@@ -154,12 +131,10 @@ Tactics Diplomacy
 Tactics Hunters
 Tactics Scavenge
 Tactics SharedChoice
-Tactics Tech
 Tech Hunters
 Tech Onboarding
 Tech RunModes
 Tech Telemetry
-Telemetry Ai
 Telemetry Chains
 Telemetry Contracts
 Telemetry Diplomacy
@@ -194,8 +169,6 @@ Ux Tech
 Ux Weld
 Weld Cut
 Weld Events
-Worlds Missions
-Worlds Tech
 Content Missions  # spec 2697 batch 1: the offer, accept and marker helpers of MissionArea; they move to Content as the missions move (batch 11)
 Content Telemetry  # spec 2674: content.step, content.roll, content.spawn, content.order and content.end for every content mission
 Telemetry Content  # spec 2674: the event content.loaded reads the content load summary

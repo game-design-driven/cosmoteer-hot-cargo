@@ -12,9 +12,9 @@ mod/                       rules content; scripts/assemble-mod.sh builds mod.rul
   tactics/ai_vanilla.rules enemy AI modules and tactics that actions.rules appends to the vanilla combat AIs
 src/HotCargo.Loader/       startup hook entry point, assembly resolve
 src/HotCargo/
-  Mod.cs                   Harmony setup, area registration
+  Mod.cs                   Harmony setup, area registration, optional dynamic load of HotCargo.Dev.dll
   Core/                    Run, RunState (save), Tunables, TunablesFile (live reload, validation), HeatModel,
-                           CareerPatches (lifecycle), Activation (requirement 63), Errors, SimQueries, ShipBuilder, ShipDesigns (spec 76), ShipCheck, DebugKeys
+                           CareerPatches (lifecycle), Activation (requirement 63), Errors, SimQueries, ShipBuilder, ShipDesigns (spec 76), ShipCheck, DebugKeys, TestHarness (runtime bridge to HotCargo.Dev)
   <Area>/                  one folder for each area: <Area>Area.Register, <Area>Hub.cs (its Tunables and RunState fields), tunables, patches
   Ai/                      enemy AI behaviors (flee, call, regroup, focus, counter kiting, learned reports) and personalities; TacticsArea registers it, Tactics tunables
   ShipAi/                  player ship tactics: model (ShipAiModel), per-ship state and save hooks (ShipTactics), sim controller, MP input, editor
@@ -32,8 +32,9 @@ src/HotCargo/
   Friendly/                friendly encounters (section 54): the outcome effects of friendly ship pages (join, and later ones)
   Content/                 mission content (section 77): the game ID types and their check, the loader and checks (ContentCheckModel), the binding and board offers (ContentRuntime), the step objective (ContentObjective), the public API in Content/Api
   Ui/                      shared UI base: widgets (CenterPanel, ChoiceButton, FlatButton, OptionRows, SliderRow, HudStack), helpers (UxKit, UxTunables, BreakdownText, TipCache, MissionTitle), CommsHail, overlay, heat panel, run intro and end panels (feature areas plug in through registered hooks)
-  Dev/                     headless test commands (Autotest), BreakdownHover, Screenshot
+  Dev/                     always-on diagnostics (Invariants, WorldHash, DesyncLog, PauseLog)
   Telemetry/               session telemetry files (TELEMETRY.md); read-only hooks and patches
+src/HotCargo.Dev/          test-only assembly (HotCargo.Dev.dll): DevBootstrap, autotest harness (Autotest, MpAutotest, TestWorld, TestGalaxy, Playthrough, RealInput, Reveal, Screenshot), per-area *Autotest.cs modules, and tests/content/ fixtures. Loaded dynamically by Mod.Boot only when present next to HotCargo.dll; never shipped to players.
 tests/HotCargo.Tests/      fast unit tests for the pure model files
 tests/autotest/            game tests that scripts/autotest.sh runs on the PC and scripts/autotest-sim.sh runs in the headless sim
 scripts/                   pull-game, stage, deploy, run, stop, logs, autotest, pc-suite (PC tests as a suite that the PC runs by itself), autotest-sim, pull-telemetry, release

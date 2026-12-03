@@ -27,10 +27,10 @@ has_test() {
 
 # 1. Generated world changes (including TestWorld.cs) select every test at every tier.
 galaxy_rules=$(grep -rlE 'MapGenerator' mod --include='*.rules' | head -1)
-galaxy_code=$(grep -rlE ': GalaxySpawner|InitGalaxyMap' src/HotCargo --include='*.cs' | head -1)
+galaxy_code=$(grep -rlE ': GalaxySpawner|InitGalaxyMap' src/HotCargo src/HotCargo.Dev --include='*.cs' | head -1)
 [[ -n "$galaxy_rules" && -n "$galaxy_code" ]] || fail "no galaxy rules file or galaxy code found to test with"
 for tier in smoke full; do
-  for f in "$galaxy_rules" "$galaxy_code" src/HotCargo/Dev/TestWorld.cs src/HotCargo/Dev/TestGalaxy.cs; do
+  for f in "$galaxy_rules" "$galaxy_code" src/HotCargo.Dev/Dev/TestWorld.cs src/HotCargo.Dev/Dev/TestGalaxy.cs; do
     n=$(count "$tier" "$f")
     [[ "$n" == "$all" ]] || fail "$f at tier $tier selects $n tests, not all $all"
   done
@@ -42,12 +42,13 @@ check_kind() {
   got="$(printf '%s\n' "$path" | scripts/ci-change-kind.sh)"
   [[ "${got%% *}" == "$want" ]] || fail "ci-change-kind($path): expected '$want', got '$got'"
 }
-for f in src/HotCargo/Dev/TestWorld.cs src/HotCargo/Dev/TestGalaxy.cs src/HotCargo/Dev/Autotest.cs \
-         src/HotCargo/Dev/MpAutotest.cs src/HotCargo/Dev/Invariants.cs src/HotCargo/Core/Run.cs \
-         src/HotCargo/Content/ContentRuntime.cs src/HotCargo/Mod.cs mod/tunables.rules; do
+for f in src/HotCargo.Dev/Dev/TestWorld.cs src/HotCargo.Dev/Dev/TestGalaxy.cs src/HotCargo.Dev/Dev/Autotest.cs \
+         src/HotCargo.Dev/Dev/MpAutotest.cs src/HotCargo.Dev/DevBootstrap.cs src/HotCargo/Dev/Invariants.cs \
+         src/HotCargo/Core/Run.cs src/HotCargo/Content/ContentRuntime.cs src/HotCargo/Mod.cs mod/tunables.rules; do
   check_kind "$f" harness
 done
 check_kind src/HotCargo/Stash/StashHub.cs game
+check_kind src/HotCargo.Dev/Tech/TechAutotest.cs game
 check_kind mod/content/RumouredStash.cs game
 check_kind README.md none
 

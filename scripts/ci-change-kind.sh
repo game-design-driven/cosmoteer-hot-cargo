@@ -40,7 +40,9 @@ while IFS= read -r path; do
     *.md | docs/* | spec/*) continue ;;
     .github/workflows/check.yml | tools/headless-sim/*) echo "harness ($path)"; exit 0 ;;
     scripts/*) if mentioned "$path"; then echo "harness ($path)"; exit 0; fi; continue ;;
-    src/HotCargo/Dev/TestWorld* | src/HotCargo/Dev/TestGalaxy* | src/HotCargo/Dev/Autotest* | src/HotCargo/Dev/MpAutotest* | src/HotCargo/Dev/Invariants* | \
+    src/HotCargo/Dev/Invariants* | src/HotCargo/Dev/DesyncLog.cs | src/HotCargo/Dev/WorldHash.cs | \
+    src/HotCargo.Dev/Dev/TestWorld* | src/HotCargo.Dev/Dev/TestGalaxy* | src/HotCargo.Dev/Dev/Autotest* | src/HotCargo.Dev/Dev/MpAutotest* | src/HotCargo.Dev/Dev/Invariants* | \
+    src/HotCargo.Dev/DevBootstrap.cs | src/HotCargo.Dev/HotCargo.Dev.csproj | \
     src/HotCargo/Core/* | src/HotCargo/Content/* | src/HotCargo/Mod.cs | src/HotCargo/StartupHook.cs | src/HotCargo/HotCargo.csproj | \
     mod/mod.header.rules | mod/tunables.rules)
       echo "harness ($path)"; exit 0 ;;

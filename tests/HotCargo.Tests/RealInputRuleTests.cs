@@ -18,11 +18,13 @@ public class RealInputRuleTests
     {
         ["Dev/MpAutotest.cs"] = 4,
         ["Onboarding/OnboardingAutotest.cs"] = 1,
+        ["RunRecord/RunRecordAutotest.cs"] = 2,
+        ["TunablesMenu/TunablesMenuAutotest.cs"] = 2,
         ["Ux/UxAutotest.cs"] = 5,
     };
 
     static string Source([CallerFilePath] string here = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "src", "HotCargo"));
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "src", "HotCargo.Dev"));
 
     /// <summary>Calls of `InvokeClicked(` or of a member `.On…Clicked(` on the line.</summary>
     static int DirectClicks(string line)
