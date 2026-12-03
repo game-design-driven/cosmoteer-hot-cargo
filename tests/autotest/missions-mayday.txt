@@ -19,11 +19,13 @@ hc_markers_mark hc_c_mayday
 waitfor ms_m_left >= 2 5
 expect ms_m_hull > 0
 expect ms_m_gap >= 1000
-# Spec 2292: a click on the line shows the victim (FocusStep.Ship).
-expect ms_focus == 2
+# Spec 2292: out of radar, a click on the line shows the victim's place (FocusStep.Place).
+expect ms_focus == 4
 waitfor ms_m_on_ship >= 1 30
 # The victim runs to the players.
 waitfor ms_m_gap < 800 60
+# On radar, a click shows the victim itself (FocusStep.Ship).
+expect ms_focus == 2
 # Spec 2432: every attacker dead and the victim alive: the step completes, the ring goes, and the pay waits at its station.
 ms_step
 wait 3
