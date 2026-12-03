@@ -19,8 +19,11 @@
   <ItemGroup>
     <!-- Spec 2652: Hot Cargo's mission content compiles with the mod; the game checks it against the loaded rules at start. -->
     <Compile Include="../../mod/content/**/*.cs" Link="Content/Stories/%(RecursiveDir)%(Filename)%(Extension)" />
-    <!-- Spec 2667: the bad content of the game test content-check; the content load skips its namespace. -->
-    <Compile Include="../../tests/content/**/*.cs" Link="Content/Fixtures/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>HotCargo.Dev</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Cosmoteer"><HintPath>$(CosmoteerBin)/Cosmoteer.dll</HintPath><Private>false</Private></Reference>

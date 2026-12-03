@@ -38,7 +38,6 @@ public static class Invariants
     internal static void Register()
     {
         Run.Hooks.Tick += OnTick;
-        InvariantsAutotest.Register();
     }
 
     static bool On => Run.Current?.T.Invariants.Enabled == true;

@@ -18,6 +18,5 @@ public static class ChainsArea
         Run.Hooks.Tick += ChainRunner.OnTick;
         Run.Hooks.SystemEntered += ChainRunner.OnSystemEntered;
         EventRunner.OutcomeChosen += ChainRunner.OnOutcomeChosen;
-        ChainsAutotest.Register();
     }
 }

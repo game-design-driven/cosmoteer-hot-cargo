@@ -14,6 +14,5 @@ public static class ThievesArea
             .Select(t => new Core.ShipDesigns.Design("Thief", $"hc_thief_{t}", "hc_thief", ThiefShip.Design(t), PerFaction: false)));
         Run.Hooks.SystemEntered += Thieves.OnSystemEntered;
         Run.Hooks.Tick += Thieves.OnTick;
-        ThievesAutotest.Register();
     }
 }

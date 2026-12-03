@@ -54,7 +54,6 @@ static class Scientist
         Run.Hooks.Tick += OnTick;
         Run.Hooks.SystemEntered += OnSystemEntered;
         HunterOrders.Overrides.Add(Override);
-        ScientistAutotest.Register();
     }
 
     /// <summary>

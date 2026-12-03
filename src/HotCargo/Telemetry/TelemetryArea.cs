@@ -27,7 +27,6 @@ public static class TelemetryArea
         PlaytestNotes.Register();
         Log.Written += OnLogWritten;
         AppDomain.CurrentDomain.ProcessExit += (_, _) => Errors.Guard("telemetry process exit", () => Session.End("process_exit"));
-        TelemetryAutotest.Register();
     }
 
     /// <summary>Runs once per session start, on the main thread or a game build thread. Hooks what needs a running game.</summary>

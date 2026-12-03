@@ -47,7 +47,6 @@ public static class PursuitArea
                 blocked ? PursuitText.Blue(PursuitText.Text("PanelBlocked")) : null,
                 PursuitText.OutageColor);
         };
-        PursuitAutotest.Register();
     }
 
     /// <summary>Scouts, blockade ships and ships that jump out stay in the old system. The outage timer lasts across the jump.</summary>

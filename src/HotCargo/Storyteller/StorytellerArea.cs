@@ -21,7 +21,6 @@ public static class StorytellerArea
         Run.Hooks.SystemEntered += OnSystemEntered;
         // Spec 1732: the pressure scales the other fights too. By game, not by sim: a new system generates in a new sim.
         Scaling.EnemyScale.FightPressure = sim => Run.Current is { } run && run.Game == sim.Game && run.T.Storyteller.AllFightsEnabled ? Pressure(run) : 1;
-        StorytellerAutotest.Register();
     }
 
     /// <summary>Spec 1720, 1724, 1725: the pressure now. 1 while the storyteller or the Pursuit is off.</summary>

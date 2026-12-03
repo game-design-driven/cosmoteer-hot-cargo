@@ -29,7 +29,6 @@ public static class FriendlyArea
         Run.Hooks.SystemEntered += Debtor.OnSystemEntered;
         Run.Hooks.Tick += Apprentice.OnTick;
         Run.Hooks.SystemEntered += Apprentice.OnSystemEntered;
-        FriendlyAutotest.Register();
     }
 
     /// <summary>

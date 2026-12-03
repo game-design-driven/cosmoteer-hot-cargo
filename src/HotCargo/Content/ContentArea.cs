@@ -17,7 +17,6 @@ public static class ContentArea
     {
         TunablesFile.Validators.Add((t, require) => t.Stash.Validate(require));
         Run.Hooks.GameStarted += _ => ContentObjective.LastCreated = null;
-        ContentAutotest.Register();
     }
 
     /// <summary>After the game applies the mods to its rules and after the ship designs (spec 2652), before anything reads the rules hash.</summary>

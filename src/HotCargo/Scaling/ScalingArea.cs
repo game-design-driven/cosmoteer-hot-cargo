@@ -9,7 +9,6 @@ public static class ScalingArea
     public static void Register()
     {
         Run.Hooks.NewRunStarted += OnNewRun;
-        ScalingAutotest.Register();
     }
 
     /// <summary>Takes the new-game setting into the run state and puts a vanilla init back, so the save needs no mod type for it.</summary>

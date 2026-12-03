@@ -16,7 +16,6 @@ public static class TunablesMenuArea
         // A stale entry is a bug that the tests must catch, but it must not stop the game from starting.
         Errors.Guard("tunables timing", TunableTiming.Check);
         Run.Hooks.Frame += TuneRequest.Poll;
-        TunablesMenuAutotest.Register();
     }
 
     /// <summary>Opens the window over the escape menu, as the button does.</summary>

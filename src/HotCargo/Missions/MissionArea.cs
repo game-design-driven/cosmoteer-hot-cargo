@@ -31,10 +31,6 @@ public static class MissionArea
         Mayday.Register();
         Ui.CommsHail.Providers.Add(EscortHail.Instance);
         SharedChoice.SharedChoices.Register(EscortHail.Instance);
-        MissionAutotest.Register();
-        PaceAutotest.Register();
-        AggroAutotest.Register();
-        MissionPayCheck.Register();
     }
 
     /// <summary>

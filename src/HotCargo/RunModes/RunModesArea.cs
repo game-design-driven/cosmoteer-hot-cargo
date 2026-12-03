@@ -27,7 +27,6 @@ public static class RunModesArea
         Ui.HeatPanel.Created += AttachHeatPanelTip;
         Ui.RunEndUi.IntroExtraLines.Add(IntroLines);
         Ui.RunEndUi.WinExtraLines.Add(WinLines);
-        RunModesAutotest.Register();
     }
 
     /// <summary>Lines for the run intro: the difficulty factors (spec 684) and the Ironman rule (spec 685). Empty when neither applies.</summary>

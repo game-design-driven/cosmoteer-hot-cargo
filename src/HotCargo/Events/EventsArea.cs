@@ -43,7 +43,5 @@ public static class EventsArea
         Run.Hooks.SystemEntered += Abandoned.OnSystemEntered;
         SharedChoice.SharedChoices.Register(EventsChoiceDomain.Instance);
         MultiChoice.MultiChoices.Register(EventsMultiDomain.Instance);
-        StationAttackAutotest.Register();
-        EventsAutotest.Register();
     }
 }

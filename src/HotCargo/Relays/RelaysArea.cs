@@ -37,7 +37,6 @@ public static class RelaysArea
         Ui.CommsHail.Providers.Add(RelayHail.Instance);
         SharedChoice.SharedChoices.Register(RelayChoiceDomain.Instance);
         MultiChoice.MultiChoices.Register(RelayMultiDomain.Instance);
-        RelaysAutotest.Register();
     }
 
     internal static string Text(string key) => Strings.GetText("HotCargoRelays/" + key);

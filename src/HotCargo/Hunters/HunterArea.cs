@@ -23,6 +23,5 @@ public static class HunterArea
         Run.Hooks.Tick += HunterSpawner.OnTick;
         Run.Hooks.SystemEntered += HunterSpawner.OnSystemEntered;
         Run.Hooks.TunablesApplied += HunterSpawner.OnTunablesApplied;
-        HunterAutotest.Register();
     }
 }

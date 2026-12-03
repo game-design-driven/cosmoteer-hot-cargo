@@ -33,6 +33,5 @@ public static class ContractsArea
             float open = ContractBook.OpenWeight(run);
             return (open, ContractBook.TrailPerMinute(run, open));
         };
-        ContractsAutotest.Register();
     }
 }

@@ -24,6 +24,5 @@ public static class BalanceArea
         Run.Hooks.SystemEntered += StationFuelFloor.OnSystemEntered;
         // A new fuel floor tops up the live stations at once (TUNABLES.md). A lower floor takes no fuel away.
         Run.Hooks.TunablesApplied += StationFuelFloor.OnTunablesApplied;
-        BalanceAutotest.Register();
     }
 }

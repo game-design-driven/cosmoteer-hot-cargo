@@ -36,7 +36,6 @@ public static class DebtArea
             timeHeat(run, b);
             b.Times("Debt", run.State.Debt.Debts.Count > 0 ? run.T.Debt.DebtHeatFactor : 1f, hint: "HintPayDebt");
         };
-        DebtAutotest.Register();
     }
 
     /// <summary>The name of a human player index, for chat lines. In co-op players can share an index; the first one names it.</summary>

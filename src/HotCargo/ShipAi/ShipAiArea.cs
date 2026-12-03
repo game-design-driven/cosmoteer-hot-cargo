@@ -17,7 +17,7 @@ namespace HotCargo.ShipAi;
 /// <summary>Player ship tactics (spec 400 to 412). Mod.Boot calls Register once at startup.</summary>
 public static class ShipAiArea
 {
-    public static void Register() => ShipAiAutotest.Register();
+    public static void Register() { }
 
     /// <summary>The tactics run in every career game, also after a win: the career goes on.</summary>
     [HarmonyPatch(typeof(CareerGameModeManager), nameof(CareerGameModeManager.OnGameStarting))]

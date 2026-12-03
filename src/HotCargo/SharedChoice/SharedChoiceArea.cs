@@ -20,6 +20,5 @@ public static class SharedChoiceArea
         Ui.CommsHail.SpeakerOf = ListenIn.SpeakerOf;
         Ui.CommsHail.IsVoting = SharedChoices.Voting;
         Ui.CommsHail.CreateSharedPanel = (run, domain, speaker) => new SharedChoicePanel(run, domain) { ListeningTo = speaker };
-        SharedChoiceAutotest.Register();
     }
 }

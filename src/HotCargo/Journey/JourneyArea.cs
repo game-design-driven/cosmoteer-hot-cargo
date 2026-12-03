@@ -23,7 +23,6 @@ public static class JourneyArea
         Run.Hooks.SetScore = Buyer.SetScore;
         RunMap.Register();
         Lockdown.Register();
-        JourneyAutotest.Register();
     }
 
     /// <summary>Index of the Hot Cargo run map in the career map size list. Throws if the mod rules did not add it.</summary>

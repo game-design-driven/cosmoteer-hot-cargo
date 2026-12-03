@@ -10,6 +10,5 @@ public static class RunRecordArea
         Run.Hooks.Tick += (run, _, _) => run.State.RunRecord.PeakHeat = Math.Max(run.State.RunRecord.PeakHeat, run.State.Heat);
         Run.Hooks.Frame += run => Errors.Guard("run record", () => Recorder.Update(run));
         Ui.RunEndUi.EndScreenBody = run => RecordRows.EndScreen(Recorder.Entry(run), run.State.EndReason);
-        RunRecordAutotest.Register();
     }
 }

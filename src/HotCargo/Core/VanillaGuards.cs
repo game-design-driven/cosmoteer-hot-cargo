@@ -15,7 +15,6 @@ public static class VanillaGuards
     public static int Hits => _hits;
     static int _hits; // static-state: autotest diagnostic counter
 
-    internal static void Register() => VanillaGuardsAutotest.Register();
 
     static void Hit(string what, string message)
     {

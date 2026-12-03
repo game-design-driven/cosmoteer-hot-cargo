@@ -24,7 +24,6 @@ public static class AiArea
         Run.Hooks.GameStarted += _ => CounterKiteTactic.Reset();
         // Spec 1923: reports age with each jump.
         Run.Hooks.SystemEntered += (run, _) => Errors.Guard("ai reports", () => AiLearn.OnSystemEntered(run));
-        AiAutotest.Register();
     }
 
     /// <summary>App.Director does not exist yet when Register runs, so the overlay hook starts at the first title screen.</summary>

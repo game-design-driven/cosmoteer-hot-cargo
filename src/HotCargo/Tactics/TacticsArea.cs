@@ -17,6 +17,5 @@ public static class TacticsArea
                 require(min.Length == 0 || stages.Contains(min), $"Tactics.{tactic}MinStage '{min}' is not a Heat.Stages name");
             }
         });
-        TacticsAutotest.Register();
     }
 }

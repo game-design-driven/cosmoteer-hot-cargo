@@ -12,7 +12,6 @@ public static class MechanicsArea
     public static void Register()
     {
         TunablesFile.Validators.Add((t, _) => MechanicsTunables.Validate(t.Mechanics));
-        MechanicsAutotest.Register();
     }
 
     /// <summary>

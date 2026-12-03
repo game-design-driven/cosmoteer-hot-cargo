@@ -26,7 +26,6 @@ public static class WeldArea
         Run.Hooks.Tick += (run, sim, dt) => Errors.Guard("weld tick", () => OnTick(run, sim, (float)dt));
         WeldTool.Register();
         WeldDraw.Register();
-        WeldAutotest.Register();
         CutApplyHooks.Edits.Add(new WeldEdits());
     }
 

@@ -28,7 +28,6 @@ public static class WorldsArea
         Run.Hooks.GameStarted += _ => HeatZone.Reset();
         Run.Hooks.SystemEntered += OnSystemEntered;
         ContentEffects.HeatDepth = (sim, at) => HeatZone.Depth(sim, at);
-        WorldsAutotest.Register();
     }
 
     /// <summary>Spec 225: the hazard line of a sector type, or null when the strings have none. Key: HotCargoWorlds/Hazard_&lt;sector type ID&gt;.</summary>

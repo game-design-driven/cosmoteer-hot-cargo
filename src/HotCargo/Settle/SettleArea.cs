@@ -36,7 +36,6 @@ public static class SettleArea
         TunablesFile.Validators.Add((t, require) => t.Settle.Validate(require));
         Run.Hooks.SystemEntered += OnSystemEntered;
         Run.Hooks.Tick += OnTick;
-        SettleAutotest.Register();
     }
 
     /// <summary>Spec 2700: Hot Cargo mode on the run map.</summary>

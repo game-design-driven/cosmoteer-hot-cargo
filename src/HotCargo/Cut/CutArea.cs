@@ -19,7 +19,6 @@ public static class CutArea
         Run.Hooks.Tick += (run, sim, dt) => Errors.Guard("cut tick", () => OnTick(run, sim));
         CutDraw.Register();
         CutTool.Register();
-        CutAutotest.Register();
     }
 
     /// <summary>Spec 2462, 2470: why a line cannot become an order on the ship now, or null when it can.</summary>
