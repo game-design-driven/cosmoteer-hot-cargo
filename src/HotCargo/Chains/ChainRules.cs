@@ -42,8 +42,10 @@ public sealed class StageRules
     [Serialize(Optional = true)] public string Title = "";
     /// <summary>The mission briefing. The comms description shows it under the story so far.</summary>
     [Serialize(Optional = true)] public string Text = "";
-    /// <summary>A generator name in mod/chains/missions.rules. Set this or Page.</summary>
+    /// <summary>The full ID of the content mission (spec 2628), for the logs. Set this or Page.</summary>
     [Serialize(Optional = true)] public string Mission = "";
+    /// <summary>The content binding's generator of the mission for this stage's where (ContentRuntime.StageGenerator).</summary>
+    public SimulationGenerator? Generator;
     /// <summary>A page ID (mission content). Set this or Mission.</summary>
     [Serialize(Optional = true)] public string Page = "";
     [Serialize(Optional = true)] public StageWhere Where;
@@ -76,8 +78,8 @@ public sealed class ChainRules
 }
 
 /// <summary>
-/// Chain content: the chains and their pages of the mission content (mod/content/Chains, spec 77), which the Content area binds at load,
-/// and the stage mission generators of mod/chains/missions.rules, which C# reads on first use. A change needs a game restart.
+/// Chain content: the chains, their pages and their stage missions of the mission content (mod/content/Chains, spec 77), which the
+/// Content area binds at load. A change needs a game restart.
 /// Limit: text is English and lives in the content files, like the event text. Revisit if the mod gets translations.
 /// </summary>
 public static class ChainLibrary
@@ -86,13 +88,11 @@ public static class ChainLibrary
 
     static Dictionary<string, ChainRules>? _chains;
     static ChainRules[] _ordered = [];
-    static readonly Dictionary<string, SimulationGenerator> Generators = new(StringComparer.Ordinal);
 
     public static string ChainsPath => "mod/content (chains)";
 
     /// <summary>Spec 2628: the chains of the mission content (mod/content), bound by the Content area. Null: no content loaded.</summary>
     internal static IReadOnlyList<ChainRules>? FromContent;
-    public static string MissionsPath => Path.Combine(Mod.ModRoot, "chains", "missions.rules");
 
     /// <summary>Set when loading failed. Chains stay off for the rest of the game, so the error shows once.</summary>
     public static string? LoadError { get; private set; }
@@ -117,28 +117,6 @@ public static class ChainLibrary
     {
         _ = InOrder;
         return _chains!.TryGetValue(id, out var c) ? c : throw new InvalidDataException($"no chain with ID '{id}' in {ChainsPath}");
-    }
-
-    public static SimulationGenerator Generator(string name)
-    {
-        if (Generators.TryGetValue(name, out var g)) return g;
-        g = App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(MissionsPath), name)
-            ?? throw new InvalidDataException($"mission '{name}' missing in {MissionsPath}");
-        if (g.Spawners is not { Length: > 0 }) throw new InvalidDataException($"mission '{name}' has no Spawners in {MissionsPath}");
-        if (!AllSpawners(g.Spawners).OfType<MissionSpawner>().Any(m => m.Metatype == Metatype))
-            throw new InvalidDataException($"mission '{name}' in {MissionsPath} has no Mission spawner with Metatype = {Metatype}");
-        Generators[name] = g;
-        return g;
-    }
-
-    internal static IEnumerable<SimSpawner> AllSpawners(IEnumerable<SimSpawner> roots)
-    {
-        foreach (SimSpawner s in roots)
-        {
-            yield return s;
-            if (s is SimObjectSpawner { SubSpawners: { } subs })
-                foreach (SimSpawner sub in AllSpawners(subs)) yield return sub;
-        }
     }
 
     static Dictionary<string, ChainRules> Load()
@@ -167,7 +145,7 @@ public static class ChainLibrary
             var pageResults = new List<string>();
             try
             {
-                if (s.Mission.Length > 0) Generator(s.Mission);
+                if (s.Mission.Length > 0 && s.Generator is null) errors.Add($"{at}: the mission {s.Mission} has no generator");
                 if (s.Page.Length > 0) pageResults = PageResults(s.Page, at);
                 if (s.Kind == StageKind.Mission && (s.Title.Length == 0 || s.Text.Length == 0)) errors.Add($"{at}: a mission stage needs a Title and a Text for comms");
                 foreach (var r in s.Results) ValidateEffects(r.Effects, $"{at} result '{r.On}'");
@@ -207,6 +185,6 @@ public static class ChainLibrary
         if (o.HullDamage is < 0 or > 1) throw new InvalidDataException($"{at}: HullDamage must be 0 to 1");
         foreach (var r in o.Resources)
             if (!GameApp.Rules.HasResourceRules(new ID<ResourceRules>(r.ID))) throw new InvalidDataException($"{at}: resource '{r.ID}' does not exist");
-        if (o.Spawn.Length > 0) EventLibrary.Spawn(o.Spawn);
+        if (o.Spawn.Length > 0) EventLibrary.CheckSpawn(o.Spawn);
     }
 }

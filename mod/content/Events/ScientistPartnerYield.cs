@@ -1,6 +1,7 @@
 using HotCargo.Chains;
 using HotCargo.Content;
 using HotCargo.Events;
+using Slots = HotCargo.Core.Slots;
 
 sealed class ScientistPartnerYield : Story
 {
@@ -10,6 +11,7 @@ sealed class ScientistPartnerYield : Story
 	{
 		scientistPartnerYield.Is(new()
 		{
+			Slot = Slots.Scientist.PartnerYield,
 			MaxPerRun = 0,
 			Title = "I Yield",
 			Text = "\"Enough! You fight fair, and you fight well. Maybe my partner chose well after all. Let me join your crew. I know a lab as well as they did.\"",

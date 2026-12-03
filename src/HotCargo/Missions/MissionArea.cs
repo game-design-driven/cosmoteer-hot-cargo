@@ -11,23 +11,16 @@ using Cosmoteer.Simulation.Stasis;
 using Halfling.Geometry;
 using HotCargo.Core;
 using HotCargo.Dev;
+using HotCargo.Content.Escorts;
 
 namespace HotCargo.Missions;
 
 /// <summary>
 /// Entry point of the Missions area (spec section 11). Mission content is rules (mod/missions); the C# part is
-/// the custom objective and reward types (EscortObjective) and autotest commands.
+/// the custom reward types and autotest commands.
 /// </summary>
 public static partial class MissionArea
 {
-    /// <summary>Hot Cargo mission metatypes, by the short name that autotest commands use.</summary>
-    static readonly Dictionary<string, string> Metatypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["escort"] = "HotCargoEscort",
-        ["lead"] = "HotCargoLead",
-        ["assault"] = "HotCargoFleetAssault",
-    };
-
     static List<Cosmoteer.Game.ObjectID> _markedMarkers = [];
 
     static Mission LatestOfType(string metatype)
@@ -51,13 +44,6 @@ public static partial class MissionArea
         MissionPayCheck.Register();
         Ui.CommsHail.Providers.Add(EscortHail.Instance);
         SharedChoice.SharedChoices.Register(EscortHail.Instance);
-        foreach (var (name, metatype) in Metatypes)
-        {
-            var id = new ID<MissionMetatype>(metatype);
-            Autotest.Fields[$"hc_offers_{name}"] = () => Offers(RequireSim()).Count(m => m.MetatypeID.Equals(id));
-            Autotest.Fields[$"hc_active_{name}"] = () => RequireRun().Mode.Missions.Count(m => m.MetatypeID.Equals(id) && m.Completion == CompletionState.InProgress);
-            Autotest.Fields[$"hc_completed_{name}"] = () => RequireRun().Mode.Missions.Count(m => m.MetatypeID.Equals(id) && m.Completion == CompletionState.Completed);
-        }
         // Spec 2250. hc_markers_mark <metatype ID>: remembers the markers of the latest mission of that type in the log; the field
         // hc_markers_left counts how many of them are in the current system. hc_abandon <metatype ID>: abandons that mission (MP input).
         Autotest.Commands["hc_markers_mark"] = arg =>
@@ -98,135 +84,25 @@ public static partial class MissionArea
             return sim.Doodads.OfType<Cosmoteer.Simulation.Doodads.POIDoodad>()
                 .Count(p => p.Rules.ID == MissionMarkers.TargetArea && p.Tags is { } t && t.Overlaps(tags) && !owned.Contains(p.UniqueID));
         };
-        Autotest.Commands["hc_abandon"] = arg =>
-        {
-            RequireRun().Game.NetManager.EnqueueInput(new Cosmoteer.Modes.Career.Missions.MissionLogTab.MPAbandonMissionInput(LatestOfType(arg.Trim())));
-            Autotest.Wait(2);
-        };
         // Spec 2251: a vanilla Visit mission through the real inputs. hc_visit_accept: the galaxy offer for the neighbor that "jump" takes.
         // hc_visit_collect: the receive payment button of the nearest station. Field hc_visit: 0 none, 1 on the way, 2 arrived and the
         // reward waits at the stations of the system, 3 paid and out of the log, 4 other.
         Autotest.Commands["hc_visit_accept"] = _ => VisitAccept();
         Autotest.Commands["hc_visit_collect"] = _ => VisitCollect();
         Autotest.Fields["hc_visit"] = () => VisitState();
-        Autotest.Commands["hc_generate"] = TestGenerate;
-        Autotest.Commands["hc_accept"] = TestAccept;
-        // hc_escort_goto [distance]: the players next to the escort, or this much farther away (spec 1851: it comes to them).
-        Autotest.Commands["hc_escort_goto"] = arg => TeleportPlayers((RequireEscort().Escort.DetLocation() ?? throw new InvalidOperationException("escort is not in this system"))
-            + new Vector2(arg.Trim().Length == 0 ? 0f : float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture), 0f));
-        Autotest.Commands["hc_escort_arrive"] = _ => TestEscortArrive();
-        // Spec 1850 to 1853. hc_escort_ready: the "Ready" pick of the escort page, as the shared choice input of the acting player.
-        // hc_escort_call: opens the real comms window from the acting player's ship nearest the escort (then comms_click).
-        Autotest.Commands["hc_escort_ready"] = _ =>
-        {
-            RequireRun().Game.NetManager.EnqueueInput(EscortHail.Pick(RequireEscort().Escort.ShipID));
-            Autotest.Wait(2);
-        };
-        Autotest.Commands["hc_escort_call"] = _ =>
-        {
-            var game = RequireRun().Game;
-            var escort = RequireEscort().Escort.TargetShip ?? throw new InvalidOperationException("escort is not live");
-            // The acting player's ship nearest the escort: its comms must reach the escort, or the window closes at once.
-            int player = Autotest.ActingPlayerIndex;
-            var own = game.Sim.Ships.HumanPlayerSignificantShips.Where(s => s.Commands.CanExecuteCrewCommandsFrom(player))
-                .OrderBy(s => s.DetWorldCenter.DistanceSquaredTo(escort.DetWorldCenter)).ThenBy(s => s.UniqueID).FirstOrDefault()
-                ?? throw new InvalidOperationException("no own ship");
-            game.Gui.FloatingWindows.AddChild(new Cosmoteer.Modes.Career.Comms.CommWindow(game, own, escort));
-            Autotest.Wait(1);
-        };
-        // hc_escort_bring: moves the acting player's ship nearest the escort next to it (sim; "as 1" in co-op), so that player can call it.
-        Autotest.Commands["hc_escort_bring"] = _ =>
-        {
-            var sim = RequireSim();
-            var escort = RequireEscort().Escort.TargetShip ?? throw new InvalidOperationException("escort is not live");
-            int player = Autotest.ActingPlayerIndex;
-            var own = sim.Ships.HumanPlayerSignificantShips.Where(s => s.Commands.CanExecuteCrewCommandsFrom(player))
-                .OrderBy(s => s.DetWorldCenter.DistanceSquaredTo(escort.DetWorldCenter)).ThenBy(s => s.UniqueID).FirstOrDefault()
-                // A ship takes crew orders only while it has crew (vanilla CanExecuteCrewCommandsFrom), so the message names the crew.
-                ?? throw new InvalidOperationException("no own ship that takes crew orders; own ships: " + string.Join(", ",
-                    sim.Ships.HumanPlayerSignificantShips.Where(s => s.Commands.IsCommandableBy(player))
-                        .Select(s => $"{s.Metadata.PlainShipName} crew {s.Crew.Assigned.Count}")) + ".");
-            Autotest.Teleport(own, Autotest.ClearSpotNear(sim, escort.DetWorldCenter, escort.DetWorldBoundingCircle.Radius + own.DetWorldBoundingCircle.Radius + 150f, own.DetWorldBoundingCircle.Radius));
-        };
-        // 1 while the escort waits for the answer; 1 once it hailed; the hull gap from the escort to the nearest player ship.
-        Autotest.Fields["hc_escort_waiting"] = () => RequireEscort().Waiting ? 1 : 0;
-        Autotest.Fields["hc_escort_hailed"] = () => RequireEscort().Hailed ? 1 : 0;
-        Autotest.Fields["hc_escort_gap"] = () =>
-        {
-            var escort = RequireEscort().Escort.TargetShip ?? throw new InvalidOperationException("escort is not live");
-            var c = escort.DetWorldBoundingCircle;
-            return RequireSim().Ships.HumanPlayerSignificantShips.Min(h => c.Center.DistanceTo(h.DetWorldCenter) - c.Radius - h.DetWorldBoundingCircle.Radius);
-        };
-        // 1 when the comms button of the local player flashes for a hail of the escort (vanilla AI hailers).
-        Autotest.Fields["hc_escort_hailing"] = () =>
-            RequireRun().Game.Sim.Mode is CareerSimModeManager m && RequireEscort().Escort.TargetShip is { } e && m.IsShipHailingLocalPlayer(e) ? 1 : 0;
-        Autotest.Commands["hc_escort_diag"] = arg => LogEscort(arg);
-        // hc_escort_wreck: a junk copy of the escort freighter ("Test wreck", like auto_wreck) at a clear spot next to it, for the scavenge
-        // check (spec 1337). Sim change: use "mp" in co-op.
-        Autotest.Commands["hc_escort_wreck"] = _ =>
-        {
-            var sim = RequireSim();
-            var escort = RequireEscort().Escort.TargetShip ?? throw new InvalidOperationException("escort is not live");
-            using var stream = new MemoryStream();
-            escort.SaveDesign(stream);
-            var wreck = Ship.Load(stream.ToArray(), "Test wreck", -3, spawnWithCrew: false, randSeed: 4242UL);
-            wreck.WorldCenter = Autotest.ClearSpotNear(sim, escort.DetWorldCenter, escort.DetWorldBoundingCircle.Radius + wreck.WorldBoundingRadius + 200f, wreck.WorldBoundingRadius);
-            sim.Ships.Add(wreck);
-            Log.Info($"AUTOTEST hc_escort_wreck id={wreck.UniqueID} junk={wreck.IsJunk} at {wreck.WorldCenter}");
-        };
-        // The escort freighter's scavenge step (Scavenge.ScavengeStep; 0 idle), -1 without the module.
-        Autotest.Fields["hc_escort_scav_step"] = () =>
-            (int?)(RequireEscort().Escort.TargetShip ?? throw new InvalidOperationException("escort is not live")).AI?.GetStrategyModule<Scavenge.ScavengeStrategy>()?.Step ?? -1;
-        Autotest.Commands["hc_escort_advance"] = arg => TestEscortAdvance(float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture));
-        Autotest.Commands["hc_escort_ambush"] = _ =>
-        {
-            var o = RequireEscort();
-            o.SpringAmbush(RequireSim(), o.Escort.DetLocation() ?? throw new InvalidOperationException("escort is not in this system"));
-            Autotest.Wait(2);
-        };
         // Test slots start with empty settings, so tutorial codex pages are unseen. The combat tutorial pauses the game
         // the first time an enemy is in sight without a station in sight, which freezes the escort. Tests turn that off.
-        Autotest.Commands["hc_assault_goto"] = _ => TeleportPlayers(TaggedShips(RequireSim(), "hc_assault_ally").First().Location);
-        // Remembers money and the escort distance, for hc_money_gain and hc_escort_progress.
-        Autotest.Commands["hc_mark"] = _ =>
-        {
-            _markedMoney = RequireRun().Game.LocalPlayerState.Money;
-            _markedEscortDist = FindObjective<EscortObjective>() is null ? 0f : EscortDistance();
-        };
-        Autotest.Commands["hc_ambush_file"] = _ =>
-        {
-            Autotest.Check(AmbushFile.Convoy.Generator.Spawners.Length > 0, $"ambush file loads ({AmbushFile.Convoy.FilePath})");
-        };
+        // Remembers money, for hc_money_gain.
+        Autotest.Commands["hc_mark"] = _ => _markedMoney = RequireRun().Game.LocalPlayerState.Money;
 
-        // Convoy cover (spec 36): the heat change on the accepted escort, and a command that gives that reward now.
-        Autotest.Fields["hc_escort_cover"] = () => EscortCover().Heat;
-        Autotest.Commands["hc_cover_give"] = _ => EscortCover().GiveReward(RequireRun().Game);
         Autotest.Fields["hc_money_gain"] = () => RequireRun().Game.LocalPlayerState.Money - _markedMoney;
-        // 1 while the escort's move order leads it toward its destination (spec 1887: a pace point on the way, or the destination).
-        Autotest.Fields["hc_escort_steering"] = () => RequireEscort() is var o && o.Escort.TargetShip is { } ship
-            && ship.Commands.CurConfirmedCommand is MoveCommand { Location: { } at } && at.DistanceTo(o.Destination) < ship.DetWorldCenter.DistanceTo(o.Destination)
-            && (at - ship.DetWorldCenter).Normalize().Dot(o.Destination - ship.DetWorldCenter) >= 0.99f * ship.DetWorldCenter.DistanceTo(o.Destination) ? 1 : 0;
-        Autotest.Fields["hc_escort_dist"] = () => EscortDistance();
-        Autotest.Fields["hc_escort_progress"] = () => _markedEscortDist - EscortDistance();
-        // Spec 36: route length, and its share of the nearest gate's distance from the center.
-        Autotest.Fields["hc_escort_route"] = () => RequireEscort() is var o ? o.Start.DistanceTo(o.Destination) : 0f;
-        Autotest.Fields["hc_escort_route_share"] = () =>
-        {
-            var o = RequireEscort();
-            var gates = ExistingSpawnTags(RequireSim()).GetValueOrDefault(new ID<SimObjectSpawner>("ftl_gate")) ?? throw new InvalidOperationException("no FTL gate in this system");
-            return o.Start.DistanceTo(o.Destination) / gates.Min(g => g.Location.Center.Length);
-        };
-        Autotest.Fields["hc_escort_marker"] = () => RequireEscort() is var o && o.DestinationPoiID is { } id && RequireSim().Doodads[id] is not null ? 1 : 0;
-        Autotest.Fields["hc_escort_raiders"] = () => TaggedShips(RequireSim(), "hc_escort_raider").Count;
+        Autotest.Fields["hc_escort_raiders"] = () => TaggedShips(RequireSim(), EscortRaiders.TagName).Count;
         // Live raiders whose attack command targets the escort.
         Autotest.Fields["hc_raiders_on_escort"] = () =>
         {
-            Ship? escort = RequireEscort().Escort.TargetShip;
-            return escort is null ? 0 : TaggedShips(RequireSim(), "hc_escort_raider").Count(t => t.Live?.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.AttackCommand a && a.Target == escort);
+            Ship? escort = RequireGuarded().Escort?.TargetShip;
+            return escort is null ? 0 : TaggedShips(RequireSim(), EscortRaiders.TagName).Count(t => t.Live?.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.AttackCommand a && a.Target == escort);
         };
-        Autotest.Fields["hc_escort_health"] = () =>
-            100f * Hunters.HunterOrders.HealthFraction(RequireEscort().Escort.TargetShip ?? throw new InvalidOperationException("escort is not live; keep a player near it"));
-        Autotest.Fields["hc_escort_done"] = () => RequireEscort().Completion == CompletionState.Completed ? 1 : 0;
         // Spec 1881 to 1884, for every escort that meets the players (Convoy Duty, the chain escorts, the Mining Escort): the newest one.
         Autotest.Fields["hc_guard_alone"] = () => RequireGuarded().Guard.Guarded ? 0 : 1;
         Autotest.Fields["hc_guard_exposed"] = () => (float)RequireGuarded().Guard.ExposedSeconds;
@@ -247,7 +123,13 @@ public static partial class MissionArea
         Autotest.Fields["hc_guard_left"] = () => EscortGuard.ShownSeconds(RequireGuarded().Guard, RequireRun().Game);
         Autotest.Fields["hc_guard_lost_after"] = () => RequireGuarded().Guard.LostAfter(MissionArea.TunablesFor(RequireRun().Game));
         // hc_guard_mark: remembers the newest escort's ship. Field hc_guard_marked_taken: 1 when that ship (live or in stasis) is hostile to the players.
-        Autotest.Commands["hc_guard_mark"] = _ => _markedGuardShip = RequireGuarded().Escort.ShipID;
+        Autotest.Commands["hc_guard_mark"] = _ =>
+        {
+            _markedGuardShip = RequireGuarded().Escort.ShipID;
+            _markedGuardRing = RequireGuarded().Guard.MarkerId;
+        };
+        // hc_guard_marked_ring: 1 while the alone ring that hc_guard_mark saw is still in the sim (C4: it goes with its step).
+        Autotest.Fields["hc_guard_marked_ring"] = () => _markedGuardRing is { } ring && RequireSim().Doodads[ring] is not null ? 1 : 0;
         Autotest.Fields["hc_guard_marked_taken"] = () =>
         {
             var sim = RequireSim();
@@ -277,111 +159,6 @@ public static partial class MissionArea
             Vector2 at = RequireGuarded().Escort.DetLocation() ?? throw new InvalidOperationException("escort is not in this system");
             Autotest.Commands["camera"](string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{at.X} {at.Y} {arg.Trim()}"));
         };
-        // Spec 1890 to 1897, the Blind Courier. hc_lead_ready: the "Ready" pick (shared choice input of the acting player).
-        Autotest.Commands["hc_lead_ready"] = _ =>
-        {
-            RequireRun().Game.NetManager.EnqueueInput(EscortHail.Pick(RequireLead().Escort.ShipID));
-            Autotest.Wait(2);
-        };
-        Autotest.Fields["hc_lead_hailed"] = () => RequireLead().Hailed ? 1 : 0;
-        Autotest.Fields["hc_lead_waiting"] = () => RequireLead().Waiting ? 1 : 0;
-        Autotest.Fields["hc_lead_ambushes"] = () => RequireLead().Ambushed ? 1 : 0;
-        // Spec 1890: the main danger of the direct route (0 quiet, 1 raiders, 2 a base, 3 rough space); logs the mood line.
-        Autotest.Fields["hc_lead_danger"] = () =>
-        {
-            var o = RequireLead();
-            Log.Info($"AUTOTEST lead route hint: {LeadRoute.Hint(o.RouteDanger)}");
-            return (int)o.RouteDanger;
-        };
-        Autotest.Fields["hc_lead_done"] = () => RequireLead().Completion == CompletionState.Completed ? 1 : 0;
-        Autotest.Fields["hc_lead_marker"] = () => RequireLead().DestinationPoiID is { } id && RequireSim().Doodads[id] is not null ? 1 : 0;
-        Autotest.Fields["hc_lead_area_on_dest"] = () => RequireLead() is var o && o.GetAreaLocation(RequireRun().Game) is { } c && c.Center == o.Destination ? 1 : 0;
-        Autotest.Fields["hc_lead_route"] = () => RequireLead() is var o ? o.Start.DistanceTo(o.Destination) : 0f;
-        Autotest.Fields["hc_lead_parts"] = () => RequireLead().Escort.TargetShip?.Parts.Count ?? -1;
-        Autotest.Fields["hc_lead_weapons"] = () => RequireLead().Escort.TargetShip?.Weapons.GetTotalFirePower() ?? -1f;
-        // Hull gap from the courier to the nearest player ship, and the courier's speed.
-        Autotest.Fields["hc_lead_gap"] = () =>
-        {
-            Ship c = RequireLead().Escort.TargetShip ?? throw new InvalidOperationException("courier is not live");
-            return RequireSim().Ships.HumanPlayerSignificantShips.Min(h => h.DetWorldCenter.DistanceTo(c.DetWorldCenter) - h.DetWorldBoundingCircle.Radius - c.DetWorldBoundingCircle.Radius);
-        };
-        Autotest.Fields["hc_lead_speed"] = () => (RequireLead().Escort.TargetShip ?? throw new InvalidOperationException("courier is not live")).Physics.Body?.LinearVelocity.Length() ?? 0f;
-        // hc_lead_lead <gap>: every player ship this far (hull to hull) ahead of the courier toward the jump point, fanned out 20 degrees
-        // apart, so it follows them. All at the same gap: a ship whose tactics fly it off (co-op: the host's ship attacked) leaves another.
-        Autotest.Commands["hc_lead_lead"] = arg =>
-        {
-            var o = RequireLead();
-            Ship c = o.Escort.TargetShip ?? throw new InvalidOperationException("courier is not live");
-            var sim = RequireSim();
-            float toward = c.DetWorldCenter.DirectionTo(o.Destination), gap = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture);
-            int i = 0;
-            foreach (Ship s in GuardLine(sim))
-            {
-                float angle = toward + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * MathF.PI / 9f;
-                i++;
-                // An old move order would fly the ship on (co-op: the client's ship had one).
-                s.Commands.Clear();
-                Autotest.Teleport(s, c.DetWorldCenter + Vector2.FromAngle(angle) * (c.WorldBoundingRadius + gap + s.WorldBoundingRadius));
-            }
-            Autotest.Wait(3);
-        };
-        // hc_lead_advance <share>: the live courier at this share of its route, the players next to it on the jump point side.
-        Autotest.Commands["hc_lead_advance"] = arg =>
-        {
-            var o = RequireLead();
-            Ship c = o.Escort.TargetShip ?? throw new InvalidOperationException("courier is not live; run hc_guard_goto and wait first");
-            Vector2 at = o.Start + (o.Destination - o.Start) * float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture);
-            Autotest.Teleport(c, at);
-            TeleportPlayers(at + (o.Destination - at).Normalize() * 300f);
-        };
-        // hc_lead_arrive: the live courier and the players at the jump point.
-        Autotest.Commands["hc_lead_arrive"] = _ =>
-        {
-            var o = RequireLead();
-            Ship c = o.Escort.TargetShip ?? throw new InvalidOperationException("courier is not live; run hc_guard_goto and wait first");
-            Autotest.Teleport(c, o.Destination);
-            TeleportPlayers(o.Destination);
-        };
-        // hc_lead_diag: one log line with the courier's place, order, speed and the players' places.
-        Autotest.Commands["hc_lead_diag"] = _ =>
-        {
-            var o = RequireLead();
-            Ship? c = o.Escort.TargetShip;
-            string players = string.Join(" ", RequireSim().Ships.HumanPlayerSignificantShips.Select(h => $"{h.DetWorldCenter}"));
-            Log.Info($"AUTOTEST LEAD live={c is not null} at={o.Escort.DetLocation()} cmd={c?.Commands.CurConfirmedCommand?.GetType().Name} to={(c?.Commands.CurConfirmedCommand as MoveCommand)?.Location} " +
-                     $"speed={c?.Physics.Body?.LinearVelocity.Length():0} canExec={c?.Commands.CanExecuteCommands} cp={c?.Commands.CommandPointsProvided}/{c?.Commands.CommandPointsUsed} crew={c?.Crew.Assigned.Count} doors={c?.Doors.Count} ready={o.Ready} hailed={o.Hailed} start={o.Start} dest={o.Destination} players={players}");
-        };
-        // Screenshots only. hc_lead_route_dots: small vanilla target area rings every 400 along the straight route from the courier's start to
-        // its jump point, so a picture shows the direct route. hc_lead_route_camera: the camera on the whole route.
-        Autotest.Commands["hc_lead_route_dots"] = _ =>
-        {
-            var o = RequireLead();
-            var sim = RequireSim();
-            var rules = (Cosmoteer.Simulation.Doodads.POIDoodadRules)Cosmoteer.GameApp.Rules.GetDoodadRules(MissionMarkers.TargetArea);
-            float length = o.Start.DistanceTo(o.Destination);
-            for (float d = 400f; d < length; d += 400f)
-                rules.SpawnAt(sim, o.Start + (o.Destination - o.Start).Normalize() * d, Halfling.Geometry.Direction.Zero, sim.Rand, null, null, null, loadInstantly: true, scaleFactor: 60f);
-        };
-        // hc_lead_route_encounters: a small red ring on each encounter near the direct route (screenshots only).
-        Autotest.Commands["hc_lead_route_encounters"] = _ =>
-        {
-            var o = RequireLead();
-            var sim = RequireSim();
-            var rules = (Cosmoteer.Simulation.Doodads.POIDoodadRules)Cosmoteer.GameApp.Rules.GetDoodadRules(new ID<Cosmoteer.Simulation.Doodads.DoodadRules>("yarden_zamir.poi_escort_alone"));
-            var near = LeadRoute.Near(sim, o.Start, o.Destination);
-            foreach (var e in near)
-                rules.SpawnAt(sim, new Vector2(e.At.X, e.At.Y), Halfling.Geometry.Direction.Zero, sim.Rand, null, null, null, loadInstantly: true, scaleFactor: 180f);
-            Log.Info($"AUTOTEST lead route encounters marked: {near.Count}");
-        };
-        Autotest.Commands["hc_lead_route_camera"] = _ =>
-        {
-            var o = RequireLead();
-            Vector2 mid = (o.Start + o.Destination) * 0.5f;
-            float size = o.Start.DistanceTo(o.Destination) * 1.35f;
-            Autotest.Commands["camera"](string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{mid.X} {mid.Y} {size}"));
-        };
-        // hc_lead_collect: the receive payment button of the nearest station for the courier mission.
-        Autotest.Commands["hc_lead_collect"] = _ => CollectAt(RequireLead().Mission ?? throw new InvalidOperationException("the courier objective has no mission"));
         // hc_guard_clear_raiders: removes the live raid ships of the newest escort (sim; "mp" in co-op), so a later step is not a fight.
         // Spec 2430 to 2434, the Mayday. hc_mayday_start: starts one now (no chance roll, no pacer).
         Autotest.Commands["hc_mayday_start"] = _ => _mayday = Mayday.Start(RequireRun(), RequireSim()) ?? throw new InvalidOperationException("no mayday started");
@@ -423,6 +200,8 @@ public static partial class MissionArea
             var sim = RequireSim();
             foreach (Ship s in Enumerable.Range(0, sim.Ships.Count).Select(i => sim.Ships[i]).Where(s => s.Metadata.PlayerIndex == o.Attackers).ToList())
                 sim.Ships.Remove(s, dispose: true, handleLostShip: false);
+            // An attacker that spawned past the live range waits in stasis.
+            foreach (var s in sim.Stasis.OfType<StasisShipSpawner>().Where(s => s.ObjectAllegiance == o.Attackers).ToList()) sim.Stasis.RemoveStasisSpawner(s);
         };
         Autotest.Commands["hc_mayday_kill_victim"] = _ =>
         {
@@ -466,8 +245,8 @@ public static partial class MissionArea
         Autotest.Fields["hc_allies_vs_player"] = () => EnemiesOfPlayer("hc_assault_ally");
         Autotest.Fields["hc_allies_vs_target"] = () => EnemiesOf("hc_assault_ally", "hc_assault_station");
         Autotest.Fields["hc_escort_vs_player"] = () => EnemiesOfPlayer("hc_escort_ship");
-        Autotest.Fields["hc_raiders_vs_escort"] = () => EnemiesOf("hc_escort_raider", "hc_escort_ship");
-        Autotest.Fields["hc_raiders_vs_player"] = () => EnemiesOfPlayer("hc_escort_raider");
+        Autotest.Fields["hc_raiders_vs_escort"] = () => EnemiesOf(EscortRaiders.TagName, "hc_escort_ship");
+        Autotest.Fields["hc_raiders_vs_player"] = () => EnemiesOfPlayer(EscortRaiders.TagName);
     }
 
     /// <summary>
@@ -480,16 +259,7 @@ public static partial class MissionArea
 
     static int _markedMoney;
     static Cosmoteer.Game.ObjectID _markedGuardShip;
-    static float _markedEscortDist;
-
-    static HeatReward EscortCover()
-    {
-        var id = new ID<MissionMetatype>(Metatypes["escort"]);
-        var mission = RequireRun().Mode.Missions.LastOrDefault(m => m.MetatypeID.Equals(id)) ?? throw new InvalidOperationException("no accepted escort");
-        return mission.Rewards.OfType<HeatReward>().SingleOrDefault() ?? throw new InvalidOperationException("the escort has no convoy cover reward");
-    }
-
-    static float EscortDistance() => RequireEscort() is var o && o.Escort.DetLocation() is { } at ? at.DistanceTo(o.Destination) : -1f;
+    static Cosmoteer.Game.ObjectID? _markedGuardRing;
 
     static Run RequireRun() => Autotest.RequireRun();
     static SimRoot RequireSim() => RequireRun().Game.Sim ?? throw new InvalidOperationException("no sim");
@@ -578,14 +348,6 @@ public static partial class MissionArea
             }
         }
         Autotest.Wait(2);
-    }
-
-    static void TestGenerate(string arg)
-    {
-        string[] names = arg is "" or "all" ? [.. Metatypes.Keys] : [arg];
-        foreach (string name in names)
-            if (!Metatypes.ContainsKey(name)) throw new InvalidOperationException($"unknown group '{name}'");
-        GenerateGroups(RequireSim(), [.. names.Select(n => $"hc_group_{n}")]);
     }
 
     /// <summary>The spawner group with the tag in the sector generator. Throws when the mission rules did not load.</summary>
@@ -719,9 +481,6 @@ public static partial class MissionArea
         return ((CareerSimModeManager)RequireSim().Mode).SimGlobalPendingRewards.ContainsMission(m) ? 2 : 4;
     }
 
-    static void TestAccept(string arg) =>
-        AcceptOffer(Metatypes.GetValueOrDefault(arg) ?? throw new InvalidOperationException($"unknown mission kind '{arg}'"));
-
     /// <summary>Accepts the first offered mission of the metatype, like CommMissionsTab.MPAcceptMissionInput does.</summary>
     internal static Mission AcceptOffer(string metatype)
     {
@@ -751,7 +510,6 @@ public static partial class MissionArea
     static T RequireObjective<T>() where T : Cosmoteer.Modes.Career.Missions.Objectives.Objective =>
         FindObjective<T>() ?? throw new InvalidOperationException($"no accepted mission has a {typeof(T).Name}");
 
-    static EscortObjective RequireEscort() => RequireObjective<EscortObjective>();
     static Mission? _mayday;
 
     /// <summary>The station where the newest mayday pays: the contact of its ReceiveRewards step.</summary>
@@ -772,45 +530,23 @@ public static partial class MissionArea
         m.GetObjectives(found);
         return found.Single();
     }
-    static LeadObjective RequireLead() => RequireObjective<LeadObjective>();
 
     /// <summary>The newest objective that meets the players and then runs the guard rule.</summary>
-    static IMeetingEscort RequireGuarded()
+    static IMeetingEscort RequireGuarded() => FindGuarded() ?? throw new InvalidOperationException("no accepted mission has an escort");
+
+    /// <summary>The newest escort that meets the players, or null when none runs now (a content escort step that ended).</summary>
+    static IMeetingEscort? FindGuarded()
     {
         var found = new List<Cosmoteer.Modes.Career.Missions.Objectives.Objective>();
         foreach (Mission m in RequireRun().Mode.Missions)
             foreach (var o in m.Objectives) o.GetObjectives(found);
-        return found.OfType<IMeetingEscort>().LastOrDefault() ?? throw new InvalidOperationException("no accepted mission has an escort");
+        return found.OfType<IMeetingEscort>().LastOrDefault(o => o.Escort is not null);
     }
 
     static List<Ship> GuardRaiders()
     {
         int raiders = RequireGuarded().Guard.RaidAllegiance;
         return raiders == 0 ? [] : [.. RequireSim().Ships.Where(s => s.Metadata.PlayerIndex == raiders)];
-    }
-
-    /// <summary>Logs the escort state: stasis, position, speed, command, AI origin and target, distance to the destination.</summary>
-    static void LogEscort(string label)
-    {
-        var o = RequireEscort();
-        var sim = RequireSim();
-        Ship? ship = o.Escort.TargetShip;
-        string player = string.Join(" ", sim.Ships.HumanPlayerSignificantShips.Select(s => $"{s.DetWorldCenter}"));
-        if (ship is null)
-        {
-            Log.Info($"AUTOTEST ESCORT {label}: not live; location={o.Escort.DetLocation()} spawner={o.Escort.TargetSpawner?.GetType().Name} dest={o.Destination} players={player} paused={sim.IsPaused.Confirmed} clockPaused={sim.Clock.Paused} scale={sim.Clock.ScaleFactor} t={sim.LogicalTime} runSeconds={RequireRun().State.GameSeconds:0.0}");
-            return;
-        }
-        var ai = ship.AI;
-        // A target makes AIAggroEnemiesModule.TacticalRetreat fly to the origin while the hull faces the target (forced rotation), which is slow.
-        Ship? aggro = ai?.StrategyModules.OfType<Cosmoteer.Ships.AI.StrategyModules.AIAggroEnemiesModule>().FirstOrDefault()?._target;
-        var move = ship.Commands.CurConfirmedCommand as Cosmoteer.Ships.Commands.MoveCommand;
-        Log.Info($"AUTOTEST ESCORT {label}: live name={ship.Metadata.PlainShipName} pos={ship.DetWorldCenter} vel={ship.Physics.Body?.LinearVelocity} " +
-                 $"cmd={ship.Commands.CurConfirmedCommand?.GetType().Name} forceRot={move?.ForceDestinationRotation} " +
-                 $"aggro={(aggro is null ? "none" : $"{aggro.Metadata.PlainShipName} player={aggro.Metadata.PlayerIndex} at={aggro.DetWorldCenter.DistanceTo(ship.DetWorldCenter):0}")} canExec={ship.Commands.CanExecuteCommands} " +
-                 $"ai={ai?.Rules.ID} origin={ai?.PreferredOrigin} unacq={ai?.Parameters?.TargetUnacquireRangeFromOrigin} " +
-                 $"modules={string.Join(",", ai?.StrategyModules.Select(m => m.GetType().Name) ?? [])} crew={ship.Crew.TotalMoneyValue} " +
-                 $"dest={o.Destination} dist={ship.DetWorldCenter.DistanceTo(o.Destination):0} player={ship.Metadata.PlayerIndex} players={player} paused={sim.IsPaused.Confirmed} clockPaused={sim.Clock.Paused} scale={sim.Clock.ScaleFactor} t={sim.LogicalTime} runSeconds={RequireRun().State.GameSeconds:0.0}");
     }
 
     /// <summary>
@@ -826,44 +562,6 @@ public static partial class MissionArea
         {
             var spot = near + new Vector2(400 + 250 * i++, 0);
             Autotest.Teleport(s, clear ? Autotest.ClearSpotNear(sim, spot, 0f, s.WorldBoundingRadius) : spot);
-        }
-        Autotest.Wait(3);
-    }
-
-    /// <summary>Moves the live escort and the players to the destination. Run hc_escort_goto first, so the escort is out of stasis.</summary>
-    static void TestEscortArrive()
-    {
-        var o = RequireEscort();
-        Ship escort = o.Escort.TargetShip ?? throw new InvalidOperationException("escort is not live; run hc_escort_goto and wait first");
-        Autotest.Teleport(escort, o.Destination);
-        TeleportPlayers(o.Destination);
-    }
-
-    /// <summary>Moves the live escort to the given share of its route, and the players next to it. Run hc_escort_goto first.</summary>
-    static void TestEscortAdvance(float share)
-    {
-        var o = RequireEscort();
-        Ship escort = o.Escort.TargetShip ?? throw new InvalidOperationException("escort is not live; run hc_escort_goto and wait first");
-        var sim = RequireSim();
-        // A clear spot (#308): the route point can lie on a rock or ship that loads out of stasis around the freighter and holds it there.
-        Vector2 at = Autotest.ClearSpotNear(sim, o.Start + (o.Destination - o.Start) * share, 0f, escort.WorldBoundingRadius);
-        Autotest.Teleport(escort, at);
-        // The move order was made at the old place, with a path from there. A fresh one from the AI starts here (#308: freighters crawled
-        // after this teleport, and one never moved on).
-        escort.Commands.Clear();
-        // The progress mark starts here, in the sim, so a check of the flight after the advance counts from this tick. A mark from the
-        // script came about 5 s later (this command waits 3 s below), and by then the flight start was over (queue run 45615338866).
-        _markedEscortDist = EscortDistance();
-        // The player ships go in a line behind the freighter on its route. TeleportPlayers puts them at +X of it, which is on the route
-        // when the route points that way, and the freighter's move order avoids them (#308: it crawled with both players 400 and 650
-        // ahead of it). The first one stays close, so the freighter stays guarded (EscortGuardRadius).
-        Vector2 back = (o.Start - o.Destination).Normalize();
-        float behind = escort.WorldBoundingRadius + 200f;
-        foreach (Ship s in GuardLine(sim))
-        {
-            behind += s.WorldBoundingRadius;
-            Autotest.Teleport(s, Autotest.ClearSpotNear(sim, at + back * behind, 0f, s.WorldBoundingRadius));
-            behind += s.WorldBoundingRadius + 100f;
         }
         Autotest.Wait(3);
     }

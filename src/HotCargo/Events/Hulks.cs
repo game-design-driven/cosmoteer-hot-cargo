@@ -59,7 +59,7 @@ public sealed class HulkKindRules
     [Serialize] public string Text = "";
     [Serialize] public HulkLootRules[] Loot = [];
     /// <summary>
-    /// Spec 2353, 973: a generator in spawns.rules that makes a story wreck of this kind (a signal wreck, the stash cache). Exactly one of its ships has the label
+    /// Spec 2353, 973: the ID of the content spawn that makes a story wreck of this kind (a signal wreck, the stash cache). Exactly one of its ships has the label
     /// "abandoned": the hulk. Vanilla abandoned ships never roll a kind with a Spawn.
     /// </summary>
     [Serialize(Optional = true)] public string Spawn = "";
@@ -115,7 +115,7 @@ public static class Hulks
             string at = $"{RulesPath} {k.ID}";
             if (k.ID.Length == 0 || k.Text.Length == 0) throw new InvalidDataException($"{at}: a hulk needs an ID and a Text");
             if (k.Weight < 0 || k.MaxPerRun < 0 || k.Loot.Length == 0) throw new InvalidDataException($"{at}: Weight and MaxPerRun must be 0 or more, and Loot must not be empty");
-            if (k.Spawn.Length > 0) EventLibrary.Spawn(k.Spawn);
+            // The Content load checks that Spawn names a content spawn: the content reads the hulk IDs before it binds its spawns.
             foreach (var l in k.Loot)
             {
                 if (l.Weight < 0 || l.WeightPerHeat < 0 || l.Text.Length == 0) throw new InvalidDataException($"{at}: loot needs a Text and weights of 0 or more");

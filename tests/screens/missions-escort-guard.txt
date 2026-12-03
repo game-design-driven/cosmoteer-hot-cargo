@@ -9,14 +9,13 @@ closepanel
 wait 1
 ev_set Enabled false
 godmode
-hc_generate escort
-hc_accept escort
-hc_escort_goto
+ms_force convoy
+ms_goto
 pause off
 wait 3
-hc_escort_ready
+ms_ready
 wait 2
-hc_escort_goto 2600
+ms_goto 2600
 pause off
 waitfor hc_guard_alone == 1 10
 wait 1

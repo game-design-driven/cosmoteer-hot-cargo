@@ -2,7 +2,10 @@
 # and the binding of every mission and spawn (the vanilla reader reads its rules text). Each bad story of tests/content fails with its
 # error. The content compiles with the mod.
 # tier: smoke
+content_problems
 expect content_errors == 0
+# Spec 2697 item 11: from batch 11 on, a content warning fails the test.
+expect content_warnings == 0
 expect content_missions >= 2
 content_fixture Undefined | has no definition
 content_fixture ThenTwice | the step is in the step list and an outcome starts it
@@ -10,4 +13,11 @@ content_fixture ThenCycle | a step runs once
 content_fixture Gamble | needs Gamble = true
 content_fixture Binding | the binding failed
 content_fixture Typo | is not in the loaded rules
+content_fixture PageTokenInMission | the page token MemShip cannot show in a mission
+content_fixture MissionTokenOnPage | the mission token MissionSystem cannot show on a page
+content_fixture TokenSubjectKind | needs a subject of the kind Stay
+content_fixture OutcomeStartsBoardMission | which has no Offers.FromOutcome
+content_fixture OutcomeSpawnNoFleet | places from the fleet
+# The content list (tools/balance/missions.py reads it from this log).
+content_list
 quit

@@ -22,22 +22,9 @@ namespace HotCargo.Worlds;
 /// <summary>Autotest commands and fields of the Worlds area. Test only, single player: they move ships from a GUI frame.</summary>
 static class WorldsAutotest
 {
-    /// <summary>Worlds missions by the short name that the commands use. The group tag is hc_group_&lt;name&gt;.</summary>
-    static readonly Dictionary<string, string> Metatypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["pass"] = "HotCargoHoldPass",
-        ["closepass"] = "HotCargoClosePass",
-        ["sundive"] = "HotCargoSundive",
-        ["lair"] = "HotCargoLairRaid",
-    };
-
     static readonly ID<SimObjectSpawner> BeltRock = new("hc_belt_rock"), Pass = new("hc_pass"), Lair = new("hc_lair");
 
     static float _markedHeat, _keptGain;
-    /// <summary>The mission that "worlds accept" accepted last. Objective fields read it.</summary>
-    static Mission? _accepted;
-    static EventHandler<Cosmoteer.Simulation.SimRoot>? _shadow;
-
     internal static void Register()
     {
         Autotest.Commands["worlds"] = Command;
@@ -97,45 +84,8 @@ static class WorldsAutotest
         Autotest.Fields["worlds_heat_gain_more"] = () => Heat(Ship()) - _markedHeat - _keptGain;
         Autotest.Fields["worlds_lairs"] = () => SimQueries.TaggedShips(Sim(), Lair).Count;
         Autotest.Fields["worlds_hc_sector"] = () => SectorId().StartsWith("hc_", StringComparison.Ordinal) ? 1 : 0;
-        Autotest.Fields["worlds_pass_held"] = () => Objective<HoldPassObjective>().HeldSeconds;
-        // Spec 2440 to 2445, Close the Pass.
-        Autotest.Fields["worlds_closepass_running"] = () => Objective<ClosePassObjective>().Running ? 1 : 0;
-        Autotest.Fields["worlds_closepass_freighters"] = () => Objective<ClosePassObjective>().Freighters.Count(f => f.IsAlive);
-        Autotest.Fields["worlds_closepass_done"] = () => Objective<ClosePassObjective>().Completion == CompletionState.Completed ? 1 : 0;
-        Autotest.Fields["worlds_closepass_failed"] = () => Objective<ClosePassObjective>().Completion == CompletionState.Failed ? 1 : 0;
-        Autotest.Fields["worlds_closepass_exit_ring"] = () => Objective<ClosePassObjective>().ExitRingId is { } id && Sim().Doodads[id] is not null ? 1 : 0;
-        Autotest.Fields["worlds_closepass_escorts"] = () => SimQueries.TaggedShips(Sim(), new ID<SimObjectSpawner>("hc_closepass_escort")).Count;
-        // closepass_diag: one log line for each freighter (place, distance to the exit, speed, order, AI origin).
-        Autotest.Commands["closepass_diag"] = _ =>
-        {
-            var o = Objective<ClosePassObjective>();
-            foreach (var f in o.Freighters)
-                Log.Info(f.TargetShip is { } s
-                    ? $"AUTOTEST CLOSEPASS {s.Metadata.PlainShipName} at {s.DetWorldCenter} to exit {s.DetWorldCenter.DistanceTo(o.Exit):0} speed {s.Physics.Body?.LinearVelocity.Length():0} cmd {s.Commands.CurConfirmedCommand?.GetType().Name} origin {s.AI?.Parameters?.PatrolOrigin} canExec {s.Commands.CanExecuteCommands}"
-                    : $"AUTOTEST CLOSEPASS freighter {f.ShipID} not live (alive {f.IsAlive}) at {f.DetLocation()}");
-            var lead = o.Freighters.FirstOrDefault(f => f.IsAlive)?.DetLocation();
-            foreach (var p in Sim().Ships.HumanPlayerSignificantShips)
-                Log.Info($"AUTOTEST CLOSEPASS player {p.Metadata.PlainShipName} at {p.DetWorldCenter} to lead {(lead is { } l ? p.DetWorldCenter.DistanceTo(l) : -1):0}");
-        };
-        // The live freighter nearest to the exit: its distance to it (the convoy starts 2 x the run length away).
-        Autotest.Fields["worlds_closepass_lead_to_exit"] = () =>
-        {
-            var o = Objective<ClosePassObjective>();
-            var live = o.Freighters.Where(f => f.TargetShip is not null).Select(f => f.TargetShip!).ToList();
-            if (live.Count == 0) throw new InvalidOperationException("no live freighter");
-            return live.Min(s => s.DetWorldCenter.DistanceTo(o.Exit));
-        };
-        // Spec 2446: game seconds since the convoy came.
-        Autotest.Fields["worlds_closepass_run_seconds"] = () => (float)Objective<ClosePassObjective>().RunSeconds;
-        Autotest.Fields["worlds_closepass_run_total"] = () => Objective<ClosePassObjective>().RunTotalSeconds;
-        Autotest.Fields["worlds_pass_waves"] = () => Objective<HoldPassObjective>().WavesSpawned;
-        // Objective states of the latest accepted mission: 1 completed, -1 failed, 0 in progress. A completed mission still waits
-        // for its reward at the station (ReceiveRewards), so these read the Worlds objective, not the mission.
-        Autotest.Fields["worlds_pass_done"] = () => State(Objective<HoldPassObjective>());
-        Autotest.Fields["worlds_sundive_done"] = () => State(Objective<SundiveObjective>());
-        Autotest.Fields["worlds_lair_found"] = () => State(Objective<FindLairObjective>());
-        Autotest.Fields["worlds_sundive_salvage"] = () => Objective<SundiveObjective>().SalvageSeconds;
-        Autotest.Fields["worlds_sundive_held"] = () => Objective<SundiveObjective>().Held ? 1 : 0;
+        // worlds_tagged_<tag>: live ships and ships in stasis with the spawn tag.
+        Autotest.FieldPrefixes["worlds_tagged_"] = tag => SimQueries.TaggedShips(Sim(), new ID<SimObjectSpawner>(tag)).Count;
         // Ring radii of the smaller systems (spec 105), from the system center. The trade station ring lies inside the gate ring,
         // and no station is in a sun's heat zone.
         Autotest.Fields["worlds_gate_min"] = () => Radii(Gate).Min();
@@ -149,13 +99,6 @@ static class WorldsAutotest
             if (suns.Count == 0) return double.MaxValue;
             return At(Station).Min(p => suns.Min(sun => p.DistanceTo(sun.Center) - sun.EdgeRadius));
         };
-        foreach (var (name, metatype) in Metatypes)
-        {
-            var id = new ID<MissionMetatype>(metatype);
-            Autotest.Fields[$"worlds_offers_{name}"] = () => MissionArea.Offers(Sim()).Count(m => m.MetatypeID.Equals(id));
-            // The mission that "worlds accept" accepted last, if it is of this kind: 1 completed, -1 failed, 0 in progress, -2 none.
-            Autotest.Fields[$"worlds_state_{name}"] = () => _accepted is { } m && m.MetatypeID.Equals(id) ? State(m.Completion) : -2;
-        }
     }
 
     static void Command(string arg)
@@ -215,13 +158,13 @@ static class WorldsAutotest
                 Autotest.Check(hazard is not null && tip?.Contains(hazard, StringComparison.Ordinal) == true, $"tooltip shows the hazard (tooltip: {tip})");
                 break;
             }
-            // always: every archetype mission group spawns (SpawnChance 1) in systems that generate from now on. Rules objects, test only.
+            // always: every archetype group with an hc_group_ tag spawns (SpawnChance 1) in systems that generate from now on. Rules
+            // objects, test only. Content board offers: ms_always.
             case ["always"]:
             {
-                var tags = Metatypes.Keys.Select(k => new ID<SimObjectSpawner>($"hc_group_{k}")).ToHashSet();
                 var groups = GameApp.Rules.CareerMode.SectorTypes.Where(t => t.ID.ToString().StartsWith("hc_", StringComparison.Ordinal))
                     .SelectMany(t => MissionArea.AllSpawners(t.SystemGenerator.Spawners)).OfType<SimObjectSpawner>()
-                    .Where(g => g.Tags?.Overlaps(tags) == true).Distinct().ToList();
+                    .Where(g => g.Tags?.Any(t => t.ToString().StartsWith("hc_group_", StringComparison.Ordinal)) == true).Distinct().ToList();
                 foreach (var g in groups) g.SpawnChance = 1f;
                 Log.Info($"AUTOTEST {groups.Count} archetype mission groups always spawn");
                 break;
@@ -230,20 +173,6 @@ static class WorldsAutotest
             case ["clearance"]:
                 Clearance();
                 break;
-            case ["generate", var kind]:
-                MissionArea.GenerateGroups(Sim(), [$"hc_group_{Kind(kind)}"]);
-                break;
-            case ["accept", var kind]:
-                _accepted = MissionArea.AcceptOffer(Metatypes[Kind(kind)]);
-                break;
-            // reselect <kind>: after a load, the newest accepted mission of that kind becomes the one that the fields read.
-            case ["reselect", var kind]:
-            {
-                var id = new ID<MissionMetatype>(Metatypes[Kind(kind)]);
-                _accepted = Autotest.RequireRun().Mode.Missions.LastOrDefault(m => m.MetatypeID.Equals(id))
-                    ?? throw new InvalidOperationException($"no {kind} mission in the log");
-                break;
-            }
             case ["mark"]:
                 _markedHeat = Heat(Ship());
                 break;
@@ -294,98 +223,33 @@ static class WorldsAutotest
                 Teleport(sun.Center + new Vector2(sun.EdgeRadius - depth * (sun.EdgeRadius - sun.KillRadius), 0f));
                 break;
             }
-            case ["goto", "pass"]:
-                Teleport(Objective<HoldPassObjective>().Center);
-                break;
-            // collect: the receive payment button of the station that pays the accepted mission.
-            case ["collect"]:
-                MissionArea.CollectAt(_accepted ?? throw new InvalidOperationException("no mission accepted with worlds accept"));
-                break;
-            // closepass_here: a Close the Pass mission in this system, its pass 3,000 from the first player ship away from the system center
-            // (and its sun), in the log (no pass ring). For co-op sessions, which do not jump to a Mining Belt ("mp" there).
-            case ["closepass_here"]:
+            // pass_here: a pass ring of the belt (tag hc_pass) 3,000 from the first player ship, away from the system center (and its sun). For
+            // co-op sessions, which do not jump to a Mining Belt ("mp" there): then "ms_offer close_pass" finds it.
+            case ["pass_here"]:
             {
                 var sim = Sim();
-                var game = Autotest.RequireRun().Game;
                 Vector2 me = Ship().DetWorldCenter;
                 Vector2 center = me + me.Normalize() * 3000f;
-                var mission = new Mission(game, new ID<MissionMetatype>(Metatypes["closepass"]), null);
-                var objective = new ClosePassObjective(sim.NodeId(), center, 800f);
-                var station = SpaceStation.GetStations(sim, onlyOperating: true).OrderBy(st => st.DetWorldCenter.DistanceTo(me)).ThenBy(st => st.StationID).First();
-                mission.AddObjective(new SequentialObjective([objective, new ReceiveRewardsObjective(new ObjectiveTargetShip(sim, station.MetaShip))]));
-                Autotest.RequireRun().Mode.Missions.AddMission(mission, track: true);
-                _accepted = mission;
-                Log.Info($"AUTOTEST close pass here at {center}");
+                var rules = GameApp.Rules.GetDoodadRules(new ID<Cosmoteer.Simulation.Doodads.DoodadRules>("cosmoteer.poi_target_area"));
+                Cosmoteer.Game.ObjectID id;
+                do id = Cosmoteer.Game.ObjectID.NewRandom(sim.Rand); while (!sim.IsObjectIDAvailable(id));
+                rules.SpawnAt(sim, center, Halfling.Geometry.Direction.Zero, sim.Rand, null, null, null, loadInstantly: true, id: id, scaleFactor: 800f, tags: [Pass]);
+                Log.Info($"AUTOTEST pass ring here at {center}");
                 break;
             }
-            // closepass_camera <size>: the camera on the pass, this many units wide (screenshots).
-            case ["closepass_camera", var size]:
+            // pass_camera <size>: the camera on the nearest pass ring, this many units wide (screenshots).
+            case ["pass_camera", var size]:
             {
-                var c = Objective<ClosePassObjective>().Center;
+                var c = NearestPass();
                 Autotest.Commands["camera"](string.Create(CultureInfo.InvariantCulture, $"{c.X} {c.Y} {size}"));
                 break;
             }
-            // goto closepass: every significant player ship into the pass ring (the ring check counts those, not a captured hulk).
-            case ["goto", "closepass"]:
-                MissionArea.TeleportPlayers(Objective<ClosePassObjective>().Center);
-                break;
-            // goto closepass_far: 3,300 from the pass toward the system center, beyond its live range (spec 2443: the convoy runs unseen)
-            // and clear of the sun.
-            case ["goto", "closepass_far"]:
-            {
-                var c = Objective<ClosePassObjective>().Center;
-                Teleport(c - c.Normalize() * 3300f);
-                break;
-            }
-            // closepass_shadow <distance>: every sim tick the player ships go this far beside the lead freighter, out of gun range and
-            // inside its live range, and the freighters take no damage (the convoy is hostile to every faction, and local ships killed it in
-            // a test), so the convoy runs its whole way (spec 2446: its time to the exit). closepass_shadow 0 stops.
-            case ["closepass_shadow", var distanceText]:
-            {
-                float distance = float.Parse(distanceText, CultureInfo.InvariantCulture);
-                var game = Autotest.RequireRun().Game;
-                if (_shadow is not null) game.EventHub.Tick -= _shadow;
-                _shadow = null;
-                if (distance == 0f) break;
-                _shadow = Errors.Guarded<Cosmoteer.Simulation.SimRoot>("closepass_shadow", (_, sim) =>
-                {
-                    var o = Objective<ClosePassObjective>();
-                    // The lead's place also in stasis, so the players wake the convoy again if it froze.
-                    if (o.Completion != CompletionState.InProgress || o.Freighters.FirstOrDefault(f => f.IsAlive)?.DetLocation() is not { } lead) return;
-                    foreach (var f in o.Freighters) if (f.TargetShip is { } freighter) freighter.SelfInvulnerable = true;
-                    Vector2 side = (o.Exit - o.Center).Normalize();
-                    side = new Vector2(-side.Y, side.X);
-                    int i = 0;
-                    foreach (var s in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
-                    {
-                        Vector2 spot = lead + side * (distance + 250f * i++);
-                        // A clear spot only when the ship moved off it: a rock of the belt can lie there.
-                        if (s.DetWorldCenter.DistanceTo(spot) > 150f) spot = Autotest.ClearSpotNear(sim, spot, 0f, s.WorldBoundingRadius);
-                        Autotest.Teleport(s, spot);
-                    }
-                });
-                game.EventHub.Tick += _shadow;
-                break;
-            }
-            case ["goto", "away"]:
-                Teleport(Objective<HoldPassObjective>().Center + new Vector2(Objective<HoldPassObjective>().Radius + 1500f, 0f));
-                break;
-            case ["goto", "sundive"]:
-                Teleport(Objective<SundiveObjective>().Site);
-                break;
             // goto outside: just outside the heat zone of the first sun.
             case ["goto", "outside"]:
             {
                 var sun = HeatZone.Suns(Sim()).FirstOrDefault();
                 if (sun == default) throw new InvalidOperationException("no sun in this system");
                 Teleport(sun.Center + new Vector2(sun.EdgeRadius + 600f, 0f));
-                break;
-            }
-            // goto lair <distance>: that far from the lair of the accepted raid, on its +X side.
-            case ["goto", "lair", var distText]:
-            {
-                var lair = Objective<FindLairObjective>().Lair.DetLocation() ?? throw new InvalidOperationException("lair is not in this system");
-                Teleport(lair + new Vector2(float.Parse(distText, CultureInfo.InvariantCulture), 0f));
                 break;
             }
             // kill <tag>: removes the ships with the spawn tag, live and in stasis (a ship in stasis wakes when players come near).
@@ -402,8 +266,8 @@ static class WorldsAutotest
                 break;
             }
             default:
-                throw new InvalidOperationException("worlds needs: set F V | jumpto TYPE | paint | type TYPE | map | hazard | always | clearance | generate K | accept K | reselect K | mark | cool | keep | "
-                    + "goto current|sun D|pass|away|sundive|outside|lair D | kill TAG");
+                throw new InvalidOperationException("worlds needs: set F V | jumpto TYPE | paint | type TYPE | map | hazard | always | clearance | mark | cool | keep | "
+                    + "goto current|sun D|outside | kill TAG");
         }
     }
 
@@ -450,15 +314,19 @@ static class WorldsAutotest
         CheckMin("lair to gate center", At(Gate), lairs.Select(p => (p, 0f)), 1500f);
     }
 
-    static int State(CompletionState c) => c switch { CompletionState.Completed => 1, CompletionState.Failed => -1, _ => 0 };
 
-    static int State(Cosmoteer.Modes.Career.Missions.Objectives.Objective o) => State(o.Completion);
-
-    static string Kind(string kind) => Metatypes.ContainsKey(kind) ? kind : throw new InvalidOperationException($"unknown Worlds mission '{kind}'");
 
     static SimRoot Sim() => Autotest.RequireRun().Game.Sim ?? throw new InvalidOperationException("no sim");
 
     static Ship Ship() => SimQueries.FirstHumanShip(Sim()) ?? throw new InvalidOperationException("no human ship");
+
+    static Vector2 NearestPass()
+    {
+        Vector2 me = Ship().DetWorldCenter;
+        var passes = Doodads(Sim(), Pass);
+        if (passes.Count == 0) throw new InvalidOperationException("no pass ring in this system");
+        return passes.OrderBy(c => c.Center.DistanceTo(me)).First().Center;
+    }
 
     /// <summary>The first tech crate's offset from the mean of the current triangles (the band center).</summary>
     static Vector2 CrateOffset()
@@ -492,13 +360,6 @@ static class WorldsAutotest
     /// <summary>Locations of the objects with a spawn tag: ships (live or in stasis) and doodads (live or in stasis).</summary>
     static List<Vector2> Tagged(SimRoot sim, ID<SimObjectSpawner> tag) =>
         [.. SimQueries.TaggedShips(sim, tag).Select(t => t.Location), .. Doodads(sim, tag).Select(c => c.Center)];
-
-    static T Objective<T>() where T : Cosmoteer.Modes.Career.Missions.Objectives.Objective
-    {
-        var found = new List<T>();
-        foreach (var o in (_accepted ?? throw new InvalidOperationException("no mission accepted with worlds accept")).Objectives) o.GetObjectives(found);
-        return found.SingleOrDefault() ?? throw new InvalidOperationException($"the accepted mission has no {typeof(T).Name}");
-    }
 
     /// <summary>The doodads with a spawn tag, live or in stasis. The radius is the scale, which is the ring radius of a ring POI.</summary>
     static List<Circle> Doodads(SimRoot sim, ID<SimObjectSpawner> tag) =>

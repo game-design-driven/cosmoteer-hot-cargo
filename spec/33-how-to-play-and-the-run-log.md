@@ -13,7 +13,7 @@ Players of the mod likely know the base game. So the Hot Cargo mechanics join th
 | `hc_hunters` Hunters | a hunter is in the system |
 | `hc_selling` Selling Tech | a comms window is open while the fleet holds tech |
 | `hc_contracts` Contracts | a comms window is open and the system has contract offers |
-| `hc_missions` New Jobs | a comms window is open and the system offers a Hot Cargo mission (a mission type that starts with `HotCargo`) |
+| `hc_missions` New Jobs | a comms window is open and the system offers a Hot Cargo mission (a content mission, or a mission type that starts with `HotCargo`) |
 | `hc_chains` Story Chains | a chain stage mission is in the log, or a comms window is open and the system offers one |
 | `hc_events` Events | an event page waits for a choice |
 | `hc_worlds` System Types | the current system has a Hot Cargo archetype (sector type `hc_*`) |

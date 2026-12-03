@@ -16,10 +16,10 @@ namespace HotCargo.Debt;
 /// <summary>Spec 1420 and 1422: missions that pay the debt instead of money, and the Collect a Debt job.</summary>
 static class DebtMissions
 {
-    public const string CollectMetatype = "HotCargoDebtCollect";
-    static readonly ID<MissionMetatype> CollectId = new(CollectMetatype);
     static readonly ID<Cosmoteer.Generators.Simulation.SimObjectSpawner> TradeStationTag = new("trade_station");
     const ulong PayoffSalt = 0x4445_4254_5041_59UL;
+    /// <summary>Salt of the Collect a Debt spawn stream, from the system seed: the offer does not move the rest of the world.</summary>
+    const ulong CollectSalt = 0x4445_4254_434F_4CUL;
 
     /// <summary>
     /// Spec 1420: this player's debt that a mission's money pays, or null when it pays this player money. The roll is a pure function
@@ -28,7 +28,7 @@ static class DebtMissions
     public static Debt? PaidDebt(Run run, Mission? mission, int player)
     {
         if (mission?.Faction is not { } faction || run.State.Result != RunResult.Running || run.State.Debt.Of(faction.ToString(), player) is not { } d) return null;
-        bool pays = mission.MetatypeID.Equals(CollectId)
+        bool pays = Slots.Debt.Collect.Fills(mission)
                     || new FastRand((uint)mission.MissionID, PayoffSalt).Single() < run.T.Debt.MissionPayoffChance;
         return pays ? d : null;
     }
@@ -103,35 +103,12 @@ static class DebtMissions
                 .Where(sh => sh.HasTag(TradeStationTag) && Lenders.FactionOf(sh)?.ID.ToString() == d.Faction).OrderBy(sh => sh.UniqueID).FirstOrDefault();
             if (station is null) continue;
             s.CollectSystems.Add(node);
-            SpawnCollect(run, sim, d, station);
+            // The content mission (Offers.BoardSlot) offers at the nearest trade station: this one. Its faction is the station's, the lender.
+            var rand = new FastRand(((CareerSimModeManager)sim.Mode).MapNodeData.RandomSeed, CollectSalt);
+            if (!Slots.Debt.Collect.Start(sim, rand, station.DetWorldCenter))
+                throw new InvalidOperationException($"debt: {station.Metadata.PlainShipName} could not offer Collect a Debt for {d.Faction}");
+            Log.Info($"debt: {station.Metadata.PlainShipName} offers Collect a Debt for {d.Faction}");
             return;
         }
-    }
-
-    static Cosmoteer.Generators.Simulation.SimulationGenerator? _generator;
-
-    static string FilePath => Path.Combine(Mod.ModRoot, "debt", "collect.rules");
-
-    /// <summary>The job from debt/collect.rules in the mod folder. It is not part of the game rules tree.</summary>
-    static Cosmoteer.Generators.Simulation.SimulationGenerator Generator => _generator ??=
-        Halfling.App.ObjectTextSerializer.ReadFromPath<Cosmoteer.Generators.Simulation.SimulationGenerator>(new Halfling.ObjectText.OTFile(FilePath), "Collect")
-        ?? throw new InvalidDataException($"Collect missing in {FilePath}");
-
-    /// <summary>Spawns the job at the station like a content board offer (ContentRuntime.SpawnOffer), then sets its client and scales its money (spec 1422).</summary>
-    static void SpawnCollect(Run run, SimRoot sim, Debt d, Cosmoteer.Ships.Ship station)
-    {
-        var before = MissionArea.Offers(sim).Where(m => m.MetatypeID.Equals(CollectId)).Select(m => m.MissionID).ToHashSet();
-        var mode = (CareerSimModeManager)sim.Mode;
-        var parentTree = new List<Cosmoteer.Generators.Simulation.SimSpawner.SpawnedObject> { new(station.DetWorldCenter) };
-        uint batch = 0, fleet = 0;
-        foreach (var g in Generator.Spawners.OfType<Cosmoteer.Generators.Simulation.SimObjectSpawner>())
-            g.Spawn(sim, sim.Rand, parentTree, 0, ref batch, ref fleet, loadInstantly: true, [], MissionArea.ExistingSpawnTags(sim), mode.GetSpawnFlags(), 0f);
-        var spawned = MissionArea.Offers(sim).Where(m => m.MetatypeID.Equals(CollectId) && !before.Contains(m.MissionID)).ToList();
-        if (spawned.Count != 1) throw new InvalidDataException($"debt/collect.rules made {spawned.Count} Collect a Debt offers, not 1");
-        var mission = spawned[0];
-        mission.Faction = d.FactionId;
-        foreach (var r in mission.Rewards)
-            if (r is MoneyReward m) m.Money = MissionModel.ScaleReward(m.Money, run.T.Debt.CollectRewardFactor, 500);
-        Log.Info($"debt: {station.Metadata.PlainShipName} offers Collect a Debt for {d.Faction}");
     }
 }

@@ -73,7 +73,7 @@ sealed class LightsOut : Story
 		});
 		oreStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainMine"),
+			Mission = StageMissions.Mine,
 			Title = "Reactor Shielding",
 			Text = "Bring iron to Ilse Brandt's station within 15 min.\nMine it or buy it.",
 			Terms = new() { AcceptFee = 0f, FlatHeat = 0f, TrailWeight = 0.5f, InformantChance = 0f },
@@ -104,7 +104,7 @@ sealed class LightsOut : Story
 		});
 		inspectionStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainStationRaid"),
+			Mission = StageMissions.StationRaid,
 			Title = "Corporate Inspection",
 			Text = "Destroy the corporate inspectors.\nThey left Brandt's station to hunt you, and they brought guns.",
 			Where = StageWhere.Arrival,

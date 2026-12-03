@@ -1,12 +1,7 @@
-// Hot Cargo mechanics missions (spec 130 to 139): drone siege, prototype retrieval, sun mining, tow, capture, storm survey, claim jumpers, listening post.
-{
-	Action = Add
-	AddTo = "<modes/career/sectors/sector_basic/sector_basic.rules>/Sector/SystemGenerator/Spawners"
-	ToAdd = &<missions/mechanics/sysgen_mechanics.rules>
-}
-// Issue #364, spec 137: the vanilla ship graveyard POI no longer carries asteroid_field_poi, so Claim Jumpers (and every other
-// mission that roots at a field) never picks a graveyard, which can lie past the relays. The root pick still draws one random number,
-// so the rest of system generation does not shift.
+// Hot Cargo mechanics missions (spec 130 to 139): the parts, resources, asteroids and AI that the content missions use (mod/content/Missions).
+// Issue #364, spec 137: the vanilla ship graveyard POI no longer carries asteroid_field_poi, so no field pick (Claim Jumpers,
+// Mining Escort) sees a graveyard, which can lie past the relays. The pick also skips other POI types (spec 1860). The tag
+// change draws no random number, so the rest of system generation does not shift.
 {
 	Action = Overrides
 	OverrideIn = "<modes/career/sectors/sysgen_misc_discoverables.rules>/SubSpawners/0/SubSpawners/2"
@@ -57,66 +52,4 @@
 		&<missions/mechanics/helion_asteroids.rules>/AsteroidM
 		&<missions/mechanics/helion_asteroids.rules>/AsteroidL
 	]
-}
-{
-	Action = Overrides
-	OverrideIn = "<modes/career/mission_metatypes.rules>"
-	Overrides
-	{
-		HotCargoDroneSiege
-		{
-			NameKey = "HotCargoMechanics/DroneSiege"
-			DescriptionKey = "HotCargoMechanics/DroneSiegeDesc"
-			CategoryID = stations
-		}
-		HotCargoPrototype
-		{
-			NameKey = "HotCargoMechanics/Prototype"
-			DescriptionKey = "HotCargoMechanics/PrototypeDesc"
-			CategoryID = bounties
-		}
-		HotCargoSunMining
-		{
-			NameKey = "HotCargoMechanics/SunMining"
-			DescriptionKey = "HotCargoMechanics/SunMiningDesc"
-			CategoryID = deliveries
-		}
-		HotCargoSalvageRights
-		{
-			NameKey = "HotCargoMechanics/Tow"
-			DescriptionKey = "HotCargoMechanics/TowDesc"
-			CategoryID = stations
-		}
-		HotCargoCapture
-		{
-			NameKey = "HotCargoMechanics/Capture"
-			DescriptionKey = "HotCargoMechanics/CaptureDesc"
-			CategoryID = bounties
-		}
-		// Stations, not exploration: an exploration survey is not a contract (economy spec 100), and this one has a client.
-		HotCargoSurvey
-		{
-			NameKey = "HotCargoMechanics/Survey"
-			DescriptionKey = "HotCargoMechanics/SurveyDesc"
-			CategoryID = stations
-		}
-		HotCargoMiningEscort
-		{
-			NameKey = "HotCargoMechanics/MiningEscort"
-			DescriptionKey = "HotCargoMechanics/MiningEscortDesc"
-			CategoryID = stations
-		}
-		HotCargoClaimJumpers
-		{
-			NameKey = "HotCargoMechanics/ClaimJumpers"
-			DescriptionKey = "HotCargoMechanics/ClaimJumpersDesc"
-			CategoryID = stations
-		}
-		HotCargoListeningPost
-		{
-			NameKey = "HotCargoMechanics/ListeningPost"
-			DescriptionKey = "HotCargoMechanics/ListeningPostDesc"
-			CategoryID = faction_wars
-		}
-	}
 }

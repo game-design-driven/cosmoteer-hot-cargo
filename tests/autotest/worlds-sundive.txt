@@ -6,22 +6,23 @@ godmode
 worlds jumpto hc_solar_zone
 pause off
 worlds set SundiveSalvageSeconds 2
-worlds generate sundive
-worlds accept sundive
+ms_force sundive
 ev_mark
 ev_storage_fill steel
-worlds goto sundive
+# The first player ship on the wreck: the salvage radius is 300.
+ms_goto -400
 wait 4
-expect worlds_sundive_salvage >= 2
-expect worlds_sundive_held == 0
-expect worlds_sundive_done == 0
+expect ms_m_held_total >= 2
+expect ms_m_no_room == 1
+expect ms_step == 0
 # Room again: the recorder goes aboard.
 ev_storage_clear steel
 wait 2
-expect worlds_sundive_held == 1
+# The escape step runs.
+expect ms_step == 1
 expect ev_res_yarden_zamir.flight_recorder_gain == 1
 # The storage that holds it is gone, and nothing drifts loose: the job fails.
 ev_storage_clear yarden_zamir.flight_recorder
 wait 2
-expect worlds_sundive_done == -1
+expect ms_state == 2
 quit

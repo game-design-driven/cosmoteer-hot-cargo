@@ -10,7 +10,7 @@ shieldplayers on
 # System 1: an event, a contract, a sale, an escort, mission fame and heat up to Warning.
 event the_fence
 choose 2
-hc_generate all
+ms_offer joint_strike
 wait 3
 contract_money 200000
 contract_pick any
@@ -19,12 +19,12 @@ tostation
 wait 3
 tech sell 1
 wait 25
-hc_accept escort
-hc_escort_goto
+ms_force convoy
+ms_goto
 pause off
 wait 5
-hc_escort_ready
-hc_escort_arrive
+ms_ready
+ms_step
 fame 15
 heat 50
 wait 20

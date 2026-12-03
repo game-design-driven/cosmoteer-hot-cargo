@@ -22,7 +22,7 @@ public sealed class MissionTunables
     [Serialize(Optional = true)] public float EscortAmbushAt = 0.3f;
     /// <summary>
     /// Spec 36, 1889: distance ahead of the freighter, on its route, where the raiders appear. 1,500 so that every raider spawns live:
-    /// the game's live range (2,500 from a player ship) minus the ambush spread (500, convoy_ambush.rules), EscortGuardRadius (400)
+    /// the game's live range (2,500 from a player ship) minus the ambush spread (500, the convoy raiders' DistanceMax), EscortGuardRadius (400)
     /// and two hull radii (up to 50 each at tier 12). Raiders that spawn farther away spawn frozen (stasis) and never shoot.
     /// </summary>
     [Serialize(Optional = true)] public float EscortAmbushLead = 1500f;

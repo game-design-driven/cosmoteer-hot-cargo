@@ -32,6 +32,8 @@ public static class HunterArea
         Autotest.Fields["hunterfuelmin"] = () => HunterSpawner.Hunters(Sim()).Select(h => HunterSpawner.Fuel(Autotest.RequireRun(), h)).DefaultIfEmpty(-1).Min();
 
         Autotest.Fields["hunters"] = () => HunterSpawner.Hunters(Sim()).Count();
+        // Live hunters that do not flee. A design can break into a wreck at low part health, so a test counts the live ones.
+        Autotest.Fields["hunters_staying"] = () => HunterSpawner.Hunters(Sim()).Count(h => h.AI?.GetStrategyModule<Ai.FleeStrategy>() is not { Fleeing: true });
         Autotest.Fields["hunterdistmin"] = () => Distances().DefaultIfEmpty(double.NaN).Min();
         Autotest.Fields["hunterdistmax"] = () => Distances().DefaultIfEmpty(double.NaN).Max();
         Autotest.Fields["hunterdist"] = () => Distances().DefaultIfEmpty(double.NaN).Average();

@@ -7,7 +7,8 @@ wait 8
 ev_set Enabled false
 ev_set StationEventChance 0
 contract_set RivalsEnabled off
-contract_pick any ResourceDelivery
+# A delivery that the start ship can store (a mine part needs mine storage).
+contract_pick stores ResourceDelivery
 contract_terms fee 0
 contract_terms informant 0
 contract_accept

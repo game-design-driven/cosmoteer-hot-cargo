@@ -1,5 +1,5 @@
 // Hot Cargo chains (CHAINS.md): the chain mission metatype and its own mission category, so comms and the log group chain stages.
-// Chains and their pages are mission content (mod/content/Chains); chains/missions.rules is read by C#. They need no Actions.
+// Chains, their pages and their stage missions are mission content (mod/content/Chains). They need no Actions.
 {
 	Action = Add
 	AddTo = "<modes/career/mission_categories.rules>/Categories"

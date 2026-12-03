@@ -117,7 +117,7 @@ public static class DebtArea
     static int _oldRep;
 
     static IEnumerable<Cosmoteer.Modes.Career.Missions.Mission> CollectOffers() =>
-        Missions.MissionArea.Offers(Sim()).Where(m => m.MetatypeID.Equals(new Cosmoteer.Data.ID<Cosmoteer.Modes.Career.Missions.MissionMetatype>(DebtMissions.CollectMetatype)));
+        Missions.MissionArea.Offers(Sim()).Where(Core.Slots.Debt.Collect.Fills);
 
     static Cosmoteer.Modes.Career.Missions.Rewards.MoneyReward CollectMoney() =>
         CollectOffers().SelectMany(m => m.Rewards).OfType<Cosmoteer.Modes.Career.Missions.Rewards.MoneyReward>().FirstOrDefault()

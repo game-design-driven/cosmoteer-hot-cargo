@@ -49,8 +49,6 @@ HotCargoDebt
 	RefinanceFmt = "Refinance the {0} debt"
 	RefinancedFmt = "The {0} bought your debt to the {1}. The {1} lose {2} reputation with you."
 	LogRefinancedFmt = "The {0} bought the debt to the {1}."
-	CollectName = "Collect a Debt"
-	CollectDesc = "Defeat the debtor in the {mission_location} system.\nThe pay goes off your own debt."
 
 	// Paid help (spec 1430 to 1436).
 	HelpCenterFmt = "<good>{0} SHIPS JOIN THE FIGHT</good>"

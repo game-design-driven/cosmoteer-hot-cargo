@@ -68,10 +68,15 @@ ev_mark
 choose 1 1
 expect ev_loose_steel_gain >= 10
 ev_storage_clear steel
-# Magpies: the fight starts a mission with a bounty.
+# Magpies: the fight starts a mission with a bounty. Spec 2626: a page outcome starts a content mission straight into the log, with
+# its own ships.
 event rival_crew
 choose 3 1
 expecttagged hc_ev_magpie >= 1
+wait 2
+ms_use rivals
+expect ms_active == 1
+expect ms_spawned >= 1
 # Crew: the beacon engineer joins when a bunk is free.
 event distress_beacon
 ev_mark
@@ -81,5 +86,20 @@ expect ev_crew_gain <= 1
 event odd_merchant
 choose last
 expect ev_pending == 0
+# Last, because their ships attack the fleet. The siege: the freighter and its two raiders.
+event siege
+choose 1 1
+wait 2
+ms_use freighter_siege
+expect ms_active == 1
+expect ms_spawned == 3
+# Two bounty hunters.
+event wanted_broadcast
+choose 3 1
+wait 2
+ms_use bounty_hunters
+expect ms_active == 1
+expect ms_spawned == 2
+ms_use any
 quit
 # tier: smoke

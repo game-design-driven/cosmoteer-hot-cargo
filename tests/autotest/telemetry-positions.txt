@@ -2,9 +2,7 @@
 # accept writes a mission.positions event with that ship, and the snapshot carries the fleet and the open missions.
 newgame
 wait 8
-hc_generate escort
-wait 3
-hc_accept escort
+ms_force convoy
 wait 3
 teleflush
 telecount mission.positions >= 1

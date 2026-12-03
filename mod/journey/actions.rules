@@ -6,15 +6,3 @@
 		Index = 0
 		ToAdd = &<journey/galaxy.rules>/HotCargoRun
 	}
-	// Journey: mission type of the "go to the Buyer" mission.
-	{
-		Action = Add
-		AddTo = "<modes/career/mission_metatypes.rules>"
-		Name = HotCargoBuyer
-		ToAdd
-		{
-			NameKey = "HotCargoJourney/BuyerMission"
-			DescriptionKey = "HotCargoJourney/BuyerMissionDesc"
-			CategoryID = stations
-		}
-	}

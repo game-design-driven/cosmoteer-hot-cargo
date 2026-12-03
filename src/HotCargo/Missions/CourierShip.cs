@@ -48,20 +48,4 @@ internal static class CourierShip
         new("cosmoteer.thruster_med", 2, 2, 0),
     ];
 
-    static byte[]? _design;
-
-    static byte[] Design() => _design ??= ShipBuilder.DesignBytes(Layout, "Courier", "courier");
-
-    /// <summary>
-    /// Spec 1891: a full courier of the faction's civilians at the spot, with the module-less AI of the Ore Tender (MinerShip.AiId), so it
-    /// follows only the objective's move orders. Far from the players the game puts it into stasis like any other ship.
-    /// </summary>
-    internal static Ship Spawn(SimRoot sim, Rand rand, FactionRules faction, Vector2 at, Direction facing)
-    {
-        var ship = ShipBuilder.Load(sim, rand, Design(), Strings.GetText("HotCargoMissions/CourierName"), faction.CivilianPlayerIndex, at, facing);
-        ship.AI = new ShipAI(GameApp.Rules.ShipAIs[MinerShip.AiId], new AIParameters { ChanceToConsiderSurrenderingToPlayer = 0f });
-        sim.Ships.Add(ship);
-        Log.Info($"blind courier: {ship.Metadata.PlainShipName} id={ship.UniqueID} player {faction.CivilianPlayerIndex} at {at} parts={ship.Parts.Count} crew={ship.Crew.Assigned.Count}/{ship.Crew.TotalCrewCapacity}");
-        return ship;
-    }
 }

@@ -188,21 +188,20 @@ step missions.escort-ambush
 mp godmode on
 mp maxhunters 0
 mp worlds kill hc_hunter
-mp hc_generate escort
-mp hc_accept escort
-mp hc_escort_goto
+mp ms_force convoy
+mp ms_goto
 pause off
 wait 3
 # Spec 1852: the freighter hails, and the client answers "Ready" in its own comms window (the shared choice input).
 # Both machines see the freighter leave.
-waitfor hc_escort_hailed == 1 60
+waitfor ms_m_hailed == 1 60
 # The freighter came to the host's nearest ship. The client brings its own ship into comms reach first.
-as 1 hc_escort_bring
+as 1 ms_bring
 wait 2
-on 1 hc_escort_call
+on 1 ms_call
 on 1 comms_click Ready
-waitfor hc_escort_waiting == 0 15
-on 1 waitfor hc_escort_waiting == 0 15
+waitfor ms_m_waiting == 0 15
+on 1 waitfor ms_m_waiting == 0 15
 # Playtest 2026-11-24: after the client's "Ready" the freighter flies the route by itself, before any teleport. The game must run for
 # that: queue run 2026-11-24 stopped right after the client's comms window opened (PauseLog now names any pause and who made it).
 pause off
@@ -211,10 +210,12 @@ waitfor paused == 0 10
 mp hc_guard_walk 40
 wait 1
 hc_mark
-waitfor hc_escort_progress > 50 45
+ms_mark
+ms_diag walk
+waitfor ms_progress > 50 45
 # Just before the ambush point (EscortAmbushAt 0.3). The freighter flies on and springs the ambush itself. From 0.25 the
 # flight took 11 to 60+ s in CI queue runs (the hunters of the steps before fight it), too close to the 60 s limit.
-mp hc_escort_advance 0.29
+mp ms_advance 0.29
 mp hc_guard_walk 70
 # The ambush raiders spawn when the freighter reaches 0.3.
 pause off
@@ -222,8 +223,8 @@ pause off
 # old path and crawled) and parks the players behind it, off its route. It also sets the progress mark in the sim at its own tick, so the
 # wait (game seconds) counts the flight from the advance. "wait 1" lets the advance run first, so the diag shows the state after it.
 wait 1
-hc_escort_diag advance
-waitfor hc_escort_progress > 150 15
+ms_diag advance
+waitfor ms_progress > 150 15
 waitfor hc_escort_raiders >= 2 60
 on 1 waitfor hc_escort_raiders >= 2 60
 # Spec 1889: with the players right behind the freighter, every raider spawns live on both machines.
@@ -231,7 +232,7 @@ expect hc_escort_raiders_frozen == 0
 on 1 expect hc_escort_raiders_frozen == 0
 mp hc_guard_walk 0
 # Spec 1881, 1882: both players leave the freighter. It holds alone, and its raid spawns at the same tick and place on both machines.
-mp hc_escort_goto 1800
+mp ms_goto 1800
 pause off
 waitfor hc_guard_alone == 1 15
 on 1 waitfor hc_guard_alone == 1 15
@@ -240,31 +241,33 @@ waitfor hc_guard_raiders >= 2 30
 on 1 waitfor hc_guard_raiders >= 2 30
 # Spec 1890 to 1892: the Blind Courier answers the client and follows the players on both machines.
 mp hc_guard_clear_raiders
-mp hc_generate lead
-mp hc_accept lead
+mp ms_force blind_courier
+# The meet step starts a tick after the accept. Before it runs, hc_guard_goto finds the convoy's freighter as the newest escort.
+waitfor ms_m_waiting == 1 20
+on 1 waitfor ms_m_waiting == 1 20
 mp hc_guard_goto
 pause off
-waitfor hc_lead_hailed == 1 60
-as 1 hc_lead_ready
-waitfor hc_lead_waiting == 0 15
-on 1 waitfor hc_lead_waiting == 0 15
+waitfor ms_m_hailed == 1 60
+as 1 ms_ready
+waitfor ms_m_waiting == 0 15
+on 1 waitfor ms_m_waiting == 0 15
 # The client answered through the test input, from farther than its comms reach, so the courier waits alone at first. Spec 1888: it
 # goes on only with a player hull within EscortPaceGap (260); then the players lead it at 350 (inside EscortGuardRadius, 400).
 # The players' ship tactics attack enemies in reach and fly the ships off, faster than the courier: no enemies for this check.
 mp debt_kill_enemies
-mp hc_lead_lead 150
+mp ms_lead 150
 pause off
 wait 2
-mp hc_lead_lead 350
+mp ms_lead 350
 pause off
 # #308: the gap check waits until the move above ran in the sim. Before, the host measured the gap before the players moved, and only
 # the client's check was real.
 wait 1
-hc_lead_ships
+ms_diag lead
 wait 4
-hc_lead_ships
-waitfor hc_lead_gap < 300 45
-on 1 waitfor hc_lead_gap < 300 45
+ms_diag lead
+waitfor ms_m_gap < 300 45
+on 1 waitfor ms_m_gap < 300 45
 wait 5
 
 step missions.mayday
@@ -297,17 +300,24 @@ on 1 expectevent smuggler_den
 on 1 expect ms_spawned >= 3
 
 step worlds.close-pass
-# Spec 2445: Close the Pass in co-op. The clock, the convoy spawn and the win run in the sim on both machines. Built in this system
-# (worlds closepass_here), because the session does not jump to a Mining Belt.
-mp worlds closepass_here
-mp worlds goto closepass
-waitfor worlds_closepass_running == 1 15
-on 1 waitfor worlds_closepass_running == 1 15
-waitfor worlds_closepass_freighters >= 2 15
-on 1 waitfor worlds_closepass_freighters >= 2 15
+# Spec 2445: Close the Pass in co-op. The clock, the convoy spawn and the win run in the sim on both machines. Its pass ring is made in
+# this system (worlds pass_here), because the session does not jump to a Mining Belt.
+mp worlds pass_here
+mp ms_force close_pass
+# The mp command runs in the sim some ticks later. The fields read this mission: once its steps end, an earlier content mission of this
+# session still runs.
+waitfor ms_active_close_pass == 1 15
+on 1 waitfor ms_active_close_pass == 1 15
+ms_use close_pass
+on 1 ms_use close_pass
+mp ms_goto
+waitfor ms_step == 1 15
+on 1 waitfor ms_step == 1 15
+waitfor ms_m_alive >= 2 15
+on 1 waitfor ms_m_alive >= 2 15
 mp worlds kill hc_closepass_freighter
-waitfor worlds_closepass_done == 1 15
-on 1 waitfor worlds_closepass_done == 1 15
+waitfor ms_step == 2 15
+on 1 waitfor ms_step == 2 15
 mp worlds kill hc_closepass_escort
 
 step runmodes.difficulty

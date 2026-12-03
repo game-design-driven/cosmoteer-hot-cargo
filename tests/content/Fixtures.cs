@@ -17,10 +17,10 @@ sealed class ThenTwice : Story
     readonly Step go = new(), next = new();
     public override void Define()
     {
-        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, hidden: false));
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, MarkerVisibility.Shown));
         next.Is(Steps.Reach(Fleet.Any, site, radius: 100).Line("Next"));
         go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line("Go").OnEnd(Outcomes.Then(next)));
-        job.Is(new() { Offer = Offers.Board(Board.Bounty, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go, next] });
+        job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go, next] });
     }
 }
 
@@ -32,11 +32,11 @@ sealed class ThenCycle : Story
     readonly Step go = new(), back = new(), again = new();
     public override void Define()
     {
-        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, hidden: false));
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, MarkerVisibility.Shown));
         back.Is(Steps.Reach(Fleet.Any, site, radius: 100).Line("Back").OnEnd(Outcomes.Then(again)));
         again.Is(Steps.Reach(Fleet.Any, site, radius: 100).Line("Again").OnEnd(Outcomes.Then(back)));
         go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line("Go").OnEnd(Outcomes.Then(back)));
-        job.Is(new() { Offer = Offers.Board(Board.Bounty, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
+        job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
     }
 }
 
@@ -66,7 +66,7 @@ sealed class Binding : Story
     {
         target.Is(Spawns.Ships(Allegiance.Unique));
         kill.Is(Steps.Defeat(target));
-        job.Is(new() { Offer = Offers.Board(Board.Bounty, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [target], Steps = [kill, Steps.CollectPay] });
+        job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [target], Steps = [kill, Steps.CollectPay] });
     }
 }
 
@@ -74,5 +74,75 @@ sealed class Binding : Story
 sealed class Typo : Story
 {
     readonly Spawn site = new();
-    public override void Define() => site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_areaa"), size: 100, hidden: false));
+    public override void Define() => site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_areaa"), size: 100, MarkerVisibility.Shown));
+}
+
+/// <summary>A page token in a mission line: only a page fills it (spec 2618).</summary>
+sealed class PageTokenInMission : Story
+{
+    readonly Mission job = new();
+    readonly Spawn site = new();
+    readonly Step go = new();
+    public override void Define()
+    {
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, MarkerVisibility.Shown));
+        go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line($"Find {Token.MemShip}"));
+        job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
+    }
+}
+
+/// <summary>A mission token on a page: a page has no mission to fill it from (spec 2618).</summary>
+sealed class MissionTokenOnPage : Story
+{
+    readonly Page beacon = new();
+    public override void Define() => beacon.Is(new()
+    {
+        Title = "Beacon",
+        Text = $"A beacon in {Token.MissionSystem}.",
+        Choices = [new("Leave.") { Outcomes = [new() { Text = "You leave." }] }],
+    });
+}
+
+/// <summary>A Stay token on a step that is no Stay (spec 2618).</summary>
+sealed class TokenSubjectKind : Story
+{
+    readonly Mission job = new();
+    readonly Spawn site = new();
+    readonly Step go = new();
+    public override void Define()
+    {
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, MarkerVisibility.Shown));
+        go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line($"Go ({Token.Left(go)})"));
+        job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
+    }
+}
+
+/// <summary>A page outcome that starts a board mission: only a mission with Offers.FromOutcome comes from an outcome (spec 2626).</summary>
+sealed class OutcomeStartsBoardMission : Story
+{
+    readonly Mission job = new();
+    readonly Spawn site = new();
+    readonly Step go = new();
+    readonly Page beacon = new();
+    public override void Define()
+    {
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, MarkerVisibility.Shown));
+        go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line("Go"));
+        job.Is(new() { Offer = Offers.Board(Board.Bounties, Station.Trade, _ => 1f), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
+        beacon.Is(new() { Title = "Beacon", Text = "A beacon.", Choices = [new("Answer.") { Outcomes = [new() { Text = "A job.", Mission = job }] }] });
+    }
+}
+
+/// <summary>A spawn of an outcome mission that places from its parent: an outcome mission places from the fleet (spec 2624, 2626).</summary>
+sealed class OutcomeSpawnNoFleet : Story
+{
+    readonly Mission job = new();
+    readonly Spawn site = new();
+    readonly Step go = new();
+    public override void Define()
+    {
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, MarkerVisibility.Shown));
+        go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line("Go"));
+        job.Is(new() { Offer = Offers.FromOutcome(Board.Encounter), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
+    }
 }

@@ -29,6 +29,6 @@ internal sealed class ContentPayReward : RewardSpawner
     {
         var pay = ContentRuntime.Plan(Content).Definition.Pay;
         if (Index < 0 || Index >= pay.Count) throw new InvalidOperationException($"{Content}: no pay {Index}; the mission has {pay.Count}");
-        return ContentRuntime.CreateReward(pay[Index], mission, rand, objects, loc, tierRange, ContentRuntime.TunablesFor(mission.Game));
+        return ContentRuntime.CreateReward(pay[Index], mission, rand, objects, loc, tierRange, ContentRuntime.TunablesFor(mission.Game), faction);
     }
 }

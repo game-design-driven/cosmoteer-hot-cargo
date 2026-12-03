@@ -28,6 +28,8 @@ public sealed class Flag : Handle
 public sealed record PageDef
 {
     public EventTrigger Trigger { get; init; }
+    /// <summary>Spec 2613: the C# slot that opens this page (the station attack's hail).</summary>
+    public Core.PageSlot? Slot { get; init; }
     public EventCategory Category { get; init; }
     /// <summary>The ship that carries the page (spec 767). It must make one ship.</summary>
     public Spawn? Carrier { get; init; }
@@ -154,6 +156,8 @@ public sealed record Outcome
     public Tag? DropNear { get; init; }
     public float HullDamage { get; init; }
     public Spawn? Spawn { get; init; }
+    /// <summary>Spec 2626: starts this mission (<see cref="Offers.FromOutcome"/>) near the human ship of the player who chose.</summary>
+    public Mission? Mission { get; init; }
     public Page? Next { get; init; }
     public IReadOnlyList<Flag> SetFlags { get; init; } = [];
     public IReadOnlyList<Flag> ClearFlags { get; init; } = [];

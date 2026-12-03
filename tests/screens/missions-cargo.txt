@@ -12,10 +12,10 @@ godmode
 worlds jumpto hc_solar_zone
 pause off
 worlds set SundiveSalvageSeconds 2
-worlds generate sundive
-worlds accept sundive
+ms_force sundive
 ev_storage_fill steel
-worlds goto sundive
+# The first player ship on the wreck: the salvage radius is 300.
+ms_goto -400
 wait 4
 pause on
 wait 1

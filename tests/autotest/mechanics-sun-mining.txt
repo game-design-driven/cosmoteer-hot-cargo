@@ -1,0 +1,45 @@
+# Sun mining (spec 138, content sun_mining). The storm survey: content-survey.
+newgame
+wait 8
+ev_set Enabled false
+# The test takes several offers of one rival group (spec 103: tow and capture share salvage_rights, sun mining and
+# claim jumpers share ore_claims). With rivals on, an open contract dismisses every new offer of its group.
+contract_set RivalsEnabled off
+# The nearest station can be a captured one, with guards that fire at the fleet; the test is not about damage.
+godmode full
+# Sun mining: ore deposits sit on the seam asteroids. Spec 2384: the ore goes over on the shared delivery page at the station, in trips
+# (a small hold carries less than 30): 20, then 10. The job completes at the rules' minimum of 30 of 45, and the pay follows the total.
+ms_offer sun_mining
+ms_accept sun_mining
+mech_sun_goto
+wait 5
+expect mech_sun_ore_units >= 30
+expect mech_deliver_min == 30
+expect mech_deliver_max == 45
+mech_deliver_goto
+wait 3
+expect ev_goods_held == 0
+ev_res_add yarden_zamir.helion_ore 20
+wait 1
+expect ev_goods_held == 1
+ev_mark
+ev_goods_open
+expectevent deliver_goods
+pick 1 20
+choose 1
+wait 1
+expect ms_state == 0
+expect ev_res_yarden_zamir.helion_ore_gain == -20
+ev_res_add yarden_zamir.helion_ore 10
+ev_goods_open
+pick 1 10
+choose 1
+wait 1
+expect ms_state == 1
+expect ev_goods_reward > 0
+# A second job: its time limit runs out, and it fails.
+ms_offer sun_mining
+ms_accept sun_mining
+ms_expire
+expect ms_state == 2
+quit

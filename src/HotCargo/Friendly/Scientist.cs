@@ -182,7 +182,7 @@ static class Scientist
                 return;
             case PartnerPhase.Yield when !p.Hailed && run.State.Events.Pending is null:
                 p.Hailed = true;
-                EventRunner.Open(run, sim, EventLibrary.Get("scientist_partner_yield"), lead: "", carrier: ship!.UniqueID, carrierHails: true);
+                EventRunner.Open(run, sim, EventLibrary.Get(Slots.Scientist.PartnerYield), lead: "", carrier: ship!.UniqueID, carrierHails: true);
                 return;
             case PartnerPhase.Duel:
                 Duel(run, sim, p, ship);
@@ -206,22 +206,22 @@ static class Scientist
     static void Arrive(Run run, SimRoot sim)
     {
         var p = P(run);
-        var ships = Spawn(run, sim, "ScientistPartner", PartnerTag);
+        var ships = Spawn(run, sim, Slots.Scientist.PartnerShip, PartnerTag);
         if (ships.Count == 0) return;
         p.Ship = ships[0];
         p.Phase = PartnerPhase.Challenge;
-        EventRunner.Open(run, sim, EventLibrary.Get("scientist_partner"), lead: "", carrier: p.Ship, carrierHails: true);
+        EventRunner.Open(run, sim, EventLibrary.Get(Slots.Scientist.Partner), lead: "", carrier: p.Ship, carrierHails: true);
         Log.Info($"friendly: the partner of {p.Name} arrives and challenges the players");
     }
 
     /// <summary>Spawns a generator near the players' anchor ship with the partner allegiance. Returns the live ships; stasis ships are removed.</summary>
-    static List<ObjectID> Spawn(Run run, SimRoot sim, string spawn, ID<SimObjectSpawner> tag)
+    static List<ObjectID> Spawn(Run run, SimRoot sim, SpawnSlot spawn, ID<SimObjectSpawner> tag)
     {
         // Spec 1813: with no working player ship, nothing spawns; the partner or the fleet tries again at the next check.
         if (SimQueries.AnchorShip(sim)?.DetWorldCenter is not { } at) return [];
         var before = sim.Ships.Where(x => x.HasTag(tag)).Select(x => x.UniqueID).ToHashSet();
         var stasisBefore = sim.Stasis.OfType<StasisShipSpawner>().Where(x => x.Tags?.Contains(tag) == true).Select(x => x.ReservedObjectID).ToHashSet();
-        EventLibrary.Spawn(spawn).Generate(sim, new FastRand(sim.Rand.UInt64()), loadInstantly: true, rootLoc: at, addExistingSpawnTags: true);
+        spawn.Spawn(sim, new FastRand(sim.Rand.UInt64()), at);
         foreach (var x in sim.Stasis.OfType<StasisShipSpawner>().Where(x => x.Tags?.Contains(tag) == true && !stasisBefore.Contains(x.ReservedObjectID)).ToList())
             sim.Stasis.RemoveStasisSpawner(x);
         var live = sim.Ships.Where(x => x.HasTag(tag) && !before.Contains(x.UniqueID)).OrderBy(x => x.UniqueID).ToList();
@@ -307,11 +307,11 @@ static class Scientist
     static void Avenge(Run run, SimRoot sim)
     {
         var p = P(run);
-        var fleet = Spawn(run, sim, "ScientistRevenge", RevengeTag);
+        var fleet = Spawn(run, sim, Slots.Scientist.RevengeFleet, RevengeTag);
         if (fleet.Count == 0) return;
         p.Fleet = fleet;
         p.Phase = PartnerPhase.Revenge;
-        EventRunner.Open(run, sim, EventLibrary.Get("scientist_revenge"), lead: "", carrier: fleet[0], carrierHails: true);
+        EventRunner.Open(run, sim, EventLibrary.Get(Slots.Scientist.Revenge), lead: "", carrier: fleet[0], carrierHails: true);
         Log.Info($"friendly: the revenge fleet of {fleet.Count} ships comes for {p.Name}");
     }
 

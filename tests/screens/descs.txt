@@ -11,8 +11,8 @@ chain_force fence_ledger
 chain_tostation
 tostation
 wait 2
-hc_generate all
-mech_generate siege
+ms_offer joint_strike
+ms_offer drone_siege
 wait 2
 comms chain
 wait 1
@@ -23,8 +23,8 @@ wait 1
 screenshot desc-01-chain
 comms close
 # The other offers spawn at their own stations, often not this one, so they show in the mission log after the accept.
-hc_accept escort
-mech_accept siege
+ms_force convoy
+ms_accept drone_siege
 ms_force shady_bounty
 wait 2
 missionlog open

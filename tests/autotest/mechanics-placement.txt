@@ -1,6 +1,6 @@
-# Mechanics missions (spec 105, 130 to 139): rules load, spawn chances come from the tunables, and each group makes an offer.
-# With every spawn chance at 1, real system generation places each mission that has no nebula requirement, and no mission object
-# lies outside the gate ring. Storm survey and listening post need nebulas (ion storm, gas cloud), and Claim Jumpers and the Mining
+# Mechanics missions (spec 105, 130 to 139): the content board offers read their chances from the tunables, and each makes an offer.
+# With every chance at 1, real system generation places each mission that has no nebula requirement, and no object of a content
+# board offer lies outside the gate ring. Storm survey and listening post need nebulas (ion storm, gas cloud), and Claim Jumpers and the Mining
 # Escort need an asteroid field without its own pirates (spec 1860, 137), so the census only logs them.
 # missions: random
 newgame
@@ -9,8 +9,6 @@ ev_set Enabled false
 godmode on
 contract_set RivalsEnabled off
 expect active == 1
-# Spec 131: MechanicsArea sets the group chance from Mechanics.DroneSiegeChance before a system generates.
-expect mech_chance_siege == 0.5
 mech_set DroneSiegeChance 1
 mech_set PrototypeChance 1
 mech_set SunMiningChance 1
@@ -20,41 +18,41 @@ mech_set SurveyChance 1
 mech_set MiningGuardChance 1
 mech_set ListeningPostChance 1
 # Forced offers in the start system: the nebula missions (the test lifts the in-nebula rule) and the sun mining seam.
-mech_generate sunmining
-expect mech_offers_sunmining >= 1
+ms_offer sun_mining
+expect ms_offers_sun_mining >= 1
 expect mech_sun_ore_asteroids >= 6
 # Spec 138: the seam sits inside the heat zone of a scale-3000 sun (kill radius 1500, heat out to 3750).
 expect mech_sun_ore_mindist >= 1500
 expect mech_sun_ore_maxdist <= 3750
-mech_generate survey nonebula
-expect mech_offers_survey >= 1
-mech_generate listening nonebula
-expect mech_offers_listening >= 1
+ms_offer survey nonebula
+expect ms_offers_survey >= 1
+ms_offer listening_post nonebula
+expect ms_offers_listening_post >= 1
 worlds jumpto basic
 mech_census
-expect mech_offers_siege >= 1
-expect mech_offers_prototype >= 1
-expect mech_offers_sunmining >= 1
-expect mech_offers_tow >= 1
-expect mech_offers_capture >= 1
+expect ms_offers_drone_siege >= 1
+expect ms_offers_prototype >= 1
+expect ms_offers_sun_mining >= 1
+expect ms_offers_salvage_rights >= 1
+expect ms_offers_repossession >= 1
 expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0
 worlds jumpto basic
 mech_census
-expect mech_offers_siege >= 1
-expect mech_offers_prototype >= 1
-expect mech_offers_sunmining >= 1
-expect mech_offers_tow >= 1
-expect mech_offers_capture >= 1
+expect ms_offers_drone_siege >= 1
+expect ms_offers_prototype >= 1
+expect ms_offers_sun_mining >= 1
+expect ms_offers_salvage_rights >= 1
+expect ms_offers_repossession >= 1
 expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0
 worlds jumpto basic
 mech_census
-expect mech_offers_siege >= 1
-expect mech_offers_prototype >= 1
-expect mech_offers_sunmining >= 1
-expect mech_offers_tow >= 1
-expect mech_offers_capture >= 1
+expect ms_offers_drone_siege >= 1
+expect ms_offers_prototype >= 1
+expect ms_offers_sun_mining >= 1
+expect ms_offers_salvage_rights >= 1
+expect ms_offers_repossession >= 1
 expect mech_asteroid_fields >= 1
 expect mech_beyond_gates == 0
 quit

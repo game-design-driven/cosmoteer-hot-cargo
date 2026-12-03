@@ -104,14 +104,14 @@ static class ShipCheckAutotest
         }
     }
 
-    /// <summary>A vanilla design with the Prototype Core put on its hull like a carrier's (PrototypeObjective.Install). It must add no problem.</summary>
+    /// <summary>A vanilla design with the Prototype Core put on its hull like a carrier's (RecoverRun.Install). It must add no problem.</summary>
     static Ship WithPrototypeCore(string file)
     {
         var ship = Ship.Load(file, blueprintsOnly: true);
         try
         {
             var before = ShipCheck.Problems(ship);
-            Missions.Mechanics.PrototypeObjective.PutCore(ship);
+            Content.RecoverRun.PutPart(ship, Content.Game.Part("yarden_zamir.prototype_core"));
             ShipCheck.RequireNoNew(ship, before, "the prototype core");
             return ship;
         }

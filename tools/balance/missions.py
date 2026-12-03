@@ -1,11 +1,10 @@
 """Hot Cargo mission pay and offer chances against vanilla (BALANCE.md, finding 10).
 
-Reads every mission spawner with a HotCargo* metatype from mod/**/*.rules, its money and fame multipliers (also through shared
-reward blocks), its spawn chance (rules SpawnChance, or the C# tunable that replaces it)
-and its spawn gate (rules conditions). Reads the vanilla mission multipliers from the game data the same way.
-Prints a Markdown table: each Hot Cargo type, its pay, the vanilla mission that it compares to, and that mission's pay.
+Reads the content list from a log of the game test content-check (the `content_list` command: each content mission with its offer,
+its chance and gates, and its pay factors at the default tunables). Reads the vanilla mission multipliers from the game data.
+Prints a Markdown table: each Hot Cargo mission, its pay, the vanilla mission that it compares to, and that mission's pay.
 
-Usage: uv run --no-project tools/balance/missions.py <game Data folder>
+Usage: uv run --no-project tools/balance/missions.py <game Data folder> <content-check sim log>
 """
 
 import re
@@ -13,142 +12,103 @@ import sys
 from pathlib import Path
 
 DATA = Path(sys.argv[1])
-ROOT = Path(__file__).parents[2]
-MOD = ROOT / "mod"
-SRC = ROOT / "src/HotCargo"
+LOG = Path(sys.argv[2])
 
-# The vanilla mission of the same risk and time for each Hot Cargo type. A design judgment: no field of the mission data names it.
-# Every Hot Cargo board type must have a row (the script stops otherwise).
+# The vanilla mission of the same risk and time for each Hot Cargo mission ID. A design judgment: no field of the mission data names it.
+# Every paying mission must have a row (the script stops otherwise). Chain stages share one row, by their offer kind.
 PEER = {
-    "HotCargoEscort": ("StationRescue", "defend ships under attack, several waves"),
-    "HotCargoFleetAssault": ("FactionBaseDestruction", "attack a fleet above the system tier"),
-    "HotCargoChain": ("StationRescue", "story stage: escort, careful fight, salvage race"),
-    "HotCargoCourier": ("Explore", "fly across the system and back"),
-    "HotCargoDroneSiege": ("StationRescue", "hold a post against waves; its waves pay no kill fame"),
-    "HotCargoPrototype": ("PirateHunt", "hunt one pirate, careful targeting"),
-    "HotCargoSunMining": ("ResourceDelivery", "mine and deliver ore"),
-    "HotCargoSalvageRights": ("Explore", "tow a hulk to a station"),
-    "HotCargoCapture": ("PirateHunt", "take a ship intact past its escorts"),
-    "HotCargoSurvey": ("Explore", "visit 3 points in clouds and storms"),
-    "HotCargoClaimJumpers": ("ClearAsteroidFieldPirates", "guard a barge in an asteroid field; its waves pay no kill fame"),
-    "HotCargoListeningPost": ("StationRescue", "escort a scout through 4 waves; its waves pay no kill fame"),
-    "HotCargoMiningEscort": ("StationRescue", "escort a miner to a field and back through 2 waves; its waves pay no kill fame"),
-    "HotCargoHoldPass": ("ClearAsteroidFieldPirates", "clear a pass, then hold it against waves"),
-    "HotCargoSundive": ("Explore", "dive into a heat zone; the heat burns vault tech"),
-    "HotCargoLairRaid": ("PirateBaseDestruction", "find and raid a pirate lair"),
-    "HotCargoDebtCollect": ("Bounty", "collect a debt from one ship"),
-    "HotCargoEventRivals": ("FleetBounty", "destroy a rival crew's fleet; fame: the ships' kill fame"),
-    "HotCargoEventSiege": ("StationRescue", "drive raiders off a freighter"),
-    "HotCargoEventBounty": ("Bounty", "destroy one bounty hunter; fame: the hunter's kill fame"),
-    "HotCargoEventTow": ("Explore", "tow a dead freighter to a station"),
+    "convoy": ("StationRescue", "defend ships under attack, several waves"),
+    "joint_strike": ("FactionBaseDestruction", "attack a fleet above the system tier"),
+    "stage": ("StationRescue", "story stage: escort, careful fight, salvage race; the 1x stages are Return and Arrival stages, straight to the log"),
+    "courier": ("Explore", "fly across the system and back"),
+    "blind_courier": ("StationRescue", "lead an unarmed courier to a jump point through raids"),
+    "drone_siege": ("StationRescue", "hold a post against waves; its waves pay no kill fame"),
+    "prototype": ("PirateHunt", "hunt one pirate, careful targeting"),
+    "sun_mining": ("ResourceDelivery", "mine and deliver ore"),
+    "salvage_rights": ("Explore", "tow a hulk to a station"),
+    "repossession": ("PirateHunt", "take a ship intact past its escorts"),
+    "shady_bounty": ("Bounty", "destroy one target"),
+    "survey": ("Explore", "visit 3 points in clouds and storms"),
+    "claim_jumpers": ("ClearAsteroidFieldPirates", "guard a barge in an asteroid field; its waves pay no kill fame"),
+    "listening_post": ("StationRescue", "escort a scout through 4 waves; its waves pay no kill fame"),
+    "mining_escort": ("StationRescue", "escort a miner to a field and back through 2 waves; its waves pay no kill fame"),
+    "hold_pass": ("ClearAsteroidFieldPirates", "clear a pass, then hold it against waves"),
+    "close_pass": ("ClearAsteroidFieldPirates", "clear raiders out of a pass"),
+    "sundive": ("Explore", "dive into a heat zone; the heat burns vault tech"),
+    "lair_raid": ("PirateBaseDestruction", "find and raid a pirate lair"),
+    "debt_collect": ("Bounty", "collect a debt from one ship"),
+    "rivals": ("FleetBounty", "destroy a rival crew's fleet; fame: the ships' kill fame"),
+    "rivals_return": ("FleetBounty", "destroy a rival crew's fleet again; fame: the ships' kill fame"),
+    "freighter_siege": ("StationRescue", "drive raiders off a freighter"),
+    "bounty_hunters": ("Bounty", "destroy one bounty hunter; fame: the hunter's kill fame"),
+    "tow_job": ("Explore", "tow a dead freighter to a station"),
 }
-# Not compared: the Buyer is the run's goal, and a rescue tow is a service that the players pay for.
-NOT_JOBS = {"HotCargoBuyer", "HotCargoRescueTow"}
-
-# Per-system spawn chances that C# sets in place of the rules SpawnChance: (metatype, tunables file, field).
-MECHANICS = dict(re.findall(r'new\("\w+", "(HotCargo\w+)", t => t\.(\w+)\)', (SRC / "Missions/Mechanics/MechanicsArea.cs").read_text()))
-
-
-def tunable(path: str, field: str) -> float:
-    m = re.search(rf"public \w+ {field} = ([\d.]+)f?;", (SRC / path).read_text())
-    if not m:
-        raise SystemExit(f"no default for {field} in {path}")
-    return float(m.group(1))
-
-
-def chance_of(metatype: str, block: str) -> str:
-    if metatype in MECHANICS:
-        return f"{tunable('Missions/Mechanics/MechanicsTunables.cs', MECHANICS[metatype]):.0%}"
-    special = {
-        "HotCargoCourier": lambda: f"{tunable('Events/EventsTunables.cs', 'CourierChance'):.0%} (first trade station of a system)",
-        "HotCargoChain": lambda: f"{tunable('Chains/ChainsTunables.cs', 'StationChance'):.0%} of stations, at most "
-                                 f"{tunable('Chains/ChainsTunables.cs', 'MaxNewChainsPerSystem'):.0f} per system",
-        "HotCargoDebtCollect": lambda: "once per system while in debt",
-    }
-    if metatype in special:
-        return special[metatype]()
-    m = list(re.finditer(r"SpawnChance = (\d+)%", block))[-1:]
-    return f"{m[0].group(1)}%" if m else "100%"
-
-
-def blocks(text: str, metatype_re: str):
-    """(metatype, the rules text from that Metatype line to the next one, the text of its top-level group before it) per spawner."""
-    hits = list(re.finditer(rf"Metatype = ({metatype_re})", text))
-    for i, m in enumerate(hits):
-        end = hits[i + 1].start() if i + 1 < len(hits) else len(text)
-        # A top-level group starts at a line with its name alone at column 0; its SpawnChance and Conditions come before Metatype.
-        group = re.split(r"\n[A-Z]\w*\n\{", text[:m.start()])[-1]
-        yield m.group(1), text[m.start():end], group
 
 
 def multipliers(block: str, whole: str) -> tuple[float, float]:
+    """The money and fame multipliers of a vanilla mission spawner's reward list."""
     ref = re.search(r"Rewards = &~/(\w+)", block)
     if ref:
         body = whole.split(f"\n{ref.group(1)}\n", 1)[1]
         block = body.split("\n]\n" if body.startswith("[") else "\n}\n", 1)[0]
     else:
-        # The mission's own reward list is its last Rewards; earlier ones belong to objectives (for example a trap's survival pay).
         block = block[block.rfind("Rewards"):]
     money = re.search(r"MoneyPerTierMultiplier = ([\d.]+)", block)
     fame = re.search(r"FamePerTierMultiplier = ([\d.]+)", block)
     m = float(money.group(1)) if money else (1.0 if "Type = Money" in block else 0.0)
-    scaled = re.search(r"Tunable = (\w+)", block)
-    if scaled:
-        m *= tunable("Missions/MissionTunables.cs", scaled.group(1))
     return m, float(fame.group(1)) if fame else (1.0 if "Type = Fame" in block else 0.0)
 
 
-def gate(before: str) -> str:
-    """The nearest enclosing spawner condition: an archetype flag or a sun rule."""
-    conds = re.findall(r"\n\tConditions \{ (\w+SpawnFlags) = \[([^\]]*)\] \}", before)
-    return "; ".join(f"{'needs' if k.startswith('Require') else 'not with'} {v}" for k, v in conds) or "any system"
-
-
-categories = dict(re.findall(r"\n\t\t(HotCargo\w+)\n\t\t\{[^}]*?CategoryID = (\w+)", "\n".join(p.read_text() for p in MOD.rglob("actions.rules"))))
 vanilla = {}
 for f in (DATA / "modes/career/sectors").glob("*.rules"):
     text = f.read_text()
-    for metatype, block, _ in blocks(text, r"\w+"):
-        vanilla.setdefault(metatype, multipliers(block, text))
+    hits = list(re.finditer(r"Metatype = (\w+)", text))
+    for i, m in enumerate(hits):
+        end = hits[i + 1].start() if i + 1 < len(hits) else len(text)
+        vanilla.setdefault(m.group(1), multipliers(text[m.start():end], text))
 
-rows = {}
-for f in sorted(MOD.rglob("*.rules")):
-    text = f.read_text()
-    for metatype, block, before in blocks(text, r"HotCargo\w+"):
-        # A metatype can appear in a template without rewards first (chains); keep the spawner that pays.
-        if metatype in NOT_JOBS or metatype in rows and rows[metatype][0] > 0:
-            continue
-        m, fm = multipliers(block, text)
-        if metatype == "HotCargoChain":
-            # Board offers are station stages, and they all use StandardRewards. Return and Arrival stages (BountyRewards) go
-            # straight to the log, so they are not offers.
-            m, fm = multipliers("Rewards = &~/StandardRewards", text)
-        if metatype == "HotCargoDebtCollect":
-            m = tunable("Debt/DebtTunables.cs", "CollectRewardFactor")
-        offered = "event outcome, straight to the log" if categories.get(metatype) == "encounter" else f"{chance_of(metatype, before)}, {gate(before)}"
-        rows[metatype] = (m, fm, offered)
+PREFIX = "AUTOTEST CONTENT mission "
+missions = [dict(field.split("=", 1) for field in line.split(PREFIX, 1)[1].split()) for line in LOG.read_text().splitlines() if PREFIX in line]
+if not missions:
+    raise SystemExit(f"no content list in {LOG}: run the game test content-check (it runs content_list)")
 
-# Tier gates: any condition on the system tier, the sector or the start system in a Hot Cargo mission's rules.
-tier_gates = sorted({f"{f.relative_to(MOD)}: {g}" for f in MOD.rglob("*.rules") if "Metatype = HotCargo" in f.read_text()
-                     for g in re.findall(r"\b(MinTier|MaxTier|MinSector|MaxSector|IsInitNode)\b", f.read_text())})
 
-missing = sorted(set(rows) - set(PEER))
+def offered(m: dict) -> str:
+    match m["offer"], m.get("roll"):
+        case "board", "SystemGenerate":
+            gates = ([f"needs {m['needs']}"] if m["needs"] != "-" else []) + ([f"not with {m['notIn']}"] if m["notIn"] != "-" else [])
+            return f"{float(m['chance']):.0%}, {'; '.join(gates) or 'any system'}"
+        case "board", "StationVisit":
+            return f"{float(m['chance']):.0%} (first trade station of a system)"
+        case "board", "Slot":
+            return "a C# area offers it (a slot)"
+        case "outcome", _:
+            return "event outcome, straight to the log"
+        case "stage", _:
+            return "a chain stage"
+        case other:
+            raise SystemExit(f"no text for the offer {other} of {m['id']}")
+
+
+paying = [m for m in missions if float(m["money"]) > 0 or float(m["fame"]) > 0]
+unpaid = sorted(m["id"] for m in missions if m not in paying)
+key = {m["id"]: "stage" if m["offer"] == "stage" else m["id"] for m in paying}
+missing = sorted({k for k in key.values() if k not in PEER})
 if missing:
     raise SystemExit(f"no vanilla peer for {missing}: add a PEER row")
-print("| Hot Cargo type | Offered | Money × std | Fame × std | Vanilla peer (same risk and time) | Peer money | Peer fame |")
+print("| Hot Cargo mission | Offered | Money × std | Fame × std | Vanilla peer (same risk and time) | Peer money | Peer fame |")
 print("|---|---|---|---|---|---|---|")
-for metatype, (m, fm, offered) in sorted(rows.items(), key=lambda r: ("straight" in r[1][2], r[0])):
-    peer, why = PEER[metatype]
+for m in sorted(paying, key=lambda m: (m["offer"] != "board", m["id"])):
+    peer, why = PEER[key[m["id"]]]
     pm, pf = vanilla.get(peer, (1.0, 1.0))
-    kill_fame = "kill fame" in why
-    flag = "" if m >= pm and (fm >= pf or kill_fame) else " ⚠"
-    print(f"| {metatype[8:]} | {offered} | {m:g} | {fm:g} | {peer}: {why} | {pm:g} | {pf:g} |{flag}")
+    money, fame = float(m["money"]), float(m["fame"])
+    flag = "" if money >= pm and (fame >= pf or "kill fame" in why) else " ⚠"
+    print(f"| {m['id']} | {offered(m)} | {money:g} | {fame:g} | {peer}: {why} | {pm:g} | {pf:g} |{flag}")
 
-# Offers per system: board types that any system can offer (no archetype flag), with a plain per-system chance.
-plain = {k: float(o.split("%", 1)[0]) / 100 for k, (_, _, o) in rows.items() if re.match(r"\d+%, (any system|not with)", o)}
-expected = sum(plain.values())
+# Offers per system: board missions that any system can roll (no sector flag), with a plain per-system chance.
+plain = {m["id"]: float(m["chance"]) for m in missions if m["offer"] == "board" and m["roll"] == "SystemGenerate" and m["needs"] == "-"}
 print()
-print(f"Board types that any system can offer, with a per-system chance: {len(plain)}. Expected offers of them per system: {expected:.1f}.")
+print(f"No pay of their own (loot, an outcome pays, or not a job): {', '.join(unpaid) or 'none'}.")
+print(f"Board missions that any system can offer, with a per-system chance: {len(plain)}. Expected offers of them per system: {sum(plain.values()):.1f}.")
 print(f"Rule for enough types: no type above 50%, so that a type shows in at most every other system. Highest chance: {max(plain.values()):.0%}. "
       f"{'Holds' if max(plain.values()) <= 0.5 else 'Breaks'}.")
-print(f"Tier gates in Hot Cargo mission rules: {', '.join(tier_gates) if tier_gates else 'none'}.")

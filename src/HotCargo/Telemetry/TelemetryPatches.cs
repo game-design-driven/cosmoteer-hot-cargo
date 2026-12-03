@@ -83,7 +83,7 @@ static class TelemetryPatches
         ("EventRunner.PayCost", "event_cost"), ("EventRunner", "event"), ("ChainRunner", "chain"),
         ("StartingVault", "starting_vault"), ("Buyer", "buyer"),
         ("MoneyReward", "mission_reward"), ("FameReward", "mission_reward"), ("ScaledReward", "mission_reward"),
-        ("HoldOutObjective", "mission_reward"), ("OnShipJunked", "ship_kill"), ("CheckIfTruceBroken", "truce_break"),
+        ("OnShipJunked", "ship_kill"), ("CheckIfTruceBroken", "truce_break"),
         ("ResourceTransferJob", "trade"), ("ConstructionManager", "build_refund"), ("ResourceManager", "build_refund"),
         ("MPUpdateShipInput", "build"), ("CommHireTab", "crew_hire"), ("CommTechsTab", "tech_unlock"),
         ("MPShipSurrenderedInput", "surrender"), ("MPTransferMoneyInput", "transfer"),

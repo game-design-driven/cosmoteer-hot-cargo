@@ -126,7 +126,7 @@ public static class JourneyArea
             var players = new List<PlayerState>();
             game.GetHumanPlayerStates(players, deterministic: true);
             int moneyBefore = players.Sum(p => p.Money);
-            var mission = new Mission(game, Buyer.MissionType);
+            var mission = new Mission(game, Slots.Journey.Buyer.Metatype ?? throw new InvalidOperationException("the Buyer slot is not bound"));
             new MoneyReward(mission, 1000).GiveReward(game);
             int moneyGained = players.Sum(p => p.Money) - moneyBefore;
             float missionScale = run.T.Journey.MissionMoneyScale;
@@ -141,7 +141,7 @@ public static class JourneyArea
 
         Autotest.Fields["buyers"] = () => Buyer.Count(Autotest.RequireRun().Game.Sim);
         Autotest.Fields["buyermission"] = () =>
-            Autotest.RequireRun().Mode.Missions.Count(m => m.MetatypeID == Buyer.MissionType);
+            Autotest.RequireRun().Mode.Missions.Count(Slots.Journey.Buyer.Fills);
         // 1 if the loaded Buyer trades with the first human ship in the system.
         Autotest.Fields["buyertrades"] = () =>
         {

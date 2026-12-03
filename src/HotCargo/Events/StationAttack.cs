@@ -35,7 +35,6 @@ static class StationAttack
     static readonly ID<SimObjectSpawner> DefenseTag = new("station_defense");
     /// <summary>Defense platforms within this distance of the station's hull belong to it (vanilla places them close).</summary>
     const float DefenseRadius = 1000f;
-    const string Spawn = "StationRaiders", HailEvent = "station_attack";
     /// <summary>Game seconds between two checks of a running attack.</summary>
     const double CheckSeconds = 1;
     /// <summary>The raiders spawn this far outside the station's hull, on the far side from the players.</summary>
@@ -125,7 +124,7 @@ static class StationAttack
         Vector2 at = station.DetWorldCenter + away * (station.WorldBoundingRadius + SpawnGap);
         var before = sim.Ships.Where(x => x.HasTag(RaiderTag)).Select(x => x.UniqueID).ToHashSet();
         var stasisBefore = StasisRaiders(sim).Select(x => x.ReservedObjectID).ToHashSet();
-        EventLibrary.Spawn(Spawn).Generate(sim, new FastRand(sim.Rand.UInt64()), loadInstantly: true, rootLoc: at, addExistingSpawnTags: true);
+        Slots.StationAttack.Raiders.Spawn(sim, new FastRand(sim.Rand.UInt64()), at);
         var live = sim.Ships.Where(x => x.HasTag(RaiderTag) && !before.Contains(x.UniqueID)).OrderBy(x => x.UniqueID).ToList();
         var frozen = StasisRaiders(sim).Where(x => !stasisBefore.Contains(x.ReservedObjectID)).ToList();
         if (live.Count == 0)
@@ -140,7 +139,7 @@ static class StationAttack
         s.Attack = new StationAttackState { Station = station.UniqueID, Phase = AttackPhase.Attack, Raiders = raiders, Since = run.State.GameSeconds };
         Pacer.Started(run, PacedKinds.StationAttack);
         // Only one event page waits at a time (requirement 70): with another page open, the chat line alone carries the warning.
-        if (s.Pending is null) EventRunner.Open(run, sim, EventLibrary.Get(HailEvent), lead: "", carrier: station.UniqueID, carrierHails: true);
+        if (s.Pending is null) EventRunner.Open(run, sim, EventLibrary.Get(Slots.StationAttack.Hail), lead: "", carrier: station.UniqueID, carrierHails: true);
         Say(run.Game, Text("StartFmt", station.Metadata.XmlShipName, raiders.Count));
         Log.Info($"station attack: {raiders.Count} raiders ({frozen.Count} in stasis) attack {station.Metadata.PlainShipName}, {down} gun parts down: "
             + string.Join(", ", live.Select(r => $"{r.Metadata.PlainShipName} ({r.Parts.Count} parts)")));

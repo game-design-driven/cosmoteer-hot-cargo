@@ -1,6 +1,7 @@
 using HotCargo.Chains;
 using HotCargo.Content;
 using HotCargo.Events;
+using Slots = HotCargo.Core.Slots;
 
 sealed class ScientistPartner : Story
 {
@@ -10,6 +11,7 @@ sealed class ScientistPartner : Story
 	{
 		scientistPartner.Is(new()
 		{
+			Slot = Slots.Scientist.Partner,
 			MaxPerRun = 0,
 			Title = "A Challenge",
 			Text = "A heavy ship drops out of FTL and hails. \"My partner flew with you, and now they are dead. Your careless command killed them. Face me, captain: your ship against mine. No one else joins in.\"",

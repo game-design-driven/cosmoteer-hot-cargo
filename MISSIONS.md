@@ -2,7 +2,7 @@
 
 Mission spawners can name the mod's own ship designs like vanilla ships (spec 76): `Ship = hc_<design>`, or `ShipCriteria { UseLocalFactionWeights = true; Tags = [hc_<design>] }` for the local faction's copy. A name that no built-in ship has is a content error at load.
 
-`spec/24-mechanics-missions.md` holds the numbered requirements. This file describes how each mission plays. Numbers are defaults. The `Mechanics` section of `tunables.rules` holds the live numbers. Rewards are in `mod/missions/mechanics/sysgen_mechanics.rules`.
+`spec/24-mechanics-missions.md` holds the numbered requirements. This file describes how each mission plays. Numbers are defaults. The `Mechanics` section of `tunables.rules` holds the live numbers. Rewards are in the mission content files (`mod/content/Missions/`).
 
 ## Escorts
 
@@ -41,7 +41,7 @@ Drones attack a faction listening post in open space. Hold the post for five min
 A pirate ship carries a Prototype Core on its outer hull. The core is a 2×2 part with 8,000 health. Fight with care and target the reactors, bridge or crew instead. The core is a real part. Cut it off and it floats as a piece of debris; salvage the core part with a salvage beam or your crew, and a Prototype Core item drops loose, every time. Pick it up like any cargo. Or beat the ship until it offers surrender, and accept: it jettisons the core as the same loose item. You cannot build the core yourself. Then hand the core to the broker in the station's comms. You can ask for more money, and the broker sells your hull number to the corporation (heat). If the core part is destroyed, or the loose core is gone before you take it, the mission fails. When the ship breaks apart, the mission follows the core to its new piece.
 
 ### Sunside Ore
-A seam of Helion Ore asteroids sits 2,000 to 3,300 from a single sun, inside the sun's heat zone. Mine the ore with mining lasers. Then sell 30 to 45 units to the station within 30 minutes (vanilla DeliverResources). Each unit needs a storage slot (5 to a tile), so bring storage room. The heat damages parts, so keep moving. Binary suns get no seam. Hook for other system generators: a doodad tagged `sun` can host the seam, and the spawn flag `hc_no_sun_mining` blocks it.
+A seam of Helion Ore asteroids sits 2,000 to 3,300 from a single sun, inside the sun's heat zone. Mine the ore with mining lasers. Then sell 30 to 45 units to the station within 30 minutes (vanilla DeliverResources). Each unit needs a storage slot (5 to a tile), so bring storage room. The heat damages parts, so keep moving. Systems with a binary sun or no sun get no offer. A doodad tagged `sun` can host the seam.
 
 ### Salvage Rights
 A crewless freighter drifts 3,000 to 4,500 from a station. Bring its hull within 800 of the station's hull within 25 minutes. Tractor beams work best. Your crew can also claim the wreck and fly it, if its engines still work. If the hulk is destroyed or salvaged to nothing, the mission fails.

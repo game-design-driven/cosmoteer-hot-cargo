@@ -6,6 +6,9 @@ wait 8
 ev_set Enabled false
 scav_set FactionEnabled false
 th_set Enabled true
+# Spec 1780 (a thief joins a pirate group) only in its own step below: a pirate group of the world that came into the live range
+# got a thief while the test waited for the encounter's thieves to leave.
+th_set JoinChance 0
 godmode on
 openspace 6000 3000
 pause off

@@ -2,7 +2,7 @@
 
 Story chains: missions in parts, one chain per station. Spec requirements 160 to 175 (`spec/25-chains.md`) describe the system. This file holds the design and the catalog.
 
-The content is the source of truth: each chain is a C# story file in `mod/content/Chains` (spec 77) with its stages, result rows and pages; its stage missions are still generators of `mod/chains/missions.rules` (`Legacy.Mission`). When you change a chain, update its graph here.
+The content is the source of truth: each chain is a C# story file in `mod/content/Chains` (spec 77) with its stages, result rows and pages; its stage missions are content missions with `Offers.Stage` in `mod/content/Chains/StageMissions.cs`. When you change a chain, update its graph here.
 
 ## 1. Goals
 
@@ -192,18 +192,18 @@ Reads as: the corporation's own data is worth money, safety or a crate. Selling 
 
 ## 4. Stage missions
 
-| Mission (`Legacy.Mission` in missions.rules) | Where | Mechanic | Objectives |
+| Mission (`StageMissions` in `mod/content/Chains/StageMissions.cs`) | Where | Mechanic | Objectives |
 |---|---|---|---|
-| `ChainEscort` | Station | Escort | Freighter to a jump point past 2 to 3 raiders (HotCargoEscort, ProtectShips), payment at the station. The freighter waits for the players' answer to its hail, then keeps the pace of the nearest player ship (spec 64). |
-| `ChainExtraction` | Station | Careful targeting, pickup | 7 minutes: destroy 2 escorts, keep the hostile transport whole (ProtectShips). Then hail the transport: Okafor crosses over as crew (needs a free bunk). Its hold is real processors: wreck it after the pickup to take them. Payment at the station. |
-| `ChainCourierHit` | Arrival | Careful targeting | As above, near the fleet, no payment trip. |
-| `ChainMine` | Station | Mining | 15 minutes: deliver 40 to 60 iron to the station. |
-| `ChainSalvageRace` | Station | Salvage | 8 minutes: haul 3 processors from a drifting cargo pod to the station; 2 rival ships guard it (vanilla Normal AI, so they fight only near the pod). |
-| `ChainClearRaiders` | Station | Combat | Defeat 2 to 3 raiders near the station, payment at the station. |
-| `ChainBlackBox` | Station | Combat, salvage | Defeat a tier + 1 security drone at a hunter wreck (vanilla Normal AI, so it fights only near the wreck). Salvage the wreck for the Flight Recorder (a hull without storage gets one vanilla storage bay for it), hand it to the station's broker in comms, then collect the payment. |
-| `ChainStationRaid` | Arrival | Defend | Defeat 2 corporate ships (hunter AI) near the fleet. |
-| `ChainAmbush` | Arrival | Combat | Defeat a rival fleet (hunter AI) that drops in near the fleet. |
-| `ChainDepot` | Arrival | Combat | Destroy 2 defense platforms and a guard ship. |
+| `Escort` | Station | Escort | Freighter to a jump point past 2 to 3 raiders (`Steps.Deliver` with `Roles.Escort`, `Steps.Protect`), raiders that jump in ahead of it on the route like Convoy Duty, payment at the station. The freighter waits for the players' answer to its hail, then keeps the pace of the nearest player ship (spec 64). |
+| `Extraction` | Station | Careful targeting, pickup | 7 minutes: destroy 2 escorts, keep the hostile transport whole (ProtectShips). Then hail the transport: Okafor crosses over as crew (needs a free bunk). Its hold is real processors: wreck it after the pickup to take them. Payment at the station. |
+| `CourierHit` | Arrival | Careful targeting | As above, near the fleet, no payment trip. |
+| `Mine` | Station | Mining | 15 minutes: deliver 40 to 60 iron to the station. |
+| `SalvageRace` | Station | Salvage | 8 minutes: haul 3 processors from a drifting cargo pod to the station; 2 rival ships guard it (vanilla Normal AI, so they fight only near the pod). |
+| `ClearRaiders` | Station | Combat | Defeat 2 to 3 raiders near the station, payment at the station. |
+| `BlackBox` | Station | Combat, salvage | Defeat a tier + 1 security drone at a hunter wreck (vanilla Normal AI, so it fights only near the wreck). Salvage the wreck for the Flight Recorder (a hull without storage gets one vanilla storage bay for it), hand it to the station's broker in comms, then collect the payment. |
+| `StationRaid` | Arrival | Defend | Defeat 2 corporate ships (hunter AI) near the fleet. |
+| `Ambush` | Arrival | Combat | Defeat a rival fleet (hunter AI) that drops in near the fleet. |
+| `Depot` | Arrival | Combat | Destroy 2 defense platforms and a guard ship (two lines: a defeat targets one ship spawn). |
 
 Contract terms (spec 164): each Station stage has `Terms` (a `HotCargoContract`), so the same mission can cost differently in two chains. Return and Arrival missions carry zero terms.
 

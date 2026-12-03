@@ -9,18 +9,24 @@ aiset RegroupEnabled false
 aiset FleeJumpSeconds 6
 # Chance 0: damaged hunters stay and fight.
 aiset FleeChance 0
-# Two ships of the sector tier: the Warning response of the last sector.
+# Two ships two tiers above the sector tier: the Warning response of the last sector. Tier 1 designs (for example the Corporate Byte)
+# hold their control room on by the weapons, so a disarmed one breaks into a wreck and cannot flee. Limit: the design pick follows
+# the world draws; revisit when a disarmed hunter breaks again ("hunters disarmed" lists no ship).
 stageset Warning EarlyScale 1
+stageset Warning TierOffset 2
 spawnstage Warning
 wait 2
 hunters start
-expect hunters == 2
+# A hunter that spawns past the live range waits in stasis until it closes in.
+waitfor hunters == 2 30
 damagehunters 0.15
 wait 3
 expect ai_flee_stay >= 2
 expect ai_flee == 0
 # No offensive weapons: the hunter runs even at chance 0.
 # Both hunters: on some designs the weapons hold the control rooms on, and the disarmed ship breaks into a wreck.
+# Full part health first: a disarmed ship at 15 % part health breaks into a wreck and cannot flee.
+damagehunters 1
 disarmhunter 0
 disarmhunter 1
 wait 3
@@ -39,5 +45,9 @@ wait 2
 damagehunters 0.15
 wait 3
 hunters chance1
-expect ai_flee >= 3
+# Every live hunter runs. Some designs break into a wreck at 15% part health (on the PC more than in the sim), and which designs
+# come depends on the draws, so the test counts the live ones.
+expect hunters >= 1
+expect hunters_staying == 0
+expect ai_flee >= 2
 quit

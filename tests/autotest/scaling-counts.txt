@@ -19,7 +19,7 @@ stageset Warning EarlyScale 1
 spawnstage Warning
 wait 1
 expect hunters == 2
-ev_spawn TollGuards
+ev_spawn event_spawns.toll_guards
 counttag hc_ev_toll
 expect tagcount == 3
 # 2 players: 1.5x.
@@ -45,7 +45,7 @@ expect fleetships == 1
 spawnstage Warning
 wait 1
 expect hunters == 9
-ev_spawn TollGuards
+ev_spawn event_spawns.toll_guards
 counttag hc_ev_toll
 expect tagcount == 9
 # Setting 1.0 turns scaling off for any player count.

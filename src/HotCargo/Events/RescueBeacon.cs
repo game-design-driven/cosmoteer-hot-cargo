@@ -24,22 +24,20 @@ public sealed class RescueTowState
     [Serialize(Optional = true)] public bool Pulling;
     /// <summary>Game seconds at which a leaving tug leaves the sim, or -1 while it tows.</summary>
     [Serialize(Optional = true)] public double LeaveAt = -1;
-    /// <summary>The station that the tow objective picked.</summary>
+    /// <summary>The station that the beacon picked; the content mission rescue_tow delivers to it.</summary>
     [Serialize] public Vector2 Destination;
-    /// <summary>True once the rescue mission is in the log. The mission spawner adds it a step after the beacon fires.</summary>
-    [Serialize(Optional = true)] public bool InLog;
 }
 
 /// <summary>
-/// Spec 2351, 2352: the Rescue Beacon. Its item action (handler "rescue") starts a rescue tow mission (the tow objective of requirement 88,
+/// Spec 2351, 2352: the Rescue Beacon. Its item action (handler "rescue") starts the rescue tow mission (the content slot Rescue.Tow,
 /// with the firing ship as the towed ship), takes the fee from the player who fired it, adds heat and spawns a tug. The sim tick
 /// flies the tug to the ship, then to the station, and drags the ship on a tow line. Everything runs in the sim, so co-op stays in step.
 /// </summary>
 public static class RescueBeacon
 {
-    static readonly ID<SimObjectSpawner> TowedTag = new("hc_rescue_towed");
+    internal static readonly ID<SimObjectSpawner> TowedTag = new("hc_rescue_towed");
+    static readonly ID<SimObjectSpawner> StationTag = new("trade_station");
     public static readonly ID<SimObjectSpawner> TugTag = new("hc_rescue_tug");
-    const string MissionSpawn = "RescueMission", TugSpawn = "RescueTug";
 
     /// <summary>Test only: rescues that reached their station since the game started.</summary>
     internal static int Arrivals;
@@ -74,13 +72,14 @@ public static class RescueBeacon
     /// <summary>The fee in credits now: Events.RescueFee event money units at the current tier.</summary>
     public static int Fee(Run run) => EventRunner.Credits(run, run.T.Events.RescueFee, 0f, run.CurrentTier, 0);
 
-    /// <summary>The rescue tow objectives of a ship, in log order.</summary>
-    static List<TowObjective> TowsOf(Run run, ObjectID ship)
-    {
-        var found = new List<TowObjective>();
-        foreach (Mission m in run.Mode.Missions) m.GetObjectives(found);
-        return found.Where(o => o.Towed.ShipID == ship).ToList();
-    }
+    /// <summary>
+    /// Spec 2351: the nearest trade station (live or in stasis) whose owner is not hostile to the ship, or null. The first in the
+    /// collection's order on a tie, so every machine picks the same one.
+    /// </summary>
+    static Vector2? Destination(SimRoot sim, Ship ship) =>
+        Missions.MissionArea.ExistingSpawnTags(sim).GetValueOrDefault(StationTag)?
+            .Where(st => st.UniqueID is not null && (st.PlayerIndex is not { } owner || !ship.IsEnemiesWith(owner)))
+            .MinBy(st => st.Location.Center.DistanceTo(ship.DetWorldCenter))?.Location.Center;
 
     internal sealed class Handler : IItemActionHandler
     {
@@ -92,13 +91,14 @@ public static class RescueBeacon
             string name = ship.Metadata.XmlShipName;
             if (s.Rescues.Any(r => r.Towed == ship.UniqueID && r.LeaveAt < 0)) return new(Text("RescueBusyFmt", name), Used: false);
 
-            // The mission's tow objective finds the firing ship by a tag that only this spawn sees.
-            TowObjective.LastCreated = null;
+            if (Destination(sim, ship) is not { } destination) return new(Text("RescueNoStationFmt", name), Used: false);
+            // The mission finds the firing ship by a tag that only this start sees, and the station as the nearest one to the start point.
             ship.Tags ??= [];
             bool tagged = ship.Tags.Add(TowedTag);
-            try { EventLibrary.Spawn(MissionSpawn).Generate(sim, new FastRand(sim.Rand.UInt64()), loadInstantly: true, rootLoc: ship.DetWorldCenter, addExistingSpawnTags: true); }
+            bool started;
+            try { started = Slots.Rescue.Tow.Start(sim, new FastRand(sim.Rand.UInt64()), destination); }
             finally { if (tagged) ship.Tags.Remove(TowedTag); }
-            if (TowObjective.LastCreated is not { } tow || tow.Towed.ShipID != ship.UniqueID) return new(Text("RescueNoStationFmt", name), Used: false);
+            if (!started) throw new InvalidOperationException($"the rescue tow of {ship.Metadata.PlainShipName} did not start, with a station at {destination}");
 
             // Too little money: the tug takes what there is and comes anyway. A rescue must not fail for money.
             var player = run.Game.GetPlayerState(playerIndex, deterministic: true);
@@ -107,10 +107,10 @@ public static class RescueBeacon
             string heat = run.AddHeat(t.RescueHeat * t.HeatScale, sim).ToString("+0;-0;0");
 
             var tugs = sim.Ships.Where(x => x.HasTag(TugTag)).Select(x => x.UniqueID).ToHashSet();
-            EventLibrary.Spawn(TugSpawn).Generate(sim, new FastRand(sim.Rand.UInt64()), loadInstantly: true, rootLoc: ship.DetWorldCenter, addExistingSpawnTags: true);
+            Slots.Rescue.Tug.Spawn(sim, new FastRand(sim.Rand.UInt64()), ship.DetWorldCenter);
             var tug = sim.Ships.Where(x => x.HasTag(TugTag) && !tugs.Contains(x.UniqueID)).MinBy(x => x.UniqueID)
-                ?? throw new InvalidOperationException($"{TugSpawn} made no live tug");
-            s.Rescues.Add(new RescueTowState { Towed = ship.UniqueID, Tug = tug.UniqueID, Destination = tow.Destination });
+                ?? throw new InvalidOperationException($"{Slots.Rescue.Tug.Name} made no live tug");
+            s.Rescues.Add(new RescueTowState { Towed = ship.UniqueID, Tug = tug.UniqueID, Destination = destination });
             Move(tug, ship.DetWorldCenter);
             Log.Info($"rescue: {ship.Metadata.PlainShipName} fired the beacon; player {playerIndex} paid {paid}, heat {heat}, tug {tug.Metadata.PlainShipName}");
             return new(Text("RescueFiredFmt", name, paid.ToString("N0"), heat), Used: true);
@@ -156,8 +156,6 @@ public static class RescueBeacon
                 continue;
             }
             var towed = sim.Ships[r.Towed];
-            var tow = TowsOf(run, r.Towed).LastOrDefault(o => o.Completion == CompletionState.InProgress);
-            r.InLog |= tow is not null;
             if (tug is null || tug.IsJunk)
             {
                 s.Rescues.Remove(r);
@@ -165,11 +163,11 @@ public static class RescueBeacon
                 if (towed is not null) Say(run.Game, Text("RescueTugLostFmt", towed.Metadata.XmlShipName));
                 continue;
             }
-            if (towed is null || (tow is null && r.InLog))
+            if (towed is null || Content.Escorts.ShipDelivery.ArrivedAtStation(run.Game, sim, towed, r.Destination))
             {
-                // Done (arrived) or ended (the ship is gone, or the mission failed): the tug flies off and leaves the sim.
-                // A completed mission leaves the log at once, so arrival is the tow objective's own rule (spec 1877).
-                if (towed is not null && Missions.ShipDelivery.ArrivedAtStation(run.Game, sim, towed, r.Destination))
+                // Done (arrived, the mission's own rule, spec 1877) or ended (the ship is gone): the tug flies off and leaves the sim. A
+                // mission that the players drop from the log does not stop the tug.
+                if (towed is not null)
                 {
                     Arrivals++;
                     Say(run.Game, Text("RescueArrivedFmt", towed.Metadata.XmlShipName));

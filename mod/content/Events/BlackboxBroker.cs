@@ -4,11 +4,11 @@ using HotCargo.Events;
 
 sealed class BlackboxBroker : Story
 {
-	[Id("blackbox_broker")] readonly Page blackboxBroker = new();
+	[Id("blackbox_broker")] public static readonly Page Broker = new();
 
 	public override void Define()
 	{
-		blackboxBroker.Is(new()
+		Broker.Is(new()
 		{
 			Trigger = EventTrigger.Hail,
 			HailTarget = HailTarget.Contact,

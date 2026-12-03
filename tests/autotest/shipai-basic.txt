@@ -42,12 +42,16 @@ wait 3
 expect tactics_unheld > 0
 expect tactics_held == 0
 expect tactics_target_row == 1
-# Weakest and strongest pick different hunters (by health, then by blueprint value).
+# Weakest and strongest pick different hunters (by health, then by blueprint value). Both come near first: a pick sees only the
+# enemies on radar, and where the stage spawns them follows the world draws.
+hunternear all 1500
 damagehunter 0 0.3
 tactics HC2:Always->TargetWeakest;Always->CloseIn
 wait 3
 expect tactics_target == 2
 expect tactics_follow_radius <= 100
+# Back out of gun range, so both live on for the checks below.
+hunternear all 2500
 # Who attacks me: an enemy with an attack order on this ship.
 tactics HC2:TargetedByEnemy->TargetMyAttacker;Always->CloseIn
 waitfor tactics_target_row == 0 60

@@ -6,17 +6,17 @@ ev_set Enabled false
 godmode on
 settle_set NewsDelaySeconds 5
 # A finished siege: its pay waits at the station.
-mech_generate siege
-mech_accept siege
-mech_hold_goto
+ms_offer drone_siege
+ms_accept drone_siege
+ms_goto
 wait 3
-mech_hold_skip 400
+ms_clock 400
 wait 2
-expect mech_goal_siege == 1
+expect ms_step == 1
 # A second siege, accepted and not held to the end: a guard job.
-mech_generate siege
-mech_accept siege
-expect mech_active_siege == 2
+ms_offer drone_siege
+ms_accept drone_siege
+expect ms_active_drone_siege == 2
 expect settle_behind == 0
 # Spec 2706: the ENGAGE dialog toward the next band counts both.
 expect settle_jump_leaves == 2
@@ -25,7 +25,7 @@ jump
 waitfor sector == 2 25
 pause off
 wait 2
-expect mech_active_siege == 0
+expect ms_active_drone_siege == 0
 expect settle_behind == 0
 expect settle_unpaid == 1
 expect settle_news == 1

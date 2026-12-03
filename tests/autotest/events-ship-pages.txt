@@ -32,7 +32,7 @@ choose last
 expect ev_pending == 0
 event defector
 expect ev_carrier == 1
-# Spec 2605: the pod is the mod's Escape Pod design, spawned from content (spawns.rules EscapePod).
+# Spec 2605: the pod is the mod's Escape Pod design, spawned from content (EventSpawns.EscapePod).
 design_track hc_escape_pod
 expect design_live == 1
 choose last

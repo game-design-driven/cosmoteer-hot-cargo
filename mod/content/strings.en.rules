@@ -3,4 +3,6 @@ HotCargoContent
 {
 	Name = "{content_name}"
 	Desc = "{content_desc}"
+	// Spec 2630: the line of a vanilla objective that content gives a line (ContentVanillaLines).
+	Line = "{content_line}"
 }

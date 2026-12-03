@@ -185,7 +185,7 @@ static class TracerBeacon
     {
         if (sim != run.Game.Sim) return;
         var s = run.State.Events;
-        int units = HandOverObjective.FleetUnits(sim, Id);
+        int units = FleetHold.Units(sim, Id);
         double now = run.State.GameSeconds;
         if (units == 0) { s.TracerPingSeconds = -1; return; }
         if (s.TracerPingSeconds < 0) { s.TracerPingSeconds = now + PingSeconds; return; }

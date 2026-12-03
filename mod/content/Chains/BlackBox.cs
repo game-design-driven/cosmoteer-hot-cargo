@@ -78,7 +78,7 @@ sealed class BlackBox : Story
 		});
 		recorderStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainBlackBox"),
+			Mission = StageMissions.BlackBox,
 			Title = "The Black Box",
 			Text = "Salvage the flight recorder from a dead corporate hunter, and bring it to the broker.\nA security drone guards the wreck, one tier tougher.",
 			Terms = new() { AcceptFee = 0.2f, FlatHeat = 5f, TrailWeight = 1f, InformantChance = 0.1f },
@@ -112,7 +112,7 @@ sealed class BlackBox : Story
 		});
 		courierStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainCourierHit"),
+			Mission = StageMissions.CourierHit,
 			Title = "Courier Run",
 			Text = "Destroy the corporate courier's escorts. Keep the courier whole.\nIts crew then pushes the cargo out: pick it up.",
 			Where = StageWhere.Arrival,
@@ -126,7 +126,7 @@ sealed class BlackBox : Story
 		});
 		stingStage.Is(new()
 		{
-			Mission = Legacy.Mission("ChainAmbush"),
+			Mission = StageMissions.Ambush,
 			Title = "The Sting",
 			Text = "Destroy the corporate ships at the meeting point.\nThey came for the recorder, not to talk.",
 			Where = StageWhere.Arrival,

@@ -1,10 +1,5 @@
 namespace HotCargo.Worlds;
 
-/// <summary>State of a pass hold (spec 222). Started is true once a player ship entered the pass.</summary>
-public readonly record struct PassState(float HeldSeconds, float EmptySeconds, bool Started);
-
-public enum PassOutcome { Waiting, Holding, Won, Lost }
-
 /// <summary>Pure math of the system archetypes. No game types, so the unit tests run it on the Mac.</summary>
 public static class WorldsModel
 {
@@ -88,27 +83,6 @@ public static class WorldsModel
         return Math.Clamp((edgeRadius - distance) / (edgeRadius - killRadius), 0f, 1f);
     }
 
-    /// <summary>
-    /// Spec 222: one step of a pass hold. Time counts while a player ship is in the pass. After the first entry,
-    /// an empty pass counts toward the loss, and a return resets that count.
-    /// </summary>
-    public static (PassState State, PassOutcome Outcome) PassStep(PassState s, bool inside, float dt, float holdSeconds, float lostSeconds)
-    {
-        if (dt < 0f) throw new ArgumentOutOfRangeException(nameof(dt), dt, "time step must not be negative");
-        if (inside)
-        {
-            var held = s with { HeldSeconds = s.HeldSeconds + dt, EmptySeconds = 0f, Started = true };
-            return (held, held.HeldSeconds >= holdSeconds ? PassOutcome.Won : PassOutcome.Holding);
-        }
-        if (!s.Started) return (s, PassOutcome.Waiting);
-        var empty = s with { EmptySeconds = s.EmptySeconds + dt };
-        return (empty, empty.EmptySeconds >= lostSeconds ? PassOutcome.Lost : PassOutcome.Holding);
-    }
-
-    /// <summary>Spec 222: raider waves due between two hold times, one every interval of holding.</summary>
-    public static int WavesDue(float heldBefore, float heldAfter, float interval) =>
-        interval <= 0f ? 0 : Math.Max(0, (int)MathF.Floor(heldAfter / interval) - (int)MathF.Floor(heldBefore / interval));
-
     /// <summary>Distance from a point to the segment from A to B. Spec 221: a current band is all points within half its width of its axis.</summary>
     public static float DistanceToSegment(float px, float py, float ax, float ay, float bx, float by)
     {
@@ -126,16 +100,5 @@ public static class WorldsModel
         z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
         z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
         return z ^ (z >> 31);
-    }
-
-    /// <summary>
-    /// Spec 2442: where a convoy enters and leaves a pass of the belt: <paramref name="runLength"/> from the pass center, entry on the far side
-    /// from the system center (0, 0), exit on the near side.
-    /// </summary>
-    public static (System.Numerics.Vector2 Entry, System.Numerics.Vector2 Exit) PassRun(System.Numerics.Vector2 passCenter, float runLength)
-    {
-        if (runLength <= 0f) throw new ArgumentOutOfRangeException(nameof(runLength), runLength, "must be above 0");
-        var outward = passCenter == System.Numerics.Vector2.Zero ? System.Numerics.Vector2.UnitX : System.Numerics.Vector2.Normalize(passCenter);
-        return (passCenter + outward * runLength, passCenter - outward * runLength);
     }
 }

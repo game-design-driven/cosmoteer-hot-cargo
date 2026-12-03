@@ -15,6 +15,18 @@ internal sealed record AnyOrderNode(IReadOnlyList<StepNode> Branches) : StepNode
 /// <summary>Vanilla DefeatShips: a defeat of a spawn of the offer.</summary>
 internal sealed record VanillaDefeatNode(Step Step, DefeatStep Defeat) : StepNode;
 
+/// <summary>Vanilla DeliverResources: the players bring a resource to a station.</summary>
+internal sealed record VanillaBringNode(Step Step, BringStep Bring) : StepNode;
+
+/// <summary>Vanilla ProtectShips: the mission fails when a ship of an offer spawn dies.</summary>
+internal sealed record VanillaProtectNode(Step Step, ProtectStep Protect) : StepNode;
+
+/// <summary>The hand-over runtime (rules type HotCargoHandOver), shared with the rules missions that are not content yet.</summary>
+internal sealed record VanillaHandOverNode(Step Step, HandOverStep HandOver) : StepNode;
+
+/// <summary>Vanilla TimeLimit around a node: it fails when the time runs out (spec 2630).</summary>
+internal sealed record TimeLimitNode(float Seconds, StepNode Inner) : StepNode;
+
 /// <summary>Vanilla ReceiveRewards.</summary>
 internal sealed record CollectPayNode(Step Step) : StepNode;
 
@@ -53,6 +65,10 @@ internal sealed class StepTree
         SequenceNode s => s.Items.SelectMany(Flatten),
         AnyOrderNode a => a.Branches.SelectMany(Flatten),
         VanillaDefeatNode v => [(v.Step, -1)],
+        VanillaProtectNode p => [(p.Step, -1)],
+        VanillaBringNode b => [(b.Step, -1)],
+        VanillaHandOverNode h => [(h.Step, -1)],
+        TimeLimitNode l => Flatten(l.Inner),
         CollectPayNode c => [(c.Step, -1)],
         TrackNode t => t.Steps.Select(s => (s, t.Index)),
         _ => throw new InvalidOperationException($"unknown step node {node.GetType().Name}"),
@@ -75,17 +91,29 @@ internal sealed class StepTree
             {
                 CollectPayStep => new CollectPayNode(step),
                 DefeatStep d when _offerSpawns.Contains(d.Target) => new VanillaDefeatNode(step, d),
+                ProtectStep p => new VanillaProtectNode(step, p),
+                BringStep b => new VanillaBringNode(step, b),
+                HandOverStep h => new VanillaHandOverNode(step, h),
                 AllStep a => new AnyOrderNode([.. a.Branches.Select(Sequence)]),
                 _ => null,
             };
-            if (node is null)
+            if (node is null && step.Definition?.TimeLimitSeconds is null)
             {
                 run.Add(step);
                 AddThen(step, run);
                 continue;
             }
             Flush();
-            items.Add(node);
+            if (node is null)
+            {
+                // A content step with a time limit is a track of its own (with the steps that its outcomes start) inside the vanilla TimeLimit.
+                run.Add(step);
+                AddThen(step, run);
+                node = new TrackNode(_tracks.Count, [.. run]);
+                _tracks.Add([.. run]);
+                run.Clear();
+            }
+            items.Add(step.Definition?.TimeLimitSeconds is { } limit ? new TimeLimitNode(limit, node) : node);
         }
         Flush();
         return items.Count == 1 ? items[0] : new SequenceNode(items);
@@ -105,9 +133,9 @@ internal sealed class StepTree
                 _problems.Add((then, "two outcomes start the step (or it starts itself): a step runs once, so give each outcome its own step"));
                 continue;
             }
-            if (then.Definition is CollectPayStep or AllStep || then.Definition is DefeatStep d && _offerSpawns.Contains(d.Target))
+            if (then.Definition is CollectPayStep or AllStep or ProtectStep or HandOverStep or BringStep || then.Definition is DefeatStep d && _offerSpawns.Contains(d.Target) || then.Definition?.TimeLimitSeconds is not null)
             {
-                _problems.Add((then, "an outcome starts only a content step: not CollectPay, All, or a defeat of an offer spawn"));
+                _problems.Add((then, "an outcome starts only a content step: not CollectPay, All, Protect, HandOver, Bring, a defeat of an offer spawn, or a step with a time limit"));
                 continue;
             }
             run.Add(then);

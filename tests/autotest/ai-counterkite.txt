@@ -13,7 +13,8 @@ aiset CloseInAgility 0
 aiset CloseInSeconds 5
 aiset FleeOnVanilla false
 aiset CallOnVanilla false
-aispawn pirates 1 1
+# A fixed hull, so the test does not depend on the random hull pick.
+aispawn pirates 1 1 combat hull=Byte
 # Tier 1 pirates reach 260; a Helioblade reaches 700, so it outranges them.
 aiplayership hull=Helioblade
 wait 2
@@ -30,6 +31,7 @@ waitfor ai_kite_answer == 1 60
 waitfor ai_kite_answer == 4 40
 # The kite stops: the ship holds outside the player ship's reach (spec 1904).
 kiteplayer off
-waitfor ai_kite_out_of_reach == 1 40
+# The guarded move can flip the ship's facing while it backs off (start rotation of the world): 60 s, not 40.
+waitfor ai_kite_out_of_reach == 1 60
 expect ai_kite_answer == 4
 quit

@@ -149,7 +149,7 @@ public sealed class EventsTunables
     [Serialize(Optional = true)] public int RelicMinSector = 2;
     /// <summary>
     /// Distance at which the vault senses the relic ship and the special message shows. Below the relic spawn distance
-    /// (5000 x SystemScale, mod/events/spawns.rules), so the message never shows at the spawn.
+    /// (5000 x SystemScale, the content spawn EventSpawns.Relic), so the message never shows at the spawn.
     /// </summary>
     [Serialize(Optional = true)] public float RelicMessageDistance = 2000f;
     /// <summary>Distance at which the relic event opens.</summary>

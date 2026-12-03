@@ -29,7 +29,7 @@ internal sealed class EscortHail : IHailProvider, ISharedChoiceDomain
         foreach (Mission m in run.Mode.Missions)
             if (m.Completion == CompletionState.InProgress)
                 foreach (var o in m.Objectives) o.GetObjectives(found);
-        return found.OfType<IMeetingEscort>().FirstOrDefault(o => o.Waiting && o.Escort.ShipID == ship);
+        return found.OfType<IMeetingEscort>().FirstOrDefault(o => o.Waiting && o.Escort?.ShipID == ship);
     }
 
     /// <summary>The ship is the escort of an accepted escort mission that is in progress, waiting or under way (spec 1885). Sim state only.</summary>
@@ -39,7 +39,7 @@ internal sealed class EscortHail : IHailProvider, ISharedChoiceDomain
         foreach (Mission m in run.Mode.Missions)
             if (m.Completion == CompletionState.InProgress)
                 foreach (var o in m.Objectives) o.GetObjectives(found);
-        return found.OfType<IMeetingEscort>().Any(o => ((Objective)o).Completion == CompletionState.InProgress && o.Escort.ShipID == ship);
+        return found.OfType<IMeetingEscort>().Any(o => ((Objective)o).Completion == CompletionState.InProgress && o.Escort?.ShipID == ship);
     }
 
     public static int Serial(ObjectID ship) => unchecked((int)(uint)ship);

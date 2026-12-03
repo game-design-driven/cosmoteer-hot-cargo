@@ -19,7 +19,6 @@
 		[
 			&<worlds/sysgen_worlds.rules>/TradeHub
 			&<worlds/sysgen_worlds.rules>/MiningBelt
-			&<worlds/sysgen_worlds.rules>/SolarZone
 			&<worlds/sysgen_worlds.rules>/DeepSpace
 		]
 	}
@@ -27,35 +26,4 @@
 		Action = Add
 		AddTo = "<nebulas/nebulas.rules>/NebulaTypes"
 		ToAdd = &<worlds/current.rules>/Current
-	}
-	{
-		Action = Overrides
-		OverrideIn = "<modes/career/mission_metatypes.rules>"
-		Overrides
-		{
-			HotCargoHoldPass
-			{
-				NameKey = "HotCargoWorlds/HoldPass"
-				DescriptionKey = "HotCargoWorlds/HoldPassDesc"
-				CategoryID = faction_wars
-			}
-			HotCargoClosePass
-			{
-				NameKey = "HotCargoWorlds/ClosePass"
-				DescriptionKey = "HotCargoWorlds/ClosePassDesc"
-				CategoryID = faction_wars
-			}
-			HotCargoSundive
-			{
-				NameKey = "HotCargoWorlds/Sundive"
-				DescriptionKey = "HotCargoWorlds/SundiveDesc"
-				CategoryID = exploration
-			}
-			HotCargoLairRaid
-			{
-				NameKey = "HotCargoWorlds/LairRaid"
-				DescriptionKey = "HotCargoWorlds/LairRaidDesc"
-				CategoryID = bounties
-			}
-		}
 	}

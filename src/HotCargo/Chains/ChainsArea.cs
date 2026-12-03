@@ -10,7 +10,7 @@ namespace HotCargo.Chains;
 
 /// <summary>
 /// Entry point of the Chains area: one story chain per trade or military station (CHAINS.md).
-/// Content: the chains and their pages in mod/content/Chains (spec 77), and the stage missions in mod/chains/missions.rules.
+/// Content: the chains, their pages and their stage missions in mod/content/Chains (spec 77).
 /// </summary>
 public static class ChainsArea
 {

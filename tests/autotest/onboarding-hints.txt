@@ -26,7 +26,7 @@ expect hint_hc_settings == 1
 # Comms with a station, with contract offers and Hot Cargo missions in the system.
 ev_tostation
 tostation
-hc_generate all
+ms_offer joint_strike
 wait 3
 comms open
 wait 2

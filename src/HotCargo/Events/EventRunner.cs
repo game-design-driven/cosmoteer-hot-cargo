@@ -142,7 +142,7 @@ public static class EventRunner
 
     /// <summary>
     /// The first trade station that a human ship comes near in a system visit rolls one Station event.
-    /// The first one in a system for the whole run also rolls a Courier Job offer (spec 85).
+    /// The first one in a system for the whole run also rolls the content station-visit offers (spec 85, the Courier Job).
     /// </summary>
     static void CheckStations(Run run, SimRoot sim)
     {
@@ -157,11 +157,7 @@ public static class EventRunner
             && !Factions.FactionsArea.Refuses(run, null, st));
         if (station is null) return;
         if (s.CourierNodes.Add(node) && !Dev.TestWorld.MissionsOff(run.Game))
-        {
-            float roll = sim.Rand.Single();
-            if (roll < run.T.Events.CourierChance) OfferCourier(sim, station);
-            else Log.Info($"events: courier roll {roll:0.00} >= chance {run.T.Events.CourierChance:0.00}, no offer");
-        }
+            (ContentOffers.StationVisited ?? throw new InvalidOperationException("the content station-visit offers are not bound"))(run, sim, station, false);
         // Spec 69: in the run's first system the Station roll waits for the start cooldown, so a station next to the start does not use it up.
         if (node.Equals(s.StartNode) && !s.StationRolled.Contains(node)
             && !EventModel.CooldownOver(run.State.GameSeconds, s.LastEventSeconds, run.T.Events.CooldownSeconds)) return;
@@ -170,17 +166,6 @@ public static class EventRunner
             TryTrigger(run, sim, EventTrigger.Station, Chance(run, sim, run.T.Events.StationEventChance), limited: true, carrier: station.UniqueID);
     }
 
-    /// <summary>
-    /// Puts a Courier Job into the station's mission list: the Courier generator in spawns.rules spawns the contact far away
-    /// and a mission offer at the nearest trade station (the one the players reached).
-    /// </summary>
-    internal static void OfferCourier(SimRoot sim, Ship station)
-    {
-        EventLibrary.Spawn(CourierSpawn).Generate(sim, sim.Rand, loadInstantly: true, rootLoc: station.DetWorldCenter, addExistingSpawnTags: true);
-        Log.Info($"courier job offered at {station.Metadata.PlainShipName}");
-    }
-
-    public const string CourierSpawn = "Courier";
 
     /// <summary>
     /// Spec 2504, 2505: the Arrival point of a new sector first tries a callback, while the big event pacer allows one. An Arrival point
@@ -544,7 +529,8 @@ public static class EventRunner
             Tech = vaults.Sum(g => g.Resources),
             VaultSpace = vaults.Sum(g => g.MaxResources - g.Resources),
             Crew = run.Game.HumanPlayersIndexes.Sum(sim.Crew.CountCrewForPlayer),
-            Bunks = ships.Sum(sh => sh.Crew.RemainingCrewCapacity),
+            // A ship can hold more crew than its bunks (it lost crew quarters): it has no free bunk, not a negative count.
+            Bunks = ships.Sum(sh => Math.Max(0, sh.Crew.RemainingCrewCapacity)),
             Heat = run.State.Heat,
             Sector = run.State.SectorIndex,
             Resources = resources,
@@ -809,7 +795,7 @@ public static class EventRunner
             foreach (var ship in ships)
             {
                 if (done == amount) break;
-                done += ship.Crew.CreateCrewsAtRandomParts(Math.Min(amount - done, ship.Crew.RemainingCrewCapacity));
+                done += ship.Crew.CreateCrewsAtRandomParts(Math.Min(amount - done, Math.Max(0, ship.Crew.RemainingCrewCapacity)));
             }
         }
         else
@@ -903,8 +889,8 @@ public static class EventRunner
     }
 
     /// <summary>
-    /// Runs a generator from spawns.rules around a ship of the player who chose (spec 2241). Existing tags (player_ship and others) are
-    /// visible to its spawners.
+    /// Runs a content spawn around a ship of the player who chose (spec 2241), or starts a content mission there (spec 2626).
+    /// Existing tags (player_ship and others) are visible to its spawners.
     /// </summary>
     static void Spawn(Run run, SimRoot sim, string name, ulong seed, int playerIndex)
     {
@@ -914,7 +900,9 @@ public static class EventRunner
             Log.Info($"event spawn {name} skipped: no working player ship");
             return;
         }
-        EventLibrary.Spawn(name).Generate(sim, new FastRand(seed, 0x5350_4157UL), loadInstantly: true, rootLoc: at, addExistingSpawnTags: true);
+        var rand = new FastRand(seed, 0x5350_4157UL);
+        if (EventLibrary.Mission(name) is { } start) start(sim, rand, at);
+        else EventLibrary.Spawn(name).Generate(sim, rand, loadInstantly: true, rootLoc: at, addExistingSpawnTags: true);
         Log.Info($"event spawn {name} at {at}");
     }
 

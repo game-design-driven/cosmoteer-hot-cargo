@@ -7,11 +7,10 @@ closepanel
 wait 1
 ev_set Enabled false
 godmode on
-mech_generate siege
-mech_generate guard
-wait 2
-mech_accept siege
-mech_accept guard
+ms_offer drone_siege
+ms_offer claim_jumpers
+ms_accept drone_siege
+ms_accept claim_jumpers
 wait 2
 pause on
 missionlog open

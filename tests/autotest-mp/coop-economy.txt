@@ -130,7 +130,7 @@ waitfor ev_courier_offers >= 1 20
 # No informant (the rules give the Courier Job 15 %). The job stays open, and a sell-out in a later step adds heat and a
 # hunter wave at a random time: the roll uses the sim random state, which changes with the real-time co-op timing.
 wait 2
-mp contract_pick any HotCargoCourier
+mp contract_pick any hc_c_courier
 mp contract_terms informant 0
 # Earlier steps fill the holds (stripped cargo, loot); the job needs a free slot for the case (spec 1101).
 mp ev_storage_room 2
@@ -179,12 +179,15 @@ step content.stash
 mp ms_force rumoured_stash
 waitfor ms_active == 1 20
 on 1 waitfor ms_active == 1 30
+# The Rescue Tow of events.rescue stays in the log after its tug died (spec 2352), and its step still runs: name this mission.
+mp ms_use rumoured_stash
 mp ms_when hit 0
 mp ms_step
 waitfor ms_state == 1 30
 on 1 waitfor ms_state == 1 30
 expect ms_paid == 0
 on 1 expect ms_paid == 0
+mp ms_use any
 
 step events.signal-wreck
 # Spec 2353 to 2355: a signal spawns a Hunter Wreck in the sim tick, with the same hulk on both machines. The client reads a Hunter
@@ -454,21 +457,21 @@ step settle.left
 mprestart
 # No godmode: it stays on across a restart, and tech.left-all needs the run loss that it blocks.
 mp ev_set Enabled false
-mp mech_generate siege
-mp mech_accept siege
-mp mech_hold_goto
+mp ms_offer drone_siege
+mp ms_accept drone_siege
+mp ms_goto
 wait 3
-mp mech_hold_skip 400
-waitfor mech_goal_siege == 1 30
-on 1 waitfor mech_goal_siege == 1 30
+mp ms_clock 400
+waitfor ms_step == 1 30
+on 1 waitfor ms_step == 1 30
 # The siege post can lie within LatePayRange of a station of its client; then the late pay rolls in the same second and the record
 # is gone before the check. A tiny range holds the record until settle_client_here.
 mp settle_set LatePayRange 1
 mp settle_leave
 waitfor settle_unpaid == 1 30
 on 1 waitfor settle_unpaid == 1 30
-expect mech_active_siege == 0
-on 1 expect mech_active_siege == 0
+expect ms_active_drone_siege == 0
+on 1 expect ms_active_drone_siege == 0
 mp settle_set LatePayRange 3000
 mp settle_force 0
 mp settle_client_here

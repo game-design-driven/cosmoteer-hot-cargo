@@ -6,35 +6,34 @@ newgame
 wait 8
 ev_set Enabled false
 godmode on
-hc_generate escort
-hc_accept escort
+ms_force convoy
 expect hc_escort_raiders == 0
-hc_escort_goto
+ms_goto
 pause off
 wait 3
-hc_escort_ready
+ms_ready
 # Just before the ambush point. The freighter flies on and springs the ambush itself.
-hc_escort_advance 0.25
+ms_advance 0.25
 # Spec 1887: the players walk behind it at a typical ship speed (70), and it keeps their pace.
 hc_guard_walk 70
 pause off
 # #308: the freighter flies on at once after the advance (a fresh move order, not the one from its old place). The advance sets the mark.
-waitfor hc_escort_progress > 150 15
+waitfor ms_progress > 150 15
 waitfor hc_escort_raiders >= 2 60
-hc_escort_diag ambush
+ms_diag ambush
 expect hc_escort_raiders_frozen == 0
 expect hc_raiders_vs_escort >= 2
 expect hc_raiders_vs_player >= 2
 # The players stop. The escort holds next to them, and the raiders come for it.
 hc_guard_walk 0
 waitfor hc_raiders_on_escort >= 1 45
-waitfor hc_escort_health < 100 90
-hc_escort_diag hit
-expect hc_escort_done == 0
-hc_escort_goto
-hc_escort_arrive
+waitfor ms_m_health < 100 90
+ms_diag hit
+expect ms_state == 0
+ms_goto
+ms_step
 wait 3
-expect hc_escort_done == 1
-expect hc_escort_marker == 0
+expect ms_state == 1
+expect ms_markers == 0
 expect hc_escort_raiders >= 1
 quit

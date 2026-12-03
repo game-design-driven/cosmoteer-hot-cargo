@@ -24,7 +24,7 @@
 	{
 		Action = Overrides
 		OverrideIn = "<modes/career/sectors/sysgen_military_stations.rules>/BaseMilitaryStation"
-		// The Joint Strike stronghold (missions/sysgen_hotcargo.rules) and the Deep Space lair (worlds/sysgen_worlds.rules) inherit this spawner.
+		// The content bases (Spawns.Base: Joint Strike, Listening Post) and the Deep Space lair (worlds/sysgen_worlds.rules) inherit this spawner.
 		Overrides
 		{
 			Distance = [0, "(&<contracts/system_scale.rules>/Scale) * 20000"]

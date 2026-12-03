@@ -1,0 +1,65 @@
+# Hold the Pass and Raid the Lair as content (spec 222, 224, spec 77). The pass: clear the raiders (the vanilla defeat), hold the
+# ring while waves come, and lose the pass when it stays empty. The lair: the map shows a search circle, a ship near the lair finds it,
+# then the vanilla defeat. Both offers find the world object they need (the pass ring, the lair station).
+# missions: random
+newgame run
+wait 8
+godmode
+ev_set Enabled false
+ms_always on
+# The lair is a world group with a chance: every archetype group spawns.
+worlds always
+worlds jumpto hc_mining_belt
+pause off
+expect ms_offers_hold_pass >= 1
+tune Worlds.PassHoldSeconds 40
+tune Worlds.PassWaveSeconds 15
+tune Worlds.PassLostSeconds 6
+ms_accept hold_pass
+ms_use hold_pass
+# The vanilla defeat shows the same pass that the hold reads.
+expect ms_area_off == 0
+# The raiders camp in the pass: the vanilla defeat comes first.
+ms_defeat raiders
+wait 3
+expect ms_m_started == 0
+ms_goto
+wait 18
+expect ms_m_started == 1
+expect ms_m_held_total >= 14
+# Spec 222: a wave every PassWaveSeconds of holding.
+expect ms_m_fired >= 1
+# Spec 2672: a save keeps the clock.
+save content_pass
+load content_pass
+wait 2
+pause off
+expect ms_m_held_total >= 14
+expect ms_state == 0
+ms_step
+wait 2
+expect ms_state == 1
+# The pass is lost when it stays empty after the first entry.
+ms_force hold_pass
+ms_defeat raiders
+wait 3
+ms_goto
+wait 3
+expect ms_m_started == 1
+worlds goto outside
+wait 9
+expect ms_state == 2
+ms_use any
+worlds jumpto hc_deep_space
+pause off
+expect worlds_lairs >= 1
+expect ms_offers_lair_raid >= 1
+ms_accept lair_raid
+ms_use lair_raid
+expect ms_step == 0
+ms_step
+wait 3
+expect ms_step == 1
+# Found: the vanilla defeat of the lair is the open step now.
+expect ms_state == 0
+quit

@@ -8,11 +8,11 @@ closepanel
 wait 1
 ev_set Enabled false
 godmode
-mech_generate miningescort
-mech_accept miningescort
-mech_mine_goto
+ms_offer mining_escort
+ms_accept mining_escort
+ms_goto
 pause off
-waitfor mech_mine_hailed == 1 60
+waitfor ms_m_hailed == 1 60
 wait 2
 pause on
 wait 1
@@ -20,7 +20,7 @@ mech_mine_camera 45
 wait 1
 screenshot mining-escort-ship
 pause off
-mech_mine_ready
+ms_ready
 mech_mine_field
 pause off
 waitfor mech_mine_ore >= 5 120

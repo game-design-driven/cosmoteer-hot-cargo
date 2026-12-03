@@ -13,7 +13,7 @@ sealed class RumouredStash : Story
 
     public override void Define()
     {
-        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1200, hidden: true) with
+        site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 1200, MarkerVisibility.Hidden) with
         {
             // Spec 105: distances from the center and gaps scale with the system size.
             Distance = Dist.System(3000),
@@ -58,7 +58,7 @@ sealed class RumouredStash : Story
 
         stash.Is(new()
         {
-            Offer = Offers.Board(Board.Bounty, at: Station.Trade, chance: t => t.Stash.OfferChance),
+            Offer = Offers.Board(Board.Bounties, at: Station.Trade, chance: t => t.Stash.OfferChance),
             Title = "Rumoured Stash",
             Text = $"A drunk at the bar sells you coordinates in the {Token.MissionSystem} system: a smuggler's cache, contents unknown, maybe tech. Others heard the rumour too. Go now, or the corporation gets there first.",
             // Spec 100: the rumour costs a little, and a stash grab is quiet.

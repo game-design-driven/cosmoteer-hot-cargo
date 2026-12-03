@@ -2,7 +2,7 @@
 # missions: random
 newgame
 wait 8
-hc_generate all
+ms_offer joint_strike
 ms_offer shady_bounty
 wait 3
 contract_stats start
@@ -45,11 +45,11 @@ expect contract_rival_offered == 0
 expect contract_rival_notices == 1
 # Spec 997: a new offer and the offers of its rules rival group name each other before the scan saves its terms. The pause stops the
 # scan. Sun Mining and the Mining Escort share the rules group ore_claims.
-mech_generate sunmining
+ms_offer sun_mining
 wait 2
 pause on
 waitreal 1
-mech_generate miningescort
+ms_offer mining_escort
 expect contract_unsaved_rivals >= 1
 invariants_check
 expect invariants_broken == 0

@@ -3,8 +3,11 @@ using Cosmoteer.Data;
 using Cosmoteer.Generators.Simulation;
 using Cosmoteer.Resources;
 using Cosmoteer.Ships.Parts;
+using Cosmoteer.Simulation;
 using Halfling;
+using Halfling.Geometry;
 using Halfling.ObjectText;
+using Halfling.Random;
 using Halfling.Serialization;
 
 namespace HotCargo.Events;
@@ -168,7 +171,7 @@ public sealed class OutcomeRules
     [Serialize(Optional = true)] public string DropNear = "";
     /// <summary>Fraction of max health taken from a few random parts of the biggest player ship. Parts keep 1 health. Vaults are skipped.</summary>
     [Serialize(Optional = true)] public float HullDamage;
-    /// <summary>A generator name in mod/events/spawns.rules. It spawns around the player fleet.</summary>
+    /// <summary>The ID of a content spawn (<see cref="EventLibrary.ContentSpawns"/>) or mission. It spawns around the player fleet.</summary>
     [Serialize(Optional = true)] public string Spawn = "";
     /// <summary>An event ID that opens next, as a follow-up page. This outcome's text leads it.</summary>
     [Serialize(Optional = true)] public string Next = "";
@@ -310,7 +313,7 @@ public sealed class EventRules
     [Serialize(Optional = true)] public EventTrigger Trigger;
     [Serialize(Optional = true)] public EventCategory Category;
     /// <summary>
-    /// A generator in spawns.rules for the ship that carries the page (spec 767). It spawns when the page opens; its ship must have
+    /// The ID of the content spawn of the ship that carries the page (spec 767). It spawns when the page opens; its ship must have
     /// the tag hc_ev_carrier. The page shows in that ship's comms, not in the event window.
     /// </summary>
     [Serialize(Optional = true)] public string Carrier = "";
@@ -356,8 +359,8 @@ public sealed class EventRules
 }
 
 /// <summary>
-/// Event content: the pages of the mission content (mod/content, spec 77), which the Content area binds at load, and spawn generators
-/// from mod/events/spawns.rules, which C# reads on first use. A change needs a game restart.
+/// Event content: the pages and the spawns of the mission content (mod/content, spec 77), which the Content area binds at load. A change
+/// needs a game restart.
 /// Limit: text is English and lives in the content files, not in a strings file. Revisit if the mod gets translations.
 /// </summary>
 public static class EventLibrary
@@ -368,10 +371,8 @@ public static class EventLibrary
 
     static Dictionary<string, EventRules>? _events;
     static EventRules[] _ordered = [];
-    static readonly Dictionary<string, SimulationGenerator> Spawns = new(StringComparer.Ordinal);
 
     public static string EventsPath => "mod/content (pages)";
-    public static string SpawnsPath => Path.Combine(Mod.ModRoot, "events", "spawns.rules");
 
     /// <summary>Set when loading failed. Events stay off for the rest of the game (spec 78), so the error shows once.</summary>
     public static string? LoadError { get; private set; }
@@ -398,15 +399,33 @@ public static class EventLibrary
     public static EventRules Get(string id) =>
         Events.TryGetValue(id, out var e) ? e : throw new InvalidDataException($"no event with ID '{id}' in {EventsPath}");
 
-    internal static SimulationGenerator Spawn(string name)
+    /// <summary>Spec 2613: the page that a C# area opens through its slot.</summary>
+    public static EventRules Get(Core.PageSlot slot) => Get(slot.EventId);
+
+    /// <summary>Spec 2624: the content spawns by ID, bound by the Content area. Null: no content loaded.</summary>
+    internal static IReadOnlyDictionary<string, Func<SimulationGenerator>>? ContentSpawns;
+
+    /// <summary>The generator of a content spawn that a page, a hulk kind or a test names by its ID.</summary>
+    internal static SimulationGenerator Spawn(string name) =>
+        (ContentSpawns ?? throw new InvalidDataException("no mission content is loaded (see the content errors)")).TryGetValue(name, out var g) ? g()
+        : throw new InvalidDataException($"no content spawn with ID '{name}'");
+
+    /// <summary>
+    /// Spec 2626: how to start a content mission that a page outcome names, under its metatype name (hc_c_*, never the ID of a
+    /// content spawn): the sim, a random source and the place of the player who chose. A content reload replaces it.
+    /// </summary>
+    internal static void AddMission(string name, Action<SimRoot, Rand, Vector2> start) => Missions[name] = start;
+
+    /// <summary>Validation: an outcome names a content mission, or a content spawn.</summary>
+    internal static void CheckSpawn(string name)
     {
-        if (Spawns.TryGetValue(name, out var g)) return g;
-        g = App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(new OTFile(SpawnsPath), name)
-            ?? throw new InvalidDataException($"spawn '{name}' missing in {SpawnsPath}");
-        if (g.Spawners is not { Length: > 0 }) throw new InvalidDataException($"spawn '{name}' has no Spawners in {SpawnsPath}");
-        Spawns[name] = g;
-        return g;
+        if (Mission(name) is null) Spawn(name);
     }
+
+    /// <summary>The start of a content mission with this name, or null for a content spawn.</summary>
+    internal static Action<SimRoot, Rand, Vector2>? Mission(string name) => Missions.GetValueOrDefault(name);
+
+    static readonly Dictionary<string, Action<SimRoot, Rand, Vector2>> Missions = new(StringComparer.Ordinal);
 
     /// <summary>Spec 2621: the pages of the mission content (mod/content), bound by the Content area. Null: no content loaded.</summary>
     internal static IReadOnlyList<EventRules>? FromContent;
@@ -418,8 +437,6 @@ public static class EventLibrary
         foreach (var e in ordered)
             if (!map.TryAdd(e.ID, e)) throw new InvalidDataException($"event ID '{e.ID}' is used twice in the content");
         foreach (var e in ordered) Validate(e, map);
-        Spawn(EventRunner.CourierSpawn);
-        Spawn(Abandoned.RelicSpawn);
         _ordered = [.. ordered];
         Log.Info($"events loaded: {map.Count} events, {map.Values.Count(e => e.Trigger != EventTrigger.None)} with a trigger");
         return map;
@@ -502,7 +519,7 @@ public static class EventLibrary
                 if (outcome.OfferPrice && e.Offer != OfferKind.ResearchSale) throw new InvalidDataException($"{oat}: OfferPrice needs Offer = ResearchSale");
                 if (outcome.BuyerPrice is < 0 or > 1) throw new InvalidDataException($"{oat}: BuyerPrice must be 0 (no change) or above 0 and at most 1");
                 foreach (var r in outcome.Resources) ValidateResource(r.ID, oat);
-                if (outcome.Spawn.Length > 0) Spawn(outcome.Spawn);
+                if (outcome.Spawn.Length > 0) CheckSpawn(outcome.Spawn);
                 if (outcome.Effect.Length > 0 && !EventRunner.Effects.ContainsKey(outcome.Effect)) throw new InvalidDataException($"{oat}: no effect '{outcome.Effect}' (EventRunner.Effects)");
                 if (outcome.HandOverPay < 0 || outcome.HandOverPay > 0 && !outcome.HandOver) throw new InvalidDataException($"{oat}: HandOverPay needs HandOver and must not be negative");
                 if (outcome.ContactTurns != ContactReaction.None && (outcome.HandOver || e.HailTarget != HailTarget.Contact))

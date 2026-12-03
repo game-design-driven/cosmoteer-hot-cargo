@@ -10,11 +10,11 @@ ev_set Enabled false
 scav_set FactionEnabled false
 th_set JoinChance 0
 godmode
-mech_generate miningescort
-mech_accept miningescort
-mech_mine_goto
+ms_offer mining_escort
+ms_accept mining_escort
+ms_goto
 pause off
-waitfor mech_mine_hailed == 1 60
+waitfor ms_m_hailed == 1 60
 wait 2
 pause on
 wait 1

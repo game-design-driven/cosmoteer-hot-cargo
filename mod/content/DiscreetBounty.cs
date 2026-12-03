@@ -28,7 +28,7 @@ sealed class DiscreetBounty : Story
 			Children = [area],
 		});
 		// The target area: the target patrols inside it, so the area center stays within its radius less the patrol radius.
-		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: AreaSize, hidden: true) with
+		area.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: AreaSize, MarkerVisibility.Hidden) with
 		{
 			DistanceMax = AreaSize - PatrolRadius,
 			RemoveWith = Target,
@@ -54,7 +54,7 @@ sealed class DiscreetBounty : Story
 
 		bounty.Is(new()
 		{
-			Offer = Offers.Board(Board.Bounty, at: Station.Trade, chance: t => t.Missions.ShadyOfferChance),
+			Offer = Offers.Board(Board.Bounties, at: Station.Trade, chance: t => t.Missions.ShadyOfferChance),
 			Title = "Discreet Bounty",
 			Text = $"Destroy the <b>{Token.Ship(Target)}</b>. No faction, no questions.\nIt can be a corporate trap.",
 			// Spec 100: an illegal hit. The client wants buy-in money, and the job is noisy. No informant roll: the trap is this offer's own sell-out.

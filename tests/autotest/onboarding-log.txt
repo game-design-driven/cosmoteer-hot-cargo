@@ -27,7 +27,7 @@ tech sell 1
 wait 25
 expect runlog_sale == 1
 # A contract accept.
-hc_generate all
+ms_offer joint_strike
 wait 3
 contract_money 500000
 contract_pick any

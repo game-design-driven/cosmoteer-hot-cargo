@@ -7,7 +7,7 @@ mod/                       rules content; scripts/assemble-mod.sh builds mod.rul
   <area>/                  one folder for each area, named like its src/HotCargo folder in lowercase
   <area>/actions.rules     the Actions of each area
   <area>/strings.en.rules  the strings of each area
-  missions/mechanics/      mechanics missions (sysgen_mechanics.rules), Helion Ore, Prototype Core
+  missions/mechanics/      Helion Ore, its asteroids, Prototype Core, the miner AI
   tactics/ai_hunter.rules  hunter AI (HotCargoHunter)
   tactics/ai_vanilla.rules enemy AI modules and tactics that actions.rules appends to the vanilla combat AIs
 src/HotCargo.Loader/       startup hook entry point, assembly resolve

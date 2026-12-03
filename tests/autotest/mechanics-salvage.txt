@@ -1,4 +1,4 @@
-# Tow (spec 134) and capture (spec 135, 2380: the bank takes the freighter at the station).
+# Salvage Rights (spec 134, content) and capture (spec 135, 2380: the bank takes the freighter at the station).
 # missions: random
 newgame
 wait 8
@@ -7,43 +7,44 @@ ev_set Enabled false
 # claim jumpers share ore_claims). With rivals on, an open contract dismisses every new offer of its group.
 contract_set RivalsEnabled off
 godmode on
-mech_generate tow
-mech_accept tow
-mech_tow_goto
+ms_force salvage_rights
+ms_goto
 pause off
 wait 4
-expect mech_tow_junk == 1
-expect mech_goal_tow == 0
-mech_tow_deliver
+expect ms_m_junk == 1
+expect ms_state == 0
+ms_step
 wait 3
-expect mech_goal_tow == 1
+expect ms_state == 1
 # Tow failure: the hulk is destroyed.
-mech_generate tow
-mech_accept tow
-mech_tow_goto
+ms_force salvage_rights
+ms_goto
 wait 4
-mech_tow_remove
+ms_defeat hulk
 wait 2
-expect mech_state_tow == 2
+expect ms_state == 2
 # Tow failure: the time limit runs out.
-mech_generate tow
-mech_accept tow
-mech_expire tow
-expect mech_state_tow == 2
+ms_force salvage_rights
+ms_expire
+expect ms_state == 2
+# The board offers of the start system sit at a captured station: it stays in stasis, so it never takes a delivery. A neighbor
+# system has a working station.
+jump
+wait 8
 # Capture by surrender.
-mech_generate capture
-mech_accept capture
-mech_capture_goto
+ms_force repossession
+ms_goto
 wait 4
-expect mech_capture_hostile == 1
-mech_capture_surrender
+expect ms_m_hostile == 1
+# The freighter surrenders.
+ms_step
 wait 2
-expect mech_goal_capture == 1
+expect ms_step == 1
 # The surrendered freighter stays in the system (spec 2380). Alongside the bank's station it is delivered at once, with no comms step
 # (spec 1877: the shared arrival rule of ship deliveries).
 wait 10
 expect ev_handover == 0
-mech_capture_goto
+ev_goto hc_repo_freighter
 pause off
 wait 4
 ev_deliver_ship
@@ -51,13 +52,12 @@ pause off
 wait 3
 expect ev_handover == 1
 # Capture by crew: the freighter becomes a wreck, then the players' crew claim it.
-mech_generate capture
-mech_accept capture
-mech_capture_goto
+ms_force repossession
+ms_goto
 wait 4
-mech_capture_claim
+ms_claim
 wait 2
-expect mech_goal_capture == 1
+expect ms_step == 1
 # Player crew aboard: the bank waits until they are off, and the objective line says so. The claimed freighter is a player ship, so it
 # never goes into stasis.
 ev_delivered_crew 1
@@ -73,11 +73,10 @@ ev_delivered_crew 0
 wait 2
 expect ev_handover == 1
 # Capture failure: the freighter is destroyed.
-mech_generate capture
-mech_accept capture
-mech_capture_goto
+ms_force repossession
+ms_goto
 wait 4
-mech_capture_remove
+ms_defeat freighter
 wait 2
-expect mech_state_capture == 2
+expect ms_state == 2
 quit

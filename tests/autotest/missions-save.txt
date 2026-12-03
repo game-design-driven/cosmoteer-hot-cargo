@@ -1,10 +1,10 @@
-# Save and load with active Hot Cargo missions: the custom objectives (HotCargoEscort, and HotCargoContent of a sprung Discreet Bounty
-# trap) are saved in the mission log.
+# Save and load with active Hot Cargo missions: content missions (Convoy Duty, and a sprung Discreet Bounty trap) are saved in the
+# mission log with their step state.
 # missions: random
 newgame
 wait 8
-hc_generate all
-hc_accept escort
+ms_offer joint_strike
+ms_force convoy
 ms_offer shady_bounty
 ms_accept shady_bounty
 ms_when hit
@@ -16,7 +16,8 @@ save missions
 wait 3
 load missions
 wait 3
-expect hc_active_escort == 1
+expect ms_active_convoy == 1
+ms_use shady_bounty
 expect ms_active == 1
 expect ms_spawned == 3
 hc_mark
@@ -24,18 +25,19 @@ ms_defeat corporate
 wait 3
 expect ms_paid == 1
 expect hc_money_gain > 0
-hc_escort_goto
+ms_use convoy
+ms_goto
 # The game can pause by itself here (enemy spotted or a codex page, with default settings in test slots).
 pause off
 wait 5
 # Spec 1850: the freighter leaves only after a player answers its hail.
-hc_escort_ready
+ms_ready
 # Spec 1887: it keeps the pace of the nearest player ship, so the players walk along behind it.
 hc_guard_walk 40
 wait 2
-expect hc_escort_steering == 1
+expect ms_m_steering == 1
 hc_guard_walk 0
-hc_escort_arrive
+ms_step
 wait 3
-expect hc_escort_done == 1
+expect ms_state == 1
 quit

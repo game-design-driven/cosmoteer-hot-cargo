@@ -19,7 +19,7 @@ namespace HotCargo.Events;
 
 /// <summary>
 /// Entry point of the Events area: FTL-style choice events (EVENTS.md).
-/// Content: the pages in mod/content (spec 77), mod/events/spawns.rules (ships that outcomes spawn), sysgen_events.rules (signal POIs).
+/// Content: the pages in mod/content (spec 77), the content spawns (ships that outcomes spawn), sysgen_events.rules (signal POIs).
 /// Money in events is in "event money units": 1 = the middle of the standard mission pay at the sector tier, with the reward factors.
 /// </summary>
 public static class EventsArea
@@ -41,6 +41,8 @@ public static class EventsArea
     {
         EventShips.Register();
         ContentEffects.Tags.Add(EventHail.CarrierTag.ToString());
+        // Spec 2351: the content mission rescue_tow finds the firing ship by this tag.
+        ContentEffects.Tags.Add(RescueBeacon.TowedTag.ToString());
         Run.Hooks.NewRunStarted += EventRunner.OnNewRun;
         Run.Hooks.SystemEntered += EventRunner.OnSystemEntered;
         Run.Hooks.Tick += EventRunner.OnTick;
@@ -319,14 +321,15 @@ public static class EventsArea
         Autotest.Commands["ev_sector"] = arg => RequireRun().State.SectorIndex = Int(arg);
         // Courier Job (spec 85, 1100 to 1103): offers in station lists, accept the first, fly to the contact, and the hand-over state.
         Autotest.Fields["ev_courier_offers"] = () => CourierOffers(RequireSim()).Count();
-        // ev_courier_offer: the nearest live trade station offers a Courier Job now, without the roll. Run it with "mp" in co-op tests.
+        // ev_courier_offer: the nearest live trade station offers the station-visit offers (the Courier Job) now, without the roll. Run it
+        // with "mp" in co-op tests.
         Autotest.Commands["ev_courier_offer"] = _ =>
         {
             var sim = RequireSim();
             var at = SimQueries.FleetCenter(sim) ?? throw new InvalidOperationException("no player ships");
             var station = sim.Ships.Where(s => s.HasTag(new ID<SimObjectSpawner>("trade_station"))).OrderBy(s => s.DetWorldCenter.DistanceSquaredTo(at)).ThenBy(s => s.UniqueID).FirstOrDefault()
                 ?? throw new InvalidOperationException("no live trade station");
-            EventRunner.OfferCourier(sim, station);
+            (ContentOffers.StationVisited ?? throw new InvalidOperationException("the content station-visit offers are not bound"))(RequireRun(), sim, station, true);
         };
         // Accepts through the game's own accept input, as the comms window does, so the accept gate and the cargo load run (spec 1101).
         Autotest.Commands["ev_courier_accept"] = _ =>
@@ -835,16 +838,7 @@ public static class EventsArea
             return RequireRun().Mode.GetFactionReputation(faction);
         };
         Autotest.Commands["ev_rep_mark"] = _ => { double at = Autotest.Fields["ev_rep"](); Autotest.Fields["ev_rep_gain"] = () => Autotest.Fields["ev_rep"]() - at; };
-        // Tow Job (spec 88): state of the latest tow (0 in progress, 1 done, 2 failed), and moves that skip the actual towing.
-        Autotest.Fields["ev_tow_state"] = () => RequireTow().Completion switch
-        {
-            CompletionState.InProgress => 0,
-            CompletionState.Completed => 1,
-            CompletionState.Failed => 2,
-            var c => throw new InvalidOperationException($"unexpected tow state {c}"),
-        };
-        Autotest.Fields["ev_tow_dist"] = () => RequireTow() is var o && o.Towed.DetLocation() is { } at ? at.DistanceTo(o.Destination) : -1;
-        // ev_spawn <generator>: runs a generator from spawns.rules around the fleet, like a Spawn outcome. Test only.
+        // ev_spawn <content spawn ID>: runs the spawn around the fleet, like a Spawn outcome. Test only.
         Autotest.Commands["ev_spawn"] = arg =>
         {
             var sim = RequireSim();
@@ -858,40 +852,6 @@ public static class EventsArea
             var page = CurrentView() ?? throw new InvalidOperationException("no event page");
             string plain = EventView.Plain(page.Body) + "\n" + string.Join("\n", page.Choices.Select(c => EventView.Plain(c.Text)));
             Autotest.Check(plain.Contains(arg, StringComparison.Ordinal), $"event page shows '{arg}'");
-        };
-        // ev_tow_arrive: puts the towed ship and the player ships next to the destination station.
-        Autotest.Commands["ev_tow_arrive"] = _ =>
-        {
-            var o = RequireTow();
-            var towed = o.Towed.TargetShip ?? throw new InvalidOperationException("the towed ship is not live");
-            var sim = RequireSim();
-            // The station must be live to measure its hull (spec 1877). The towed ship comes with the players (alone it would go into stasis),
-            // then goes alongside once the station is live.
-            Vector2 near = o.Destination + new Vector2(1500f, 0);
-            Autotest.Teleport(towed, near);
-            foreach (var s in sim.Ships.HumanPlayerSignificantShips.ToList()) Autotest.Teleport(s, near + new Vector2(towed.WorldBoundingRadius + s.WorldBoundingRadius + 100f, 0));
-            // Needs sim time: run it with the game unpaused.
-            Autotest.WaitFor(() => Missions.ShipDelivery.StationAt(sim, o.Destination) is not null, 15, "the tow station is live", () =>
-            {
-                var station = Missions.ShipDelivery.StationAt(sim, o.Destination)!.DetWorldBoundingCircle;
-                Autotest.Teleport(towed, station.Center + new Vector2(station.Radius + towed.WorldBoundingRadius + 200f, 0));
-                Autotest.Wait(2);
-            });
-        };
-        // ev_tow_collect: the receive payment button at the tow's destination station (spec 1877: a delivery pays at a station). Test only.
-        Autotest.Commands["ev_tow_collect"] = _ =>
-        {
-            var o = RequireTow();
-            var m = o.Mission ?? throw new InvalidOperationException("the tow has no mission");
-            var station = Missions.ShipDelivery.StationAt(RequireSim(), o.Destination) ?? throw new InvalidOperationException("the tow station is not live; run ev_tow_arrive first");
-            RequireRun().Game.NetManager.EnqueueInput(new Cosmoteer.Modes.Career.Comms.CommMissionsTab.MPMissionPaymentInput(station, m));
-            Autotest.Wait(2);
-        };
-        Autotest.Commands["ev_tow_kill"] = _ =>
-        {
-            var towed = RequireTow().Towed.TargetShip ?? throw new InvalidOperationException("the towed ship is not live");
-            RequireSim().Ships.Remove(towed, dispose: true, handleLostShip: false);
-            Autotest.Wait(2);
         };
         // Wanted (spec 470-472): vanilla wanted status in this system, and the saved warning state.
         Autotest.Fields["ev_wanted"] = () => ((CareerSimModeManager)RequireSim().Mode).Wanted.IsLocalPlayerWanted ? 1 : 0;
@@ -1226,7 +1186,7 @@ public static class EventsArea
     }
 
     static readonly ID<SimObjectSpawner> CourierContactTag = new("hc_courier_contact");
-    static readonly ID<MissionMetatype> CourierType = new("HotCargoCourier");
+    static readonly ID<MissionMetatype> CourierType = new("hc_c_courier");
 
     static IEnumerable<(MissionList List, Mission Mission)> CourierOffers(SimRoot sim)
     {
@@ -1290,18 +1250,6 @@ public static class EventsArea
         var found = new List<HandOverObjective>();
         foreach (Mission m in RequireRun().Mode.Missions) m.GetObjectives(found);
         return found.Where(o => o.Completion == CompletionState.InProgress);
-    }
-
-    static TowObjective? _lastTow;
-
-    /// <summary>The latest tow objective in the mission log, or the last one seen: a completed mission leaves the log when it pays.</summary>
-    static TowObjective RequireTow()
-    {
-        var found = new List<TowObjective>();
-        foreach (Mission m in RequireRun().Mode.Missions)
-            foreach (var o in m.Objectives) o.GetObjectives(found);
-        _lastTow = found.LastOrDefault() ?? _lastTow;
-        return _lastTow ?? throw new InvalidOperationException("no accepted mission has a HotCargoTow objective");
     }
 
     /// <summary>The pending page as either surface shows it (the event window, or a carrier's comms), or the last result.</summary>

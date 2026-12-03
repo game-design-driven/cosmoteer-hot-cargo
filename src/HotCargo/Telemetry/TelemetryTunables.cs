@@ -95,7 +95,7 @@ public sealed class TelemetryTunables
         "HotCargo.Chains.ChainRunner:Resolve",
         "HotCargo.Journey.Buyer:Spawn",
         "HotCargo.Journey.Buyer:OnDelivered",
-        "HotCargo.Missions.Mechanics.HoldOutObjective:SpawnWave",
+        "HotCargo.Content.ContentObjective:SpawnWave",
     ];
 
     public void Validate(Action<bool, string> require)

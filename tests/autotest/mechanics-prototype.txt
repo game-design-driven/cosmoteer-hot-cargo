@@ -9,39 +9,44 @@ newgame
 wait 8
 ev_set Enabled false
 godmode on
+# The test checks the mission rules, not the fight: the players stay off the core (ms_goto 1000), because point-blank explosive shots of
+# the carrier splash its own core on the outer hull, and their turrets stay off.
+playerweapons off
+# The board offers of the start system sit at a captured station, which never takes a hand-over. A neighbor system has a working station.
+jump
+wait 8
 # Spec 1973: mission parts are never buildable.
 expect mission_parts >= 2
 expect mission_parts_buildable == 0
-mech_generate prototype
-mech_accept prototype
-expect mech_proto_core == 0
-mech_proto_goto
+ms_force prototype
+expect ms_m_installed == 0
+ms_goto 1000
 pause off
 wait 4
-expect mech_proto_core == 1
-# A player ship next to the core, on the hostile carrier: nothing happens. The old rule lifted it into the hold here.
-mech_proto_near
+expect ms_m_installed == 1
+# The players beside the carrier with the core on it: nothing happens. The old rule lifted it into the hold here. A second teleport onto
+# the core can crush it on a large carrier.
 wait 3
-expect mech_goal_prototype == 0
-expect mech_proto_loose == 0
-# Cut the core off: it floats as a piece of its own, and the objective follows it. Still nothing in the hold.
+expect ms_step == 0
+expect ms_m_loose == 0
+# Cut the core off: it floats as a piece of its own, and the step follows it. Still nothing in the hold.
 ev_mark
-mech_proto_cut
+ms_part_cut
 wait 3
-expect mech_proto_piece == 1
-expect mech_proto_core == 1
-expect mech_goal_prototype == 0
+expect ms_m_piece == 1
+expect ms_m_installed == 1
+expect ms_step == 0
 expect ev_res_yarden_zamir.prototype_core_cargo_gain == 0
 # Salvage it: one item drops loose, with no drop roll (econ difficulty scales vanilla salvage drops).
 rm_difficulty normal slow standard
-mech_proto_salvage
+ms_part_salvage
 wait 2
-expect mech_proto_loose == 1
-expect mech_proto_core == 0
-expect mech_goal_prototype == 0
-# Pick it up: the objective completes when a ship of the players holds it.
+expect ms_m_loose == 1
+expect ms_m_installed == 0
+expect ms_step == 0
+# Pick it up: the step completes when a ship of the players holds it.
 ev_collect yarden_zamir.prototype_core_cargo
-waitfor mech_goal_prototype == 1 10
+waitfor ms_step == 1 10
 expect ev_res_yarden_zamir.prototype_core_cargo_gain == 1
 # The broker takes it in the station's comms.
 ev_contact_goto
@@ -52,25 +57,23 @@ ev_comms carrier Hand it over.
 expect ev_handover == 1
 expect ev_res_yarden_zamir.prototype_core_cargo_gain == 0
 # Failure: a second carrier, and its core breaks.
-mech_generate prototype
-mech_accept prototype
-mech_proto_goto
+ms_force prototype
+ms_goto 1000
 wait 4
-expect mech_proto_core == 1
-mech_proto_break
+expect ms_m_installed == 1
+ms_part_break
 wait 2
-expect mech_state_prototype == 2
+expect ms_state == 2
 # Surrender: the carrier jettisons the core; it floats loose until the players take it.
-mech_generate prototype
-mech_accept prototype
-mech_proto_goto
+ms_force prototype
+ms_goto 1000
 wait 4
-expect mech_proto_core == 1
-mech_proto_surrender
+expect ms_m_installed == 1
+ms_surrender
 wait 1
-expect mech_proto_loose == 1
+expect ms_m_loose == 1
 ev_collect yarden_zamir.prototype_core_cargo
-waitfor mech_goal_prototype == 1 10
+waitfor ms_step == 1 10
 # Spec 1973: the check fails when a mission part is buildable.
 invariants_expect mission_part_buildable
 part_buildable_set yarden_zamir.prototype_core on

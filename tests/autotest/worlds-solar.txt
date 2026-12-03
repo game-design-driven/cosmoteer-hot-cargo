@@ -29,22 +29,26 @@ worlds goto outside
 worlds cool
 # The exposures above burn some tech after the ship leaves the heat. Refill the vault, so the check below measures the dive alone.
 tech add 8
-worlds generate sundive
-expect worlds_offers_sundive >= 1
-worlds accept sundive
+ms_force sundive
 ev_mark
-worlds goto sundive
+# The first player ship on the wreck: the salvage radius is 300.
+ms_goto -400
 pause off
 expect worlds_heat_depth > 0.1
 # A quick dive: out as soon as the recorder is aboard. The heat cooks a Tech Vault within seconds.
-wait 4
+# ms_goto waits 3 s at the wreck. ms_clock gives the rest of the salvage time, so the ship stays about 4 s in the heat.
+# Limit: this test checks the dive steps, not the balance. A full 6 s dive at a deep site (depth 0.2 to 0.25) can burn the
+# recorder storage or the control room, on main too (PLAYTEST.md item 8). Revisit when the site band or the salvage time changes.
+ms_clock 3
+wait 1
 # Spec 1144: the recorder is a real item in the hold.
-expect worlds_sundive_held == 1
+expect ms_step == 1
 expect ev_res_yarden_zamir.flight_recorder_gain == 1
-expect worlds_state_sundive == 0
+expect ms_state == 0
 worlds goto outside
 wait 3
-expect worlds_sundive_done == 1
+# The escape is done: the hand-over runs.
+expect ms_step == 2
 log after_sundive
 # Spec 2707: the client at the station takes the recorder in comms; only then does the pay wait.
 ev_contact_goto

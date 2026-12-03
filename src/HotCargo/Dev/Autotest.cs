@@ -328,7 +328,7 @@ public static class Autotest
     {
         var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length is not (3 or 4)) throw new InvalidOperationException("waitfor needs: field op value [timeout]");
-        if (!Fields.ContainsKey(parts[0])) throw new InvalidOperationException($"unknown field '{parts[0]}'");
+        if (!TryField(parts[0], out _)) throw new InvalidOperationException($"unknown field '{parts[0]}'");
         Compare(0, parts[1], parts[2]);
         double timeout = parts.Length == 4 ? double.Parse(parts[3], CultureInfo.InvariantCulture) : 60;
         Func<bool> done = () => Compare(Field(parts[0]), parts[1], parts[2]);
@@ -451,10 +451,14 @@ public static class Autotest
     /// A teleport into an unloaded area must not land on objects that load out of stasis around the ship, or they crush it.
     /// It also stays out of the heat zone of a sun (Worlds.HeatZone): the heat sets the ship on fire, and the fire kills crew. Under
     /// godmode the parts never burn out, so the fire never ends (friendly-troublemaker, #184).
-    /// It tries 16 directions on rings that grow by 150 from minDistance, and throws when 20 rings have no free point.
+    /// It tries 16 directions on rings that grow by 150 from minDistance, and throws when ClearSpotRings rings have no free point.
     /// Human ships are no obstacle by default (a teleport moves them all). avoidHumanShips: they are, for a new ship next to them.
     /// It reads only sim state, so the result is the same on every machine (co-op inputs can use it).
     /// </summary>
+    // 40 rings reach 5,850 past minDistance: a sun heat zone (edge 3,750 for the default sun) can cover every point of 20 rings
+    // (merge queue run 46995544258, mp:coop-economy, ev_signal 3,000 from a ship near the sun).
+    const int ClearSpotRings = 40;
+
     public static Halfling.Geometry.Vector2 ClearSpotNear(Cosmoteer.Simulation.SimRoot sim, Halfling.Geometry.Vector2 target, float minDistance, float shipRadius,
         bool avoidHumanShips = false)
     {
@@ -476,7 +480,7 @@ public static class Autotest
             }
         }
         foreach (var sun in Worlds.HeatZone.Suns(sim)) solids.Add((new(sun.Center, sun.EdgeRadius), "sun heat zone"));
-        for (int ring = 0; ring < 20; ring++)
+        for (int ring = 0; ring < ClearSpotRings; ring++)
         {
             float r = minDistance + ring * 150f;
             for (int k = 0; k < 16; k++)
@@ -491,7 +495,7 @@ public static class Autotest
                 if (ring == 0 && k == 0) Log.Info($"AUTOTEST clear spot: the first try {p} overlaps {string.Join(", ", blockers)}");
             }
         }
-        throw new InvalidOperationException($"no clear spot within {minDistance + 19 * 150f:0} of {target}");
+        throw new InvalidOperationException($"no clear spot within {minDistance + (ClearSpotRings - 1) * 150f:0} of {target}");
     }
 
     static void AddBaseCommands()
@@ -695,12 +699,31 @@ public static class Autotest
         ["paused"] = () => (Game ?? throw new InvalidOperationException("no game")).Sim.IsPaused.Confirmed ? 1 : 0,
     };
 
+    /// <summary>
+    /// Fields whose name starts with a prefix: the rest of the name is the argument (ms_m_held, ms_offers_survey). For values that the
+    /// loaded content or a running step names, so no list of names is kept.
+    /// </summary>
+    public static readonly Dictionary<string, Func<string, double>> FieldPrefixes = new(StringComparer.OrdinalIgnoreCase);
+
+    static bool TryField(string name, out Func<double> field)
+    {
+        if (Fields.TryGetValue(name, out field!)) return true;
+        foreach (var (prefix, f) in FieldPrefixes.OrderByDescending(p => p.Key.Length))
+            if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                string arg = name[prefix.Length..];
+                field = () => f(arg);
+                return true;
+            }
+        return false;
+    }
+
     static double Field(string name) =>
-        Fields.TryGetValue(name, out var f) ? f() : throw new InvalidOperationException($"unknown field '{name}'");
+        TryField(name, out var f) ? f() : throw new InvalidOperationException($"unknown field '{name}'");
 
     static bool Compare(double actual, string op, string value)
     {
-        double expected = Fields.TryGetValue(value, out var field) ? field() : double.Parse(value, CultureInfo.InvariantCulture);
+        double expected = TryField(value, out var field) ? field() : double.Parse(value, CultureInfo.InvariantCulture);
         return op switch
         {
             ">=" => actual >= expected, "<=" => actual <= expected, ">" => actual > expected,

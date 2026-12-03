@@ -16,6 +16,9 @@ namespace HotCargo.Missions.Mechanics;
 /// </summary>
 internal static class MinerWork
 {
+    /// <summary>Spec 1861: the free room in the miner's hold for the ore.</summary>
+    internal static int Room(Ship ship, ID<ResourceRules> ore) => AutonomyWorld.CargoRoom(ship, ore);
+
     /// <summary>The ore of the type in the miner's hold, also ore that its crew carry.</summary>
     internal static int OreHeld(Ship ship, ID<ResourceRules> ore) => ship.Resources.GetResourceTotal(ore, includeStored: true, includeCarried: true);
 

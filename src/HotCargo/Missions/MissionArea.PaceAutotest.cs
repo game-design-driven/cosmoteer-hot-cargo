@@ -21,15 +21,7 @@ public static partial class MissionArea
         [.. sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.AI is null && !HotCargo.Autonomy.Autonomous.IsAutonomous(s) ? 0 : 1).ThenBy(s => s.UniqueID)];
 
     /// <summary>Where the newest escort goes now: the convoy's stop or destination, the courier's jump point, the miner's field or station.</summary>
-    static Vector2 WayOf(IMeetingEscort o) => o switch
-    {
-        EscortObjective e => e.Via ?? e.Destination,
-        LeadObjective l => l.Destination,
-        Mechanics.MiningEscortObjective m => m.Phase == Mechanics.MiningEscortPhase.Return
-            ? m.Station.DetLocation() ?? throw new InvalidOperationException("station is not in this system")
-            : m.Field,
-        _ => throw new InvalidOperationException($"no way known for {o.GetType().Name}"),
-    };
+    static Vector2 WayOf(IMeetingEscort o) => o.Way ?? throw new InvalidOperationException($"the escort {o.GetType().Name} has no way now");
 
     /// <summary>Puts the player ships in a line behind the newest live escort on its way, the first hull <paramref name="gap"/> from its hull. Returns the way's direction.</summary>
     static Vector2 LineUpBehind(float gap)
@@ -68,7 +60,7 @@ public static partial class MissionArea
             {
                 float step = speed * (float)tickSim.FixedUpdater.Interval.Seconds;
                 foreach (Ship s in tickSim.Ships.HumanPlayerSignificantShips.ToList()) Autotest.Teleport(s, s.DetWorldCenter + dir * step);
-                if (RequireGuarded() is var e && ((Cosmoteer.Modes.Career.Missions.Objectives.Objective)e).Completion == Cosmoteer.Modes.Career.Missions.CompletionState.InProgress && e.Escort.TargetShip is { } ship)
+                if (FindGuarded() is { } e && e is Cosmoteer.Modes.Career.Missions.Objectives.Objective { Completion: Cosmoteer.Modes.Career.Missions.CompletionState.InProgress } && e.Escort?.TargetShip is { } ship)
                 {
                     Circle c = ship.DetWorldBoundingCircle;
                     _walkMaxGap = Math.Max(_walkMaxGap, tickSim.Ships.HumanPlayerSignificantShips.Min(h => c.Center.DistanceTo(h.DetWorldCenter) - c.Radius - h.DetWorldBoundingCircle.Radius));
@@ -95,18 +87,9 @@ public static partial class MissionArea
             }
             Autotest.Wait(2);
         };
-        // hc_lead_ships: one log line for the courier and one for each player ship (hull gap to the courier, speed, order, AI).
-        Autotest.Commands["hc_lead_ships"] = _ =>
-        {
-            var o = RequireLead();
-            Ship c = o.Escort.TargetShip ?? throw new InvalidOperationException("courier is not live");
-            Log.Info($"AUTOTEST LEAD courier at {c.DetWorldCenter} speed {c.Physics.Body?.LinearVelocity.Length():0} cmd {(c.Commands.CurConfirmedCommand as Cosmoteer.Ships.Commands.MoveCommand)?.Location} guarded {o.Guard.Guarded}");
-            foreach (Ship s in GuardLine(RequireSim()))
-                Log.Info($"AUTOTEST LEAD ship {s.Metadata.PlainShipName} p{s.Metadata.PlayerIndex} gap {s.DetWorldCenter.DistanceTo(c.DetWorldCenter) - s.DetWorldBoundingCircle.Radius - c.DetWorldBoundingCircle.Radius:0} speed {s.Physics.Body?.LinearVelocity.Length():0} cmd {s.Commands.CurConfirmedCommand?.GetType().Name} ai {s.AI is not null}");
-        };
         Autotest.Fields["hc_walk_max_gap"] = () => _walkMaxGap;
         Autotest.Fields["hc_walk_alone"] = () => _walkAloneSeconds;
         // Spec 1889: convoy raiders that the game holds frozen far from the players (stasis). They never shoot.
-        Autotest.Fields["hc_escort_raiders_frozen"] = () => TaggedShips(RequireSim(), "hc_escort_raider").Count(t => t.Live is null);
+        Autotest.Fields["hc_escort_raiders_frozen"] = () => TaggedShips(RequireSim(), EscortRaiders.TagName).Count(t => t.Live is null);
     }
 }

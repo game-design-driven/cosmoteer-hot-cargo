@@ -5,9 +5,9 @@ newgame
 wait 8
 ev_set Enabled false
 godmode on
-mech_generate listening nonebula
-mech_accept listening
-mech_hold_goto
+ms_offer listening_post nonebula
+ms_accept listening_post
+ms_goto
 pause off
 wait 4
 hc_track hc_lp_scout

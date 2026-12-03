@@ -1,4 +1,4 @@
-# Listening Post (spec 140, 141): the scout follows the players, the scan starts only near the base, intensive scans raise the pay,
+# Listening Post (spec 140, 141, 2637): the scout follows the players, the scan starts only near the base, intensive scans raise the pay,
 # and leaving early pays per survived wave.
 # missions: random
 newgame
@@ -6,39 +6,47 @@ wait 8
 ev_set Enabled false
 godmode on
 # The start system's gas cloud may not reach a free spot near the new base, so the test lifts the in-cloud rule.
-mech_generate listening nonebula
-mech_accept listening
-expect mech_hold_phase == 0
-mech_hold_goto
+ms_offer listening_post nonebula
+ms_accept listening_post
+expect ms_step == 0
+ms_goto
 pause off
 wait 4
-# Far from the base: the scan cannot start, and the clock does not run.
-mech_order startscan
-expect mech_hold_phase == 0
-expect mech_hold_seconds == 0
-mech_scan_range
+# Far from the base: the scan order is off, and a click does nothing.
+expect ms_orders == 0
+ms_order 0
+expect ms_step == 0
+expect ms_m_confirmed == 0
+ms_within
 wait 3
-mech_order startscan
-expect mech_hold_phase == 1
+expect ms_orders == 1
+ms_order 0
+wait 1
+# The approach starts the scan in its track, under one time limit: a Stay measure shows that it runs.
+expect ms_m_places == 1
 wait 8
-expect mech_hold_guarded == 1
-expect mech_wave_ships >= 1
-mech_order intensive
-expect mech_hold_pay >= 1.25
-mech_order intensive
-mech_order intensive
+expect ms_m_inside == 1
+expect ms_raiders >= 1
+ms_money_mark
+ms_order 0
+expect ms_m_pay_factor >= 1.25
+ms_order 0
+ms_order 0
 # Spec 140 default: at most two intensive scans before each wave.
-expect mech_hold_pay <= 1.51
-expect mech_hold_pay >= 1.49
-mech_hold_skip 90
+expect ms_m_pay_factor <= 1.51
+expect ms_m_pay_factor >= 1.49
+expect ms_orders == 0
+ms_clock 90
 wait 1
 # 180 s in 45 s waves: 4 intervals. About 100 s held: 2 intervals.
-expect mech_hold_earned == 0.5
-# Spec 141: the leave line asks first; "yes" ends the job with the share.
-mech_leave listening
+expect ms_earned == 0.5
+# Spec 141: the leave line asks first; "yes" ends the job with the share times the pay factor (0.5 x 1.5).
+ms_leave
 wait 1
 jw_answer yes
 wait 2
-expect mech_goal_listening == 1
-expect mech_hold_settled == 0.5
+# The track moves on to the pay (step 2, after the approach and the scan).
+expect ms_step == 2
+expect ms_money_share >= 0.74
+expect ms_money_share <= 0.76
 quit
