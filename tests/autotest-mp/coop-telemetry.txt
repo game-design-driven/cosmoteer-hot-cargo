@@ -8,20 +8,28 @@ mp ev_set Enabled false
 on 1 telerelaychunk 4096
 
 step telemetry.relay
-# Spec 1592, 1593: the client's telemetry files reach the host's folder in many small chunks across a join, a resync and a restart.
+# Spec 1592, 1593: the client's telemetry files reach the host's folder in many small chunks across a join, a resync and a load.
 # Closed files arrive whole; the open file trails by at most the lines of the last moments. No copy breaks the format.
+on 1 teleflush
+waitfor tele_relay_copies >= 1 30
+save mpsave
 mpresync
 waitfor mpgames >= 2 120
 waitfor active == 1 60
 on 1 waitfor active == 1 60
-mprestart
+on 1 teleflush
+mplobby
+mpload mpsave
+mpstart {PLAYERS}
+pause off
+waitfor paused == 0 10
 waitfor mpgames >= 3 120
 waitfor active == 1 60
 on 1 waitfor active == 1 60
 on 1 teleflush
 on 1 waitfor tele_relay_pending_closed == 0 60
 on 1 waitfor tele_relay_pending < 16384 30
-expect tele_relay_copies >= 3
+waitfor tele_relay_copies >= 3 30
 expect tele_relay_bad == 0
 expect tele_relay_received > 0
 
