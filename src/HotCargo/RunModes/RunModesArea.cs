@@ -52,11 +52,11 @@ public static class RunModesArea
         return line;
     }
 
-    static int _winLinesShown;
-    static double _feeRatio = double.NaN;
-    static double _markFeeScale = double.NaN;
-    static float _markHeat;
-    static double _markSeconds;
+    static int _winLinesShown; // static-state: autotest diagnostic counter
+    static double _feeRatio = double.NaN; // static-state: autotest diagnostic ratio
+    static double _markFeeScale = double.NaN; // static-state: autotest fee scale baseline
+    static float _markHeat; // static-state: autotest heat baseline
+    static double _markSeconds; // static-state: autotest time baseline
 
     static Run R() => Autotest.RequireRun();
 

@@ -95,7 +95,7 @@ static class AllowShareResourcesPatch
 static class PooledTransferScope
 {
     /// <summary>The ship of the transfer job whose source is being checked, or null outside the check.</summary>
-    [ThreadStatic] internal static Ship? JobShip;
+    [ThreadStatic] internal static Ship? JobShip; // static-state: ThreadStatic Prefix/Finalizer context cleared in Finalizer
 
     static void Prefix(Cosmoteer.Ships.Crew.Jobs.ResourceTransferJob __instance) =>
         JobShip = __instance.TradeType == Cosmoteer.Ships.Crew.Jobs.TradeType.None ? __instance.Ship : null;

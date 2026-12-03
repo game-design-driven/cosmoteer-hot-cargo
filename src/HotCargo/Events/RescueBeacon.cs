@@ -40,7 +40,7 @@ public static class RescueBeacon
     public static readonly ID<SimObjectSpawner> TugTag = new("hc_rescue_tug");
 
     /// <summary>Test only: rescues that reached their station since the game started.</summary>
-    internal static int Arrivals;
+    internal static int Arrivals; // static-state: autotest diagnostic counter
 
     static string Text(string key, params object?[] args) => Strings.FormatText("HotCargoItems/" + key, args);
 

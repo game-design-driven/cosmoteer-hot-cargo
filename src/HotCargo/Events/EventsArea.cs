@@ -79,10 +79,10 @@ public static class EventsArea
     static SimRoot RequireSim() => RequireRun().Game.Sim ?? throw new InvalidOperationException("no sim");
     static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
-    static readonly Dictionary<string, double> Marks = new(StringComparer.OrdinalIgnoreCase);
+    static readonly Dictionary<string, double> Marks = new(StringComparer.OrdinalIgnoreCase); // static-state: autotest gauge mark map
 
     /// <summary>The serial of the page that was pending at the last ev_mark. 0: none.</summary>
-    internal static int MarkedSerial;
+    internal static int MarkedSerial; // static-state: autotest marked pending event serial
 
     static void AddAutotest()
     {
@@ -1097,11 +1097,11 @@ public static class EventsArea
     }
 
     /// <summary>The abandoned ship that ev_abandoned spawned last.</summary>
-    static Cosmoteer.Game.ObjectID? _hulk;
+    static Cosmoteer.Game.ObjectID? _hulk; // static-state: autotest target hulk handle
     // ev_signal records its signal POI and the abandoned ships that existed before it, for ev_signal_goto and ev_hulk_track.
-    static Cosmoteer.Game.ObjectID? _signal;
-    static HashSet<Cosmoteer.Game.ObjectID> _abandonedAtSignal = [];
-    static int _hulkSpawns, _opened = -1;
+    static Cosmoteer.Game.ObjectID? _signal; // static-state: autotest target signal handle
+    static HashSet<Cosmoteer.Game.ObjectID> _abandonedAtSignal = []; // static-state: autotest abandoned ship snapshot
+    static int _hulkSpawns, _opened = -1; // static-state: autotest target hulk handle
 
     static Ship TestHulk() =>
         (_hulk is { } id ? RequireSim().Ships[id] : null) ?? throw new InvalidOperationException("no live test hulk (ev_abandoned first)");
@@ -1141,7 +1141,7 @@ public static class EventsArea
         Autotest.Wait(2);
     }
 
-    static float _holdHeal;
+    static float _holdHeal; // static-state: autotest diagnostic counter
 
     static void SpawnBareWreck(ID<Cosmoteer.Resources.ResourceRules> item)
     {
@@ -1217,9 +1217,9 @@ public static class EventsArea
     static Cosmoteer.Modes.Career.Comms.CommMissionsTab MissionsTab() =>
         Contracts.ContractsUi.AcceptButtonPatch.LastTab?.TryGetTarget(out var tab) == true ? tab : throw new InvalidOperationException("no missions tab; ev_courier_ui first");
 
-    static Cosmoteer.Game.ObjectID? _markedContact;
-    static Mission? _acceptedCourier;
-    static ID<Cosmoteer.Resources.ResourceRules>? _selectedItem;
+    static Cosmoteer.Game.ObjectID? _markedContact; // static-state: autotest courier contact handle
+    static Mission? _acceptedCourier; // static-state: autotest accepted courier mission handle
+    static ID<Cosmoteer.Resources.ResourceRules>? _selectedItem; // static-state: autotest selected item resource ID
 
     /// <summary>The player that a test command acts for: the "as" player inside the sim, else the local player.</summary>
     static int ActingPlayer() => Autotest.SimPlayer ?? RequireRun().Game.LocalPlayerIndex; // determinism: autotest helper resolves local acting player

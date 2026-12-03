@@ -13,7 +13,7 @@ public static class VanillaGuards
 {
     /// <summary>Calls that a guard skipped in this game session. For autotests.</summary>
     public static int Hits => _hits;
-    static int _hits;
+    static int _hits; // static-state: autotest diagnostic counter
 
     internal static void Register()
     {

@@ -134,7 +134,7 @@ public static class PatrolListen
 
     // ---- Progress bar (UI only): above the sensor array, every frame, for every player.
 
-    static SimRoot? _sim;
+    static SimRoot? _sim; // static-state: UI overlay subscription handle, detached on GameStarted
 
     internal static void Reset()
     {

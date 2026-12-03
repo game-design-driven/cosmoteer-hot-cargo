@@ -153,7 +153,7 @@ public static class HunterGrab
     }
 
     /// <summary>Hunter wrecks that spilled held tech since start. For autotests.</summary>
-    internal static int WreckSpills;
+    internal static int WreckSpills; // static-state: autotest diagnostic counter
 
     internal static void Drop(SimRoot sim, Vector2 at, int units) =>
         sim.Nuggets.DropNuggets(Vaults.TechId, units, new RotRect(at, new Vector2(10f, 10f), Direction.Zero), Vector2.Zero, randomVelocity: true);

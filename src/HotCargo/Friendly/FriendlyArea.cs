@@ -71,7 +71,7 @@ public static class FriendlyArea
         Ux.UxKit.ChatLine(game, xml);
     }
 
-    static int _money, _theft, _crew;
+    static int _money, _theft, _crew; // static-state: autotest baseline counters
 
     static void AddAutotest()
     {

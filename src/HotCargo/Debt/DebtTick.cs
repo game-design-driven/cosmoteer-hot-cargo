@@ -206,7 +206,7 @@ static class DebtTick
     }
 
     /// <summary>Notices shown on this machine, for autotests (spec 1426).</summary>
-    internal static int InterestNotices;
+    internal static int InterestNotices; // static-state: autotest diagnostic counter
 
     /// <summary>
     /// Spec 1426: the local player who owes hears the vanilla money tick-down sound once and sees one notice for all the interest

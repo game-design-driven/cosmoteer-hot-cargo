@@ -8,7 +8,7 @@ public static class Mod
     public const string HarmonyId = "yarden_zamir.hot_cargo";
 
     /// <summary>Folder that holds mod.rules and tunables.rules. The DLL lives in its csharp subfolder.</summary>
-    public static string ModRoot { get; private set; } = "";
+    public static string ModRoot { get; private set; } = ""; // static-state: process-lifetime mod folder path set once at boot
 
     /// <summary>Spec 17: Core, the shared UI and the test commands are the base of every area (tools/area-deps.py SHARED).</summary>
     static readonly string[] BaseNamespaces = ["HotCargo", "HotCargo.Core", "HotCargo.Ui", "HotCargo.Dev"];
@@ -68,7 +68,7 @@ public static class Mod
     ];
 
     /// <summary>The namespaces of the areas that failed at boot and are off for this game process.</summary>
-    public static readonly HashSet<string> AreasOff = [];
+    public static readonly HashSet<string> AreasOff = []; // static-state: boot-time disabled area set from env var
 
     /// <summary>
     /// Spec 2261: a failing Harmony patch never stops the game. The patch classes apply in the order of Harmony.PatchAll (assembly

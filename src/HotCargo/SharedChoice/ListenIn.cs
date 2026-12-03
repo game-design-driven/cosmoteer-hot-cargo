@@ -36,11 +36,11 @@ public static class ListenIn
 
     static readonly ConditionalWeakTable<CommWindow, Listen> Windows = new();
     /// <summary>Set while a listen window builds its tabs: the ship AI offers no tab but the dialogue (UI thread only).</summary>
-    [ThreadStatic] static bool _dialogueOnly;
+    [ThreadStatic] static bool _dialogueOnly; // static-state: ThreadStatic UI tab filter guard cleared in finally
 
-    static LayoutBox? _bar;
-    static Cosmoteer.Game.GameRoot? _barGame;
-    static List<Hail<Ship, ObjectID>> _shown = [];
+    static LayoutBox? _bar; // static-state: local UI widget handle, reset on GameStarted
+    static Cosmoteer.Game.GameRoot? _barGame; // static-state: local UI widget handle, reset on GameStarted
+    static List<Hail<Ship, ObjectID>> _shown = []; // static-state: local UI shown hail list, reset on GameStarted
     const float BarWidth = 440f, ButtonHeight = 40f, Gap = 8f;
 
     /// <summary>Clears per-run UI widget and bar state on game start.</summary>
@@ -121,7 +121,7 @@ public static class ListenIn
     [HarmonyPatch(typeof(CareerGameModeManager), nameof(CareerGameModeManager.Update))]
     static class FramePatch
     {
-        static double _next;
+        static double _next; // static-state: local UI refresh throttle, reset on GameStarted
 
         internal static void Reset() => _next = 0;
 
@@ -276,7 +276,7 @@ public static class ListenIn
     [HarmonyPatch(typeof(CommDialogueTab), MethodType.Constructor, typeof(ScrollBox), typeof(Cosmoteer.Game.GameRoot), typeof(Ship), typeof(Ship), typeof(CommWindow))]
     static class NoPausePatch
     {
-        static bool _restore;
+        static bool _restore; // static-state: UI Prefix/Finalizer setting restore guard cleared in Finalizer
 
         /// <summary>A listener never pauses the game: the vanilla tab pauses on a dialogue with an enemy (a local setting).</summary>
         static void Prefix(CommWindow window)

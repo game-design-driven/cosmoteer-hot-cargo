@@ -19,7 +19,7 @@ namespace HotCargo.Scaling;
 public static class ScalingArea
 {
     static readonly ID<SimObjectSpawner> BountyShipTag = new("bounty_ship");
-    static int _fleetShips, _fleetTargets, _tagCount;
+    static int _fleetShips, _fleetTargets, _tagCount; // static-state: autotest scaling diagnostic counts
 
     public static void Register()
     {

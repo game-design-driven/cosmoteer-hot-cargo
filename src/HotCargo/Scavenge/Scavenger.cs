@@ -168,7 +168,7 @@ internal static class Scavenger
     // ---- Sell (spec 1336)
 
     /// <summary>Units that scavengers sold since start. For autotests; not sim state.</summary>
-    internal static int SoldUnits;
+    internal static int SoldUnits; // static-state: autotest diagnostic counter
 
     /// <summary>
     /// Spec 1336: flies to the nearest station that trades with the ship and, once in the vanilla trade distance, sells all storage bay cargo

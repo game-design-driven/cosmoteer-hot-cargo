@@ -369,13 +369,13 @@ public static class EventLibrary
     /// <summary>Option rows that fit the event window and a hail page with its choices.</summary>
     public const int MaxOptions = 4;
 
-    static Dictionary<string, EventRules>? _events;
-    static EventRules[] _ordered = [];
+    static Dictionary<string, EventRules>? _events; // static-state: process-lifetime event rules table loaded once from content
+    static EventRules[] _ordered = []; // static-state: process-lifetime ordered event rules list
 
     public static string EventsPath => "mod/content (pages)";
 
     /// <summary>Set when loading failed. Events stay off for the rest of the game (spec 78), so the error shows once.</summary>
-    public static string? LoadError { get; private set; }
+    public static string? LoadError { get; private set; } // static-state: boot-time event rules load error
 
     /// <summary>All events by ID, in file order. Loads and validates on first use; a content error throws.</summary>
     public static IReadOnlyDictionary<string, EventRules> Events
@@ -403,7 +403,7 @@ public static class EventLibrary
     public static EventRules Get(Core.PageSlot slot) => Get(slot.EventId);
 
     /// <summary>Spec 2624: the content spawns by ID, bound by the Content area. Null: no content loaded.</summary>
-    internal static IReadOnlyDictionary<string, Func<SimulationGenerator>>? ContentSpawns;
+    internal static IReadOnlyDictionary<string, Func<SimulationGenerator>>? ContentSpawns; // static-state: boot-time spawn lookup populated by ContentRuntime
 
     /// <summary>The generator of a content spawn that a page, a hulk kind or a test names by its ID.</summary>
     internal static SimulationGenerator Spawn(string name) =>
@@ -425,10 +425,10 @@ public static class EventLibrary
     /// <summary>The start of a content mission with this name, or null for a content spawn.</summary>
     internal static Action<SimRoot, Rand, Vector2>? Mission(string name) => Missions.GetValueOrDefault(name);
 
-    static readonly Dictionary<string, Action<SimRoot, Rand, Vector2>> Missions = new(StringComparer.Ordinal);
+    static readonly Dictionary<string, Action<SimRoot, Rand, Vector2>> Missions = new(StringComparer.Ordinal); // static-state: boot-time event mission callback registry
 
     /// <summary>Spec 2621: the pages of the mission content (mod/content), bound by the Content area. Null: no content loaded.</summary>
-    internal static IReadOnlyList<EventRules>? FromContent;
+    internal static IReadOnlyList<EventRules>? FromContent; // static-state: boot-time event definitions populated by ContentRuntime
 
     static Dictionary<string, EventRules> Load()
     {

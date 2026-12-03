@@ -23,7 +23,7 @@ namespace HotCargo.Onboarding;
 static class RunLogTab
 {
     /// <summary>Rows in the open tab. For autotests.</summary>
-    internal static int Rows;
+    internal static int Rows; // static-state: autotest diagnostic row count
 
     static void Postfix(CareerLogWindow __instance, GameRoot game) => Errors.Guard("run log tab", () =>
     {

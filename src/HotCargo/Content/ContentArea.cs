@@ -493,18 +493,18 @@ public static class ContentArea
 
 
     /// <summary>The newest content objective that a test command saw. A mission that pays at the site leaves the log when it ends.</summary>
-    static ContentObjective? _last;
+    static ContentObjective? _last; // static-state: autotest handle to latest content objective
 
-    static Cosmoteer.Modes.Career.Missions.Mission? _lastMission;
+    static Cosmoteer.Modes.Career.Missions.Mission? _lastMission; // static-state: autotest handle to latest content objective
 
-    static double _markedDist;
-    static int _markedMoney;
+    static double _markedDist; // static-state: autotest distance baseline
+    static int _markedMoney; // static-state: autotest money baseline
 
     /// <summary>The money rewards of the newest content mission (vanilla MoneyReward only, no contract bonus).</summary>
     static int RewardMoney() => (Objective().Mission ?? throw new InvalidOperationException("no content mission"))
         .Rewards.OfType<Cosmoteer.Modes.Career.Missions.Rewards.MoneyReward>().Sum(r => r.Money);
     static EventHandler<SimRoot>? _shadow;
-    static Cosmoteer.Modes.Career.Missions.Mission? _defeatedOffer;
+    static Cosmoteer.Modes.Career.Missions.Mission? _defeatedOffer; // static-state: autotest handle to defeated offer
 
     static double Measure(string name)
     {
@@ -514,7 +514,7 @@ public static class ContentArea
     }
 
     /// <summary>The content ID that ms_use picked, or null for any.</summary>
-    static string? _use;
+    static string? _use; // static-state: autotest mission selector filter
 
     /// <summary>The newest accepted content objective of the picked ID.</summary>
     static ContentObjective? Newest(bool running = false)

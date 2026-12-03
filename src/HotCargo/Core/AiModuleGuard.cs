@@ -13,7 +13,7 @@ namespace HotCargo.Core;
 [HarmonyPatch]
 static class AiModuleGuard
 {
-    static readonly ConcurrentDictionary<MethodBase, string> Places = new();
+    static readonly ConcurrentDictionary<MethodBase, string> Places = new(); // static-state: process-lifetime method label cache keyed by MethodBase
 
     /// <summary>Every override in this assembly of an abstract bool method of AIStrategyModule or AITacticsModule (the per-tick calls).</summary>
     static IEnumerable<MethodBase> TargetMethods()

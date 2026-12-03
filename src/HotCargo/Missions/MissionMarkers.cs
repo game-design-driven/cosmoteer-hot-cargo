@@ -47,7 +47,7 @@ internal interface IMissionMarkers
 internal static class MissionMarkers
 {
     internal static readonly ID<DoodadRules> TargetArea = new("cosmoteer.poi_target_area");
-    static MissionList? _watched;
+    static MissionList? _watched; // static-state: current run MissionList subscription, reattached on GameStarted
 
     internal static void Register()
     {
@@ -132,7 +132,7 @@ internal static class MissionMarkers
         set.UnionWith(list);
     }
 
-    static readonly Dictionary<Type, Func<Objective, ObjectID?>[]> PoiGetters = [];
+    static readonly Dictionary<Type, Func<Objective, ObjectID?>[]> PoiGetters = []; // static-state: process-lifetime reflection cache keyed by Type
 
     /// <summary>
     /// The POIs that a vanilla objective type names, read from the type: every public ObjectID? property named ...DoodadID (POIDoodadID of
@@ -187,7 +187,7 @@ internal static class MissionMarkers
     }
 
     /// <summary>Missions that left a list other than the mission log since the last tick: offers that the players took, or that went away.</summary>
-    static readonly List<Mission> Withdrawn = [];
+    static readonly List<Mission> Withdrawn = []; // static-state: per-tick withdrawn offers queue, guarded by m.Game and cleared on GameStarted
 
     /// <summary>
     /// Spec 996: vanilla takes an offer out of its list when the offer expires (AIMissionProviderModule: Mission.CheckExpired, for example
@@ -338,7 +338,7 @@ internal static class MissionMarkers
         }
     }
 
-    static (Cosmoteer.Generators.Simulation.SimulationGenerator Generator, HashSet<ID<Cosmoteer.Generators.Simulation.SimObjectSpawner>> Tags)? _missionTags;
+    static (Cosmoteer.Generators.Simulation.SimulationGenerator Generator, HashSet<ID<Cosmoteer.Generators.Simulation.SimObjectSpawner>> Tags)? _missionTags; // static-state: process-lifetime tag cache keyed by SimulationGenerator
 
     /// <summary>
     /// Spec 996: the spawn tags of the target area markers that the rules spawn for a mission: a target area doodad spawner whose parent
@@ -464,7 +464,7 @@ internal static class MissionMarkers
         }
     }
 
-    static readonly Dictionary<Type, bool> OwnPoiRule = [];
+    static readonly Dictionary<Type, bool> OwnPoiRule = []; // static-state: process-lifetime reflection cache keyed by Type
 
     /// <summary>True when the objective type has its own IsPOIAssociated, so it decides which of its markers the map names.</summary>
     static bool NamesOwnPois(Type type)

@@ -191,7 +191,7 @@ public static class AiArea
     [HarmonyPatch(typeof(Cosmoteer.Gui.TitleScreen), MethodType.Constructor)]
     static class FrameHook
     {
-        static bool _started;
+        static bool _started; // static-state: one-time TitleScreen hook install guard
 
         static void Postfix()
         {

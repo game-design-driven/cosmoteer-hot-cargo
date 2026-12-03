@@ -23,7 +23,7 @@ public static class SharedChoiceArea
         AddAutotest();
     }
 
-    static int _presenceMark;
+    static int _presenceMark; // static-state: autotest sent hover count baseline
 
     static Run RequireRun() => Autotest.RequireRun();
 
@@ -82,7 +82,7 @@ public static class SharedChoiceArea
         Autotest.Wait(1);
     }
 
-    static string? _reachTarget;
+    static string? _reachTarget; // static-state: autotest diagnostic target
 
     static void AddListenAutotest()
     {

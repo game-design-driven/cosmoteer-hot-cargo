@@ -33,10 +33,10 @@ public enum SharedChoiceAction { Choose, Vote, Unvote, Force, SetVoteMode }
 /// </summary>
 public static class SharedChoices
 {
-    static readonly Dictionary<string, ISharedChoiceDomain> Domains = new();
+    static readonly Dictionary<string, ISharedChoiceDomain> Domains = new(); // static-state: boot-time shared-choice domain registry
 
     /// <summary>The last vote decision on this machine, for autotests. Not saved.</summary>
-    internal static VoteDecision? LastDecision;
+    internal static VoteDecision? LastDecision; // static-state: autotest diagnostic last vote decision, cleared on GameStarted
 
     public static void Register(ISharedChoiceDomain domain) => Domains.Add(domain.Name, domain);
 

@@ -174,7 +174,7 @@ internal static class Autonomous
     [HarmonyPatch]
     static class RefuseOrdersPatch
     {
-        [ThreadStatic] internal static bool Active;
+        [ThreadStatic] internal static bool Active; // static-state: ThreadStatic context flag cleared in finally
 
         static IEnumerable<MethodBase> TargetMethods() =>
         [

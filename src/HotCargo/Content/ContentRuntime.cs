@@ -77,24 +77,24 @@ internal static class ContentRuntime
         /// <summary>The spawner tag of an offer spawn (spec 2617). Searched once, in the batch that spawns it; then the state holds the object.</summary>
     }
 
-    static readonly Dictionary<string, MissionPlan> Plans = new(StringComparer.Ordinal);
-    static readonly Dictionary<Spawn, SimulationGenerator> Generators = [];
+    static readonly Dictionary<string, MissionPlan> Plans = new(StringComparer.Ordinal); // static-state: process-lifetime compiled content mission registry
+    static readonly Dictionary<Spawn, SimulationGenerator> Generators = []; // static-state: process-lifetime compiled content spawn generator cache
     /// <summary>Spec 2617: the spawner tag of each content spawn.</summary>
-    static readonly Dictionary<Spawn, string> SpawnTags = [];
+    static readonly Dictionary<Spawn, string> SpawnTags = []; // static-state: process-lifetime compiled content spawn tag map
     /// <summary>A reward spawner for each pay definition and fame factor: the factor is a tunable, so one pay can need more than one.</summary>
-    static readonly Dictionary<(PayDef, float), RewardSpawner> RewardSpawners = [];
+    static readonly Dictionary<(PayDef, float), RewardSpawner> RewardSpawners = []; // static-state: process-lifetime compiled content reward spawner cache
 
     /// <summary>Spec 2674: the load of the content, for the telemetry event content.loaded.</summary>
     internal sealed record ContentLoad(int Stories, int Missions, long LoadMs, int Warnings, int Errors);
-    internal static ContentLoad? Load { get; private set; }
+    internal static ContentLoad? Load { get; private set; } // static-state: process-lifetime compiled content load result
 
     /// <summary>The ID of Hot Cargo's own content: the prefix of every full content ID (spec 2655).</summary>
     const string OwnMod = Mod.HarmonyId;
 
     /// <summary>Every content problem of the last load, for the log, the overlay and the tests.</summary>
-    internal static readonly List<string> Problems = [];
+    internal static readonly List<string> Problems = []; // static-state: boot-time content load diagnostics
     /// <summary>Spec 2657: the content hash that the rules hash mixes in.</summary>
-    internal static ulong Hash { get; private set; }
+    internal static ulong Hash { get; private set; } // static-state: process-lifetime compiled content hash
     internal static IReadOnlyCollection<MissionPlan> All => Plans.Values;
 
     internal static MissionPlan? TryPlan(string fullId) => Plans.GetValueOrDefault(fullId);
@@ -613,7 +613,7 @@ internal static class ContentRuntime
     const ulong StationVisitSalt = 0x5649_5349_54UL;
 
     /// <summary>Tests (ms_always): every board offer spawns in each system that generates from now on, for the rest of the test.</summary>
-    internal static bool AlwaysOffer;
+    internal static bool AlwaysOffer; // static-state: session-scoped autotest toggle that persists across save/load (content-pass)
 
     /// <summary>
     /// Spawns a mission's offer group at a root location and returns the objective of its mission; null when the offer dropped. Sim.Rand

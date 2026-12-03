@@ -28,7 +28,7 @@ public static class ChainRunner
     static readonly ID<SimObjectSpawner> BuyerTag = new("hc_buyer");
     const float CheckSeconds = 0.5f;
 
-    static MissionManager? _watched;
+    static MissionManager? _watched; // static-state: current run MissionManager subscription, reattached on GameStarted
 
     static ChainsState State(Run run) => run.State.Chains;
 

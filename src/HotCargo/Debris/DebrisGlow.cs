@@ -14,8 +14,8 @@ namespace HotCargo.Debris;
 /// </summary>
 static class DebrisGlow
 {
-    static SimRoot? _sim;
-    static BatchedPartNineSliceRenderer? _renderer;
+    static SimRoot? _sim; // static-state: UI glow overlay subscription handle keyed by SimRoot
+    static BatchedPartNineSliceRenderer? _renderer; // static-state: UI nine-slice batch renderer
 
     /// <summary>Hooks the overlay of the current sim. Called each frame; it hooks again after a system jump or a load.</summary>
     internal static void Update(Run run)

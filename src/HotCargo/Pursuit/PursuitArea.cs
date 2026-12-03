@@ -226,6 +226,6 @@ public static class PursuitArea
         }
     }
 
-    static int _hackerButtons;
-    static long _moneyMark;
+    static int _hackerButtons; // static-state: autotest diagnostic button count
+    static long _moneyMark; // static-state: autotest money baseline
 }

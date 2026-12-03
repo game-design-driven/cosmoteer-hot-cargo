@@ -127,8 +127,8 @@ public static class AiGate
                 yield return other;
     }
 
-    static string[]? _stormSource;
-    static HashSet<ID<NebulaTypeRules>> _storms = [];
+    static string[]? _stormSource; // static-state: tunables array cache key for storm nebula IDs
+    static HashSet<ID<NebulaTypeRules>> _storms = []; // static-state: derived nebula ID cache rebuilt when tunables array changes
 
     /// <summary>
     /// Spec 199. True when the ship is inside a nebula of a CallBlockedInNebulas type at CallStormStrength or more.

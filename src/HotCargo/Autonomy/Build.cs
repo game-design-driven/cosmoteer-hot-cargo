@@ -26,7 +26,7 @@ internal static class Build
         Vector2 Center, float Radius, int Hash);
 
     /// <summary>Designs by data. The info is a pure function of the data, so the cache holds no sim state.</summary>
-    static readonly ConcurrentDictionary<string, Info> Infos = new();
+    static readonly ConcurrentDictionary<string, Info> Infos = new(); // static-state: immutable ship design file metadata cache
 
     /// <summary>Loads the design data as a blueprint-only ship. Throws FormatException when the data is not a design of the game.</summary>
     static Ship Load(BuildDesign d, int playerIndex = 0)

@@ -13,12 +13,12 @@ namespace HotCargo.RunModes;
 /// </summary>
 static class Ironman
 {
-    static Run? _handled;
+    static Run? _handled; // static-state: per-run loss-delete once guard keyed by Run, reset on GameStarted
 
     internal static void Reset() => _handled = null;
 
     /// <summary>Saves deleted since game start. For autotests.</summary>
-    internal static int Deleted;
+    internal static int Deleted; // static-state: autotest diagnostic counter
 
     [HarmonyPatch(typeof(CareerGameModeManager), nameof(CareerGameModeManager.Update))]
     static class FramePatch
@@ -61,7 +61,7 @@ static class Ironman
     }
 
     /// <summary>Game-over Ironman lines shown since game start. For autotests.</summary>
-    internal static int LossLinesShown;
+    internal static int LossLinesShown; // static-state: autotest diagnostic counter
 
     /// <summary>The Ironman line for the win screen, or "" outside Ironman.</summary>
     internal static string WinLine(Run run) =>

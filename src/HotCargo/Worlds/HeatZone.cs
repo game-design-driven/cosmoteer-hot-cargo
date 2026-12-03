@@ -54,7 +54,7 @@ public static class HeatZone
     static readonly ConditionalWeakTable<GameRoot, Label> Lines = new();
     static readonly ConditionalWeakTable<SimRoot, List<Sun>> SunCache = new();
 
-    static double _next;
+    static double _next; // static-state: UI HUD refresh throttle, reset on GameStarted
 
     internal static void Reset() => _next = 0;
 

@@ -15,7 +15,7 @@ namespace HotCargo.Journey;
 public static class Lockdown
 {
     /// <summary>Set when a switch to a closed system starts (the jump switch of the Factions area), read at the arrival. Not saved: a save never holds a jump.</summary>
-    static Run? _closedArrival;
+    static Run? _closedArrival; // static-state: in-flight jump flag keyed by Run, cleared on SystemEntered and GameStarted
 
     internal static void Register()
     {
@@ -138,7 +138,7 @@ public static class Lockdown
     /// <summary>The lockdown as the UI shows it: the closed systems and the closing heat of each choice, at one sim tick.</summary>
     internal sealed record View(Run Run, double At, MapNode Current, HashSet<MapNode> ClosedNodes, Dictionary<MapNode, float> Thresholds);
 
-    static View? _view;
+    static View? _view; // static-state: UI map snapshot keyed by (Run, GameSeconds, CurrentMapNode), cleared on GameStarted
 
     /// <summary>
     /// Spec 872, 2562: the map texts, the tooltips and the relay marks read the lockdown for every node in every frame. They read this

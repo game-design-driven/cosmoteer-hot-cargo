@@ -37,7 +37,7 @@ internal sealed class PersonalityStrategy(PersonalityStrategyRules rules) : AISt
 {
     public const string Hunters = "hunters", Pirates = "pirates";
     static readonly ID<PartCategory> ArmorCategory = new("armor");
-    static readonly Dictionary<PartRules, bool> ShieldParts = [];
+    static readonly Dictionary<PartRules, bool> ShieldParts = []; // static-state: immutable rules cache keyed by PartRules
 
     [Serialize(Optional = true)] bool _measured;
     [Serialize(Optional = true)] Time _measuredAt;

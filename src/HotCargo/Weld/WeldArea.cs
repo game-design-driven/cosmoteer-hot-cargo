@@ -18,7 +18,7 @@ public static class WeldArea
     /// Spec 2488: ships that a weld joined to another ship in this session. The ship-loss alert (Ux/ShipAlerts) skips them, since a
     /// weld is not a loss. Not run state: nothing in the sim reads it.
     /// </summary>
-    internal static readonly HashSet<ObjectID> Welded = [];
+    internal static readonly HashSet<ObjectID> Welded = []; // static-state: UI ship-loss alert suppression set, cleared on GameStarted
 
     public static void Register()
     {

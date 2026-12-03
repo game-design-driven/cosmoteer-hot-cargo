@@ -7,7 +7,7 @@ namespace HotCargo.Core;
 /// </summary>
 public static class Errors
 {
-    static readonly HashSet<string> Reported = [];
+    static readonly HashSet<string> Reported = []; // static-state: process-lifetime error deduplication set
 
     /// <summary>Logs the first report for each place and shows the newest one in the overlay. Errors stay until the game restarts.</summary>
     public static void Report(string what, string message, Exception? ex = null)

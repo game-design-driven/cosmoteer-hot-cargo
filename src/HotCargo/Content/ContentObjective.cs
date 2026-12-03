@@ -193,7 +193,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     /// creates the objective inside DoSpawn, which returns nothing, and adds the mission to the log a step later
     /// (SimRoot.EnqueueDeterministic), so no return path exists. Revisit if Hot Cargo replaces the vanilla mission spawner.
     /// </summary>
-    internal static ContentObjective? LastCreated;
+    internal static ContentObjective? LastCreated; // static-state: transient spawner return channel, cleared on GameStarted
 
     /// <summary>Spec 1890: a watched route also keeps its main danger, for the route hint token.</summary>
     static Vector2 Watched(SpawnState marker, (Vector2 Destination, RouteDanger Danger) picked)

@@ -16,7 +16,7 @@ static class HintPriority
     const string TutorialsTab = "Codex/Tutorials";
 
     /// <summary>Computed once per HUD update, before the pages update their state.</summary>
-    static bool _hold;
+    static bool _hold; // static-state: UI Prefix-to-Defer scratch flag set every CodexHudGui update
 
     [HarmonyPatch(typeof(CodexHudGui), nameof(CodexHudGui.OnUpdatingUIState))]
     static class Hud

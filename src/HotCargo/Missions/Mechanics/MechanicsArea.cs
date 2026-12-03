@@ -387,8 +387,8 @@ public static class MechanicsArea
                  $"speed={(ship.Physics.Body?.LinearVelocity.Length() ?? 0f):0} pickups={ship.Resources.ManualTransferJobs.Count} loose1500={loose} crew=[{jobs}] weapons=[{weapons}]");
     }
 
-    static int _markedOre;
-    static int _maxFoam;
+    static int _markedOre; // static-state: autotest ore baseline
+    static int _maxFoam; // static-state: autotest diagnostic peak foam count
     /// <summary>Spec 2384: the sun mining delivery, a goods hand-over.</summary>
     static Events.HandOverObjective Deliver() =>
         MissionArea.FindObjective<Events.HandOverObjective>() is { Goods: true } h ? h : throw new InvalidOperationException("the latest hand-over in the log is no goods delivery");

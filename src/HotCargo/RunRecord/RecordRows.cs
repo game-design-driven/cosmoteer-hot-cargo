@@ -7,7 +7,7 @@ namespace HotCargo.RunRecord;
 public static class RecordRows
 {
     /// <summary>Entry rows in the open tab. For autotests.</summary>
-    internal static int Shown;
+    internal static int Shown; // static-state: autotest diagnostic row count
 
     public static List<string> Lines(IReadOnlyList<RunEntry> runs)
     {

@@ -13,7 +13,7 @@ namespace HotCargo.Core;
 /// </summary>
 public sealed class Run
 {
-    public static Run? Current { get; private set; }
+    public static Run? Current { get; private set; } // static-state: active Run singleton, replaced on Start and cleared on Stop
 
     /// <summary>Area hooks. Each area sets its hook in its Register method, called from Mod.Boot.</summary>
     public static class Hooks
@@ -201,7 +201,7 @@ public sealed class Run
     }
 
     /// <summary>State read from the save by the load constructor patch, waiting for OnGameStarting.</summary>
-    internal static RunState? PendingLoadedState;
+    internal static RunState? PendingLoadedState; // static-state: save-load handoff consumed and cleared immediately in Run.Start
 
     internal static void Start(CareerGameModeManager mode, bool loaded)
     {

@@ -30,17 +30,17 @@ public static class Presence
     const byte ChannelId = 200;
     const string RpcId = "HotCargoHover";
 
-    static BaseMPManager? _mp;
-    static RpcManager? _rpc;
-    static RpcActionInvoker<string, int, int>? _send;
-    static readonly Dictionary<MessengerID, Hover> Remote = new();
-    static Target _want = Target.None;
-    static double _wantAt = double.MinValue;
-    static Target _sent = Target.None;
-    static double _sentAt = double.MinValue;
+    static BaseMPManager? _mp; // static-state: local MP hover RPC owner, detached on GameStarted
+    static RpcManager? _rpc; // static-state: local MP hover RPC manager, detached on GameStarted
+    static RpcActionInvoker<string, int, int>? _send; // static-state: local MP hover RPC invoker, detached on GameStarted
+    static readonly Dictionary<MessengerID, Hover> Remote = new(); // static-state: local UI remote hover map, cleared on GameStarted
+    static Target _want = Target.None; // static-state: local UI hover target, reset on GameStarted
+    static double _wantAt = double.MinValue; // static-state: local UI hover target, reset on GameStarted
+    static Target _sent = Target.None; // static-state: local UI last sent hover target, reset on GameStarted
+    static double _sentAt = double.MinValue; // static-state: local UI last sent hover target, reset on GameStarted
 
     /// <summary>Hover messages that this machine sent, for the autotest check of the send rate.</summary>
-    internal static int Sent;
+    internal static int Sent; // static-state: autotest diagnostic counter
 
     /// <summary>
     /// Call while a shared choice page shows, with the hovered option or -1, at least every Ux.HudRefreshSeconds (spec 872). The last call wins.

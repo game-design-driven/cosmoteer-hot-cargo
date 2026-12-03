@@ -14,7 +14,7 @@ namespace HotCargo.Missions;
 /// </summary>
 internal static class MissionPayCheck
 {
-    static readonly List<WeakReference<MissionSpawner>> Loaded = [];
+    static readonly List<WeakReference<MissionSpawner>> Loaded = []; // static-state: boot-time weak-ref registry of loaded MissionSpawners
 
     [HarmonyPatch(typeof(MissionSpawner), MethodType.Constructor)]
     static class Track

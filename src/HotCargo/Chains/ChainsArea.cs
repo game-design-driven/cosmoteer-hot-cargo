@@ -14,7 +14,7 @@ namespace HotCargo.Chains;
 /// </summary>
 public static class ChainsArea
 {
-    static Cosmoteer.Game.ObjectID? _guard;
+    static Cosmoteer.Game.ObjectID? _guard; // static-state: autotest chain guard mark
 
     public static void Register()
     {
@@ -29,7 +29,7 @@ public static class ChainsArea
     static SimRoot RequireSim() => RequireRun().Game.Sim ?? throw new InvalidOperationException("no sim");
 
     /// <summary>The chain that the test commands act on: the last one that chain_force started.</summary>
-    static ChainInstance? _test;
+    static ChainInstance? _test; // static-state: autotest active forced chain handle
 
     static ChainInstance Test() => _test is { } c && RequireRun().State.Chains.Instances.Contains(c)
         ? c

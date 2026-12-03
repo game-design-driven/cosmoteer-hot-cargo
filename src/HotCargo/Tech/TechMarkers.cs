@@ -16,7 +16,7 @@ namespace HotCargo.Tech;
 /// </summary>
 public static class TechMarkers
 {
-    static readonly List<Func<SimRoot, IEnumerable<(Ship Ship, int Units)>>> HolderSources = [];
+    static readonly List<Func<SimRoot, IEnumerable<(Ship Ship, int Units)>>> HolderSources = []; // static-state: boot-time tech holder provider registry
 
     /// <summary>
     /// Registers other ships that hold tech for the players, for example a friendly ship that keeps tech to return it later.

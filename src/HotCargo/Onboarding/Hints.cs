@@ -19,15 +19,15 @@ public static class Hints
 
     sealed record Hint(string PageId, Func<Run, bool> Due);
 
-    static readonly List<Hint> All = [];
-    static Dictionary<string, CodexPageRules>? _pages;
-    static double _nextCheck;
-    static bool _validated;
+    static readonly List<Hint> All = []; // static-state: boot-time How to Play trigger registry
+    static Dictionary<string, CodexPageRules>? _pages; // static-state: process-lifetime codex page rules cache
+    static double _nextCheck; // static-state: UI hint poll timer, reset on GameStarted
+    static bool _validated; // static-state: one-time boot validation guard
 
     internal static void Reset() => _nextCheck = 0;
 
     /// <summary>Times a trigger showed each page since game start. For autotests; a page shows at most once.</summary>
-    internal static readonly Dictionary<string, int> Shown = [];
+    internal static readonly Dictionary<string, int> Shown = []; // static-state: autotest diagnostic counter of shown hints
 
     /// <summary>
     /// Adds the trigger of a Hot Cargo page. Call it from an area's Register. The condition runs in UI frames, about 4 times

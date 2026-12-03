@@ -86,16 +86,16 @@ public static class ChainLibrary
 {
     public static readonly ID<MissionMetatype> Metatype = new("HotCargoChain");
 
-    static Dictionary<string, ChainRules>? _chains;
-    static ChainRules[] _ordered = [];
+    static Dictionary<string, ChainRules>? _chains; // static-state: process-lifetime chain rules table loaded once from content
+    static ChainRules[] _ordered = []; // static-state: process-lifetime ordered chain rules list
 
     public static string ChainsPath => "mod/content (chains)";
 
     /// <summary>Spec 2628: the chains of the mission content (mod/content), bound by the Content area. Null: no content loaded.</summary>
-    internal static IReadOnlyList<ChainRules>? FromContent;
+    internal static IReadOnlyList<ChainRules>? FromContent; // static-state: boot-time chain definitions populated by ContentRuntime
 
     /// <summary>Set when loading failed. Chains stay off for the rest of the game, so the error shows once.</summary>
-    public static string? LoadError { get; private set; }
+    public static string? LoadError { get; private set; } // static-state: boot-time rules load error
 
     /// <summary>Chains in file order. The order is stable, so weighted picks are deterministic. Loads and validates on first use.</summary>
     public static IReadOnlyList<ChainRules> InOrder

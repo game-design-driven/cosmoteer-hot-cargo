@@ -97,7 +97,7 @@ public sealed class HulkState
 public static class Hulks
 {
     public static string RulesPath => Path.Combine(Mod.ModRoot, "events", "hulks.rules");
-    static HulkKindRules[]? _kinds;
+    static HulkKindRules[]? _kinds; // static-state: process-lifetime hulk rules table loaded once
 
     /// <summary>All hulk kinds in file order. Loads and validates on first use; a content error throws.</summary>
     public static IReadOnlyList<HulkKindRules> Kinds => _kinds ??= Load();

@@ -19,7 +19,7 @@ namespace HotCargo.Cut;
 [HarmonyPatch(typeof(BuildToolbox), "AddRemovePartButton")]
 static class CutTool
 {
-    static ImageListItem? _button;
+    static ImageListItem? _button; // static-state: UI build toolbox button handle
 
     static void Postfix(BuildToolbox __instance, LayoutBox box, GameGui gameGui) => Ux.UxKit.Guard("cut button", () =>
     {
@@ -53,7 +53,7 @@ static class CutTool
 internal sealed class CutToolState : BaseBuildState
 {
     /// <summary>The state of the newest build window, for the screenshot commands.</summary>
-    static CutToolState? _current;
+    static CutToolState? _current; // static-state: UI build tool state handle for screenshots
 
     List<Corner>? _line;
     CutGrid? _grid;

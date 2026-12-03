@@ -60,7 +60,7 @@ internal static class ScavengerShip
         ("cosmoteer.fire_extinguisher", 6, 2, 1),
     ];
 
-    static byte[]? _designBytes;
+    static byte[]? _designBytes; // static-state: process-lifetime serialized ship design cache
 
     /// <summary>The saved design, built once per process from the rules.</summary>
     internal static byte[] DesignBytes() => _designBytes ??= ShipBuilder.DesignBytes(Layout, "Scavenger", "scavenger");

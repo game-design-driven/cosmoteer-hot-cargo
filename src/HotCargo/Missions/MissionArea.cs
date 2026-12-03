@@ -21,7 +21,7 @@ namespace HotCargo.Missions;
 /// </summary>
 public static partial class MissionArea
 {
-    static List<Cosmoteer.Game.ObjectID> _markedMarkers = [];
+    static List<Cosmoteer.Game.ObjectID> _markedMarkers = []; // static-state: autotest marker snapshot
 
     static Mission LatestOfType(string metatype)
     {
@@ -257,9 +257,9 @@ public static partial class MissionArea
         Run.Current is { } run && run.Game == game ? run.T.Missions
         : TunablesFile.ForNewGame(game).Missions;
 
-    static int _markedMoney;
-    static Cosmoteer.Game.ObjectID _markedGuardShip;
-    static Cosmoteer.Game.ObjectID? _markedGuardRing;
+    static int _markedMoney; // static-state: autotest money baseline
+    static Cosmoteer.Game.ObjectID _markedGuardShip; // static-state: autotest guard ship handle
+    static Cosmoteer.Game.ObjectID? _markedGuardRing; // static-state: autotest guard ring handle
 
     static Run RequireRun() => Autotest.RequireRun();
     static SimRoot RequireSim() => RequireRun().Game.Sim ?? throw new InvalidOperationException("no sim");
@@ -275,8 +275,8 @@ public static partial class MissionArea
     }
 
     /// <summary>Runs the Hot Cargo spawner groups now. Arg: escort, assault or all.</summary>
-    static readonly HashSet<Cosmoteer.Game.ObjectID> _swept = [];
-    static int _sweepErrors;
+    static readonly HashSet<Cosmoteer.Game.ObjectID> _swept = []; // static-state: autotest mission sweep diagnostic set
+    static int _sweepErrors; // static-state: autotest mission sweep error count
 
     static void TestAcceptAll()
     {
@@ -423,7 +423,7 @@ public static partial class MissionArea
         }
     }
 
-    static Mission? _visit;
+    static Mission? _visit; // static-state: autotest visit mission handle
 
     static void VisitAccept()
     {
@@ -510,7 +510,7 @@ public static partial class MissionArea
     static T RequireObjective<T>() where T : Cosmoteer.Modes.Career.Missions.Objectives.Objective =>
         FindObjective<T>() ?? throw new InvalidOperationException($"no accepted mission has a {typeof(T).Name}");
 
-    static Mission? _mayday;
+    static Mission? _mayday; // static-state: autotest mayday mission handle
 
     /// <summary>The station where the newest mayday pays: the contact of its ReceiveRewards step.</summary>
     static MetaSpaceStation MaydayPayer()

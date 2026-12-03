@@ -11,7 +11,7 @@ namespace HotCargo.Friendly;
 static class Join
 {
     /// <summary>Test only: the last ship that joined.</summary>
-    internal static ObjectID? Last;
+    internal static ObjectID? Last; // static-state: autotest diagnostic handle to last joined ship
 
     internal static void Apply(Run run, SimRoot sim, int player, PendingEvent p, List<string> lines)
     {

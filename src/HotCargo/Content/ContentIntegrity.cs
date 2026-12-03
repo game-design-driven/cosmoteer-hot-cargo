@@ -15,7 +15,7 @@ namespace HotCargo.Content;
 /// </summary>
 internal static class ContentIntegrity
 {
-    static readonly Dictionary<Type, MemberInfo[]> Members = [];
+    static readonly Dictionary<Type, MemberInfo[]> Members = []; // static-state: process-lifetime reflection cache keyed by Type
     static readonly Assembly Own = typeof(ContentIntegrity).Assembly;
 
     internal static void Add(IntegrityHash iHash, object value)

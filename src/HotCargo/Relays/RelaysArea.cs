@@ -241,7 +241,7 @@ public static class RelaysArea
 /// <summary>Loads the pirate guard spawner from relays/guards.rules in the mod folder. It is not part of the game rules tree.</summary>
 internal static class Guards
 {
-    static SimulationGenerator? _generator;
+    static SimulationGenerator? _generator; // static-state: process-lifetime rules SimulationGenerator cache
 
     public static string FilePath => Path.Combine(Mod.ModRoot, "relays", "guards.rules");
 

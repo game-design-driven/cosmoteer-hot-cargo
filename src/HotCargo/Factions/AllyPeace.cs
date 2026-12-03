@@ -21,7 +21,7 @@ public static class AllyPeace
     /// AreEnemies runs very often, so it reads this value and does not compute the zone itself.
     /// A class, so a reader never sees a half-written value.
     /// </summary>
-    static Current? _current;
+    static Current? _current; // static-state: hot-path per-sim peace cache keyed by SimRoot, cleared on GameStarted/RunEnded
 
     sealed record Current(SimRoot Sim, HunterPeace Peace);
 

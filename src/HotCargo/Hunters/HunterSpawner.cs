@@ -34,13 +34,13 @@ public static class HunterSpawner
     /// The ships of the last group that SpawnWave spawned, in spawn order. Set inside the sim tick, so a Run.Hooks.StageStarted handler
     /// that runs after this area's handler reads the same list on every machine. Not saved.
     /// </summary>
-    public static IReadOnlyList<ObjectID> LastSpawned { get; private set; } = [];
+    public static IReadOnlyList<ObjectID> LastSpawned { get; private set; } = []; // static-state: autotest diagnostic list of last wave ships
 
     /// <summary>Tests: the least fuel that a hunter of the newest wave spawned with (spec 192), -1 for none.</summary>
-    internal static int LastSpawnFuelMin { get; private set; } = -1;
+    internal static int LastSpawnFuelMin { get; private set; } = -1; // static-state: autotest diagnostic min fuel of last wave
 
     /// <summary>Waves spawned since game start. For autotest fields only; not sim state.</summary>
-    public static int WavesSpawned { get; private set; }
+    public static int WavesSpawned { get; private set; } // static-state: autotest diagnostic wave counter
 
     /// <summary>
     /// Live hunters. Wreck pieces keep the tag but belong to the junk player, so they do not count. A hunter ship that the players

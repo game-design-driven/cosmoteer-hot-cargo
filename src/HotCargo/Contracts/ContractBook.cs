@@ -261,7 +261,7 @@ public static class ContractBook
     }
 
     /// <summary>Rival withdrawal notices shown since game start. For autotests only; not sim state.</summary>
-    internal static int RivalNotices;
+    internal static int RivalNotices; // static-state: autotest diagnostic counter
 
     /// <summary>Spec 104: a client sells the players out when its time comes, while the contract is still open.</summary>
     static void TickInformants(Run run, SimRoot sim)
@@ -298,8 +298,8 @@ public static class ContractBook
     }
 
     /// <summary>Heat that the trail added since game start. For autotests only; not sim state.</summary>
-    internal static double TrailHeatAdded;
+    internal static double TrailHeatAdded; // static-state: autotest diagnostic counter
 
     /// <summary>Informant warnings shown since game start. For autotests only; not sim state.</summary>
-    internal static int InformantWarnings;
+    internal static int InformantWarnings; // static-state: autotest diagnostic counter
 }

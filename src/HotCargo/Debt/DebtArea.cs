@@ -98,10 +98,10 @@ public static class DebtArea
             .OrderBy(s => s.DetWorldCenter.DistanceSquaredTo(at)).ThenBy(s => s.UniqueID);
     }
 
-    static long _marked;
-    static float _heatMark = 1f;
-    static int _noticeMark;
-    static string _looked = "loan";
+    static long _marked; // static-state: autotest money baseline
+    static float _heatMark = 1f; // static-state: autotest heat rate baseline
+    static int _noticeMark; // static-state: autotest notice count baseline
+    static string _looked = "loan"; // static-state: autotest comms page selector
 
     /// <summary>The comms page of the ship that debt_look named, as the dialogue tab gets it for the acting ship.</summary>
     static HailPage LookedPage()
@@ -113,8 +113,8 @@ public static class DebtArea
 
     static bool IsDebtLine(Cosmoteer.Ships.AI.CommsModules.AIDialogueModule.DialogueButton b) =>
         b.Text == DebtArea.Text("LoanLine") || b.Text == DebtArea.Text("DebtLine") || b.Text == DebtArea.Text("Back");
-    static string _oldFaction = "";
-    static int _oldRep;
+    static string _oldFaction = ""; // static-state: autotest reputation baseline faction
+    static int _oldRep; // static-state: autotest reputation baseline
 
     static IEnumerable<Cosmoteer.Modes.Career.Missions.Mission> CollectOffers() =>
         Missions.MissionArea.Offers(Sim()).Where(Core.Slots.Debt.Collect.Fills);

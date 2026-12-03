@@ -14,19 +14,19 @@ public static class Recorder
     public static string FilePath => (string)(Paths.SavedGamesFolder / "hot_cargo_runs.json");
 
     /// <summary>The entries as the last read or write left them. Null before the first read. The career log tab reads it.</summary>
-    internal static List<RunEntry>? Runs { get; private set; }
+    internal static List<RunEntry>? Runs { get; private set; } // static-state: process-lifetime past runs file cache
 
     /// <summary>Counts reads and writes of the file, so the career log tab knows when to fill its rows again.</summary>
-    internal static int Version { get; private set; }
+    internal static int Version { get; private set; } // static-state: process-lifetime past runs file cache revision
 
     /// <summary>The last entry that this machine checked for each run, without its end date. A frame with the same numbers does nothing.</summary>
-    static RunEntry? _checked;
+    static RunEntry? _checked; // static-state: UI last verified entry handle
 
     /// <summary>Spec 1220, 1232: why the file did not read, or null. The career log block and the Past Runs window show it.</summary>
-    public static string? LoadError { get; private set; }
+    public static string? LoadError { get; private set; } // static-state: process-lifetime past runs file load error
 
     /// <summary>True after a file that does not read: the record stops for this game session and never overwrites that file.</summary>
-    static bool _broken;
+    static bool _broken; // static-state: process-lifetime past runs file error latch
 
     /// <summary>The record file's entries. Null when the file cannot be read; the error shows in the overlay.</summary>
     public static List<RunEntry>? Load()

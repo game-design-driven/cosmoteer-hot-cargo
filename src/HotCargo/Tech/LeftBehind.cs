@@ -48,13 +48,13 @@ public static class LeftBehind
     public static int OnSwitch(Run run, SimRoot sim) => Split(run, sim, _ => false).Stays;
 
     /// <summary>Units lost by this rule since start. For autotests.</summary>
-    internal static int Lost;
+    internal static int Lost; // static-state: autotest diagnostic counter
 
     /// <summary>
     /// Spec 2527: the run and the system of a switch that left tech behind, for the arrival check of the same switch (OnSystemEntered).
     /// Not saved: a save never holds a switch.
     /// </summary>
-    static (Run Run, string System)? _leftFrom;
+    static (Run Run, string System)? _leftFrom; // static-state: in-flight system switch state keyed by Run, cleared on SystemEntered and GameStarted
 
     internal static void Reset() => _leftFrom = null;
 

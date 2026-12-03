@@ -27,7 +27,7 @@ namespace HotCargo.Settle;
 public static class SettleArea
 {
     /// <summary>Tests: the last late pay (money for all players, 0 for a refusal) and the last news reputation change.</summary>
-    static int _lastPay = -1, _lastNewsReputation;
+    static int _lastPay = -1, _lastNewsReputation; // static-state: autotest diagnostic last settle results
 
     internal static string Text(string key) => Strings.GetText("HotCargoSettle/" + key);
 
