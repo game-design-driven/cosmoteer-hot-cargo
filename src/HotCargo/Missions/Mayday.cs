@@ -3,17 +3,14 @@ using Cosmoteer.Data;
 using Cosmoteer.Factions;
 using Cosmoteer.Game;
 using Cosmoteer.Generators.Simulation;
-using Cosmoteer.Localization;
 using Cosmoteer.Modes.Career;
-using Cosmoteer.Modes.Career.Missions;
-using Cosmoteer.Modes.Career.Missions.Objectives;
-using Cosmoteer.Modes.Career.Missions.Rewards;
 using Cosmoteer.Ships;
 using Cosmoteer.Ships.AI;
 using Cosmoteer.Ships.Special;
 using Cosmoteer.Simulation;
 using Cosmoteer.Simulation.Stasis;
 using Halfling.Geometry;
+using Halfling.Random;
 using Halfling.Serialization;
 using HotCargo.Core;
 using HotCargo.Missions.Mechanics;
@@ -32,18 +29,22 @@ public sealed class MaydayState
 }
 
 /// <summary>
-/// Spec 2430 to 2434: a live distress fight. On arrival a mayday may be due. When it starts, a civilian ship and its attackers spawn in
-/// sight of the players, and the mission enters the log by itself (<see cref="MaydayObjective"/>).
+/// Spec 2430, 2431: a live distress fight. On arrival a mayday may be due. When it starts, C# picks the station that pays and spawns the
+/// victim of its faction in sight of the players; the content mission of <see cref="Slots.Mayday.Distress"/> spawns the attackers and runs
+/// the fight (mod/content/Missions/Mayday.cs).
 /// </summary>
 internal static class Mayday
 {
-    internal static readonly ID<MissionMetatype> Metatype = new("HotCargoMayday");
     /// <summary>The victim has the convoy freighter tag and the attackers the convoy raider tag, so the attackers want the victim (spec 36, 1885).</summary>
     static readonly ID<ShipAIRules> MissionShipAi = new("HotCargoMissionShip");
-    static readonly ID<SimObjectSpawner> FreighterTag = new("hc_escort_ship"), RaiderTag = EscortRaiders.Tag, VictimTag = new("hc_mayday_victim");
+    static readonly ID<SimObjectSpawner> FreighterTag = new("hc_escort_ship");
+    /// <summary>The content mission finds the victim by this tag, which only its start sees: <c>Game.Tag(Mayday.VictimTagName)</c>.</summary>
+    internal const string VictimTagName = "hc_mayday_victim";
+    internal static readonly ID<SimObjectSpawner> VictimTag = new(VictimTagName);
 
     internal static void Register()
     {
+        ContentEffects.Tags.Add(VictimTag.ToString());
         Run.Hooks.SystemEntered += (run, _) => Errors.Guard("mayday arrival", () => OnArrival(run));
         Run.Hooks.Tick += (run, sim, _) => Errors.Guard("mayday", () => Tick(run, sim));
     }
@@ -84,17 +85,16 @@ internal static class Mayday
     }
 
     /// <summary>
-    /// Spec 2431: spawns the victim and its attackers in sight of the players and puts the mission into the log. Null when the system has
-    /// no station of a faction that is not hostile to the players, or no player ship. Sim tick only (sim.Rand). Internal for the autotest.
+    /// Spec 2431: spawns the victim in sight of the players and starts the content mission at the station that pays. False when the system
+    /// has no station of a faction that is not hostile to the players, or no player ship. Sim tick only (sim.Rand). Internal for the autotest.
     /// </summary>
-    internal static Mission? Start(Run run, SimRoot sim)
+    internal static bool Start(Run run, SimRoot sim)
     {
         var t = run.T.Missions;
-        var game = run.Game;
         var mode = (CareerSimModeManager)sim.Mode;
         var player = sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).FirstOrDefault();
         if (player is null) return Skip("no player ship");
-        var humans = game.HumanPlayersIndexes;
+        var humans = run.Game.HumanPlayersIndexes;
         // The nearest station of a faction that is not hostile to the players: its faction owns the victim, and it pays. It must give
         // missions: the pay step (vanilla ReceiveRewardsObjective) asks its AI for pending rewards, and a station without a mission
         // module (a military station) throws there, which crashed both co-op machines when the mayday was won (#313).
@@ -111,7 +111,7 @@ internal static class Mayday
         var hull = WaveSpawns.PickShipNearTier(sim, [.. t.MaydayVictimTags.Select(s => new ID<BuiltinShipTag>(s))], tier);
         var spawner = new StasisShipSpawner(sim, hull.ID, at, SpawnedShipFeatures.None, sim.Rand.UInt64(), [FreighterTag, VictimTag])
         {
-            // Spec 2431: MaydayObjective flies it to the nearest player ship with move orders, so no attacker turns it (#372).
+            // Spec 2431: the Defend step flies it to the nearest player ship with move orders, so no attacker turns it (#372).
             AI = MissionShipAi,
             AIParameters = new AIParameters { ChanceToConsiderSurrenderingToPlayer = 0f },
             Direction = at.DirectionTo(player.DetWorldCenter),
@@ -119,31 +119,19 @@ internal static class Mayday
         };
         spawner.Spawn(sim);
         var victim = sim.Ships[spawner.ReservedObjectID] ?? throw new InvalidOperationException($"mayday victim {hull.ID} did not spawn");
-
-        int attackers = mode.AllocUniquePlayerIndex();
-        int count = Scaling.EnemyScale.FightCount(t.MaydayRaiders, sim);
-        int attackerTier = Math.Max(1, tier + t.MaydayRaiderTierOffset);
-        WaveSpawns.Spawn(sim, victim.DetWorldCenter, sim.Rand.Direction(), count, attackerTier, t.MaydayRaiderTags, attackers, RaiderTag,
-            t.MaydayRaiderDistanceMin, t.MaydayRaiderDistanceMax);
-
-        var mission = new Mission(game, Metatype, faction.ID);
-        var objective = new MaydayObjective(new ObjectiveTargetShip(game, victim), attackers, tier);
-        objective.ShowRing(sim);
-        mission.AddObjective(new SequentialObjective([objective, new ReceiveRewardsObjective(new ObjectiveTargetShip(sim, home.Station.MetaShip))]));
-        mission.AddReward(new MoneyReward(mission, (int)Math.Round(GameData.StandardMissionMoney(tier) * t.MaydayMoneyFactor)));
-        mission.AddReward(new FameReward((int)Math.Round(GameData.StandardMissionFame(tier) * t.MaydayFameFactor)));
-        run.Mode.Missions.AddMission(mission, track: true);
+        // The mission finds the station as the nearest one to the start point, and the victim by the tag that only this start sees.
+        bool started;
+        try { started = Slots.Mayday.Distress.Start(sim, new FastRand(sim.Rand.UInt64()), home.Station.DetWorldCenter); }
+        finally { victim.Tags!.Remove(VictimTag); }
+        if (!started) throw new InvalidOperationException($"the mayday of {victim.Metadata.PlainShipName} did not start, with the station {home.Station.StationID}");
         Pacer.Started(run, PacedKinds.Mayday);
+        Log.Info($"mayday: {victim.Metadata.PlainShipName} ({hull.ID}, {faction.ID}) at {at}, pay at {home.Station.StationID}");
+        return true;
 
-        Log.Info($"mayday: {victim.Metadata.PlainShipName} ({hull.ID}, {faction.ID}) at {at}, {count} tier-{attackerTier} attackers, pay at {home.Station.StationID}");
-        Ui.UxKit.ChatLine(game, Strings.FormatText("HotCargoMissions/MaydayStartFmt", victim.Metadata.XmlShipName));
-        Ui.UxKit.Banner(game, Strings.FormatText("HotCargoMissions/MaydayStartFmt", victim.Metadata.PlainShipName), Cosmoteer.Gui.WidgetRules.Instance.BadTextColor);
-        return mission;
-
-        Mission? Skip(string why)
+        bool Skip(string why)
         {
             Log.Info($"mayday skipped: {why}");
-            return null;
+            return false;
         }
     }
 }

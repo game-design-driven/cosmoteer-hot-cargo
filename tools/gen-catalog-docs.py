@@ -962,7 +962,8 @@ def format_pay(expr: str, tunables: dict[str, str], local_consts: dict[str, str]
             parts.append(f"{_resolve_tunable_factor(arg0, tunables)} money")
         elif it.startswith("Pay.StandardFame("):
             inner = it[len("Pay.StandardFame(") : -1]
-            parts.append(f"{fmt_num(inner)}× fame")
+            factor = _resolve_tunable_factor(inner, tunables) if "=>" in inner else f"{fmt_num(inner)}×"
+            parts.append(f"{factor} fame")
         elif it.startswith("Pay.StandardReputation("):
             inner = it[len("Pay.StandardReputation(") : -1]
             parts.append(f"{fmt_num(inner)}× rep")

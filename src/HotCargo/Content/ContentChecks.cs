@@ -66,6 +66,11 @@ internal static class ContentChecks
                                 direct.Add(new CheckProblem(CheckSeverity.Error, where, $"the wave {spawned.Name} wants {wanted.Name}, which is no ship spawn"));
                             break;
                         case ThenEffect th: Use(th.Step, where); break;
+                        case RememberEffect { Ship: var remembered }:
+                            Use(remembered, where);
+                            if (remembered.Definition is not (ShipsSpawn or ExistingSpawn or null))
+                                direct.Add(new CheckProblem(CheckSeverity.Error, where, $"a memory names {remembered.Name}, which is no ship spawn"));
+                            break;
                         case PayEffect: pays = true; break;
                         case EndEffect { Result: Result.Success }: ends = true; break;
                         case RollEffect { Roll: var roll }:
