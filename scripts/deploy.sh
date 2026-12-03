@@ -19,7 +19,9 @@ STAGE="${HOT_CARGO_STAGE:-}"
 OWN_STAGE=""
 if [[ -z "$STAGE" ]]; then
   STAGE="$(mktemp -d)"; OWN_STAGE="$STAGE"
-  "$REPO_ROOT/scripts/stage.sh" "$STAGE" || { rm -rf "$STAGE"; exit 1; }
+  NO_DEV="${HOT_CARGO_NO_DEV:-0}"
+  if [[ "$SLOT" == main ]]; then NO_DEV=1; fi
+  HOT_CARGO_NO_DEV="$NO_DEV" "$REPO_ROOT/scripts/stage.sh" "$STAGE" || { rm -rf "$STAGE"; exit 1; }
 fi
 HASH="$(cat "$STAGE/hash")"
 [[ -n "$HASH" ]] || { echo "deploy: empty build hash in $STAGE" >&2; exit 1; }

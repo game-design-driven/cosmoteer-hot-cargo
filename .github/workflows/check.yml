@@ -113,6 +113,9 @@ jobs:
       - run: dotnet build src/HotCargo/HotCargo.csproj -c Release -nologo -v quiet
         env:
           CosmoteerBin: ${{ github.workspace }}/.game-refs/Bin
+      - run: dotnet build src/HotCargo.Dev/HotCargo.Dev.csproj -c Release -nologo -v quiet
+        env:
+          CosmoteerBin: ${{ github.workspace }}/.game-refs/Bin
       - run: dotnet run --project tests/HotCargo.Tests
       # The Windows player installer keeps the player's files (spec 2260). The runner has pwsh; install-mac.sh needs a Mac.
       - run: scripts/test-install-keep.sh
@@ -189,7 +192,7 @@ jobs:
       - id: changed
         working-directory: repo
         run: |
-          if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- mod/content src/HotCargo/Content tests/content; then echo "run=false" >> "$GITHUB_OUTPUT"
+          if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- mod/content src/HotCargo/Content src/HotCargo.Dev/Content tests/content; then echo "run=false" >> "$GITHUB_OUTPUT"
           else echo "run=true" >> "$GITHUB_OUTPUT"; fi
       - if: steps.changed.outputs.run == 'true'
         uses: actions/checkout@v7.0.1

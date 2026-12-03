@@ -20,13 +20,17 @@ done
 echo $$ > "$BUILD_LOCK/pid"
 
 # Build output only on a failure: warnings would fill every test log.
+# HOT_CARGO_NO_DEV=1 skips HotCargo.Dev.dll (used for player slot main).
 BUILD_LOG="$(mktemp)"
-for proj in HotCargo/HotCargo.csproj HotCargo.Loader/HotCargo.Loader.csproj; do
+PROJS=(HotCargo/HotCargo.csproj HotCargo.Loader/HotCargo.Loader.csproj)
+if [[ "${HOT_CARGO_NO_DEV:-0}" != 1 ]]; then PROJS+=(HotCargo.Dev/HotCargo.Dev.csproj); fi
+for proj in "${PROJS[@]}"; do
   dotnet build "$REPO_ROOT/src/$proj" -c Release -nologo -v quiet > "$BUILD_LOG" 2>&1 \
     || { grep -E ' error |error :' "$BUILD_LOG" | sort -u | head -30; rm -f "$BUILD_LOG"; echo "stage: build of $proj failed" >&2; exit 1; }
 done
 rm -f "$BUILD_LOG"
 BUILD="$REPO_ROOT/src/HotCargo/bin/Release/net10.0-windows"
+DEV_BUILD="$REPO_ROOT/src/HotCargo.Dev/bin/Release/net10.0-windows"
 LOADER="$REPO_ROOT/src/HotCargo.Loader/bin/Release/net10.0/HotCargo.Loader.dll"
 rm -rf "$OUT"
 B="$OUT/build"
@@ -38,6 +42,9 @@ DEV_VERSION="$(git -C "$REPO_ROOT" describe --tags --always --dirty)"
 sed -i.bak "s/^Version = .*/Version = ${DEV_VERSION#v}/" "$B/hot_cargo/mod.rules" && rm -f "$B/hot_cargo/mod.rules.bak"
 mkdir -p "$B/hot_cargo/csharp" "$B/loader"
 cp "$BUILD/HotCargo.dll" "$BUILD/HotCargo.pdb" "$BUILD/HotCargo.xml" "$BUILD/0Harmony.dll" "$B/hot_cargo/csharp/"
+if [[ "${HOT_CARGO_NO_DEV:-0}" != 1 ]]; then
+  cp "$DEV_BUILD/HotCargo.Dev.dll" "$DEV_BUILD/HotCargo.Dev.pdb" "$B/hot_cargo/csharp/"
+fi
 cp "$LOADER" "$REPO_ROOT/src/HotCargo.Loader/VERSION" "$B/loader/"
 cp "$REPO_ROOT/scripts/slot-install.ps1" "$B/"
 # The tunables file is staged under a temporary name. The PC side decides if it overwrites the live copy.

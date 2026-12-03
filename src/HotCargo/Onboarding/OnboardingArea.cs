@@ -20,7 +20,6 @@ public static class OnboardingArea
         Run.Hooks.GameStarted += _ => Hints.Reset();
         AddPagesOfExistingAreas();
         RunLog.Register();
-        OnboardingAutotest.Register();
     }
 
     /// <summary>

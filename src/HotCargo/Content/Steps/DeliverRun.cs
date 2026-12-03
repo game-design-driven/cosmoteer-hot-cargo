@@ -205,7 +205,7 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
             i++;
             // An old move order would fly the ship on (co-op: the client's ship had one).
             s.Commands.Clear();
-            Dev.Autotest.Teleport(s, ship.DetWorldCenter + Vector2.FromAngle(angle) * (ship.WorldBoundingRadius + gap + s.WorldBoundingRadius));
+            SimQueries.Teleport(s, ship.DetWorldCenter + Vector2.FromAngle(angle) * (ship.WorldBoundingRadius + gap + s.WorldBoundingRadius));
         }
     }
 
@@ -216,8 +216,9 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
         float within = (Def(c).Within ?? throw new InvalidOperationException($"{c.Step.Name}: the Deliver has no Within"))(c.T);
         var dest = DestinationPoint(c);
         var at = dest + (ship.DetWorldCenter - dest).Normalize() * (within - inside);
-        Dev.Autotest.Teleport(ship, at);
-        Missions.MissionArea.TeleportPlayers(at, clear: true);
+        SimQueries.Teleport(ship, at);
+        SimQueries.TeleportPlayers(c.Sim, at, clear: true);
+        TestHarness.Wait(3);
     }
 
     /// <summary>Tests (ms_advance): the live ship at this share of its route, the players next to it on the destination side.</summary>
@@ -226,9 +227,9 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
         var ship = c.Sim.Ships[Ship(c).ShipID] ?? throw new InvalidOperationException($"{c.Step.Name}: the ship is not live; bring a player near it first");
         var dest = DestinationPoint(c);
         var at = Origin + (dest - Origin) * share;
-        Dev.Autotest.Teleport(ship, at);
+        SimQueries.Teleport(ship, at);
         foreach (var s in c.Sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
-            Dev.Autotest.Teleport(s, Dev.Autotest.ClearSpotNear(c.Sim, at + (dest - at).Normalize() * 300f, 100f, s.WorldBoundingRadius));
+            SimQueries.Teleport(s, SimQueries.ClearSpotNear(c.Sim, at + (dest - at).Normalize() * 300f, 100f, s.WorldBoundingRadius));
     }
 
     /// <summary>
@@ -239,11 +240,12 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
     {
         var ship = c.Sim.Ships[Ship(c).ShipID] ?? throw new InvalidOperationException($"{c.Step.Name}: the ship is not live; bring a player near it first");
         var at = DestinationPoint(c) + new Vector2(ship.DetWorldBoundingCircle.Radius + Math.Min(700f, ShipDelivery.Gap(c.Game) - 100f), 0f);
-        Dev.Autotest.Teleport(ship, at);
+        SimQueries.Teleport(ship, at);
         // The nearest player stays within half of EscortPaceGap of the ship's hull: an escort or a lead arrives only while guarded (spec
         // 2698). TeleportPlayers puts the first player 400 beside the point that it gets.
         float gap = c.T.Missions.EscortPaceGap / 2f;
-        Missions.MissionArea.TeleportPlayers(at + new Vector2(ship.DetWorldBoundingCircle.Radius + gap - 400f, 0f), clear: true);
+        SimQueries.TeleportPlayers(c.Sim, at + new Vector2(ship.DetWorldBoundingCircle.Radius + gap - 400f, 0f), clear: true);
+        TestHarness.Wait(3);
     }
 
 }

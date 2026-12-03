@@ -2,13 +2,14 @@ using Cosmoteer.Game;
 using Cosmoteer.Ships;
 using Cosmoteer.Simulation;
 using Halfling.Geometry;
+using HotCargo.Content.Escorts;
 using HotCargo.Core;
 using HotCargo.Dev;
 
 namespace HotCargo.Missions;
 
 /// <summary>Test commands of the escort pace (spec 1887 to 1889).</summary>
-public static partial class MissionArea
+internal static class PaceAutotest
 {
     static EventHandler<SimRoot>? _walk;
     static float _walkMaxGap, _walkAloneSeconds;
@@ -18,7 +19,7 @@ public static partial class MissionArea
     /// ship (co-op: a scavenger) that flies off by itself is never the one nearest to the escort. Then by ship ID.
     /// </summary>
     static List<Ship> GuardLine(SimRoot sim) =>
-        [.. sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.AI is null && !HotCargo.Autonomy.Autonomous.IsAutonomous(s) ? 0 : 1).ThenBy(s => s.UniqueID)];
+        [.. sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.AI is null && !Autonomy.Autonomous.IsAutonomous(s) ? 0 : 1).ThenBy(s => s.UniqueID)];
 
     /// <summary>Where the newest escort goes now: the convoy's stop or destination, the courier's jump point, the miner's field or station.</summary>
     static Vector2 WayOf(IMeetingEscort o) => o.Way ?? throw new InvalidOperationException($"the escort {o.GetType().Name} has no way now");
@@ -26,9 +27,9 @@ public static partial class MissionArea
     /// <summary>Puts the player ships in a line behind the newest live escort on its way, the first hull <paramref name="gap"/> from its hull. Returns the way's direction.</summary>
     static Vector2 LineUpBehind(float gap)
     {
-        var o = RequireGuarded();
+        var o = MissionAutotest.RequireGuarded();
         Ship escort = o.Escort.TargetShip ?? throw new InvalidOperationException("escort is not live; bring the players to it first");
-        var sim = RequireSim();
+        var sim = MissionAutotest.RequireSim();
         Vector2 dir = (WayOf(o) - escort.DetWorldCenter).Normalize();
         float behind = escort.WorldBoundingRadius + gap;
         foreach (Ship s in GuardLine(sim))
@@ -41,7 +42,7 @@ public static partial class MissionArea
         return dir;
     }
 
-    static void RegisterPaceAutotest()
+    internal static void Register()
     {
         // hc_guard_walk <speed>: a guard of a fixed speed. The player ships go in a line behind the newest escort on its way, and every sim
         // tick they move on along it at this speed. 0 stops them. Fields: hc_walk_max_gap, the largest hull gap from the escort to the
@@ -49,7 +50,7 @@ public static partial class MissionArea
         Autotest.Commands["hc_guard_walk"] = arg =>
         {
             float speed = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture);
-            var game = RequireRun().Game;
+            var game = MissionAutotest.RequireRun().Game;
             if (_walk is not null) game.EventHub.Tick -= _walk;
             _walk = null;
             if (speed == 0f) return;
@@ -60,7 +61,7 @@ public static partial class MissionArea
             {
                 float step = speed * (float)tickSim.FixedUpdater.Interval.Seconds;
                 foreach (Ship s in tickSim.Ships.HumanPlayerSignificantShips.ToList()) Autotest.Teleport(s, s.DetWorldCenter + dir * step);
-                if (FindGuarded() is { } e && e is Cosmoteer.Modes.Career.Missions.Objectives.Objective { Completion: Cosmoteer.Modes.Career.Missions.CompletionState.InProgress } && e.Escort?.TargetShip is { } ship)
+                if (MissionAutotest.FindGuarded() is { } e && e is Cosmoteer.Modes.Career.Missions.Objectives.Objective { Completion: Cosmoteer.Modes.Career.Missions.CompletionState.InProgress } && e.Escort?.TargetShip is { } ship)
                 {
                     Circle c = ship.DetWorldBoundingCircle;
                     _walkMaxGap = Math.Max(_walkMaxGap, tickSim.Ships.HumanPlayerSignificantShips.Min(h => c.Center.DistanceTo(h.DetWorldCenter) - c.Radius - h.DetWorldBoundingCircle.Radius));
@@ -75,8 +76,8 @@ public static partial class MissionArea
         Autotest.Commands["hc_guard_gap"] = arg =>
         {
             float gap = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture);
-            Ship escort = RequireGuarded().Escort.TargetShip ?? throw new InvalidOperationException("escort is not live");
-            var players = GuardLine(RequireSim());
+            Ship escort = MissionAutotest.RequireGuarded().Escort.TargetShip ?? throw new InvalidOperationException("escort is not live");
+            var players = GuardLine(MissionAutotest.RequireSim());
             float side = players.Count == 0 || players[0].DetWorldCenter == escort.DetWorldCenter ? 0f : escort.DetWorldCenter.DirectionTo(players[0].DetWorldCenter);
             for (int i = 0; i < players.Count; i++)
             {
@@ -90,6 +91,6 @@ public static partial class MissionArea
         Autotest.Fields["hc_walk_max_gap"] = () => _walkMaxGap;
         Autotest.Fields["hc_walk_alone"] = () => _walkAloneSeconds;
         // Spec 1889: convoy raiders that the game holds frozen far from the players (stasis). They never shoot.
-        Autotest.Fields["hc_escort_raiders_frozen"] = () => TaggedShips(RequireSim(), EscortRaiders.TagName).Count(t => t.Live is null);
+        Autotest.Fields["hc_escort_raiders_frozen"] = () => MissionAutotest.TaggedShips(MissionAutotest.RequireSim(), EscortRaiders.TagName).Count(t => t.Live is null);
     }
 }

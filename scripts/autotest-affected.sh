@@ -109,7 +109,7 @@ add_area() {
 world_change() {
   local path="$1" text
   case "$path" in
-    src/HotCargo/Dev/TestWorld*|src/HotCargo/Dev/TestGalaxy*) return 0 ;;
+    src/HotCargo/Dev/TestWorld*|src/HotCargo/Dev/TestGalaxy*|src/HotCargo.Dev/Dev/TestWorld*|src/HotCargo.Dev/Dev/TestGalaxy*) return 0 ;;
   esac
   text="$( { [[ -f "$path" ]] && cat "$path"; git show "$BASE:$path" 2>/dev/null; } || true)"
   case "$path" in
@@ -139,12 +139,13 @@ while IFS= read -r path; do
     tests/autotest-mp/client.txt) for n in $(coop_sessions); do add "mp:$n"; done ;;
     tests/autotest-mp/*.txt) [[ -f "$path" ]] && add "mp:$(basename "$path" .txt)" ;;
     src/HotCargo/Core/*|src/HotCargo/Content/*|mod/content/Shared/*) FULL=yes ;;
-    src/HotCargo/Dev/Autotest*|src/HotCargo/Dev/MpAutotest*|src/HotCargo/Dev/Invariants*) FULL=yes ;;
-    src/HotCargo/Dev/Playthrough.cs) add core-playthrough ;;
-    src/HotCargo/Dev/ShipCheckAutotest.cs) add core-ships ;;
+    src/HotCargo/Dev/Invariants*|src/HotCargo/Dev/DesyncLog.cs|src/HotCargo/Dev/WorldHash.cs) FULL=yes ;;
+    src/HotCargo.Dev/Dev/Autotest*|src/HotCargo.Dev/Dev/MpAutotest*|src/HotCargo.Dev/Dev/Invariants*|src/HotCargo.Dev/DevBootstrap.cs|src/HotCargo.Dev/HotCargo.Dev.csproj) FULL=yes ;;
+    src/HotCargo.Dev/Dev/Playthrough.cs) add core-playthrough ;;
+    src/HotCargo.Dev/Dev/ShipCheckAutotest.cs) add core-ships ;;
     mod/*/*.rules) shared_rules "$path" && FULL=yes ;&
-    src/HotCargo/*/*|mod/*/*)
-      rest="${path#src/HotCargo/}"; rest="${rest#mod/}"
+    src/HotCargo/*/*|src/HotCargo.Dev/*/*|mod/*/*)
+      rest="${path#src/HotCargo.Dev/}"; rest="${rest#src/HotCargo/}"; rest="${rest#mod/}"
       dirs="$(dirname "$rest")"
       any=no
       IFS='/' read -r -a parts <<<"$dirs"

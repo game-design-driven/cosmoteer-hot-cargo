@@ -39,8 +39,6 @@ public static class TechArea
         Run.Hooks.SystemEntered += LeftBehind.OnSystemEntered;
         TechMarkers.RegisterHolders(HunterGrab.Holders);
         DebugKeys.Extra += OnDebugKeys;
-        TechAutotest.Register();
-        VaultDesigns.Register();
     }
 
     /// <summary>Spec 56: F11 adds one tech unit to a vault, Shift+F11 removes one.</summary>

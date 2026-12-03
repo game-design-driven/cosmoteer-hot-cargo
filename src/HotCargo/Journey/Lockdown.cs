@@ -22,65 +22,6 @@ public static class Lockdown
         Run.Hooks.GameStarted += _ => { _closedArrival = null; _view = null; };
         Run.Hooks.Tick += OnTick;
         Run.Hooks.SystemEntered += OnSystemEntered;
-        AddAutotest();
-    }
-
-    static void AddAutotest()
-    {
-        static Run R() => Dev.Autotest.RequireRun();
-        static List<MapNode> Here() => Choices(R(), R().Game.CurrentMapNode);
-        Dev.Autotest.Fields["line_choices"] = () => Here().Count;
-        Dev.Autotest.Fields["line_closed"] = () => Here().Count(n => Closed(R(), n));
-        // Closed choices minus the closable count at this heat (all but 2 at heat 100). Expect 0 at heat 100 after the grace.
-        Dev.Autotest.Fields["line_closed_gap"] = () =>
-            Here().Count(n => Closed(R(), n)) - Here().Count(n => Threshold(R(), n) is { } l && R().State.Heat >= l);
-        Dev.Autotest.Fields["line_warned"] = () => R().State.Journey.Choices.Values.Count(c => c.Warned >= 2);
-        Dev.Autotest.Fields["line_wave_due"] = () => R().State.Journey.ClosedWaveAt >= 0 ? 1 : 0;
-        // line_mapfit: the galaxy map camera shows the whole run map (screenshots). line_tips: logs the lockdown tooltip of each system.
-        Dev.Autotest.Commands["line_mapfit"] = _ =>
-        {
-            var map = R().Game.Map;
-            var xs = map.Nodes.Select(n => n.Location.X).ToList();
-            var ys = map.Nodes.Select(n => n.Location.Y).ToList();
-            var vc = map.ViewController;
-            vc.ClearFocus(clearFramesOfReferenceAndRotation: true);
-            vc.FRLocation = new Halfling.Geometry.Vector2((xs.Min() + xs.Max()) / 2f, (ys.Min() + ys.Max()) / 2f);
-            float size = Math.Max(xs.Max() - xs.Min(), ys.Max() - ys.Min()) + 2f * RunMapModel.RowGap;
-            vc.ZoomToFit(new Halfling.Geometry.Vector2(size, size), instant: true);
-        };
-        Dev.Autotest.Commands["line_tips"] = _ =>
-        {
-            foreach (var n in R().Game.Map.Nodes.OrderBy(RunMap.Band).ThenBy(n => n.Location.Y))
-                Log.Info($"AUTOTEST LINE band={RunMap.Band(n)} {n.Name}: closed={Closed(R(), n)}{LockdownMap.Lines(R(), n).Replace('\n', ' ')}");
-        };
-        // line_relaycam <size>: single player. Moves the own ship next to the relay to the first closed (else warned) choice and puts the sim camera
-        // on that relay (screenshots).
-        Dev.Autotest.Commands["line_relaycam"] = arg =>
-        {
-            var run = R();
-            var dest = Here().FirstOrDefault(n => Closed(run, n))
-                ?? Here().FirstOrDefault(n => run.State.Journey.Choices.TryGetValue(n.UniqueID, out var c) && c.Warned > 0)
-                ?? throw new InvalidOperationException("no closed or warned choice");
-            var gate = Cosmoteer.Ships.Special.FtlGate.GetGateForDestination(run.Game.Sim, dest)
-                ?? throw new InvalidOperationException($"no relay to {dest.Name}");
-            var at = gate.DetWorldCenter;
-            Log.Info($"AUTOTEST LINE relay to {dest.Name} at {at}");
-            var ship = Dev.Autotest.ActingShip(run.Game.Sim) ?? throw new InvalidOperationException("no own ship");
-            Dev.Autotest.Teleport(ship, Dev.Autotest.ClearSpotNear(run.Game.Sim, at, 900f, ship.DetWorldBoundingCircle.Radius));
-            Dev.Autotest.Commands["camera"](string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{at.X} {at.Y} {arg.Trim()}"));
-        };
-        // line_jump closed|open: single player. A jump to a closed or an open choice, without the animation ("fa_nextjump RelayClear"
-        // first makes it a relay jump, spec 650). "closed" takes a closed choice, or else marks the first choice closed for the test.
-        Dev.Autotest.Commands["line_jump"] = arg =>
-        {
-            var run = R();
-            var choices = Here();
-            bool closed = arg.Trim() == "closed";
-            var next = choices.FirstOrDefault(n => Closed(run, n) == closed && n != RunMap.BuyerNode(run));
-            if (next is null && closed) next = run.Test.LockdownTestClosed = choices.FirstOrDefault() ?? throw new InvalidOperationException("no choice");
-            if (next is null) throw new InvalidOperationException($"no {arg} choice");
-            Dev.Autotest.JumpWhenAllowed(run, next, "line_jump");
-        };
     }
 
     internal static bool Active(Run run) => run.PressureActive && run.T.Journey.LineEnabled && RunMap.IsRunMap(run.Mode);

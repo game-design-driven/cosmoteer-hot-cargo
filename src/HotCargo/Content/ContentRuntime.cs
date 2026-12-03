@@ -179,10 +179,11 @@ internal static class ContentRuntime
     /// Spec 2667: checks one fixture story like the content load (the load checks, the game IDs and the binding) and keeps nothing: no
     /// plan, no metatype, no page.
     /// </summary>
-    internal static List<string> CheckFixture(string name)
+    internal static List<string> CheckFixture(string name, System.Reflection.Assembly? fixtureAssembly = null)
     {
         const string mod = "test.fixture";
-        var type = StoryTypes().SingleOrDefault(t => t.Namespace == FixtureNamespace && t.Name == name)
+        var asm = fixtureAssembly ?? typeof(ContentRuntime).Assembly;
+        var type = asm.GetTypes().SingleOrDefault(t => typeof(Story).IsAssignableFrom(t) && !t.IsAbstract && t.Namespace == FixtureNamespace && t.Name == name)
             ?? throw new InvalidOperationException($"no content fixture '{name}' in {FixtureNamespace}");
         var loaded = ContentLoader.Load(mod, [type]);
         var problems = loaded.Problems.Select(p => $"error {p}").Concat(ContentChecks.Check(loaded.Handles, KnownIds()).Select(p => p.Line)).ToList();
@@ -570,7 +571,7 @@ internal static class ContentRuntime
     {
         static void Postfix(CareerSimModeManager __instance) => Errors.Guard("content board offers", () =>
         {
-            if (!Activation.IsModEnabled() || Dev.TestWorld.MissionsOff(__instance.Sim.Game)) return;
+            if (!Activation.IsModEnabled() || TestHarness.MissionsOff(__instance.Sim.Game)) return;
             var sim = __instance.Sim;
             var t = sim.Game is { } game ? TunablesFor(game) : Defaults;
             foreach (var plan in Plans.Values.OrderBy(p => p.Handle.FullId, StringComparer.Ordinal))

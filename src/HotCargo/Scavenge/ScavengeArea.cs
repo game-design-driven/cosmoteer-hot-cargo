@@ -11,7 +11,6 @@ public static class ScavengeArea
     public static void Register()
     {
         TunablesFile.Validators.Add((t, require) => t.Scavenge.Validate(require));
-        ScavengeAutotest.Register();
         // Spec 2600: content can name the scavenger (it flies under its own allegiance, so one copy).
         Core.ShipDesigns.Add(() => [new("Scavenger", "hc_scavenger", "hc_scavenger", ScavengerShip.Layout, PerFaction: false)]);
     }

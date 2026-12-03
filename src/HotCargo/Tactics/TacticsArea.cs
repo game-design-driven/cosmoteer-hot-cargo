@@ -1,5 +1,4 @@
 using HotCargo.Core;
-using HotCargo.Dev;
 
 namespace HotCargo.Tactics;
 
@@ -18,11 +17,5 @@ public static class TacticsArea
                 require(min.Length == 0 || stages.Contains(min), $"Tactics.{tactic}MinStage '{min}' is not a Heat.Stages name");
             }
         });
-        foreach (string name in TacticsLog.Names)
-            Autotest.Fields[$"tactic_{name}"] = () => TacticsLog.Count(name);
-        // tacticlog on|off: turns Debug.TacticsLog on for this run, without a tunables file change. Test only.
-        Autotest.Commands["tacticlog"] = arg => Autotest.RequireRun().T.Debug.TacticsLog = arg != "off";
-        RepairAutotest.Register();
-        PoolAutotest.Register();
     }
 }

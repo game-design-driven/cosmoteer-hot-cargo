@@ -355,7 +355,7 @@ sealed class Session
             w.WriteNumber("local_player", Game.LocalPlayerIndex);
             w.WriteBoolean("mp", Run.IsMultiplayer);
             w.WriteBoolean("host", !Run.IsMultiplayer || Game.NetManager.IsHost);
-            w.WriteBoolean("autotest", Dev.Autotest.IsActive);
+            w.WriteBoolean("autotest", Core.TestHarness.Active);
             w.WriteString("label", TelemetryArea.Label);
             w.WriteNumber("cores", Environment.ProcessorCount);
             w.WriteString("os", Environment.OSVersion.VersionString);

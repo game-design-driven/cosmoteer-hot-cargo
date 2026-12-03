@@ -87,6 +87,6 @@ internal sealed class ReachRun : StepRun<ReachStep>
         var place = c.Mission.SpawnOf(Def(c).Place);
         place.Follow();
         var player = SimQueries.NearestHumanShip(c.Sim, place.Location) ?? throw new InvalidOperationException("no human ship");
-        Dev.Autotest.Teleport(player, Dev.Autotest.ClearSpotNear(c.Sim, place.Location, 200f, player.WorldBoundingRadius));
+        SimQueries.Teleport(player, SimQueries.ClearSpotNear(c.Sim, place.Location, 200f, player.WorldBoundingRadius));
     }
 }

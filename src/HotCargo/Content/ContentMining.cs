@@ -57,7 +57,7 @@ internal static class ContentMining
         {
             // On a spot that no ship, rock in stasis or sun heat blocks.
             FieldEdgeStart edge => MinerShip.Spawn(sim, rand, faction,
-                radius => Dev.Autotest.ClearSpotNear(sim, area.Center + Vector2.FromAngle(area.Center.DirectionTo(home)) * (area.Radius + edge.Gap(t) + radius), 0f, radius),
+                radius => SimQueries.ClearSpotNear(sim, area.Center + Vector2.FromAngle(area.Center.DirectionTo(home)) * (area.Radius + edge.Gap(t) + radius), 0f, radius),
                 home.DirectionTo(area.Center)),
             NearStationStart near => MinerShip.Spawn(sim, rand, faction, StartNear(rand, home, near.Min(t), near.Max(t)), rand.Direction()),
             _ => throw new InvalidOperationException($"the miner start {miner.Start.GetType().Name} has no runtime"),

@@ -39,7 +39,7 @@ static class WorldHash
             ("missions", Vanilla(__instance.GetIntegrityHash)),
             ("stasis", Text(string.Join(";", Stasis(sim)))),
             ("offers", Text(string.Join(";", Offers(sim)))),
-            ("run", MpAutotest.Hash("RunState", run.State, typeof(RunState))),
+            ("run", HashObjectBits("RunState", run.State, typeof(RunState))),
         };
         Log.Info($"MPWORLD n={_games} loaded={loaded} {string.Join(" ", parts.Select(p => $"{p.Name}={p.Hash}"))}");
         Log.Info($"MPWORLDLIST n={_games} offers=[{string.Join(",", Counts(Offers(sim).Select(o => o.Split(':')[0])))}] " +
@@ -60,6 +60,26 @@ static class WorldHash
     }
 
     static string Text(string s) => Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(s)), 0, 4);
+
+    static readonly HashSet<string> _hashErrorsLogged = [];
+
+    /// <summary>The first 4 bytes of the SHA-256 of the value as the save writes it (object bits), as hex. "error" when it cannot serialize.</summary>
+    internal static string HashObjectBits(string name, object? value, Type type)
+    {
+        try
+        {
+            var node = new Halfling.ObjectBits.OBNode();
+            Halfling.App.ObjectBitsSerializer.Write(node, value, type);
+            using var stream = new MemoryStream();
+            node.WriteTo(stream);
+            return Convert.ToHexString(SHA256.HashData(stream.ToArray()), 0, 4);
+        }
+        catch (Exception ex)
+        {
+            if (_hashErrorsLogged.Add(name)) Log.Info($"MPHASH cannot serialize {name} ({type.Name}): {ex.Message}");
+            return "error";
+        }
+    }
 
     /// <summary>
     /// Stasis spawners in ID order: ID, type, place, owner and tags. Not the vanilla hash: it includes IsPreloaded, which follows each

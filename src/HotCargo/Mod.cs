@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.Loader;
 using HarmonyLib;
 
 namespace HotCargo;
@@ -60,8 +61,6 @@ public static class Mod
         Storyteller.StorytellerArea.Register,
         Telemetry.TelemetryArea.Register,
         Dev.Invariants.Register,
-        Core.VanillaGuards.Register,
-        Dev.Playthrough.Register,
         // Last: its run log hooks run after the hooks of the other areas.
         RunRecord.RunRecordArea.Register,
         Onboarding.OnboardingArea.Register,
@@ -108,9 +107,32 @@ public static class Mod
             catch (Exception ex) when (BaseNamespaces.Contains(ns)) { Core.Errors.Report($"boot {register.Method.DeclaringType.Name}", $"failed: {ex.Message}", ex); }
             catch (Exception ex) { TurnOff(harmony, ns, ex); }
         }
+        // Load the optional test harness (HotCargo.Dev.dll) when staged next to HotCargo.dll.
+        // Loaded inside StartupHook.Initialize() before Cosmoteer Main(), so Halfling's serializer discovers [SerialDerivedType] in it.
+        LoadDevHarness(dllDir, harmony);
         // Validate C# defaults after areas register their TunablesFile.Validators.
         Core.TunablesDefaults.Validate();
         Log.Info($"harmony patched {harmony.GetPatchedMethods().Count()} methods; areas off: {(AreasOff.Count == 0 ? "none" : string.Join(", ", AreasOff))}; mod root {ModRoot}");
+    }
+
+    static void LoadDevHarness(string dllDir, Harmony harmony)
+    {
+        string devDll = Path.Combine(dllDir, "HotCargo.Dev.dll");
+        if (!File.Exists(devDll))
+        {
+            Log.Info("dev harness not present (player install)");
+            return;
+        }
+        try
+        {
+            var alc = AssemblyLoadContext.GetLoadContext(typeof(Mod).Assembly) ?? AssemblyLoadContext.Default;
+            var asm = alc.LoadFromAssemblyPath(devDll);
+            var type = asm.GetType("HotCargo.Dev.DevBootstrap", throwOnError: true)!;
+            var boot = type.GetMethod("Boot", BindingFlags.Public | BindingFlags.Static, [typeof(Harmony)])
+                ?? throw new InvalidOperationException("HotCargo.Dev.DevBootstrap.Boot(Harmony) not found");
+            boot.Invoke(null, [harmony]);
+        }
+        catch (Exception ex) { Core.Errors.Report("dev harness", $"failed to load {devDll}: {ex.Message}", ex); }
     }
 
     /// <summary>Removes the patches of the area, also the ones of a class that patched half-way, and turns the area off.</summary>

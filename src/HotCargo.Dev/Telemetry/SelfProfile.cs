@@ -81,7 +81,7 @@ static class SelfProfile
     /// <summary>Every Hot Cargo method that game code calls: patch methods, overrides of game methods, and event and hook handlers.</summary>
     static List<MethodBase> Targets()
     {
-        var ours = typeof(SelfProfile).Assembly;
+        var ours = typeof(Mod).Assembly;
         var game = new[] { typeof(SimRoot).Assembly, typeof(App).Assembly };
         var set = new HashSet<MethodBase>();
         void Add(MethodBase m)

@@ -18,7 +18,6 @@ public static class DiplomacyArea
         // still tracks it (heat multiplier, score).
         var vaults = Run.Hooks.CountFleetTech;
         Run.Hooks.CountFleetTech = sim => vaults(sim) + HeldUnits();
-        DiplomacyAutotest.Register();
     }
 
     static int HeldUnits() => Run.Current?.State.Diplomacy.Held.Sum(h => h.Units) ?? 0;

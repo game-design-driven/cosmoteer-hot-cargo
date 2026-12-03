@@ -130,7 +130,7 @@ public static class ChainRunner
         ObjectID node = sim.NodeId();
         if (s.AssignedNodes.Contains(node)) return;
         s.AssignedNodes.Add(node);
-        if (Dev.TestWorld.MissionsOff(run.Game)) return;
+        if (TestHarness.MissionsOff(run.Game)) return;
         int started = 0;
         var stations = Stations(sim).OrderBy(st => st.StationID).ToList();
         // Spec 160: in sector 1 the station nearest to the fleet (the first one the players meet) always offers a chain.

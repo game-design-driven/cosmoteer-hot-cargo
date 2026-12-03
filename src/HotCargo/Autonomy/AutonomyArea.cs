@@ -12,7 +12,6 @@ public static class AutonomyArea
     {
         TunablesFile.Validators.Add((t, require) =>
             require(t.Autonomy.MineReach is > 0f and <= 1f && t.Autonomy.MineDistance >= 0f, "Autonomy.MineReach must be above 0 and at most 1, MineDistance not negative"));
-        AutonomyAutotest.Register();
     }
 
     /// <summary>

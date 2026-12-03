@@ -44,6 +44,6 @@ internal sealed class EscapeRun : StepRun<EscapeStep>
             ?? throw new InvalidOperationException("no human ship holds the item");
         var spot = ship.DetWorldCenter;
         for (int i = 0; i < 40 && Depth(c, spot) > 0f; i++) spot *= 1.25f;
-        Dev.Autotest.Teleport(ship, Dev.Autotest.ClearSpotNear(c.Sim, spot, 200f, ship.WorldBoundingRadius));
+        SimQueries.Teleport(ship, SimQueries.ClearSpotNear(c.Sim, spot, 200f, ship.WorldBoundingRadius));
     }
 }

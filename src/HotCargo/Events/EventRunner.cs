@@ -156,7 +156,7 @@ public static class EventRunner
             && ships.Any(sh => sh.DetWorldBoundingCircle.DistanceTo(st.DetWorldBoundingCircle) <= r)
             && !Factions.FactionsArea.Refuses(run, null, st));
         if (station is null) return;
-        if (s.CourierNodes.Add(node) && !Dev.TestWorld.MissionsOff(run.Game))
+        if (s.CourierNodes.Add(node) && !TestHarness.MissionsOff(run.Game))
             (ContentOffers.StationVisited ?? throw new InvalidOperationException("the content station-visit offers are not bound"))(run, sim, station, false);
         // Spec 69: in the run's first system the Station roll waits for the start cooldown, so a station next to the start does not use it up.
         if (node.Equals(s.StartNode) && !s.StationRolled.Contains(node)

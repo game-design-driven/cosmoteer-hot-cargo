@@ -169,4 +169,83 @@ public static class SimQueries
                      .OrderBy(s => s.UniqueID).ToList())
             soul.Delete(killed: true);
     }
+
+    /// <summary>Moves a ship and stops it. Refreshes the ship lookup tree so area queries see the new location.</summary>
+    public static void Teleport(Ship ship, Vector2 location)
+    {
+        ship.WorldCenter = location;
+        ship.Physics.PhysicsWrapper.LinearVelocity = Vector2.Zero;
+        // A forced move must update the ship lookup tree, or area queries (sun heat, nebula tracking) miss the ship until it moves.
+        ship.Sim?.Ships.RefreshShipPosition(ship);
+    }
+
+    /// <summary>
+    /// Moves each significant human ship next to a point: the first 400 away, each next one 250 farther.
+    /// With <paramref name="clear"/>, each spot moves to a clear spot (<see cref="ClearSpotNear"/>) when it lies on an obstacle.
+    /// </summary>
+    public static void TeleportPlayers(SimRoot sim, Vector2 near, bool clear = false)
+    {
+        int i = 0;
+        foreach (Ship s in sim.Ships.HumanPlayerSignificantShips.ToList())
+        {
+            var spot = near + new Vector2(400 + 250 * i++, 0);
+            Teleport(s, clear ? ClearSpotNear(sim, spot, 0f, s.WorldBoundingRadius) : spot);
+        }
+    }
+
+    /// <summary>Radius that a stasis ship blocks. Stasis ships keep no size; this covers a trade station.</summary>
+    const float StasisShipRadius = 800f;
+
+    // 40 rings reach 5,850 past minDistance: a sun heat zone (edge 3,750 for the default sun) can cover every point of 20 rings.
+    const int ClearSpotRings = 40;
+
+    /// <summary>
+    /// A point at least <paramref name="minDistance"/> from <paramref name="target"/> where a ship of radius
+    /// <paramref name="shipRadius"/> overlaps no solid object: live AI ships and asteroids, ships/asteroids/gates in stasis,
+    /// and sun heat zones. Tries 16 directions on rings that grow by 150 from minDistance, and throws when ClearSpotRings
+    /// rings have no free point. Human ships are no obstacle by default; set <paramref name="avoidHumanShips"/> to include them.
+    /// Reads only sim state, so the result is the same on every machine (co-op inputs and gameplay spawns can use it).
+    /// </summary>
+    public static Vector2 ClearSpotNear(SimRoot sim, Vector2 target, float minDistance, float shipRadius, bool avoidHumanShips = false)
+    {
+        var solids = new List<(Circle Area, string What)>();
+        foreach (Ship s in sim.Ships)
+            if (avoidHumanShips || !s.IsHumanPlayerShip) solids.Add((s.DetWorldBoundingCircle, s.Metadata.PlainShipName));
+        foreach (var stasis in sim.Stasis)
+        {
+            switch (stasis)
+            {
+                case StasisShipSpawner or SimStasisManager.SerializedStasisShip:
+                    solids.Add((new(stasis.Location, StasisShipRadius), $"stasis ship [{string.Join(" ", StasisTags(stasis) ?? [])}]"));
+                    break;
+                case StasisDoodadSpawner { DoodadRules: Cosmoteer.Simulation.Doodads.ShipDoodadRules or Cosmoteer.Simulation.Doodads.GeneratedShipDoodadRules or Cosmoteer.Simulation.Doodads.FtlGateDoodadRules } d:
+                    solids.Add((new(d.Location, d.DoodadRules.SpawnRadius * d.ScaleFactor), d.DoodadID.ToString()));
+                    break;
+            }
+        }
+        if (Run.Current is { } run)
+            foreach (var s in run.Test.HeatZoneTestSuns) solids.Add((new(s.Center, s.EdgeRadius), "sun heat zone"));
+        foreach (var doodad in sim.Doodads)
+        {
+            if (doodad is not Cosmoteer.Simulation.Doodads.PlanetDoodad p || p.Rules.ProximityEffects is not { InstantKillRadiusFactor: { } kill, EffectsRadiusFactor: { } edge }) continue;
+            if (edge <= kill) continue;
+            solids.Add((new(p._originLoc, edge * p._originScale / 2f), "sun heat zone"));
+        }
+        for (int ring = 0; ring < ClearSpotRings; ring++)
+        {
+            float r = minDistance + ring * 150f;
+            for (int k = 0; k < 16; k++)
+            {
+                var p = target + Vector2.FromAngle(k * MathF.Tau / 16f) * r;
+                var blockers = solids.Where(c => c.Area.Center.DistanceTo(p) < c.Area.Radius + shipRadius + 50f).Select(c => c.What).ToList();
+                if (blockers.Count == 0)
+                {
+                    if (ring > 0 || k > 0) Log.Info($"AUTOTEST clear spot: moved from the first try to {p} ({r:0} from {target})");
+                    return p;
+                }
+                if (ring == 0 && k == 0) Log.Info($"AUTOTEST clear spot: the first try {p} overlaps {string.Join(", ", blockers)}");
+            }
+        }
+        throw new InvalidOperationException($"no clear spot within {minDistance + (ClearSpotRings - 1) * 150f:0} of {target}");
+    }
 }

@@ -116,13 +116,10 @@ static class StationAttackAutotest
             var at = Station().WorldCenter;
             Autotest.Commands["camera"](string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{at.X} {at.Y} {arg.Trim()}"));
         };
-        // sa_kill_raiders: every raider part is destroyed (no wreck is left).
-        Autotest.Commands["sa_kill_raiders"] = _ => { foreach (var r in Raiders()) foreach (var p in r.Parts.ToList()) p.Health = 0; Autotest.Wait(1); };
         Autotest.Fields["sa_phase"] = () => R().State.Events.Attack is { } a ? (int)a.Phase : -1;
         Autotest.Fields["sa_raiders"] = () => R().State.Events.Attack?.Raiders.Count ?? 0;
         Autotest.Fields["sa_off_station"] = () => Raiders().Count(r => AttackTarget(r) != Station());
         Autotest.Fields["sa_on_player"] = () => Raiders().Count(r => AttackTarget(r) is { IsHumanPlayerShip: true });
-        Autotest.Fields["sa_destroyed"] = () => Station().DestroyedParts.Count;
         Autotest.Fields["sa_station_hits"] = () => Station().DestroyedParts.Count - _destroyed;
         Autotest.Fields["sa_money_gain"] = () => Money() - _money;
         Autotest.Fields["sa_leaving"] = () => R().State.Diplomacy.Leaving.Count(l => Sim().Ships[l.Ship]?.HasTag(StationAttack.RaiderTag) == true);

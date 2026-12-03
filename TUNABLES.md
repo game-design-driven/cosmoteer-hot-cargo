@@ -734,7 +734,7 @@ The Pursuit (spec 900 to 949): the director that paces hunter waves and big even
 
 | Field | Default | Applies | Description |
 |---|---|---|---|
-| `Enabled` | `!Dev.Autotest.IsActive` | Now | Off: no ramp, no fleet factor, no scout reports, blockades, outages or hacker. Other areas may still ask the pacer. The default is off in autotest games (spec 943), so each parse of a tunables file (new run, file change, settings request, co-op host values) keeps it off unless the file sets it. A test turns it on with pu_set Enabled true. |
+| `Enabled` | `!Core.TestHarness.Active` | Now | Off: no ramp, no fleet factor, no scout reports, blockades, outages or hacker. Other areas may still ask the pacer. The default is off in autotest games (spec 943), so each parse of a tunables file (new run, file change, settings request, co-op host values) keeps it off unless the file sets it. A test turns it on with pu_set Enabled true. |
 | `EarlyShipFactor` | `0.75` | Next spawned ships | Spec 901: hunter ships of every stage response × this in sector 1. It rises in a straight line to LateShipFactor in the last sector. |
 | `LateShipFactor` | `1` | Next spawned ships | Spec 901: hunter ships × this in the last sector of the run (the Buyer). |
 | `EarlyIntervalFactor` | `1.5` | Now | Spec 901: the repeat Strike wave interval × this in sector 1, falling in a straight line to LateIntervalFactor in the last sector. |
@@ -895,7 +895,7 @@ The storyteller (spec 1720 to 1731): hunter pressure adapts to the run's losses.
 
 | Field | Default | Applies | Description |
 |---|---|---|---|
-| `Enabled` | `!Dev.Autotest.IsActive` | Now | Spec 1720. Off: the pressure is 1. The default is off in autotest games, like the Pursuit (spec 943); a test turns it on with story_set Enabled true. |
+| `Enabled` | `!Core.TestHarness.Active` | Now | Spec 1720. Off: the pressure is 1. The default is off in autotest games, like the Pursuit (spec 943); a test turns it on with story_set Enabled true. |
 | `AllFightsEnabled` | `true` | Now | Spec 1732: the pressure also scales the fights that are not hunter waves (rules spawns, mechanics waves, thieves, police). |
 | `AdaptMin` | `-30` | Now | Spec 1721, 1724: the lowest adapt minutes; the pressure there is PressureMin. |
 | `AdaptMax` | `60` | Now | Spec 1721, 1724: the highest adapt minutes; the pressure there is PressureMax. |
@@ -1096,7 +1096,7 @@ Pirate thieves (spec 1770 to 1799). Live reload.
 
 | Field | Default | Applies | Description |
 |---|---|---|---|
-| `Enabled` | `!Dev.Autotest.IsActive` | Now | Off: no thief joins a group or arrives. Thieves already in the system keep their behavior. The default is off in autotest games (like the Pursuit, spec 943), so random thieves never change other game tests; a test turns it on with th_set Enabled true. |
+| `Enabled` | `!Core.TestHarness.Active` | Now | Off: no thief joins a group or arrives. Thieves already in the system keep their behavior. The default is off in autotest games (like the Pursuit, spec 943), so random thieves never change other game tests; a test turns it on with th_set Enabled true. |
 | `JoinChance` | `0.25` | Now | Spec 1780: chance that a pirate group, the first time it is live, gets a thief at its side. |
 | `EncounterChance` | `0.15` | Now | Spec 1781: chance, on the first visit of a system from MinSector on, of a thief-only encounter (paced, kind Thieves). |
 | `MinSector` | `2` | Now |  |

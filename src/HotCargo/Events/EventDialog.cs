@@ -113,7 +113,7 @@ internal sealed class EventDialog : WindowBox
     static void PauseIfWanted(Run run)
     {
         if (run.IsMultiplayer || GameApp.IsHeadlessMode || !run.T.Events.PauseOnEvent || run.Game.Sim.IsPaused.Displayed) return;
-        if (Dev.Autotest.IsActive && !run.Test.EventDialogPauseInAutotest) return;
+        if (TestHarness.Active && !run.Test.EventDialogPauseInAutotest) return;
         _pausedByUs = true;
         run.Game.NetManager.EnqueueInput(new MPSetPausedInput(paused: true));
     }

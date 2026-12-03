@@ -1,4 +1,3 @@
-using System.Globalization;
 using Cosmoteer.Data;
 using Cosmoteer.Factions;
 using Cosmoteer.Game;
@@ -11,7 +10,6 @@ using Cosmoteer.Ships.Special;
 using Cosmoteer.Simulation;
 using Halfling.Random;
 using HotCargo.Core;
-using HotCargo.Dev;
 using HotCargo.Events;
 using HotCargo.Onboarding;
 using HotCargo.Telemetry;
@@ -27,7 +25,7 @@ namespace HotCargo.Settle;
 public static class SettleArea
 {
     /// <summary>Tests: the last late pay (money for all players, 0 for a refusal) and the last news reputation change.</summary>
-    static int _lastPay = -1, _lastNewsReputation; // static-state: autotest diagnostic last settle results
+    internal static int _lastPay = -1, _lastNewsReputation; // static-state: autotest diagnostic last settle results
 
     internal static string Text(string key) => Strings.GetText("HotCargoSettle/" + key);
 
@@ -38,7 +36,6 @@ public static class SettleArea
         TunablesFile.Validators.Add((t, require) => t.Settle.Validate(require));
         Run.Hooks.SystemEntered += OnSystemEntered;
         Run.Hooks.Tick += OnTick;
-        AddAutotest();
     }
 
     /// <summary>Spec 2700: Hot Cargo mode on the run map.</summary>
@@ -92,7 +89,7 @@ public static class SettleArea
     }
 
     /// <summary>Spec 2701 to 2704: the missions end as left behind, each with its record, lines and telemetry. Sim logic.</summary>
-    static void Leave(Run run, List<Mission> left)
+    internal static void Leave(Run run, List<Mission> left)
     {
         if (left.Count == 0) return;
         var game = run.Game;
@@ -271,41 +268,4 @@ public static class SettleArea
             var w = Cosmoteer.Gui.WidgetRules.Instance;
             UxKit.Banner(game, MissionTitle.Plain(line), good ? w.GoodTextColor : w.BadTextColor);
         }));
-
-    static void AddAutotest()
-    {
-        static Run R() => Autotest.RequireRun();
-        Autotest.Fields["settle_pending"] = () => R().State.Settle.Pending.Count;
-        Autotest.Fields["settle_unpaid"] = () => R().State.Settle.Pending.Count(l => l.Kind == LeftKind.Unpaid);
-        Autotest.Fields["settle_news"] = () => R().State.Settle.Pending.Count(l => l.Kind is LeftKind.Guard or LeftKind.Job);
-        Autotest.Fields["settle_behind"] = () => BehindAt(R(), R().Step).Count;
-        // The missions that a jump to the first unvisited neighbor leaves behind (the target of the "jump" command).
-        Autotest.Fields["settle_jump_leaves"] = () =>
-            R().Game.CurrentMapNode.Connections.FirstOrDefault(n => !R().State.VisitedNodes.Contains(n.UniqueID)) is { } next ? LeftByJump(R(), next) : -1;
-        Autotest.Fields["settle_last_pay"] = () => _lastPay;
-        Autotest.Fields["settle_last_news_rep"] = () => _lastNewsReputation;
-        // settle_leave: every mission in progress is left behind now, as if its sector fell behind (mp in co-op). The co-op test galaxy is
-        // not the run map, so co-op tests cannot reach a past sector by a jump.
-        Autotest.Commands["settle_leave"] = _ =>
-            Leave(R(), [.. R().Mode.Missions.Where(m => m.Completion == CompletionState.InProgress).OrderBy(m => m.MissionID)]);
-        // settle_set <SettleTunables field> <value>: changes a live tunable for this run.
-        Autotest.Commands["settle_set"] = arg => Autotest.SetField(R().T.Settle, arg);
-        // settle_force <roll>: the next late pay roll (0 always pays, 0.99 never at the default chances).
-        Autotest.Commands["settle_force"] = arg => Autotest.RequireRun().Test.SettleForcedRoll = float.Parse(arg, CultureInfo.InvariantCulture);
-        // settle_client_here: every unpaid record now names the faction of the nearest station here that gives missions, and the
-        // players move next to that station. Test only: the next system may have no station of the real client.
-        Autotest.Commands["settle_client_here"] = _ =>
-        {
-            var run = R();
-            var sim = run.Game.Sim;
-            var ship = Autotest.ActingShip(sim) ?? throw new InvalidOperationException("no own ship");
-            var station = SpaceStation.GetStations(sim, onlyOperating: true)
-                .Where(s => s.GetProvidedMissions() is not null && FactionRules.GetShipFaction(s.MetaShip) is not null)
-                .OrderBy(s => s.DetWorldCenter.DistanceTo(ship.DetWorldCenter)).ThenBy(s => s.StationID).Select(s => (MetaSpaceStation?)s).FirstOrDefault()
-                ?? throw new InvalidOperationException("no station of a faction here");
-            string faction = FactionRules.GetShipFaction(station.MetaShip)!.ID.ToString();
-            foreach (var l in run.State.Settle.Pending.Where(l => l.Kind == LeftKind.Unpaid)) l.Faction = faction;
-            Missions.MissionArea.TeleportPlayers(station.DetWorldCenter);
-        };
-    }
 }

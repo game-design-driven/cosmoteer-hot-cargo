@@ -19,5 +19,5 @@ trap 'git -C "$WT" bisect reset -q 2>/dev/null || true; git worktree remove --fo
 cd "$WT"
 git bisect start -q "$BAD" "$GOOD"
 # Exit 125 (skip) when the commit does not build, so a broken commit does not count as the culprit.
-git bisect run bash -c "set -o pipefail; dotnet build src/HotCargo/HotCargo.csproj -c Release -nologo -v quiet >/dev/null 2>&1 || exit 125; AUTOTEST_RETRY=0 scripts/autotest.sh '$TEST_COPY' $TIMEOUT | tail -1"
+git bisect run bash -c "set -o pipefail; dotnet build src/HotCargo/HotCargo.csproj -c Release -nologo -v quiet >/dev/null 2>&1 || exit 125; if [[ -f src/HotCargo.Dev/HotCargo.Dev.csproj ]]; then dotnet build src/HotCargo.Dev/HotCargo.Dev.csproj -c Release -nologo -v quiet >/dev/null 2>&1 || exit 125; fi; AUTOTEST_RETRY=0 scripts/autotest.sh '$TEST_COPY' $TIMEOUT | tail -1"
 git bisect log | tail -3

@@ -42,7 +42,6 @@ public static class FactionsArea
         Run.Hooks.StageStarted += OnStageStarted;
         Jumps.Register();
         AllyPeace.Register();
-        FactionsAutotest.Register();
     }
 
     /// <summary>The faction with the ID, or null (also before the game rules load).</summary>

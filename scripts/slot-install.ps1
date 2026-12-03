@@ -44,6 +44,13 @@ for ($try = 1; $slot -ne "main" -and (Test-Path $modDir); $try++) {
   catch { if ($try -ge 10) { throw }; Start-Sleep -Seconds 1 }
 }
 Copy-Item (Join-Path $cache "hot_cargo") $mods -Recurse -Force
+# Player slot (main) never ships the test harness DLL (defense-in-depth if a cached stage had it or an older install left it).
+if ($slot -eq "main") {
+  foreach ($devFile in @("HotCargo.Dev.dll", "HotCargo.Dev.pdb")) {
+    $p = Join-Path $modDir "csharp\$devFile"
+    if (Test-Path $p) { Remove-Item $p -Force }
+  }
+}
 $new = Join-Path $modDir "tunables.rules.deploy"; $live = Join-Path $modDir "tunables.rules"
 # The player edits tunables in the game (settings window) and by hand. Never overwrite them:
 # in the player slot, install the repo copy only when it has no tunables file yet.

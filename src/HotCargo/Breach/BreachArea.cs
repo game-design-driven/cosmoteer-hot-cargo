@@ -30,7 +30,6 @@ public static class BreachArea
     {
         Run.Hooks.Tick += (run, sim, dt) => Errors.Guard("breach tick", () => OnTick(run, sim, dt));
         Run.Hooks.SystemEntered += (run, _) => { run.State.Breach.Stuck.Clear(); run.State.Breach.Cuts.Clear(); };
-        BreachAutotest.Register();
     }
 
     static string Text(string key, params object?[] args) => Strings.FormatText("HotCargoBreach/" + key, args);

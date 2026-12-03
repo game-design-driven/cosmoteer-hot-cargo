@@ -1,18 +1,30 @@
-using Cosmoteer.Modes.Career.Comms;
+using System.Globalization;
+using System.Reflection;
 using Cosmoteer.Data;
+using Cosmoteer.Game.Gui;
+using Cosmoteer.Modes.Career.Comms;
 using Cosmoteer.Resources;
 using Halfling;
 using Halfling.Geometry;
+using HarmonyLib;
+using HotCargo.Core;
 using HotCargo.Dev;
+using HotCargo.Missions;
 using HotCargo.Tech;
 using HotCargo.Ui;
 
 namespace HotCargo.Ux;
 
-/// <summary>Autotest commands and fields for the batch 2 UX items (UX.md V7 to V15, H8). Test aids only.</summary>
+/// <summary>Autotest commands and fields of the UX area. Test aids only.</summary>
 static class UxAutotest
 {
+    static bool _screenshotPatched;
+    static CommWindow? _comms;
     static Cosmoteer.Modes.Career.Missions.Mission? _highlightMarked;
+
+    /// <summary>The comms window that "comms open" opened. Test only.</summary>
+    internal static CommWindow OpenComms =>
+        _comms ?? throw new InvalidOperationException("no comms window is open; run comms open first");
 
     static Cosmoteer.Modes.Career.Missions.Mission LatestOfType(Core.Run run, string metatype)
     {
@@ -22,6 +34,8 @@ static class UxAutotest
 
     internal static void Register()
     {
+        RegisterAreaCommands();
+        RegisterTechWatch();
         // Payment hint: hints shown, and the objective lines of open missions that read the hint (the game's own display lines).
         Autotest.Fields["ux_payment_hints"] = () => PaymentHint.HintsShown;
         Autotest.Fields["ux_payment_lines"] = () =>
@@ -120,7 +134,7 @@ static class UxAutotest
         // commstab trade|dialogue: selects a tab in the comms window that comms open opened (the tab builds on first show).
         Autotest.Commands["commstab"] = arg =>
         {
-            var window = UxArea.OpenComms;
+            var window = OpenComms;
             var tab = arg switch
             {
                 "trade" => window._tradeTab,
@@ -132,18 +146,18 @@ static class UxAutotest
         // commsmission: shows the Missions tab of the open comms window. commsselect then picks the offer. Test only.
         Autotest.Commands["commsmission"] = _ =>
         {
-            var window = UxArea.OpenComms;
+            var window = OpenComms;
             window._tabs.TabsListBox.SelectedWidget = window._missionsTab ?? throw new InvalidOperationException(
                 $"the station has no missions tab: answers={window.SimMode.WillShipAnswerCall(window.Caller, window.Callee)} missions={window.Callee.AI?.WillProvideMissions(window.Caller)} window active={window.SelfActive}");
         };
         // commsselect [text]: selects the offer whose name contains text; without text, the offer that contract_pick chose. Fails when that offer is not listed.
-        Autotest.Commands["commsselect"] = arg => SelectMission(UxArea.OpenComms, arg);
+        Autotest.Commands["commsselect"] = arg => SelectMission(OpenComms, arg);
         // infoscroll comms|log: scrolls the mission info panel of the comms window or the mission log to the bottom (the contract terms).
         Autotest.Commands["infoscroll"] = arg =>
         {
             Halfling.Gui.Widget window = arg switch
             {
-                "comms" => UxArea.OpenComms,
+                "comms" => OpenComms,
                 "log" => Autotest.RequireRun().Mode._missionLog ?? throw new InvalidOperationException("no mission log"),
                 _ => throw new InvalidOperationException("infoscroll needs: comms | log"),
             };
@@ -290,7 +304,7 @@ static class UxAutotest
         var item = text.Length > 0
             ? panel.FirstOrDefault(i => i.Mission.Name.Text.Contains(text, StringComparison.OrdinalIgnoreCase))
                 ?? throw new InvalidOperationException($"no listed mission named '{text}'; listed: {listed}")
-            : panel.FirstOrDefault(i => i.Mission == (Contracts.ContractsArea.PickedForTests ?? throw new InvalidOperationException("no mission name given and no contract_pick before")))
+            : panel.FirstOrDefault(i => i.Mission == (Contracts.ContractsAutotest.PickedForTests ?? throw new InvalidOperationException("no mission name given and no contract_pick before")))
                 ?? throw new InvalidOperationException($"the mission that contract_pick chose is not listed; listed: {listed}");
         item.IsSelected = true;
         Log.Info($"ux: selected mission {item.Mission.Name.Text}");
@@ -298,7 +312,7 @@ static class UxAutotest
 
     /// <summary>The missions panel of the open comms window.</summary>
     static Cosmoteer.Modes.Career.Missions.MissionsPanel CommsPanel() =>
-        Walk(UxArea.OpenComms).OfType<Cosmoteer.Modes.Career.Missions.MissionsPanel>().FirstOrDefault()
+        Walk(OpenComms).OfType<Cosmoteer.Modes.Career.Missions.MissionsPanel>().FirstOrDefault()
         ?? throw new InvalidOperationException("no missions panel in the comms window");
 
     /// <summary>Shown items of the open comms missions list, by kind.</summary>
@@ -319,7 +333,7 @@ static class UxAutotest
         // Items whose right-hand text names jumps (an offer in another system) or a heat change.
         Autotest.Fields["ux_list_heat"] = () => CommsPanel().Count(i => i.SelfActive && i._timeDist.Text?.Contains("hc_heat") == true);
         // 1 when the chain station's badges name its story chain offer (spec 804).
-        Autotest.Fields["ux_badge_chain"] = () => StationBadges.For(Chains.ChainsArea.TestStationShip(), TechAutotest.PlayerShip()).Contains("hc_mission_HotCargoChain") ? 1 : 0;
+        Autotest.Fields["ux_badge_chain"] = () => StationBadges.For(Chains.ChainsAutotest.TestStationShip(), TechAutotest.PlayerShip()).Contains("hc_mission_HotCargoChain") ? 1 : 0;
         Autotest.Fields["ux_list_icons"] = () => CommsPanel().Count(i => i.SelfActive && i._item.Text?.StartsWith("<image name='hc_mission_", StringComparison.Ordinal) == true);
     }
 
@@ -496,6 +510,208 @@ static class UxAutotest
         {
             var run = Autotest.RequireRun();
             return JumpWarnings.JumpLines(run.Game).Count(l => l == Journey.Lockdown.ConfirmLine(run, run.Game.DestinationMapNode.Confirmed));
+        };
+    }
+
+    static void RegisterAreaCommands()
+    {
+        // ping own | ping space <dx> <dy>: a ping from this machine like an Alt + left click (spec 1500): on its first own ship, or at
+        // that offset from the ship in space. Fields: live pings, pings on a human ship's center, ping indicators in the sim.
+        Autotest.Commands["ping"] = arg =>
+        {
+            var game = Autotest.RequireRun().Game;
+            var own = game.Sim.Ships.LocalPlayerShips.OrderBy(s => s.UniqueID).FirstOrDefault() ?? throw new InvalidOperationException("no own ship");
+            var p = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            switch (p)
+            {
+                case ["own"]: Ping.SendForTest(game, own, default); break;
+                case ["space", var dx, var dy]:
+                    Ping.SendForTest(game, null, own.WorldCenter + new Vector2(float.Parse(dx, CultureInfo.InvariantCulture), float.Parse(dy, CultureInfo.InvariantCulture)));
+                    break;
+                default: throw new InvalidOperationException("ping needs: own | space dx dy");
+            }
+        };
+        Autotest.Fields["ping_count"] = () => Ping.Count;
+        Autotest.Fields["ping_on_ship"] = () => Ping.OnHumanShips(Autotest.RequireRun().Game.Sim);
+        Autotest.Fields["ping_indicators"] = () => Cosmoteer.Simulation.ObjectIndicatorSource.GetAllInScene(Autotest.RequireRun().Game.Sim).OfType<Ping.PingIndicator>().Count();
+        ScreenSize.RegisterCommands();
+        // render on|off: draw while minimized, for screenshots (windowed test slots, scripts/screens.sh; headless slots have no graphics).
+        // "on" also closes the vanilla Steam notice: test slots run with --nosteam, and the notice would cover every screenshot.
+        Autotest.Commands["render"] = arg =>
+        {
+            if (!_screenshotPatched)
+            {
+                Screenshot.Register(new Harmony(Mod.HarmonyId + ".screenshot"));
+                _screenshotPatched = true;
+            }
+            Screenshot.SetForceRender(arg != "off");
+            if (arg == "off") return;
+            string steamNotice = Cosmoteer.Localization.Strings.GetText("Misc/SteamNotInitialized");
+            foreach (var dialog in App.Director.States.OfType<Halfling.Gui.Dialogs.OneButtonDialog>().Where(d => d.MessageLabel.Text == steamNotice).ToList())
+                App.Director.PopState(dialog);
+        };
+        Autotest.Commands["screenshot"] = arg => { Screenshot.Capture(arg); Autotest.Wait(1.5); };
+        // ux <Field> on|off|<number>|<enum name>: sets one UxTunables field for this run (before/after screenshots, thresholds in tests).
+        Autotest.Commands["ux"] = arg =>
+        {
+            var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2) throw new InvalidOperationException("ux needs: Field on|off|number");
+            var field = typeof(UxTunables).GetField(parts[0], BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase)
+                ?? throw new InvalidOperationException($"unknown ux field '{parts[0]}'");
+            object value = field.FieldType == typeof(bool) ? parts[1] switch
+                {
+                    "on" => true,
+                    "off" => false,
+                    _ => throw new InvalidOperationException($"ux field '{parts[0]}' needs on or off"),
+                }
+                : field.FieldType == typeof(float) ? float.Parse(parts[1], CultureInfo.InvariantCulture)
+                : field.FieldType.IsEnum ? Enum.Parse(field.FieldType, parts[1], ignoreCase: true)
+                : throw new InvalidOperationException($"ux field '{parts[0]}' has type {field.FieldType.Name}");
+            field.SetValue(Autotest.RequireRun().T.Ux, value);
+        };
+        // damage F: test only, single player. Sets every second part of the first own ship to health fraction F.
+        Autotest.Commands["damage"] = arg =>
+        {
+            var run = Autotest.RequireRun();
+            if (run.IsMultiplayer) throw new InvalidOperationException("damage is single player only");
+            float f = float.Parse(arg, CultureInfo.InvariantCulture);
+            var ship = run.Game.Sim.Ships.LocalPlayerShips.FirstOrDefault() ?? throw new InvalidOperationException("no own ship");
+            int i = 0;
+            foreach (var part in ship.Parts.ToList())
+                if (i++ % 2 == 0) part.Health = Math.Max(1, (int)(part.Rules.MaxHealth * f));
+        };
+        // win: test only. Ends the run as won with 4 delivered units; the win sets the real score (the real path is a Buyer delivery).
+        Autotest.Commands["win"] = _ =>
+        {
+            var run = Autotest.RequireRun();
+            run.State.DeliveredUnits = 4; // determinism: autotest win command sets delivered units before Run.Win
+            run.Win(Cosmoteer.Localization.Strings.GetText("HotCargoJourney/WinReason"));
+        };
+        Autotest.Commands["lose"] = arg => Autotest.RequireRun().Lose(arg.Length > 0 ? arg : "The last Tech Vault was destroyed.");
+        // ux_enemy_fired: test only, single player. Every enemy of the first own ship counts as having fired now (the vanilla
+        // WeaponManager.LastWeaponFireTime), so damage counts as a hit (DamagePings) without a slow real fight.
+        Autotest.Commands["ux_enemy_fired"] = _ =>
+        {
+            var run = Autotest.RequireRun();
+            if (run.IsMultiplayer) throw new InvalidOperationException("ux_enemy_fired is single player only");
+            var sim = run.Game.Sim;
+            var own = sim.Ships.LocalPlayerShips.FirstOrDefault() ?? throw new InvalidOperationException("no own ship");
+            var enemies = sim.Ships.Where(s => !s.IsJunk && s.IsEnemiesWith(own)).ToList();
+            if (enemies.Count == 0) throw new InvalidOperationException("no enemy ship");
+            foreach (var e in enemies) e.Weapons.LastWeaponFireTime = sim.LogicalTime;
+        };
+        // select: selects the first own ship, so the ships card shows its info row.
+        Autotest.Commands["select"] = _ =>
+        {
+            var sim = Autotest.RequireRun().Game.Sim;
+            sim.PlayerInput.SelectSingleShip(sim.Ships.LocalPlayerShips.FirstOrDefault() ?? throw new InvalidOperationException("no own ship"));
+        };
+        // deselect: no own ship is selected, so the ships card and the ship tool buttons hide.
+        Autotest.Commands["deselect"] = _ => Autotest.RequireRun().Game.Sim.PlayerInput.ClearSelectedShips();
+        // commsbox open|close: opens or closes the comms toolbox (the list of ships to hail), like the comms button. It needs a selected ship.
+        Autotest.Commands["commsbox"] = arg => Autotest.RequireRun().Mode._commsBtn.IsSelected = arg.Trim() switch
+        {
+            "open" => true,
+            "close" => false,
+            _ => throw new InvalidOperationException("commsbox needs: open | close"),
+        };
+        Autotest.Commands["closepanel"] = _ => CenterPanel.CloseAll();
+        // comms open|contract|chain|close: opens a comms window from the first own ship to the nearest trading station
+        // (contract: the station of the offer that contract_pick chose; chain: the test chain's station), or closes it.
+        // comms_fit: 1 when at least one Hot Cargo comms page is open and every one is on the screen and shows its whole page or its scroll bar (spec 816).
+        Autotest.Fields["comms_fit"] = () => CommsHail.PageFit() is var (open, fit) && open > 0 && fit == open ? 1 : 0;
+        // comms_scroll <amount>: scrolls every open Hot Cargo comms page (spec 816), like the mouse wheel. Down is positive.
+        Autotest.Commands["comms_scroll"] = arg =>
+        {
+            if (CommsHail.ScrollOpenPages(float.Parse(arg, CultureInfo.InvariantCulture)) == 0)
+                throw new InvalidOperationException("no open comms window with a Hot Cargo page");
+        };
+        Autotest.Commands["comms"] = arg =>
+        {
+            var game = Autotest.RequireRun().Game;
+            switch (arg)
+            {
+                case "open" or "contract" or "chain":
+                    if (_comms is not null) throw new InvalidOperationException("a comms window is already open");
+                    var callee = arg switch
+                    {
+                        "contract" => Contracts.ContractsAutotest.PickedStationForTests(),
+                        "chain" => Chains.ChainsAutotest.TestStationShip(),
+                        _ => TechAutotest.NearestStation(),
+                    };
+                    _comms = new CommWindow(game, TechAutotest.PlayerShip(), callee);
+                    game.Gui.FloatingWindows.AddChild(_comms);
+                    break;
+                case "close":
+                    (_comms ?? throw new InvalidOperationException("no comms window is open")).Unparent();
+                    _comms = null;
+                    break;
+                default: throw new InvalidOperationException("comms needs: open | contract | chain | close");
+            }
+        };
+        Autotest.Commands["map"] = arg => { var r = Autotest.RequireRun(); r.Game.ShowMap = arg != "off"; };
+        // camera <x> <y> <size>: test only. The sim camera stops following ships, centers on the world point and zooms to fit a
+        // square of that size (for whole-system screenshots).
+        // mapfocus: test only. Opens the galaxy map and centers it on the current system (vanilla MapNode.FocusCamera).
+        Autotest.Commands["mapfocus"] = _ => { Autotest.RequireRun().Game.CurrentMapNode.FocusCamera(playSound: false); Autotest.Wait(3); };
+        Autotest.Commands["camera"] = arg =>
+        {
+            var p = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (p.Length != 3) throw new InvalidOperationException("camera needs: x y size");
+            float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+            var view = Autotest.RequireRun().Game.Sim.Camera.ViewController;
+            view.ClearFocus(clearFramesOfReferenceAndRotation: true);
+            view.FRLocation = new Vector2(F(p[0]), F(p[1]));
+            view.ZoomToFit(new Vector2(F(p[2]), F(p[2])), instant: true);
+        };
+
+        // kill: test only, single player. Destroys every part of the first own ship.
+        Autotest.Commands["kill"] = _ =>
+        {
+            var run = Autotest.RequireRun();
+            if (run.IsMultiplayer) throw new InvalidOperationException("kill is single player only");
+            var ship = run.Game.Sim.Ships.LocalPlayerShips.FirstOrDefault() ?? throw new InvalidOperationException("no own ship");
+            foreach (var part in ship.Parts.ToList()) part.Health = 0;
+        };
+        Autotest.Fields["ux_stage_alerts"] = () => HeatPanel.AlertsShown;
+        Autotest.Fields["ux_ship_alerts"] = () => ShipAlerts.Shown;
+        Autotest.Commands["uxlog"] = _ =>
+        {
+            var sim = Autotest.RequireRun().Game.Sim;
+            Log.Info($"ux: tracked={ShipAlerts.TrackedCount} local=[{string.Join(", ", sim.Ships.LocalPlayerShips.Select(s => $"{s.Metadata.PlainShipName} parts={s.Parts.Count} can={s.Commands.CanExecuteCommands} exists={s.ExistsInSim(sim)}"))}]");
+        };
+        Autotest.Fields["ux_panel"] = () => Autotest.RequireRun().T.Ux.HeatPanel ? 1 : 0;
+        Autotest.Fields["ux_integrity"] = () =>
+        {
+            var ship = Autotest.RequireRun().Game.Sim.Ships.LocalPlayerShips.FirstOrDefault() ?? throw new InvalidOperationException("no own ship");
+            return ShipIntegrity.Of(ship);
+        };
+    }
+
+    /// <summary>
+    /// Fields for each kind (from the enum): watch_&lt;kind&gt; (units) and watch_focus_&lt;kind&gt; (the FocusStep of its first line, -1 without a line).
+    /// Command watch_click &lt;kind&gt;: the click on the first line of that kind.
+    /// </summary>
+    static void RegisterTechWatch()
+    {
+        static Run R() => Autotest.RequireRun();
+        static WatchLine First(WatchKind k) => TechWatch.Lines(R()).FirstOrDefault(l => l.Kind == k);
+        foreach (var kind in Enum.GetValues<WatchKind>())
+        {
+            string name = kind.ToString().ToLowerInvariant();
+            Autotest.Fields["watch_" + name] = () => TechWatch.Lines(R()).Where(l => l.Kind == kind).Sum(l => l.Units);
+            Autotest.Fields["watch_focus_" + name] = () => TechWatch.Lines(R()).Any(l => l.Kind == kind) ? (int)MissionFocus.Step(R().Game, First(kind).Target) : -1;
+        }
+        Autotest.Fields["watch_lines"] = () => TechWatch.Lines(R()).Count;
+        Autotest.Fields["watch_alarms"] = () => TechWatch.Alarms;
+        Autotest.Fields["watch_design_alarms"] = () => TechWatch.DesignAlarms;
+        Autotest.Commands["watch_click"] = arg =>
+        {
+            var kind = Enum.Parse<WatchKind>(arg.Trim(), ignoreCase: true);
+            var line = TechWatch.Lines(R()).FirstOrDefault(l => l.Kind == kind);
+            if (line.Text is null) throw new InvalidOperationException($"no tech watch line of kind {kind}");
+            MissionFocus.Focus(R().Game, line.Target);
+            Log.Info($"AUTOTEST watch click {kind}: {line.Text}");
         };
     }
 }
