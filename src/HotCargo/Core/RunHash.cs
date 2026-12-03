@@ -27,7 +27,7 @@ public static class RunHash
     /// <summary>What the hash reads of one type: the function over its members (null for a type with none), and for a collection whether its order counts.</summary>
     sealed record Shape(Func<object, int>? Members, bool Ordered);
 
-    static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Shape> Shapes = new();
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Shape> Shapes = new(); // static-state: process-lifetime reflection cache keyed by Type
 
     public static int Of(RunState state) => Value(state);
 

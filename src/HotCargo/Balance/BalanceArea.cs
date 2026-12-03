@@ -13,7 +13,7 @@ namespace HotCargo.Balance;
 /// <summary>Entry point of the Balance area: the economy patches (BALANCE.md) and the balance census for tests.</summary>
 public static class BalanceArea
 {
-    static Dictionary<string, long> _lootMark = [], _lootCargo = [];
+    static Dictionary<string, long> _lootMark = [], _lootCargo = []; // static-state: autotest balance snapshot
 
     public static void Register()
     {
@@ -110,7 +110,7 @@ public static class BalanceArea
         };
     }
 
-    static float _fameHeatExpected;
+    static float _fameHeatExpected; // static-state: autotest balance snapshot
 
     /// <summary>Fields and commands of tests/autotest/balance-rules.txt: the contracts of spec 300 to 304.</summary>
     static void RegisterContractTests()

@@ -13,11 +13,17 @@ public static class SharedChoiceArea
 {
     public static void Register()
     {
+        Run.Hooks.GameStarted += run =>
+        {
+            Presence.Reset(run);
+            ListenIn.Reset();
+            SharedChoices.LastDecision = null;
+        };
         Run.Hooks.Tick += SharedChoices.OnTick;
         AddAutotest();
     }
 
-    static int _presenceMark;
+    static int _presenceMark; // static-state: autotest sent hover count baseline
 
     static Run RequireRun() => Autotest.RequireRun();
 
@@ -36,7 +42,7 @@ public static class SharedChoiceArea
         Autotest.Commands["unvote"] = _ => Send(SharedChoiceAction.Unvote, 0);
         Autotest.Commands["forcevote"] = _ => Send(SharedChoiceAction.Force, 0);
         // hover <choice number> | hover off: replaces the mouse hover of this machine (headless games have no mouse).
-        Autotest.Commands["hover"] = arg => Presence.ForcedOption = arg == "off" ? null : int.Parse(arg, CultureInfo.InvariantCulture) - 1;
+        Autotest.Commands["hover"] = arg => RequireRun().Test.PresenceForcedOption = arg == "off" ? null : int.Parse(arg, CultureInfo.InvariantCulture) - 1;
         Autotest.Commands["sc_reset"] = _ => SharedChoices.LastDecision = null;
         // sc_presence_mark: marks the hover messages sent so far; sc_presence_sent counts the ones after the mark.
         Autotest.Commands["sc_presence_mark"] = _ => _presenceMark = Presence.Sent;
@@ -76,7 +82,7 @@ public static class SharedChoiceArea
         Autotest.Wait(1);
     }
 
-    static string? _reachTarget;
+    static string? _reachTarget; // static-state: autotest diagnostic target
 
     static void AddListenAutotest()
     {

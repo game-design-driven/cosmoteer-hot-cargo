@@ -28,7 +28,7 @@ static class OffBooks
 
     static EventsTunables T(Run run) => run.T.Events;
     /// <summary>The price per crate of the last sale. For autotests; not sim state.</summary>
-    static int LastPrice;
+    static int LastPrice; // static-state: autotest diagnostic last quote price
     static string Text(string key, params object?[] args) => Strings.FormatText("HotCargoOffBooks/" + key, args);
 
     internal static void Register()

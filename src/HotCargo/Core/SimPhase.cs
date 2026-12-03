@@ -32,9 +32,9 @@ public static class SimPhase
         }
     }
 
-    static Print? _closed;
-    static int _depth;
-    static string _lastPhase = "game start";
+    static Print? _closed; // static-state: sim-phase invariant snapshot, updated per sim phase
+    static int _depth; // static-state: sim-phase nesting depth, balanced in try/finally
+    static string _lastPhase = "game start"; // static-state: diagnostic label for sim-phase invariant messages
 
     /// <summary>The main thread runs every phase. A game that loads builds its state on a worker thread, outside the check.</summary>
     /// <summary>True on the main thread inside a sim phase: the code that runs now is sim code, the same on every co-op machine.</summary>
@@ -62,7 +62,7 @@ public static class SimPhase
     /// The game that ran a vanilla phase last. A game that starts (a new game, a load, a co-op launch or resync) is built on a worker
     /// thread while Run.Current already names it and the main thread still draws frames: no fingerprint before its first phase.
     /// </summary>
-    static GameRoot? _live;
+    static GameRoot? _live; // static-state: active GameRoot tracked by sim-phase invariant
 
     /// <summary>
     /// Issue 386: no check during a node jump (GameRoot.IsDoingNodeJump). Vanilla builds the next system on a worker thread
@@ -147,10 +147,7 @@ public static class SimPhase
     /// and the game's own integrity hash (with the run state in it) finds a co-op difference at the next input tick.
     /// A test that profiles the mod ("selfprof on") measures the cost of play, so it runs without it too.
     /// </summary>
-    static int StateHash(Run run) => Dev.Autotest.IsActive && !AsInPlay ? RunHash.Of(run.State) : 0;
-
-    /// <summary>Test only: set by the profiler ("selfprof on"), so the fingerprint is the one of play.</summary>
-    internal static bool AsInPlay;
+    static int StateHash(Run run) => Dev.Autotest.IsActive && !run.Test.SimPhaseAsInPlay ? RunHash.Of(run.State) : 0;
 
     static int Hash(Action<IntegrityHash> add)
     {

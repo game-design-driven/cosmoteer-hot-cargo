@@ -88,9 +88,9 @@ static class VaultDesigns
     }
 
 
-    static Task<string?>? _offer;
-    static bool _fitOk;
-    static int _fitCapacity;
+    static Task<string?>? _offer; // static-state: dev build tool async task handle
+    static bool _fitOk; // static-state: dev build tool diagnostic result
+    static int _fitCapacity; // static-state: dev build tool diagnostic result
 
     /// <summary>The vanilla Data folder file of career starter N.</summary>
     internal static string VanillaStarter(int index) =>
@@ -161,12 +161,12 @@ static class VaultDesigns
         return parts[0] == "preset" ? preset : new ShipFile(Paths.DataFolder / "builtin_ships" / "Starter" / Path.GetFileName((string)preset.FilePath));
     }
 
-    static int _built;
-    static bool _noRoom;
-    static bool _matches;
-    static bool _storageKept;
-    static bool _checkPassed;
-    static int _checkVaults;
+    static int _built; // static-state: dev build tool diagnostic count
+    static bool _noRoom; // static-state: dev build tool diagnostic result
+    static bool _matches; // static-state: dev build tool diagnostic result
+    static bool _storageKept; // static-state: dev build tool diagnostic result
+    static bool _checkPassed; // static-state: dev build tool diagnostic result
+    static int _checkVaults; // static-state: dev build tool diagnostic result
 
     /// <summary>
     /// Real seconds that a new design runs in the sim before the save: its crew walk to their posts and the manned parts light up in the picture.

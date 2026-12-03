@@ -193,7 +193,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     /// creates the objective inside DoSpawn, which returns nothing, and adds the mission to the log a step later
     /// (SimRoot.EnqueueDeterministic), so no return path exists. Revisit if Hot Cargo replaces the vanilla mission spawner.
     /// </summary>
-    internal static ContentObjective? LastCreated;
+    internal static ContentObjective? LastCreated; // static-state: transient spawner return channel, cleared on GameStarted
 
     /// <summary>Spec 1890: a watched route also keeps its main danger, for the route hint token.</summary>
     static Vector2 Watched(SpawnState marker, (Vector2 Destination, RouteDanger Danger) picked)
@@ -852,9 +852,6 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         return run;
     }
 
-    /// <summary>Tests (ms_when): the side and outcome of the next roll, instead of the draw.</summary>
-    internal static (bool Hit, int Outcome)? Forced;
-
     void RunRoll(SimRoot sim, Roll roll, EffectPlace near)
     {
         var def = roll.Required;
@@ -863,8 +860,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         var t = ContentRuntime.TunablesFor(game);
         float chance = ChanceNow(roll, game);
         float hitRoll = rand.Single(), pickRoll = rand.Single();
-        var forced = Forced;
-        Forced = null;
+        var forced = Run.Current?.Test.ContentForced;
+        if (Run.Current is { } cur) cur.Test.ContentForced = null;
         bool hit = forced?.Hit ?? hitRoll < chance;
         var side = hit ? def.Hit : def.Miss;
         int index = forced is { } f ? f.Outcome : ContentRuntimeModel.Pick([.. side.Select(o => o.Weight?.Invoke(t) ?? 1f)], pickRoll);

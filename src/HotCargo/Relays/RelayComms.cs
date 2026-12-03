@@ -92,7 +92,7 @@ internal sealed class RelayChoiceDomain : ISharedChoiceDomain
 
     /// <summary>Open while the callee still gets a relay page from some human ship in comms range.</summary>
     /// <summary>Diagnostics: the last logged reason, so a closed page logs once per change, not once per frame.</summary>
-    static string? _lastWhy;
+    static string? _lastWhy; // static-state: autotest diagnostic last refusal reason
 
     public int OptionCount(Run run, int serial)
     {

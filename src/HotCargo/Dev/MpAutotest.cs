@@ -233,7 +233,11 @@ public static class MpAutotest
             _acked = Math.Max(_acked, number);
             if (parts[1] == "0") _failedAcks.Add(number);
         };
-        Autotest.Commands["mpstep"] = arg => Autotest.SimStep = arg;
+        Autotest.Commands["mpstep"] = arg =>
+        {
+            Autotest.SimStep = arg;
+            Run.Current?.Test.ResetSim();
+        };
         Autotest.Commands["mpend"] = _ => _ended = true;
         // moneyrace <adds> (in the sim: "mp moneyrace N"): each human player gets 1 money N times from worker threads, as in the
         // parallel ship update, then loses it again. Fails when an add is lost (spec 1510). Test only.

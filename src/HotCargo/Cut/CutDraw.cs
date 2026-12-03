@@ -35,8 +35,8 @@ static class CutDraw
         public double? DoneAt;
     }
 
-    static SimRoot? _sim;
-    static Art? _art;
+    static SimRoot? _sim; // static-state: UI overlay subscription handle keyed by SimRoot
+    static Art? _art; // static-state: process-lifetime UI sprite cache
     static readonly ConditionalWeakTable<CutEdge, Look> Looks = new();
 
     // Thickness of each line in tiles. Each texture is mostly glow, so the bright core is about a third of it.
@@ -90,9 +90,9 @@ static class CutDraw
                 if (DrawOrderEdge(art, e) && inView) _workSeenAt = Now;
     }
 
-    static SoundInstance? _workLoop;
+    static SoundInstance? _workLoop; // static-state: local UI sound loop handle
     /// <summary>When an edge of a cut or a weld on a ship in view last showed crew at work.</summary>
-    static double _workSeenAt = double.NegativeInfinity;
+    static double _workSeenAt = double.NegativeInfinity; // static-state: local UI sound timeout timestamp
 
     /// <summary>
     /// Spec 2474: the crew construction sound loops while crew work on an edge of a ship in view, one loop for all cuts. Crew inside a

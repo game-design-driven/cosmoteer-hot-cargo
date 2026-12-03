@@ -34,6 +34,7 @@ public static class AiArea
 
     public static void Register()
     {
+        Run.Hooks.GameStarted += _ => CounterKiteTactic.Reset();
         // Spec 1923: reports age with each jump.
         Run.Hooks.SystemEntered += (run, _) => Errors.Guard("ai reports", () => AiLearn.OnSystemEntered(run));
         foreach (string name in EventNames) Autotest.Fields[$"ai_{name}"] = () => TacticsLog.Count(name);
@@ -190,7 +191,7 @@ public static class AiArea
     [HarmonyPatch(typeof(Cosmoteer.Gui.TitleScreen), MethodType.Constructor)]
     static class FrameHook
     {
-        static bool _started;
+        static bool _started; // static-state: one-time TitleScreen hook install guard
 
         static void Postfix()
         {

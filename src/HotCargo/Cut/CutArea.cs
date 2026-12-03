@@ -12,7 +12,7 @@ namespace HotCargo.Cut;
 public static class CutArea
 {
     /// <summary>The first new piece of the newest split, for the tests. Not run state.</summary>
-    internal static ObjectID? LastPiece;
+    internal static ObjectID? LastPiece; // static-state: autotest diagnostic handle to last cut piece
 
     public static void Register()
     {

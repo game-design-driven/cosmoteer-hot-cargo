@@ -17,7 +17,7 @@ namespace HotCargo.RunModes;
 static class StrikeMusic
 {
     /// <summary>True while the override holds. For autotests and the log.</summary>
-    internal static bool Active { get; private set; }
+    internal static bool Active { get; private set; } // static-state: local audio state updated every MusicParameters.Update frame
 
     static void Postfix(MusicParameters __instance, IAppState state) => Errors.Guard("strike music", () =>
     {

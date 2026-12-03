@@ -214,7 +214,7 @@ public static class FactionsArea
 [HarmonyLib.HarmonyPatch(typeof(Cosmoteer.Modes.Career.CareerGameModeManager), nameof(Cosmoteer.Modes.Career.CareerGameModeManager.Update))]
 static class HeatBandAlerts
 {
-    static (Run Run, int Band)? _last;
+    static (Run Run, int Band)? _last; // static-state: UI zone lookup cache keyed by (Run, Band)
 
     static void Postfix(Cosmoteer.Modes.Career.CareerGameModeManager __instance)
     {

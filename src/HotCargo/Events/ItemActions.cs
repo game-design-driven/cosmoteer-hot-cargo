@@ -71,9 +71,6 @@ public static class ItemActions
     /// <summary>Item action handlers by name. Areas add theirs in Register, before the rules load.</summary>
     public static readonly Dictionary<string, IItemActionHandler> Handlers = new(StringComparer.Ordinal);
 
-    /// <summary>Test only (item_force): the next action picks this content index. Set on every machine in co-op.</summary>
-    internal static int? ForcedContent;
-
     /// <summary>Reads <c>HotCargoActions</c> from the same rules node as the vanilla resource rules.</summary>
     [HarmonyPatch(typeof(ResourceRules), MethodType.Constructor, typeof(GenericSerialReader))]
     static class ReadPatch
@@ -132,8 +129,8 @@ public static class ItemActions
         {
             var weights = action.Contents.Select(c => EventModel.EffectiveWeight(c.Weight, c.WeightPerHeat, 0f, run.State.Heat, run.State.FleetTech)).ToList();
             float roll = sim.Rand.Single();
-            int pick = ForcedContent ?? EventModel.PickWeighted(weights, roll);
-            ForcedContent = null;
+            int pick = run.Test.ItemForcedContent ?? EventModel.PickWeighted(weights, roll);
+            run.Test.ItemForcedContent = null;
             if (pick >= action.Contents.Length) throw new InvalidOperationException($"forced content {pick + 1} of {action.Contents.Length}");
             if (pick < 0) throw new InvalidDataException($"all contents of {item} {actionId} weigh 0");
             var content = action.Contents[pick];

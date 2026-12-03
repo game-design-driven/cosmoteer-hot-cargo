@@ -36,7 +36,7 @@ internal static class ShipAiController
     static readonly ID<ResourceRules> Battery = new("battery");
 
     /// <summary>Evaluations since start. For autotests; not sim state.</summary>
-    internal static int Evaluations;
+    internal static int Evaluations; // static-state: autotest diagnostic counter
 
     internal static void OnTick(object? sender, SimRoot sim)
     {
@@ -561,10 +561,10 @@ internal static class ShipAiController
         t.Held = held;
     }
 
-    static string[]? _disruptorSource;
-    static string[]? _disruptorAmmoSource;
-    static HashSet<ID<PartRules>> _disruptorParts = [];
-    static HashSet<ID<ResourceRules>> _disruptorAmmo = [];
+    static string[]? _disruptorSource; // static-state: tunables array cache key for disruptor parts
+    static string[]? _disruptorAmmoSource; // static-state: tunables array cache key for disruptor ammo
+    static HashSet<ID<PartRules>> _disruptorParts = []; // static-state: derived part ID cache rebuilt when tunables array changes
+    static HashSet<ID<ResourceRules>> _disruptorAmmo = []; // static-state: derived resource ID cache rebuilt when tunables array changes
 
     /// <summary>Spec 414: a weapon of a DisruptorParts part, or of a part that stores DisruptorAmmo now (its active missile type).</summary>
     static bool IsDisruptor(Weapon weapon, ShipAiTunables tun)
@@ -627,7 +627,7 @@ internal static class ShipAiController
 
     // ---- Part kinds, from the part rules (cached: rules do not change while the game runs).
 
-    static readonly ConcurrentDictionary<PartRules, HashSet<PartKind>> Kinds = new();
+    static readonly ConcurrentDictionary<PartRules, HashSet<PartKind>> Kinds = new(); // static-state: process-lifetime rules cache keyed by PartRules
 
     internal static HashSet<PartKind> KindsOf(PartRules rules) => Kinds.GetOrAdd(rules, r =>
     {
@@ -651,8 +651,8 @@ internal static class ShipAiController
         }
     }
 
-    static IReadOnlySet<ID<ResourceRules>>? _ammoFor;
-    static ShipRules? _ammoRules;
+    static IReadOnlySet<ID<ResourceRules>>? _ammoFor; // static-state: process-lifetime rules cache keyed by ShipRules
+    static ShipRules? _ammoRules; // static-state: cache key for _ammoFor
 
     /// <summary>Ammo: the supplies that parts burn (Ux LowSupplies.Watched), without battery, FTL fuel and stolen tech.</summary>
     static IReadOnlySet<ID<ResourceRules>> AmmoIds(ShipRules rules)

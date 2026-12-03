@@ -20,7 +20,7 @@ namespace HotCargo.Autonomy;
 internal static class Funnel
 {
     /// <summary>Units taken in since start. For autotests; not sim state.</summary>
-    internal static int Taken;
+    internal static int Taken; // static-state: autotest diagnostic counter
 
     internal static FunnelChoice ChoiceOf(Part funnel) =>
         funnel.Components.OfType<PartUIToggle>().FirstOrDefault(t => t.Rules.ToggleID.ToString() == "hc_funnel_filter") is { } toggle

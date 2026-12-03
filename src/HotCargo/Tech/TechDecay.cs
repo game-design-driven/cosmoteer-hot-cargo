@@ -21,10 +21,12 @@ namespace HotCargo.Tech;
 public static class TechDecay
 {
     /// <summary>True when at least one stack was exposed in the last tick. Only for the "tech decays" toast, which is UI only.</summary>
-    static bool _wasExposed;
+    static bool _wasExposed; // static-state: UI toast edge-trigger flag, reset on GameStarted
+
+    internal static void Reset() => _wasExposed = false;
 
     /// <summary>Stacks destroyed by decay since start. For autotests.</summary>
-    internal static int Destroyed;
+    internal static int Destroyed; // static-state: autotest diagnostic counter
 
     internal static void OnTick(Run run, SimRoot sim, double dt)
     {

@@ -19,14 +19,14 @@ namespace HotCargo.Scaling;
 public static class ScalingArea
 {
     static readonly ID<SimObjectSpawner> BountyShipTag = new("bounty_ship");
-    static int _fleetShips, _fleetTargets, _tagCount;
+    static int _fleetShips, _fleetTargets, _tagCount; // static-state: autotest scaling diagnostic counts
 
     public static void Register()
     {
         Run.Hooks.NewRunStarted += OnNewRun;
 
         // enemyplayers <n|off>: counts n human players for enemy scaling, in single player. Test only.
-        Autotest.Commands["enemyplayers"] = arg => EnemyScale.TestPlayers = arg == "off" ? null : int.Parse(arg, CultureInfo.InvariantCulture);
+        Autotest.Commands["enemyplayers"] = arg => Autotest.RequireRun().Test.EnemyScaleTestPlayers = arg == "off" ? null : int.Parse(arg, CultureInfo.InvariantCulture);
         // enemyscale <setting>: sets the run's setting, as if chosen on the new-game screen. Test only; use "mp enemyscale" in co-op.
         Autotest.Commands["enemyscale"] = arg =>
         {

@@ -656,7 +656,9 @@ public static class MissionCargo
         }
     });
 
-    static MissionList? _watched;
+    static MissionList? _watched; // static-state: current run MissionList subscription, reattached on GameStarted
+
+    internal static void OnGameStarted(Run run) => Watch(run.Game);
 
     /// <summary>Subscribes to the mission log of the current game. A new or loaded game has a new log.</summary>
     internal static void Watch(GameRoot game)

@@ -25,7 +25,7 @@ public static class Buyer
 {
     public static readonly ID<SimObjectSpawner> Tag = new("hc_buyer");
 
-    static SimulationGenerator? _generator;
+    static SimulationGenerator? _generator; // static-state: process-lifetime rules SimulationGenerator cache
 
     /// <summary>
     /// Read from mod/journey/buyer.rules on first use, after the game rules are loaded.

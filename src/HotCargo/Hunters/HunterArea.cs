@@ -13,8 +13,8 @@ namespace HotCargo.Hunters;
 /// <summary>Entry point of the Hunters area. Mod.Boot calls Register once at startup, before the game starts.</summary>
 public static class HunterArea
 {
-    static double _markedDistance;
-    static readonly HashSet<ObjectID> _taken = [];
+    static double _markedDistance; // static-state: autotest distance baseline
+    static readonly HashSet<ObjectID> _taken = []; // static-state: autotest spawned hunter mark set
 
     public static void Register()
     {

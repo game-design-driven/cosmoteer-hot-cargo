@@ -69,10 +69,10 @@ internal static class LeaveEarly
     }
 
     /// <summary>Test only: confirm dialogs opened by the leave line in this game session.</summary>
-    internal static int DialogsShown { get; private set; }
+    internal static int DialogsShown { get; private set; } // static-state: autotest diagnostic counter
 
     /// <summary>The dialog text of the open leave dialog, for the test. Null when none is open.</summary>
-    internal static string? OpenDialogText { get; private set; }
+    internal static string? OpenDialogText { get; private set; } // static-state: autotest diagnostic dialog text
 
     static async Task Confirm(GameRoot game, ILeaveEarly o)
     {

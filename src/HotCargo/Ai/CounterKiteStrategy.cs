@@ -376,10 +376,12 @@ internal sealed class CounterKiteTactic(CounterKiteTacticRules rules) : AITactic
     /// <summary>Rings of sample points around the kiter: this many rings out to AnvilNebulaRange, this many points on each.</summary>
     const int Rings = 3, PointsPerRing = 12;
 
-    static string[]? _typesSource;
-    static List<ID<NebulaTypeRules>> _types = [];
+    static string[]? _typesSource; // static-state: tunables array cache key for anvil nebula IDs
+    static List<ID<NebulaTypeRules>> _types = []; // static-state: derived nebula ID cache rebuilt when tunables array changes
     // Per sim tick cache of the nebula point by kiter, not sim state: every attacker of one kiter asks in the same tick.
-    static readonly Dictionary<ObjectID, (SimRoot Sim, int Tick, Vector2? Point)> Cache = [];
+    static readonly Dictionary<ObjectID, (SimRoot Sim, int Tick, Vector2? Point)> Cache = []; // static-state: per-tick nebula lookup cache keyed by (SimRoot, Tick) and cleared on GameStarted
+
+    internal static void Reset() { lock (Cache) Cache.Clear(); }
 
     /// <summary>
     /// Spec 1906: the nearest sample point around the kiter inside an AnvilNebulas nebula at AnvilNebulaStrength or more, nearest ring

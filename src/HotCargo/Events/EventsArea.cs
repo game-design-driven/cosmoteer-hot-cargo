@@ -43,6 +43,13 @@ public static class EventsArea
         ContentEffects.Tags.Add(EventHail.CarrierTag.ToString());
         // Spec 2351: the content mission rescue_tow finds the firing ship by this tag.
         ContentEffects.Tags.Add(RescueBeacon.TowedTag.ToString());
+        Run.Hooks.GameStarted += run =>
+        {
+            MissionCargo.OnGameStarted(run);
+            EventDialog.Reset();
+            EventFramePatch.Reset();
+            PatrolListen.Reset();
+        };
         Run.Hooks.NewRunStarted += EventRunner.OnNewRun;
         Run.Hooks.SystemEntered += EventRunner.OnSystemEntered;
         Run.Hooks.Tick += EventRunner.OnTick;
@@ -72,10 +79,10 @@ public static class EventsArea
     static SimRoot RequireSim() => RequireRun().Game.Sim ?? throw new InvalidOperationException("no sim");
     static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
-    static readonly Dictionary<string, double> Marks = new(StringComparer.OrdinalIgnoreCase);
+    static readonly Dictionary<string, double> Marks = new(StringComparer.OrdinalIgnoreCase); // static-state: autotest gauge mark map
 
     /// <summary>The serial of the page that was pending at the last ev_mark. 0: none.</summary>
-    internal static int MarkedSerial;
+    internal static int MarkedSerial; // static-state: autotest marked pending event serial
 
     static void AddAutotest()
     {
@@ -235,7 +242,7 @@ public static class EventsArea
             foreach (var (name, f) in Gauges()) Autotest.Fields[$"ev_{name}_gain"] = () => f() - Marks[name];
         };
         // ev_pause on|off: autotests do not pause on an event window (PauseOnEvent), so a windowed test runs on. "on" asks for the pause.
-        Autotest.Commands["ev_pause"] = arg => EventDialog.PauseInAutotest = arg.Trim() switch
+        Autotest.Commands["ev_pause"] = arg => RequireRun().Test.EventDialogPauseInAutotest = arg.Trim() switch
         {
             "on" => true, "off" => false, _ => throw new InvalidOperationException("ev_pause needs: on|off"),
         };
@@ -254,7 +261,7 @@ public static class EventsArea
         // ev_signal: spawns a signal POI from the system generator group, 3,000 from the first player ship. ev_signal_goto flies there.
         Autotest.Commands["ev_signal"] = _ => SpawnSignal();
         // ev_signal_next <event id>: the next trigger of that event's kind opens it, eligible or not (all machines in co-op: mp).
-        Autotest.Commands["ev_signal_next"] = arg => EventRunner.ForcedPick = EventLibrary.Get(arg.Trim()).ID;
+        Autotest.Commands["ev_signal_next"] = arg => RequireRun().Test.EventForcedPick = EventLibrary.Get(arg.Trim()).ID;
         // ev_signal_goto: moves each player ship to its own clear spot near the signal POI that the last ev_signal spawned (older signals
         // can remain). 600 out keeps the ships inside Events.SignalTriggerDistance (900) and clear of a signal wreck, which spawns on the
         // signal (Hulks.SpawnSignalWreck). At 300, with all ships on one point, wrecks and ships overlapped (mp:coop-economy, PC runs 2026-12-01).
@@ -713,7 +720,7 @@ public static class EventsArea
             Autotest.Wait(1);
         };
         // ev_listen_force 1|0: the next listen succeeds or fails. ev_listen_forget: the heard faction ships can be heard again.
-        Autotest.Commands["ev_listen_force"] = arg => PatrolListen.Forced = arg.Trim() == "1";
+        Autotest.Commands["ev_listen_force"] = arg => RequireRun().Test.PatrolListenForced = arg.Trim() == "1";
         Autotest.Commands["ev_listen_forget"] = _ => RequireRun().State.Events.Listened.Clear();
         Autotest.Fields["ev_listening"] = () => RequireRun().State.Events.Listen is null ? 0 : 1;
         Autotest.Fields["ev_listen_progress"] = () => PatrolListen.Progress(RequireRun()) ?? -1;
@@ -792,8 +799,8 @@ public static class EventsArea
             Autotest.Wait(1);
         };
         // item_force <n>: the next item action picks content n (1-based). ev_force_outcome <n>: the next event roll picks outcome n.
-        Autotest.Commands["item_force"] = arg => ItemActions.ForcedContent = int.Parse(arg.Trim()) - 1;
-        Autotest.Commands["ev_force_outcome"] = arg => EventRunner.ForcedOutcome = int.Parse(arg.Trim()) - 1;
+        Autotest.Commands["item_force"] = arg => RequireRun().Test.ItemForcedContent = int.Parse(arg.Trim()) - 1;
+        Autotest.Commands["ev_force_outcome"] = arg => RequireRun().Test.EventForcedOutcome = int.Parse(arg.Trim()) - 1;
         // ev_contact_mark remembers the courier contact. ev_contact_hostile: 1 while it is live and an enemy of the players.
         // ev_contact_gone: 1 once it left the system.
         Autotest.Commands["ev_contact_mark"] = _ => _markedContact = CourierContact(RequireSim()).Id;
@@ -937,7 +944,7 @@ public static class EventsArea
         {
             var p = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (p.Length != 2) throw new InvalidOperationException("usage: ev_hulk_force <kind> <loot number>");
-            Hulks.Forced = (Hulks.Kind(p[0]).ID, Int(p[1]) - 1);
+            RequireRun().Test.HulkForced = (Hulks.Kind(p[0]).ID, Int(p[1]) - 1);
         };
         // ev_hulk_wreck shoot|salvage: destroys the hold of the test hulk (the parts with its loot), by weapons (vanilla destroyed drop rates) or by
         // salvage (salvage drop rates: a Tracer Beacon drops only then).
@@ -1090,11 +1097,11 @@ public static class EventsArea
     }
 
     /// <summary>The abandoned ship that ev_abandoned spawned last.</summary>
-    static Cosmoteer.Game.ObjectID? _hulk;
+    static Cosmoteer.Game.ObjectID? _hulk; // static-state: autotest target hulk handle
     // ev_signal records its signal POI and the abandoned ships that existed before it, for ev_signal_goto and ev_hulk_track.
-    static Cosmoteer.Game.ObjectID? _signal;
-    static HashSet<Cosmoteer.Game.ObjectID> _abandonedAtSignal = [];
-    static int _hulkSpawns, _opened = -1;
+    static Cosmoteer.Game.ObjectID? _signal; // static-state: autotest target signal handle
+    static HashSet<Cosmoteer.Game.ObjectID> _abandonedAtSignal = []; // static-state: autotest abandoned ship snapshot
+    static int _hulkSpawns, _opened = -1; // static-state: autotest target hulk handle
 
     static Ship TestHulk() =>
         (_hulk is { } id ? RequireSim().Ships[id] : null) ?? throw new InvalidOperationException("no live test hulk (ev_abandoned first)");
@@ -1134,7 +1141,7 @@ public static class EventsArea
         Autotest.Wait(2);
     }
 
-    static float _holdHeal;
+    static float _holdHeal; // static-state: autotest diagnostic counter
 
     static void SpawnBareWreck(ID<Cosmoteer.Resources.ResourceRules> item)
     {
@@ -1210,9 +1217,9 @@ public static class EventsArea
     static Cosmoteer.Modes.Career.Comms.CommMissionsTab MissionsTab() =>
         Contracts.ContractsUi.AcceptButtonPatch.LastTab?.TryGetTarget(out var tab) == true ? tab : throw new InvalidOperationException("no missions tab; ev_courier_ui first");
 
-    static Cosmoteer.Game.ObjectID? _markedContact;
-    static Mission? _acceptedCourier;
-    static ID<Cosmoteer.Resources.ResourceRules>? _selectedItem;
+    static Cosmoteer.Game.ObjectID? _markedContact; // static-state: autotest courier contact handle
+    static Mission? _acceptedCourier; // static-state: autotest accepted courier mission handle
+    static ID<Cosmoteer.Resources.ResourceRules>? _selectedItem; // static-state: autotest selected item resource ID
 
     /// <summary>The player that a test command acts for: the "as" player inside the sim, else the local player.</summary>
     static int ActingPlayer() => Autotest.SimPlayer ?? RequireRun().Game.LocalPlayerIndex; // determinism: autotest helper resolves local acting player

@@ -48,7 +48,7 @@ public static class ThievesArea
         return sum;
     }
 
-    static int _escaped, _died;
+    static int _escaped, _died; // static-state: autotest diagnostic counters
 
     static void AddAutotest()
     {

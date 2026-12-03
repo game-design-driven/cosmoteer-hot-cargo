@@ -15,7 +15,7 @@ public static class Outage
     public static double SecondsLeft(Run run) => Active(run) ? run.State.Pursuit.OutageUntil - run.State.GameSeconds : 0;
 
     /// <summary>UI only: real time of the last blocked heat gain of 0.5 or more, for the "+0" on the heat panel. Not sim state.</summary>
-    internal static double LastBlockedShownAt = double.MinValue;
+    internal static double LastBlockedShownAt = double.MinValue; // static-state: UI heat panel flash timestamp, reset on GameStarted
 
     /// <summary>Spec 920: rolls the natural outage of a new system. Any system switch drops a roll that did not start.</summary>
     internal static void OnSystemEntered(Run run, bool firstVisit)

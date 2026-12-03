@@ -19,7 +19,7 @@ namespace HotCargo.Content;
 internal static class ContentMining
 {
     /// <summary>Tests (mech_mine_skip_gap): POIs with the field tag that the last field pick skipped for their POI type.</summary>
-    internal static int LastSkippedPois { get; private set; }
+    internal static int LastSkippedPois { get; private set; } // static-state: autotest diagnostic count
 
     /// <summary>Spec 1860: the nearest field to the place that has ore, no hostile ship of its own group and no sun heat; null when none has.</summary>
     internal static (Circle Area, ID<ResourceRules> Ore)? PickField(SimRoot sim, SpawnedObjectCollection objects, FieldSpawn field, Vector2 near)

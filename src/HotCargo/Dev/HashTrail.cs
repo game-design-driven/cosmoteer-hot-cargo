@@ -29,8 +29,8 @@ static class HashTrail
     static void Postfix(GameRoot __instance, IntegrityHash iHash)
     {
         // A profile ("selfprof on") measures the cost of play, so this test-only trail stays off then, like the run state hash
-        // (SimPhase.AsInPlay). In coop-stress it took 0.51 ms of each 6 ms tick, a third of the measured Hot Cargo time (#367).
-        if (!Autotest.IsActive || SimPhase.AsInPlay || iHash.Phase != IntegrityHashPhase.TickStart || __instance.NetManager is not BaseMPManager
+        // (Run.Test.SimPhaseAsInPlay). In coop-stress it took 0.51 ms of each 6 ms tick, a third of the measured Hot Cargo time (#367).
+        if (!Autotest.IsActive || Run.Current?.Test.SimPhaseAsInPlay == true || iHash.Phase != IntegrityHashPhase.TickStart || __instance.NetManager is not BaseMPManager
             || Run.Current is not { } run || run.Game != __instance) return;
         var sim = __instance.Sim;
         int Part(Action<IntegrityHash> add)

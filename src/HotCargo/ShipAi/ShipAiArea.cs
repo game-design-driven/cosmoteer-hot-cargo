@@ -77,7 +77,7 @@ public static class ShipAiArea
         }
 
         internal static readonly ConditionalWeakTable<ShipsCard, Pair> Buttons = new();
-        static Dictionary<CardState, ISprite>? _icons;
+        static Dictionary<CardState, ISprite>? _icons; // static-state: process-lifetime UI sprite cache
 
         static void Postfix(ShipsCard __instance) => Errors.Guard("tactics card button", () =>
         {
@@ -201,9 +201,9 @@ public static class ShipAiArea
     static SimRoot Sim() => Autotest.RequireRun().Game.Sim;
 
     /// <summary>The ship that the test commands act on: tactics_ship picks it by index among the acting player's ships (by ID).</summary>
-    static int _shipIndex;
+    static int _shipIndex; // static-state: autotest target ship index
     /// <summary>tactics_ship &lt;name&gt;: the test ship by name (an autonomous test ship), else null.</summary>
-    static string? _shipName;
+    static string? _shipName; // static-state: autotest target ship name
 
     static Ship TestShip()
     {
@@ -232,7 +232,7 @@ public static class ShipAiArea
         return Path.Combine(dir, name + ".ship.png");
     }
 
-    static Ship? _loadedDesign;
+    static Ship? _loadedDesign; // static-state: autotest loaded blueprint handle
 
     static string RowsText(string arg) =>
         arg == "clear" ? "" : Enum.TryParse<Preset>(arg, out var p) && !char.IsDigit(arg[0]) ? ShipAiModel.Encode(ShipAiModel.PresetRows(p)) : arg;
@@ -445,9 +445,10 @@ public static class ShipAiArea
         {
             var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             _loadedDesign?.Dispose();
-            ShipTactics.VanillaRead = parts.Length > 1 && parts[1] == "vanilla";
+            var run = Autotest.RequireRun();
+            run.Test.ShipTacticsVanillaRead = parts.Length > 1 && parts[1] == "vanilla";
             try { _loadedDesign = Ship.Load(DesignPath(parts[0]), blueprintsOnly: true); }
-            finally { ShipTactics.VanillaRead = false; }
+            finally { run.Test.ShipTacticsVanillaRead = false; }
             Log.Info($"AUTOTEST loaded design {parts[0]}: parts={_loadedDesign.BlueprintParts.Count} tactics='{ShipTactics.Of(_loadedDesign)?.Text}'");
         };
         // loadreplace <name>: the build menu's "Load ship (replace)" blueprint copy from a saved design into the test ship. Its tactics follow.
@@ -504,7 +505,7 @@ public static class ShipAiArea
         return (int)(state ?? throw new InvalidOperationException("the AI card button shows, but has no state yet"));
     }
 
-    static Dictionary<Cosmoteer.Game.ObjectID, (string Text, bool Auto)>? _snapshot;
+    static Dictionary<Cosmoteer.Game.ObjectID, (string Text, bool Auto)>? _snapshot; // static-state: autotest tactics snapshot
 
     static IEnumerable<(Ship Ship, bool Same)> SnapshotShips()
     {

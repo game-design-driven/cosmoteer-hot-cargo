@@ -117,7 +117,7 @@ static class MapPatches
 /// </summary>
 static class Markers
 {
-    static (Run Run, double Time, List<(MapNode Node, string Label)> List)? _cache;
+    static (Run Run, double Time, List<(MapNode Node, string Label)> List)? _cache; // static-state: UI map marker cache keyed by (Run, Time)
 
     /// <summary>Cached for half a second of real time. UI only.</summary>
     internal static List<(MapNode Node, string Label)> Targets(Run run)

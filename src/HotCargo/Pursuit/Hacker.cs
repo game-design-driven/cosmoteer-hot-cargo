@@ -29,7 +29,7 @@ public sealed class Hacker : IHailProvider, ISharedChoiceDomain
 
     Hacker() { }
 
-    static SimulationGenerator? _proxy;
+    static SimulationGenerator? _proxy; // static-state: process-lifetime rules SimulationGenerator cache
 
     /// <summary>The proxy ship spawn from mod/pursuit/spawns.rules. Read on first use; a change needs a game restart.</summary>
     static SimulationGenerator Proxy => _proxy ??= App.ObjectTextSerializer.ReadFromPath<SimulationGenerator>(

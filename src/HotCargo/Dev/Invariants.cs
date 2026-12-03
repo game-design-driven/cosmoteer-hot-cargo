@@ -41,7 +41,7 @@ public static class Invariants
         Autotest.Fields["err_step_runs"] = () => stepRuns;
         Autotest.Commands["err_step_fail"] = _ =>
         {
-            Errors.Expected = "test step";
+            Autotest.RequireRun().Test.ExpectedError = "test step";
             Run.Hooks.Tick += (_, _, _) => Errors.Guard("test step", () => { stepRuns++; throw new InvalidOperationException("test failure"); });
         };
         Autotest.Commands["debug_set"] = arg => Autotest.SetField(Autotest.RequireRun().T.Debug, arg);

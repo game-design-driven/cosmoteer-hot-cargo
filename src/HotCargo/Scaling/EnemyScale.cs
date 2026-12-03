@@ -12,9 +12,6 @@ namespace HotCargo.Scaling;
 /// </summary>
 public static class EnemyScale
 {
-    /// <summary>Test only: replaces the human player count, so a single-player autotest can check 2 and 3 players.</summary>
-    internal static int? TestPlayers;
-
     /// <summary>
     /// The setting of the game: the run state once the run is active. Before that (the first system of a new career) it is the
     /// new-game value in <see cref="HotCargoCareerInit"/>. A game without either (mod off, or a test career) has no scaling.
@@ -25,7 +22,8 @@ public static class EnemyScale
         : ScalingModel.MinSetting;
 
     /// <summary>Human players, counted per person: two players who share a team count as two. Lockstep state, the same on every machine.</summary>
-    public static int Players(GameRoot game) => TestPlayers ?? game.HumanPlayerCount;
+    public static int Players(GameRoot game) =>
+        (Run.Current is { } run && run.Game == game ? run.Test.EnemyScaleTestPlayers : null) ?? game.HumanPlayerCount;
 
     public static double Factor(SimRoot sim) => ScalingModel.Factor(Setting(sim.Game), Players(sim.Game));
 

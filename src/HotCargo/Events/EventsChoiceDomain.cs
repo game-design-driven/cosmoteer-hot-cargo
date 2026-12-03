@@ -53,7 +53,9 @@ internal sealed class EventsMultiDomain : MultiChoice.IMultiChoiceDomain
 [HarmonyPatch(typeof(CareerGameModeManager), nameof(CareerGameModeManager.Update))]
 static class EventFramePatch
 {
-    static double _next;
+    static double _next; // static-state: UI HUD refresh throttle, reset on GameStarted
+
+    internal static void Reset() => _next = 0;
 
     static void Postfix(CareerGameModeManager __instance)
     {

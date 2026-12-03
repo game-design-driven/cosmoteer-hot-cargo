@@ -13,7 +13,7 @@ namespace HotCargo.Weld;
 /// </summary>
 static class WeldDraw
 {
-    static SimRoot? _sim;
+    static SimRoot? _sim; // static-state: UI overlay subscription handle keyed by SimRoot
 
     internal static void Register() => Run.Hooks.Frame += run => Ux.UxKit.Guard("weld draw", () =>
     {

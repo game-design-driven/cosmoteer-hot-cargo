@@ -11,7 +11,7 @@ namespace HotCargo.Tech;
 static class NewGameCheck
 {
     /// <summary>Test only (autotest "newgamecheck off"): no Fit Tech Vaults offer, to build the preset designs (spec 1017).</summary>
-    internal static bool Off;
+    internal static bool Off; // static-state: pre-run autotest toggle evaluated on career setup screen before Run exists
 
     /// <summary>Tech units that a new run puts on one starter ship at most: all of StartingTechUnits (a single player gets all of it).</summary>
     internal static int RequiredUnits(bool coop) =>

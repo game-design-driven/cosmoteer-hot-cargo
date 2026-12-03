@@ -40,9 +40,6 @@ public static class PatrolListen
 {
     public static readonly ID<PartRules> SensorArrayId = new("cosmoteer.sensor_array");
 
-    /// <summary>Test only (ev_listen_force): the next result is a success (true) or a failure (false). Set on every machine in co-op.</summary>
-    internal static bool? Forced;
-
     static string Text(string key, params object?[] args) => Strings.FormatText("HotCargoListen/" + key, args);
 
     /// <summary>
@@ -100,8 +97,8 @@ public static class PatrolListen
         var target = sim.Ships[l.Target]!;
         float chance = PatrolListenModel.SuccessChance(run.State.Heat, HeatModel.MaxHeat, t.ListenChanceAtNoHeat, t.ListenChanceAtMaxHeat);
         float roll = sim.Rand.Single();
-        bool? forced = Forced;
-        Forced = null;
+        bool? forced = run.Test.PatrolListenForced;
+        run.Test.PatrolListenForced = null;
         bool success = forced ?? roll < chance;
         float before = run.State.Heat;
         run.AddHeat((success ? t.ListenSuccessHeat : t.ListenFailHeat) * t.HeatScale, sim);
@@ -137,7 +134,13 @@ public static class PatrolListen
 
     // ---- Progress bar (UI only): above the sensor array, every frame, for every player.
 
-    static SimRoot? _sim;
+    static SimRoot? _sim; // static-state: UI overlay subscription handle, detached on GameStarted
+
+    internal static void Reset()
+    {
+        if (_sim is not null) _sim.Overlays.DrawingCustomOverlays -= OnDrawOverlays;
+        _sim = null;
+    }
 
     /// <summary>Run.Hooks.Frame: hooks the overlay of the current sim again after a system jump or a load.</summary>
     internal static void OnFrame(Run run)

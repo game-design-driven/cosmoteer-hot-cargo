@@ -34,7 +34,7 @@ public interface IMultiChoiceDomain
 /// </summary>
 public static class MultiChoices
 {
-    static readonly Dictionary<string, IMultiChoiceDomain> Domains = new();
+    static readonly Dictionary<string, IMultiChoiceDomain> Domains = new(); // static-state: boot-time multi-choice domain registry
 
     public static void Register(IMultiChoiceDomain domain) => Domains.Add(domain.Name, domain);
 

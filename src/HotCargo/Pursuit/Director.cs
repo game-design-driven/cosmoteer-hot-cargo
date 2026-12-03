@@ -34,7 +34,7 @@ public static class Director
     }
 
     /// <summary>For tests and logs: the fleet factor × the storyteller pressure of the last stage response. Not saved.</summary>
-    internal static float LastMix { get; private set; } = float.NaN;
+    internal static float LastMix { get; private set; } = float.NaN; // static-state: autotest diagnostic last wave mix factor
 
     /// <summary>
     /// Spec 901, 902, 1726: hunter ships of a stage response × ramp × (fleet factor × storyteller pressure, clamped). Sim logic: it rolls

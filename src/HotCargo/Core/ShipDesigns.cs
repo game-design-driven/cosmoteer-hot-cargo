@@ -29,7 +29,7 @@ internal static class ShipDesigns
     /// <param name="Decorate">Paints the design before it is saved (decals).</param>
     internal sealed record Design(string Name, string Id, string Tag, IReadOnlyList<PartAt> Layout, bool PerFaction, Action<Ship>? Decorate = null);
 
-    static readonly List<Func<IEnumerable<Design>>> Sources = [];
+    static readonly List<Func<IEnumerable<Design>>> Sources = []; // static-state: boot-time design provider registry
 
     /// <summary>The designs, from every source, in the order that the areas added them. Throws on an ID that comes twice.</summary>
     internal static List<Design> All()
@@ -49,7 +49,7 @@ internal static class ShipDesigns
     static string Folder => Path.Combine((string)Paths.RootSavePath, "HotCargo", "designs");
 
     static readonly ID<BuiltinShipTag> TradeTag = new("trade");
-    static readonly Dictionary<ID<FactionRules>, PaintScheme?> Paints = new();
+    static readonly Dictionary<ID<FactionRules>, PaintScheme?> Paints = new(); // static-state: process-lifetime faction paint scheme cache
 
     /// <summary>
     /// Spec 1869, 2601: the paint of a faction's civilian ships: the paint scheme of its trade built-in ship with the lowest ID. Null when the

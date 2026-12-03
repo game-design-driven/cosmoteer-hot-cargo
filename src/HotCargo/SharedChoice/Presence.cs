@@ -30,20 +30,17 @@ public static class Presence
     const byte ChannelId = 200;
     const string RpcId = "HotCargoHover";
 
-    static BaseMPManager? _mp;
-    static RpcManager? _rpc;
-    static RpcActionInvoker<string, int, int>? _send;
-    static readonly Dictionary<MessengerID, Hover> Remote = new();
-    static Target _want = Target.None;
-    static double _wantAt = double.MinValue;
-    static Target _sent = Target.None;
-    static double _sentAt = double.MinValue;
-
-    /// <summary>Test only: replaces the mouse hover of this machine (headless games have no mouse). Null uses the mouse.</summary>
-    internal static int? ForcedOption;
+    static BaseMPManager? _mp; // static-state: local MP hover RPC owner, detached on GameStarted
+    static RpcManager? _rpc; // static-state: local MP hover RPC manager, detached on GameStarted
+    static RpcActionInvoker<string, int, int>? _send; // static-state: local MP hover RPC invoker, detached on GameStarted
+    static readonly Dictionary<MessengerID, Hover> Remote = new(); // static-state: local UI remote hover map, cleared on GameStarted
+    static Target _want = Target.None; // static-state: local UI hover target, reset on GameStarted
+    static double _wantAt = double.MinValue; // static-state: local UI hover target, reset on GameStarted
+    static Target _sent = Target.None; // static-state: local UI last sent hover target, reset on GameStarted
+    static double _sentAt = double.MinValue; // static-state: local UI last sent hover target, reset on GameStarted
 
     /// <summary>Hover messages that this machine sent, for the autotest check of the send rate.</summary>
-    internal static int Sent;
+    internal static int Sent; // static-state: autotest diagnostic counter
 
     /// <summary>
     /// Call while a shared choice page shows, with the hovered option or -1, at least every Ux.HudRefreshSeconds (spec 872). The last call wins.
@@ -52,7 +49,7 @@ public static class Presence
     /// </summary>
     public static void Report(string domain, int serial, int option)
     {
-        _want = new(domain, serial, ForcedOption ?? option);
+        _want = new(domain, serial, Run.Current?.Test.PresenceForcedOption ?? option);
         _wantAt = App.Clock.Time.Seconds; // determinism: UI hover presence send timestamp only
     }
 
@@ -91,6 +88,23 @@ public static class Presence
         Sent++;
         _sent = want;
         _sentAt = now;
+    }
+
+    /// <summary>Clears per-run hover state on game start (new run, load, co-op join or resync).</summary>
+    internal static void Reset(Run run)
+    {
+        Remote.Clear();
+        _want = Target.None;
+        _wantAt = double.MinValue;
+        _sent = Target.None;
+        _sentAt = double.MinValue;
+        if (_mp is not null && !ReferenceEquals(_mp, run.Game.NetManager))
+        {
+            if (_rpc is not null) _rpc.Channel = null;
+            _mp = null;
+            _rpc = null;
+            _send = null;
+        }
     }
 
     /// <summary>Opens the channel on the current MP connection. A resync or a new game makes a new MP manager.</summary>

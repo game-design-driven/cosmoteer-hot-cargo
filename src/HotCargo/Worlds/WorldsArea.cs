@@ -17,6 +17,7 @@ public static class WorldsArea
 {
     public static void Register()
     {
+        Run.Hooks.GameStarted += _ => HeatZone.Reset();
         Run.Hooks.SystemEntered += OnSystemEntered;
         ContentEffects.HeatDepth = (sim, at) => HeatZone.Depth(sim, at);
         WorldsAutotest.Register();
@@ -73,7 +74,7 @@ public static class WorldsArea
     [HarmonyPatch(typeof(Cosmoteer.Gui.TitleScreen), MethodType.Constructor)]
     static class FrameHook
     {
-        static bool _started;
+        static bool _started; // static-state: one-time TitleScreen frame hook install guard
 
         static void Postfix()
         {

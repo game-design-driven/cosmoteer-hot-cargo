@@ -28,11 +28,13 @@ public static class ChainRunner
     static readonly ID<SimObjectSpawner> BuyerTag = new("hc_buyer");
     const float CheckSeconds = 0.5f;
 
-    static MissionManager? _watched;
+    static MissionManager? _watched; // static-state: current run MissionManager subscription, reattached on GameStarted
 
     static ChainsState State(Run run) => run.State.Chains;
 
     static bool Off(Run run) => !run.T.Chains.Enabled || ChainLibrary.LoadError is not null || EventLibrary.LoadError is not null;
+
+    internal static void OnGameStarted(Run run) => Watch(run);
 
     internal static void OnSystemEntered(Run run, bool firstVisit) => Errors.Guard("chain system switch", () =>
     {

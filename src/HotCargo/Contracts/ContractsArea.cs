@@ -21,13 +21,13 @@ public static class ContractsArea
         RegisterAutotest();
     }
 
-    static Mission? _picked;
-    static long _markedValue;
-    static int _markedMoney;
-    static int _markedNotices;
-    static float _markedHeat;
-    static int _bonusGiven;
-    static int _rivalsAtStation;
+    static Mission? _picked; // static-state: autotest selected contract mission
+    static long _markedValue; // static-state: autotest value baseline
+    static int _markedMoney; // static-state: autotest money baseline
+    static int _markedNotices; // static-state: autotest notice baseline
+    static float _markedHeat; // static-state: autotest heat baseline
+    static int _bonusGiven; // static-state: autotest diagnostic counter
+    static int _rivalsAtStation; // static-state: autotest diagnostic count
 
     static Run R() => Autotest.RequireRun();
     static SimRoot Sim() => R().Game.Sim ?? throw new InvalidOperationException("no sim");

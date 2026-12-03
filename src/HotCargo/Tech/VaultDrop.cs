@@ -72,11 +72,13 @@ static class VaultDropPatch
     }
 
     /// <summary>Vaults taken apart since start whose tech moved (spec 1554). For autotests.</summary>
-    internal static int Rehomed;
+    internal static int Rehomed; // static-state: autotest diagnostic counter
 
     static readonly object Gate = new();
-    static (Cosmoteer.Game.ObjectID, Halfling.Geometry.IntVector2, long)? _last;
+    static (Cosmoteer.Game.ObjectID, Halfling.Geometry.IntVector2, long)? _last; // static-state: per-tick multi-tile vault destruction dedup key, cleared on GameStarted
+
+    internal static void Reset() { lock (Gate) _last = null; }
 
     /// <summary>Destroyed vaults whose tech burned since start. For autotests.</summary>
-    internal static int LostMessages;
+    internal static int LostMessages; // static-state: autotest diagnostic counter
 }

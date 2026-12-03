@@ -29,7 +29,7 @@ public static class GameData
         [Serialize] public int Reputation;
     }
 
-    static Dictionary<int, int>? _standardMissionReputation;
+    static Dictionary<int, int>? _standardMissionReputation; // static-state: process-lifetime vanilla rules cache
 
     /// <summary>Reputation of a standard mission at a tier, from TIER_TABLES/StandardReputationPerTier. Same limit as StandardMissionFame.</summary>
     public static int StandardMissionReputation(int tier)
@@ -39,8 +39,8 @@ public static class GameData
         return _standardMissionReputation[clamped];
     }
 
-    static Dictionary<int, int>? _standardMissionFame;
-    static Dictionary<int, int>? _standardMissionMoney;
+    static Dictionary<int, int>? _standardMissionFame; // static-state: process-lifetime vanilla rules cache
+    static Dictionary<int, int>? _standardMissionMoney; // static-state: process-lifetime vanilla rules cache
 
     /// <summary>
     /// Middle of the money range of a standard mission at a tier, from TIER_TABLES/StandardMoneyPerTier, before reward factors.
@@ -64,7 +64,7 @@ public static class GameData
         return _standardMissionFame[clamped];
     }
 
-    static int[]? _tierValueMaximums;
+    static int[]? _tierValueMaximums; // static-state: process-lifetime vanilla rules cache
 
     /// <summary>
     /// Highest ship value of a tier, from TIER_TABLES/TierValueMaximums (index 0 = tier 1). Same limit as StandardMissionFame.

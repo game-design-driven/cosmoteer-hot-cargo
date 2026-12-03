@@ -21,9 +21,9 @@ namespace HotCargo.ShipAi;
 /// </summary>
 internal sealed class TacticsEditor : WindowBox
 {
-    static TacticsEditor? _open;
+    static TacticsEditor? _open; // static-state: local UI open editor window handle
     /// <summary>In-game copy buffer, for platforms without a text clipboard (headless test games).</summary>
-    static string? _copied;
+    static string? _copied; // static-state: local UI in-game clipboard buffer
 
     readonly Run _run;
     readonly Ship _ship;

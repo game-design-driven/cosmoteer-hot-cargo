@@ -121,7 +121,7 @@ static class FitVaults
     }
 
     /// <summary>True while the Fit offer shows. For the test commands.</summary>
-    internal static bool Shown;
+    internal static bool Shown; // static-state: autotest diagnostic dialog shown flag
 }
 
 /// <summary>
@@ -132,10 +132,10 @@ static class FitVaults
 [HarmonyPatch(typeof(TitleScreen), MethodType.Constructor)]
 static class StarterCheck
 {
-    static bool _done;
+    static bool _done; // static-state: one-time starter preset check guard
 
     /// <summary>The problems of the last check, for the test commands. Empty when every starter has its preset.</summary>
-    internal static List<string> Problems = [];
+    internal static List<string> Problems = []; // static-state: boot-time starter preset validation diagnostics
 
     internal static List<string> Find()
     {

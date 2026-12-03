@@ -186,9 +186,6 @@ public static class EventRunner
         return true;
     }
 
-    /// <summary>Test only (ev_signal_next): the next trigger of this event's kind picks it. Set on every machine in co-op.</summary>
-    internal static string? ForcedPick;
-
     /// <summary>
     /// Rolls the chance, then picks an eligible event of the trigger by weight and opens it. True when a page opened or a signal wreck
     /// spawned. limited: the cooldown and the per-system cap apply (Arrival, Station and Callback). signalAt: the reached signal.
@@ -219,7 +216,7 @@ public static class EventRunner
         int pick = EventModel.PickWeighted(weights, sim.Rand.Single());
         // Test only: a forced event opens even when it is not eligible now (a Hunter Wreck in sector 1). The roll above still runs.
         EventRules? chosen = pick >= 0 ? candidates[pick] : null;
-        if (ForcedPick is { } forced && EventLibrary.Get(forced) is { } f && f.Trigger == trigger) (chosen, ForcedPick) = (f, null);
+        if (run.Test.EventForcedPick is { } forced && EventLibrary.Get(forced) is { } f && f.Trigger == trigger) (chosen, run.Test.EventForcedPick) = (f, null);
         if (chosen is null) { Log.Info($"events: no eligible {trigger} event"); return false; }
         if (chosen.Recalls != MemoryKind.None && sim.Rand.Single() is var own && own >= chosen.CallbackChance)
         {
@@ -440,14 +437,11 @@ public static class EventRunner
     /// </summary>
     public static event Action<Run, SimRoot, int, int, OutcomeRules>? OutcomeChosen;
 
-    /// <summary>Test only (ev_force_outcome): the next outcome roll picks this outcome index. Set on every machine in co-op.</summary>
-    internal static int? ForcedOutcome;
-
     static int RollOutcome(Run run, ChoiceRules choice, ulong seed, int choiceIndex)
     {
-        if (ForcedOutcome is { } forced)
+        if (run.Test.EventForcedOutcome is { } forced)
         {
-            ForcedOutcome = null;
+            run.Test.EventForcedOutcome = null;
             if (forced >= choice.Outcomes.Length) throw new InvalidOperationException($"forced outcome {forced + 1} of {choice.Outcomes.Length}");
             Log.Info($"event roll forced -> outcome {forced + 1}");
             return forced;

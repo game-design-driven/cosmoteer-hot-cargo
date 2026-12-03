@@ -64,7 +64,7 @@ public static class TacticGate
 /// <summary>Counts tactic decisions for autotest fields, and logs them when Debug.TacticsLog is on. Not sim state.</summary>
 public static class TacticsLog
 {
-    static readonly Dictionary<string, int> Counts = [];
+    static readonly Dictionary<string, int> Counts = []; // static-state: autotest diagnostic tactic event counters
 
     public static int Count(string name)
     {

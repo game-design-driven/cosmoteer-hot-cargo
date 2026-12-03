@@ -76,7 +76,7 @@ static class BalanceCensus
         }
     }
 
-    static double _nuggetMark;
+    static double _nuggetMark; // static-state: autotest salvage baseline
 
     static double NuggetValue(SimRoot sim) => sim.Nuggets.Sum(n => (double)n.Quantity * sim.Mode.GetResourceSellRefund(n.ResourceType, null));
 

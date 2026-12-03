@@ -61,7 +61,7 @@ static class CommsPatches
     }
 
     /// <summary>The last refusal message, for tests.</summary>
-    internal static string LastRefusal = "";
+    internal static string LastRefusal = ""; // static-state: autotest diagnostic last refusal text
 
     internal static string RefusalLine(Ship station) => FactionsArea.Format("RefusalFmt", station.Metadata.XmlShipName);
 

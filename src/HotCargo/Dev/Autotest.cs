@@ -274,6 +274,7 @@ public static class Autotest
         if (!failed) _passedSteps.Add(step);
         Log.Info($"AUTOTEST STEP RESULT {step} {(failed ? "FAIL" : "PASS")}");
         _step = null;
+        Run.Current?.Test.Reset();
     }
 
     /// <summary>A condition that throws (for example no run yet, during a resync) counts as not met.</summary>

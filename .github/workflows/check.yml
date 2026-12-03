@@ -89,9 +89,13 @@ jobs:
           { echo "game-tests=$run"; echo "tests=$tests"; echo "shards=$(jq -cn --argjson n "$shards" '[range(1; $n + 1)]')"
             echo "full=$(sed -n 's/^FULL //p' set.txt | sed 's/yes/true/; s/no/false/')"; } >> "$GITHUB_OUTPUT"
       # Co-op determinism lint: new code that can desync co-op (clock, random, local player, hashes, threads, file order).
+      - run: python3 tools/determinism-lint.py --check-self
       - run: python3 tools/determinism-lint.py
-      - run: python3 tools/coop-script-lint.py
+      # Static mutable state lint: mutable statics and mutated static collections that can leak across runs or co-op games.
+      - run: python3 tools/static-state-lint.py --check-self
+      - run: python3 tools/static-state-lint.py
       - run: python3 tools/coop-script-lint.py --check-self
+      - run: python3 tools/coop-script-lint.py
       - run: python3 tools/area-deps.py
       - run: python3 -m unittest tools/test_gen_catalog_docs.py
       - run: python3 tools/gen-catalog-docs.py --check

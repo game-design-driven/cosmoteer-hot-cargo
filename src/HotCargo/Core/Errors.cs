@@ -7,7 +7,7 @@ namespace HotCargo.Core;
 /// </summary>
 public static class Errors
 {
-    static readonly HashSet<string> Reported = [];
+    static readonly HashSet<string> Reported = []; // static-state: process-lifetime error deduplication set
 
     /// <summary>Logs the first report for each place and shows the newest one in the overlay. Errors stay until the game restarts.</summary>
     public static void Report(string what, string message, Exception? ex = null)
@@ -28,9 +28,6 @@ public static class Errors
     /// </summary>
     public static EventHandler<T> Guarded<T>(string what, EventHandler<T> handler, bool local = false) =>
         (sender, e) => Guard(what, () => handler(sender, e), local);
-
-    /// <summary>Test only: a failure of this place is on purpose ("err_step_fail"). It logs no ERROR and does not show in the overlay.</summary>
-    internal static string? Expected;
 
     /// <summary>
     /// Runs the body and reports a failure in place of a crash. Spec 17, Rules: a step that throws can leave a half-done change,
@@ -73,7 +70,7 @@ public static class Errors
         float rest = run?.T.Debug.FailedStepRestSeconds ?? 0f;
         if (run is not null && rest > 0f) run.State.RestingSteps[what] = run.State.GameSeconds + rest;
         string message = run is not null && rest > 0f ? $"{ex.Message} (this step rests for {rest:0} game seconds)" : ex.Message;
-        if (Expected == what) Log.Info($"{what} failed as the test expects: {message}");
+        if (Run.Current?.Test.ExpectedError == what) Log.Info($"{what} failed as the test expects: {message}");
         else Report(what, message, ex);
     }
 }

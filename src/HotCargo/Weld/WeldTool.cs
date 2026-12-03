@@ -23,7 +23,7 @@ namespace HotCargo.Weld;
 [HarmonyPatch(typeof(BuildToolbox), "AddRemovePartButton")]
 static class WeldTool
 {
-    static ImageListItem? _button;
+    static ImageListItem? _button; // static-state: UI build toolbox button handle
 
     [HarmonyPriority(Priority.Low)]
     static void Postfix(BuildToolbox __instance, LayoutBox box, GameGui gameGui) => Ux.UxKit.Guard("weld button", () =>
@@ -60,7 +60,7 @@ static class WeldTool
 internal sealed class WeldToolState : BaseBuildState
 {
     /// <summary>The state of the newest build window, for the screenshot commands.</summary>
-    static WeldToolState? _current;
+    static WeldToolState? _current; // static-state: UI build tool state handle for screenshots
 
     /// <summary>The picked target, or null while the player picks.</summary>
     ObjectID? _picked;

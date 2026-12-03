@@ -67,7 +67,7 @@ internal static class MinerShip
         return [.. parts];
     }
 
-    static byte[]? _design;
+    static byte[]? _design; // static-state: process-lifetime serialized miner ship design cache
 
     /// <summary>The saved design, built once per process from the rules.</summary>
     internal static byte[] Design() => _design ??= ShipBuilder.DesignBytes(Layout, "Ore Tender", "miner", Decorate);

@@ -186,8 +186,8 @@ internal sealed class CurrentPush : NebulaActiveEffectRules
 /// </summary>
 static class CurrentArrows
 {
-    static SimRoot? _sim;
-    static List<Vector2>? _centers;
+    static SimRoot? _sim; // static-state: UI current arrows cache owner keyed by SimRoot
+    static List<Vector2>? _centers; // static-state: UI current triangle center cache keyed by _sim
 
     /// <summary>Hooks the overlay of the current sim. Called each frame; it re-hooks after a jump or a load.</summary>
     internal static void Update(Run run)

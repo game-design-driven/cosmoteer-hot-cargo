@@ -130,10 +130,7 @@ internal sealed class ShipTactics
 
     static void Attach(Ship ship, ShipTactics t) => Store.AddOrUpdate(ship, t);
 
-    /// <summary>Test only: reads ignore the tactics nodes, like a game without the mod.</summary>
-    internal static bool VanillaRead;
-
-    static bool ReadOn => !VanillaRead && Activation.IsModEnabled();
+    static bool ReadOn => Run.Current?.Test.ShipTacticsVanillaRead != true && Activation.IsModEnabled();
 
     /// <summary>Checks the text of a loaded node. Bad text drops the tactics of that ship and shows the error; the ship still loads.</summary>
     static bool Valid(string text, string cargo, string where)

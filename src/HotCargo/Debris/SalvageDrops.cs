@@ -20,7 +20,7 @@ namespace HotCargo.Debris;
 static class SalvageDrops
 {
     /// <summary>The ship whose part breaks right now, while vanilla drops that part's resources. Null outside a break. Sim thread only.</summary>
-    [ThreadStatic] static Ship? _breaking;
+    [ThreadStatic] static Ship? _breaking; // static-state: ThreadStatic Prefix/Finalizer context cleared in Finalizer
 
     /// <summary>The run tunables, when this sim is the run's sim (vanilla game modes and other sims stay vanilla).</summary>
     static DebrisTunables? Tunables(Ship ship) => Run.Current is { } run && run.Game.Sim == ship.Sim ? run.T.Debris : null;
@@ -102,7 +102,7 @@ static class SalvageDrops
     /// (StorageDestroyed 0 %: ammo) drops none from weapons and LaserBayAmmoShare (0) of the vanilla chance from a salvage beam.
     /// True while a bay tile drops its contents. Sim thread only.
     /// </summary>
-    [ThreadStatic] static bool _bayBreaking;
+    [ThreadStatic] static bool _bayBreaking; // static-state: ThreadStatic Prefix/Finalizer context cleared in Finalizer
 
     [HarmonyPatch]
     static class BayPatch

@@ -97,10 +97,7 @@ public sealed class HulkState
 public static class Hulks
 {
     public static string RulesPath => Path.Combine(Mod.ModRoot, "events", "hulks.rules");
-    static HulkKindRules[]? _kinds;
-
-    /// <summary>Test only (ev_hulk_force): the next stocked hulk gets this kind and loot index, and the loot chance is skipped. Set on every machine in co-op.</summary>
-    internal static (string Kind, int Loot)? Forced;
+    static HulkKindRules[]? _kinds; // static-state: process-lifetime hulk rules table loaded once
 
     /// <summary>All hulk kinds in file order. Loads and validates on first use; a content error throws.</summary>
     public static IReadOnlyList<HulkKindRules> Kinds => _kinds ??= Load();
@@ -158,8 +155,8 @@ public static class Hulks
     internal static void Stock(Run run, SimRoot sim, Ship hulk, HulkKindRules? signalKind = null)
     {
         var s = run.State.Events;
-        var forced = Forced;
-        Forced = null;
+        var forced = run.Test.HulkForced;
+        run.Test.HulkForced = null;
         if (forced is { } fk && signalKind is not null && fk.Kind != signalKind.ID) throw new InvalidOperationException($"forced hulk kind '{fk.Kind}', but the signal wreck is '{signalKind.ID}'");
         var kinds = Kinds;
         int kindIndex;

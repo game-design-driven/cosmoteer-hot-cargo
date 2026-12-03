@@ -45,7 +45,7 @@ static class TraderFleeHoldPatch
         return found.Any(s => s != ship && s.IsSignificant && s.IsEnemiesWith(ship));
     }
 
-    static ObjectID? _trader;
+    static ObjectID? _trader; // static-state: autotest helper ship mark
 
     /// <summary>Autotest commands and fields of spec 1531. Single player only: they move ships from a GUI frame.</summary>
     internal static void RegisterAutotest()

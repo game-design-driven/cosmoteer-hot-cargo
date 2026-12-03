@@ -15,7 +15,7 @@ namespace HotCargo.RunRecord;
 static class PastRunsButton
 {
     /// <summary>The button of the newest title screen, for the test commands.</summary>
-    internal static ImageButton? Shown { get; private set; }
+    internal static ImageButton? Shown { get; private set; } // static-state: UI title screen button handle for autotests
 
     static void Postfix(TitleScreen __instance) => Errors.Guard("past runs button", () =>
     {

@@ -157,7 +157,7 @@ internal static class ThiefShip
         throw new InvalidOperationException($"thief design: no design for tier {tier}");
     }
 
-    static readonly Dictionary<int, byte[]> DesignBytes = new();
+    static readonly Dictionary<int, byte[]> DesignBytes = new(); // static-state: process-lifetime serialized thief ship design cache by tier
 
     /// <summary>The saved design of a tier, built once per process.</summary>
     internal static byte[] Bytes(int tier)
