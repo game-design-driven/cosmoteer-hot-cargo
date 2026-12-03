@@ -1,0 +1,28 @@
+# Co-op session: client ship cut and weld merge (spec 2469, 2491).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+
+step cut.split
+# Spec 2469: the client cuts its own ship. The order, the crew work and the split run in the sim on both machines.
+on 1 cut_mark
+on 1 cut_clean
+waitfor cut_orders == 1 30
+on 1 waitfor cut_orders == 1 30
+waitfor cut_splits == 1 240
+on 1 waitfor cut_splits == 1 240
+
+step weld.join
+# Spec 2491: the client welds the piece it cut off back onto its ship. The pull, the joint work and the merge run in the sim on both
+# machines.
+on 1 weld_mark cut
+on 1 weld_target piece
+on 1 weld_auto
+waitfor weld_orders == 1 30
+on 1 waitfor weld_orders == 1 30
+waitfor weld_merges == 1 240
+on 1 waitfor weld_merges == 1 240
+
+end

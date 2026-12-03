@@ -5,6 +5,7 @@
 # - spec requirement IDs, per-file prefixes, and references (scripts/check-spec-numbers.sh);
 # - the co-op determinism lint (tools/determinism-lint.py);
 # - the static mutable state lint (tools/static-state-lint.py);
+# - the co-op script lint (tools/coop-script-lint.py);
 # - the area dependency ratchet (tools/area-deps.py);
 # - generated catalog docs drift (tools/gen-catalog-docs.py --check).
 # Usage: check-rules.sh <pr number> [--no-comment]   a PR: then it updates its one rule comment, or deletes it when all pass
@@ -31,6 +32,7 @@ if [[ "${1:-}" == --group ]]; then
   rule "Spec numbers" scripts/check-spec-numbers.sh
   rule "Co-op determinism" python3 tools/determinism-lint.py
   rule "Static state" python3 tools/static-state-lint.py
+  rule "Co-op scripts" python3 tools/coop-script-lint.py
   rule "Area dependencies" python3 tools/area-deps.py
   rule "Catalog docs" python3 tools/gen-catalog-docs.py --check
   cat "$report"
@@ -43,6 +45,7 @@ rule "Game tests block" scripts/ci-test-set.sh "$pr"
 rule "Spec numbers" scripts/check-spec-numbers.sh
 rule "Co-op determinism" python3 tools/determinism-lint.py
 rule "Static state" python3 tools/static-state-lint.py
+rule "Co-op scripts" python3 tools/coop-script-lint.py
 rule "Area dependencies" python3 tools/area-deps.py
 rule "Catalog docs" python3 tools/gen-catalog-docs.py --check
 cat "$report"

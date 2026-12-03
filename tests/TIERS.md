@@ -83,6 +83,7 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | events-research | TO_UNIT | Offer rates and premiums: EventModelTests (research trade and sale). | 32 |
 | events-save | KEEP | Save and load of a pending page. | 97 |
 | events-tow | KEEP | Tow Job objective success and failure. | 69 |
+| events-tow-carrier | DELETE | Duplicate of missions-escort-radar (same HotCargoMissionShip AI) and events-tow. | - |
 | events-triggers | KEEP | Arrival, Signal and Station triggers start every event. | 69 |
 | events-unavoidable | TO_UNIT | Per-run cap and option gating: EventModelTests. | 48 |
 | events-wanted | KEEP | Vanilla wanted with heat stages and hunters. | 52 |
@@ -108,7 +109,8 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | journey-run | KEEP | Journey smoke test. | 168 |
 | mechanics-claim | KEEP | Claim Jumpers: the barge mines, the goal counts its ore, waves at ore shares go for the barge (playtest 2026-11-30). | - |
 | mechanics-claim-fire | KEEP | The barge crew put out fires (playtest 2026-11-30: the old barge burned down). | - |
-| mechanics-claim-leave | KEEP | One click on the leave line never ends a job; the ore share pays (playtest 2026-11-30). | - |
+| mechanics-claim-leave | DELETE | Duplicate of mechanics-holdout (shared LeaveEarly dialog), MechanicsModelTests (OreShare), and coop-mechanics (mechanics.claim-jumpers). | - |
+| mechanics-listening-follow | DELETE | Duplicate of missions-escort-radar (same HotCargoMissionShip AI) and mechanics-listening. | - |
 | mechanics-holdout | KEEP | Shared hold-out objective. | 65 |
 | mechanics-listening | KEEP | Intensive pay rule is not in a model yet; move it before this goes. | 43 |
 | mechanics-placement | KEEP | Smoke test: real generation places missions. | 134 |
@@ -121,6 +123,7 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | missions-escort | KEEP | Smoke test; fixes 665d356, 2debd57. | 70 |
 | missions-escort-ambush | KEEP | Raider targeting (fix 665d356). | 55 |
 | missions-markers | KEEP | Regression test for fix 1483c8c. | 115 |
+| missions-mayday-run | DELETE | Duplicate of missions-escort-radar (same HotCargoMissionShip AI) and missions-mayday. | - |
 | missions-on-map | KEEP | Every mission in progress shows on the map, from the offers (playtest 2026-11-30). | - |
 | missions-offers | KEEP | Offers and AI sides; kept over the co-op step. | 60 |
 | missions-save | KEEP | Save and load of custom mission objectives. | 82 |
@@ -185,20 +188,16 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | worlds-lair | DELETE | One distance check; worlds-fit covers the lair spawn. | 68 |
 | worlds-pass | TO_UNIT | Pass state machine: WorldsModelTests (pass hold, loss, waves). | 69 |
 | worlds-rings | KEEP | Seed-dependent placement; fix 212d6ea. | 86 |
-| worlds-save | KEEP | Save and load of worlds objectives. | 81 |
+| worlds-save | DELETE | Obsolete after #455 (HoldPassObjective/SundiveObjective unified into ContentObjective + StayRun, covered by content-pass, content-survey, mechanics-save). | 81 |
 | worlds-solar | KEEP | Sundive survival (fix 73ccc56). | 60 |
 | worlds-sundive | KEEP | Mission item rules (fix 796ff9e). | 75 |
-| mp:coop-autonomy | KEEP | Looter under the co-op hash. The miner step removed. | 236 |
-| mp:coop-combat | KEEP | Host settings, votes, AI fights, money split. 8 steps removed, 3 restarts fewer. | 552 |
-| mp:coop-core | KEEP | The broad sync session: tunables, resync, save and load. 7 steps removed. | 388 |
-| mp:coop-economy | KEEP | Who pays, money split, drafts, votes. 9 steps removed. | 349 |
-| mp:coop-friendly | KEEP | Ship ownership and payback to the client. 4 steps removed. | 118 |
-| mp:coop-shared | KEEP | The only test of shared-index co-op. | 101 |
+| mp:coop-core | KEEP | Short multi-step smoke session (`# tier: smoke`): tunables, heat, hunters, capture, resync, save/load. | - |
+| mp:coop-* (33 split/focused sessions) | KEEP | Small isolated 1–3 step sessions split from the old mega-sessions (`coop-core`, `coop-economy`, `coop-combat`) using `mp_sync`, plus `coop-autonomy`, `coop-friendly`, `coop-restart`, `coop-shared`. | - |
 | mp:coop-stress | PC | A cost measure (spec 42): now PC only, run on demand. | 285 |
 
 ### Co-op
 
-Co-op tests are sessions (`tests/autotest-mp/`): `coop-core` (the broad sync session: tunables input, resync, save and load), `coop-combat`, `coop-economy`, `coop-autonomy`, `coop-friendly`, `coop-shared` (one shared player index), `coop-restart` (three new runs with sim inputs right after each start) and `coop-stress` (a cost measure, spec 42, on the PC only). Each session compares a hash of the whole run state on both machines, so a step that adds no client input still finds a desync.
+Co-op tests are small, isolated 1–3 step sessions in `tests/autotest-mp/` (enforced by `tools/coop-script-lint.py`, which checks structure/shield, `mp_sync` over bare `wait` after `mp`/`as`/`on`, the 3-step/120-command cap, and valid area prefixes): `coop-core` (the 1 short multi-step `# tier: smoke` session exercising state continuity across tunables, hunters, capture, resync, and save/load), 33 focused sessions covering every area in parallel (`coop-ai`, `coop-autonomy`, `coop-content`, `coop-cut-weld`, `coop-debt`, `coop-diplomacy`, `coop-economy-trade`, `coop-escort`, `coop-events-pages`, `coop-events-pay`, `coop-events-world`, `coop-friendly`, `coop-hunters`, `coop-journey`, `coop-mechanics`, `coop-pursuit`, `coop-restart`, `coop-runmodes`, `coop-scaling`, `coop-settle`, `coop-shared`, `coop-sharedchoice-listen`, `coop-sharedchoice-votes`, `coop-shipai`, `coop-tactics-share`, `coop-tech-left`, `coop-tech-trade`, `coop-tech-vaults`, `coop-telemetry`, `coop-thieves`, `coop-tunables`, `coop-ux`, `coop-worlds`), and `coop-stress` (a cost measure, spec 42, on the PC only). Each session compares a hash of the whole run state on both machines, so a step that adds no client input still finds a desync.
 
 ## Findings
 

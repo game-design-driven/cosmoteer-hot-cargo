@@ -1,0 +1,33 @@
+# Co-op session: leaving a finished mission behind and collecting late pay at a client station (spec 2701, 2704, 2708).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+
+step settle.left
+# Spec 2701, 2704, 2708: both machines leave a finished siege behind and record the same late pay, and the first station of its
+# client pays the same on both. The co-op test galaxy is not the run map, so settle_leave stands in for the jump to the next band.
+mp ms_offer drone_siege
+mp ms_accept drone_siege
+mp ms_goto
+waitfor ms_m_inside == 1 15
+mp ms_clock 400
+waitfor ms_step == 1 30
+on 1 waitfor ms_step == 1 30
+# The siege post can lie within LatePayRange of a station of its client; a tiny range holds the record until settle_client_here.
+mp settle_set LatePayRange 1
+mp settle_leave
+waitfor settle_unpaid == 1 30
+on 1 waitfor settle_unpaid == 1 30
+expect ms_active_drone_siege == 0
+on 1 expect ms_active_drone_siege == 0
+mp settle_set LatePayRange 3000
+mp settle_force 0
+mp settle_client_here
+waitfor settle_unpaid == 0 30
+on 1 waitfor settle_unpaid == 0 30
+expect settle_last_pay > 0
+on 1 expect settle_last_pay > 0
+
+end

@@ -1,0 +1,55 @@
+# Co-op session: tech decay in normal storage and moving a full Tech Vault with the grab tool (spec 1546, 1547, 1551, 1554).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode off
+mp shieldplayers on
+mp ev_set Enabled false
+mp maxhunters 0
+
+step tech.decay
+# Spec 1546, 1547, 1551: the client turns off the fill of its vaults with the vanilla toggle input (its real input), and 1 tech goes
+# into the normal storage of its ship. The decay runs in the sim tick, so both machines destroy the same tech at the same time.
+on 1 vault fill off
+mp_sync
+mp tech_set DecaySeconds 20
+as 1 tech store 1
+mp_sync
+expect storagetech == 1
+on 1 expect storagetech == 1
+on 1 expect decaypanel == 1
+# Destroyed by decay, not moved into a vault: the fill toggle kept the crew out.
+waitfor decayed >= 1 60
+on 1 waitfor decayed >= 1 30
+expect storagetech == 0
+on 1 expect storagetech == 0
+expect decaystacks == 0
+on 1 expect decaystacks == 0
+mp tech_set DecaySeconds 360
+on 1 vault fill on
+mp_sync
+
+step tech.move
+# Spec 1554: the client moves a full vault with the grab tool (its real input) while every vault and every storage is full.
+# The tech waits for the rebuilt vault on both machines, then goes into it: no crate, no loss, the same state on both.
+mp shieldplayers off
+mp tech_set DecaySeconds 0
+as 1 vault steel 64
+mp tech add 99
+mp_sync
+on 1 vault grab full
+mp_sync
+on 1 vault place
+waitfor vaultrehomed >= 1 300
+on 1 waitfor vaultrehomed >= 1 30
+expect techcrates == 0
+on 1 expect techcrates == 0
+waitfor vaultwaiting == 0 300
+on 1 waitfor vaultwaiting == 0 30
+waitfor vaultsbuilt == vaults 60
+on 1 waitfor vaultsbuilt == vaults 30
+expect techcrates == 0
+mp tech_set DecaySeconds 360
+mp shieldplayers on
+mp_sync
+
+end

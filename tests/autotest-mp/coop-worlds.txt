@@ -1,0 +1,28 @@
+# Co-op session: Close the Pass world mission (spec 2445).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+
+step worlds.close-pass
+# Spec 2445: Close the Pass in co-op. The clock, the convoy spawn and the win run in the sim on both machines. Its pass ring is made in
+# this system (worlds pass_here), because the session does not jump to a Mining Belt.
+mp worlds pass_here
+mp ms_force close_pass
+waitfor ms_active_close_pass == 1 15
+on 1 waitfor ms_active_close_pass == 1 15
+ms_use close_pass
+on 1 ms_use close_pass
+mp ms_goto
+waitfor ms_step == 1 15
+on 1 waitfor ms_step == 1 15
+waitfor ms_m_alive >= 2 15
+on 1 waitfor ms_m_alive >= 2 15
+mp worlds kill hc_closepass_freighter
+waitfor ms_step == 2 15
+on 1 waitfor ms_step == 2 15
+mp worlds kill hc_closepass_escort
+mp_sync
+
+end

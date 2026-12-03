@@ -1,0 +1,29 @@
+# Co-op session: Buyer spawn, client tech delivery win, and post-win heat off.
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+
+step journey.buyer-win
+# The Buyer appears, the client flies to it and sells tech from its own machine, and the run is won on both.
+mp buyer spawn
+waitfor buyers == 1 30
+# The first goto loads the Buyer out of stasis, the second puts the client's ship next to it.
+as 1 buyer goto
+mp_sync
+wait 15
+as 1 buyer goto
+mp_sync
+on 1 expect buyertrades == 1
+on 1 buyer sell 2
+waitfor won == 1 90
+expect delivered >= 1
+expect score > 0
+# Heat stays off after the win.
+mp heat -100
+mp_sync
+wait 10
+expect heat == 0
+
+end

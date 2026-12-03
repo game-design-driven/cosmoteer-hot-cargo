@@ -1,0 +1,42 @@
+# Co-op session: Pursuit reporting scout heat and paid hacker outage (spec 912, 934).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+# Autotests start with Pursuit off (spec 943); this session turns it on.
+mp pu_set Enabled true
+mp ev_set Enabled false
+mp aiset FleeEnabled false
+mp aiset CallEnabled false
+mp aiset RegroupEnabled false
+mp dip_set DemandHailChance 0
+mp pu_set ScoutChance 1
+mp pu_set BlockadeChance 0
+
+step pursuit.coop
+# Spec 912, 934: the client's stage start sends a reporting scout, and its report raises heat on both machines.
+# Then the client pays the hacker through the shared choice input: only the client pays, and both machines start the same
+# outage. The paid outage is not a natural one in the pacer.
+as 1 stage
+waitfor pu_scouts == 1 30
+mp pu_scoutnear 300
+waitfor pu_scouts == 0 60
+# Warning starts at 40, the report adds 15.
+expect heat >= 54.5
+on 1 expect heat >= 54.5
+mp pu_hacker
+waitfor pu_hacker == 1 30
+mp pu_setmoney 50000
+mp pu_hacker_near 400
+mp_sync
+pu_money
+on 1 pu_money
+on 1 pu_hacker_pick pay
+waitfor pu_outage >= 200 30
+expect pu_count_outage == 0
+expect pu_hacker_done == 1
+expect pu_moneyspent == 0
+on 1 expect pu_moneyspent == 30000
+on 1 expect pu_outage >= 200
+
+end

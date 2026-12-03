@@ -1,0 +1,51 @@
+# Co-op session: shared choice presence hovers, unanimous vote mode, and host force vote (spec 600+).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+closepanel
+on 1 closepanel
+
+step sharedchoice.hover
+# Spec 600 and later. Presence: the client hovers choice 2. It reaches the host through the hover RPC, not through the sim.
+mp tech add 4
+mp event the_fence
+waitfor ev_pending == 1 10
+on 1 hover 2
+waitfor sc_hovers >= 1 30
+expect sc_hover_choice == 2
+on 1 hover off
+waitfor sc_hovers == 0 30
+
+step sharedchoice.unanimous
+# Both vote "Not today".
+mp sc_reset
+votemode on
+waitfor sc_votemode == 1 10
+vote 2
+as 1 vote 2
+@3p as 2 vote 2
+waitfor sc_decided_reason == 1 60
+expect sc_decided_choice == 2
+expect ev_pending == 0
+
+step sharedchoice.force
+# A pick in vote mode does nothing; the vote counts. Then the host forces the decision.
+mp sc_reset
+mp sc_set VoteTimeoutSeconds 0
+mp event the_fence
+waitfor ev_pending == 1 10
+on 1 choose 2
+on 1 wait 3  # lint: verify pick in vote mode is ignored over 3s
+expect ev_pending == 1
+as 1 vote 2
+waitfor sc_votes >= 1 60
+forcevote
+waitfor sc_decided_reason == 4 30
+expect sc_decided_choice == 2
+expect ev_pending == 0
+votemode off
+waitfor sc_votemode == 0 10
+
+end
