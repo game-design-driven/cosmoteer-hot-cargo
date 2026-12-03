@@ -30,6 +30,7 @@ public static class MechanicsArea
 
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, _) => MechanicsTunables.Validate(t.Mechanics));
         // mech_set <MechanicsTunables field> <value>: changes a live tunable for this run (spawn chances apply from the next system). Test only.
         Autotest.Commands["mech_set"] = arg => Autotest.SetField(RequireRun().T.Mechanics, arg);
         // Placement census (spec 105 smaller systems): asteroid fields that Claim Jumpers can use, mission objects outside the

@@ -16,6 +16,7 @@ public static class PursuitArea
 {
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) => t.Pursuit.Validate(require, t.Heat.Stages.Select(s => s.Name).ToList()));
         HunterSpawner.ScaleShips = Director.ScaleShips;
         Run.Hooks.StrikeWaveIntervalFactor = Director.IntervalFactor;
         Run.Hooks.GameStarted += _ => Outage.LastBlockedShownAt = double.MinValue;

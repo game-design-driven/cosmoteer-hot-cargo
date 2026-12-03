@@ -106,71 +106,17 @@ public static class TunablesFile
         return File.Exists(FilePath) && File.GetLastWriteTimeUtc(FilePath) != _lastWrite;
     }
 
+    /// <summary>Area validators registered in Mod.Boot (*Area.Register). Each checks its own tunables section using the passed require callback.</summary>
+    public static readonly List<Action<Tunables, Action<bool, string>>> Validators = [];
+
     /// <summary>Rejects values that would break sim logic later, so that the last valid values stay in effect (spec 53).</summary>
     public static void Validate(Tunables t)
     {
         static void Require(bool ok, string what) { if (!ok) throw new InvalidDataException(what); }
-        var stages = t.Heat.Stages.Select(s => s.Name).ToList();
         Require(t.Heat.HeatMultiplierByUnits.Length > 0, "Heat.HeatMultiplierByUnits must not be empty");
         for (int i = 1; i < t.Heat.Stages.Length; i++)
             Require(t.Heat.Stages[i].Heat >= t.Heat.Stages[i - 1].Heat, "Heat.Stages must be ordered by Heat");
         Require(t.Heat.HeatCarryOverFraction is >= 0 and <= 1, "Heat.HeatCarryOverFraction must be 0 to 1");
-        Require(t.Ux.CommsMaxScreenShare is >= 0.2f and <= 1, "Ux.CommsMaxScreenShare must be 0.2 to 1");
-        foreach (string name in stages)
-            Require(t.Hunters.Stages.Any(r => r.Name == name), $"Hunters.Stages has no response for heat stage '{name}'");
-        foreach (var r in t.Hunters.Stages)
-            Require(stages.Contains(r.Name), $"Hunters.Stages names '{r.Name}', which is not a Heat.Stages name");
-        Require(t.Hunters.SpawnDistanceMin > 0 && t.Hunters.SpawnDistanceMax >= t.Hunters.SpawnDistanceMin, "Hunters.SpawnDistanceMin must be above 0 and at most SpawnDistanceMax");
-        t.Hunters.Validate(Require);
-        t.Tactics.Validate(Require, Cosmoteer.GameApp.Assets?.Rules is null ? null : static n => Cosmoteer.GameApp.Rules.TryGetNebulaTypeRules(new(n), out _));
-        t.Diplomacy.Validate(Require);
-        foreach (var tactic in Enum.GetValues<Tactics.Tactic>())
-        {
-            string min = Tactics.TacticGate.Settings(t.Tactics, tactic).MinStage;
-            Require(min.Length == 0 || stages.Contains(min), $"Tactics.{tactic}MinStage '{min}' is not a Heat.Stages name");
-        }
-        Require(t.Tech.TechShipFraction > 0, "Tech.TechShipFraction must be above 0");
-        Require(t.Tech.TechShipFractionPerGameHour >= 0 && t.Tech.TechShipFractionPer100Notoriety >= 0, "Tech value growth must not be negative: the value only goes up (spec 19)");
-        Require(t.Tech.BuyBackFactor >= 1, "Tech.BuyBackFactor must be 1 or more, or players can sell and buy back for profit");
-        var c = t.Contracts;
-        Require(c.FeeMin >= 0 && c.FeeMax >= c.FeeMin, "Contracts.FeeMin must be 0 or more and at most FeeMax");
-        Require(c.InformantChanceMin >= 0 && c.InformantChanceMax >= c.InformantChanceMin && c.InformantChanceMax <= 1, "Contracts.InformantChanceMin/Max must be 0 to 1, min at most max");
-        Require(c.InformantDelayMin >= 0 && c.InformantDelayMax >= c.InformantDelayMin, "Contracts.InformantDelayMin must be 0 or more and at most InformantDelayMax");
-        Require(c.MoneyRoundTo >= 1, "Contracts.MoneyRoundTo must be 1 or more");
-        Require(c.Metatypes.All(m => m.Metatype.Length > 0), "Contracts.Metatypes entries need a Metatype");
-        Require(t.Journey.RunSectorCount is >= 2 and <= 20, "Journey.RunSectorCount must be 2 to 20 (the start and the Buyer are 2 steps)");
-        Require(t.Journey.RewardScale > 0 && t.Journey.TechCostScale >= 0, "Journey.RewardScale must be above 0 and Journey.TechCostScale must not be negative");
-        Require(t.Journey.MissionMoneyScale > 0, "Journey.MissionMoneyScale must be above 0");
-        Require(t.Balance.StationFuelPerMillion >= 0 && t.Balance.StationFuelMinimum >= 0, "Balance.StationFuelPerMillion and StationFuelMinimum must not be negative");
-        var b = t.Balance;
-        Require(b.FuelPrice >= 1 && b.FuelStackSize >= 1, "Balance.FuelPrice and FuelStackSize must be 1 or more");
-        Require(b.BuildStackSize >= 1, "Balance.BuildStackSize must be 1 or more");
-        Require(b.BuildStackResources.All(r => !string.IsNullOrWhiteSpace(r)), "Balance.BuildStackResources must not hold an empty name");
-        Require(b.MapJumpFuelCostPerMassDistance >= 0 && b.LocalJumpFuelCostPerMassDistance >= 0, "Balance jump fuel costs must not be negative");
-        Require(b.StationFuelTypedMin is >= 0 and <= 1 && b.StationFuelTypedMax >= b.StationFuelTypedMin && b.StationFuelTypedMax <= 1
-            && b.StationFuelUntypedMin is >= 0 and <= 1 && b.StationFuelUntypedMax >= b.StationFuelUntypedMin && b.StationFuelUntypedMax <= 1,
-            "Balance.StationFuel shares must be 0 to 1, min at most max");
-        Require(t.Journey.FinalSectorTier is >= 2 and <= 16, "Journey.FinalSectorTier must be 2 to 16 (systems span 2 tiers more; the tier tables end at 18)");
-        Require(t.Worlds.SystemTypeWeights.All(w => w.Type.Length > 0 && w.Weight >= 0) && t.Worlds.SystemTypeWeights.Any(w => w.Weight > 0),
-            "Worlds.SystemTypeWeights entries need a Type and a weight of 0 or more, and one weight above 0");
-        Require(t.Worlds.ClosePassDeadlineSeconds > 0f && t.Worlds.ClosePassRunLength > 0f && t.Worlds.ClosePassRunSeconds > 0f && t.Worlds.ClosePassRunFactorPerHullTier >= 1f && t.Worlds.ClosePassFreighters >= 1 && t.Worlds.ClosePassEscorts >= 0
-                && t.Worlds.ClosePassFreighterTags.Length > 0 && t.Worlds.ClosePassEscortTags.Length > 0,
-            "Worlds.ClosePass: the deadline, run length and run seconds must be above 0, the hull tier factor at least 1, at least 1 freighter, escorts not negative, the tags not empty");
-        Require(t.Chains.MaxNewChainsPerSystem >= 0, "Chains.MaxNewChainsPerSystem must not be negative");
-        Missions.MissionTunables.Validate(t.Missions);
-        Missions.Mechanics.MechanicsTunables.Validate(t.Mechanics);
-        // Level IDs are checked once the game rules exist; the boot-time check of the defaults runs before that.
-        t.RunModes.Validate(Require, Cosmoteer.GameApp.Assets?.Rules is null ? null : RunModes.Difficulty.IsVanillaLevel);
-        t.Factions.Validate(Require);
-        t.Relays.Validate(Require);
-        Require(t.Autonomy.MineReach is > 0f and <= 1f && t.Autonomy.MineDistance >= 0f, "Autonomy.MineReach must be above 0 and at most 1, MineDistance not negative");
-        t.Debris.Validate(Require);
-        t.Scavenge.Validate(Require);
-        t.Stash.Validate(Require);
-        t.Telemetry.Validate(Require);
-        t.Pursuit.Validate(Require, stages);
-        t.Storyteller.Validate(Require, Cosmoteer.GameApp.Assets?.Rules is null ? null : l => RunModes.Difficulty.IsVanillaLevel(RunModes.DifficultySetting.Combat, l));
-        t.Debt.Validate(Require);
-        t.Settle.Validate(Require);
+        foreach (var validate in Validators) validate(t, Require);
     }
 }

@@ -18,6 +18,9 @@ public static class ChainsArea
 
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) =>
+            require(t.Chains.MaxNewChainsPerSystem >= 0, "Chains.MaxNewChainsPerSystem must not be negative"));
+        Run.Hooks.IsChainMission = m => m.Rewards.Any(r => r is ChainStageReward);
         Run.Hooks.GameStarted += ChainRunner.OnGameStarted;
         Run.Hooks.Tick += ChainRunner.OnTick;
         Run.Hooks.SystemEntered += ChainRunner.OnSystemEntered;

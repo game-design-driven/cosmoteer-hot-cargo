@@ -3,7 +3,6 @@ using Cosmoteer.Modes.Career;
 using Cosmoteer.Simulation;
 using Halfling.Events;
 using Halfling.Random;
-using HotCargo.RunModes;
 
 namespace HotCargo.Core;
 
@@ -41,10 +40,17 @@ public sealed class Run
         /// <summary>Runs once when the run is won or lost, after State.Result and State.EndReason are set. Sim logic.</summary>
         public static event Action<Run>? RunEnded;
         /// <summary>
+        /// Factors on the heat multiplier (spec 24, 25, 681): each area adds its own step to the breakdown and chains the step before it.
+        /// The RunModes area adds the difficulty heat rate.
+        /// </summary>
+        public static Action<Run, Breakdown> HeatMultiplierTerms = (_, _) => { };
+        /// <summary>
         /// Factors on time heat (spec 24, 2582): each area adds its own step to the breakdown, and chains the step before it.
         /// The Factions area adds the zone, the Debt area the debt.
         /// </summary>
         public static Action<Run, Breakdown> TimeHeatTerms = (_, _) => { };
+        /// <summary>True when a mission is a Hot Cargo chain stage. Set by the Chains area.</summary>
+        public static Func<Cosmoteer.Modes.Career.Missions.Mission, bool> IsChainMission = _ => false;
         /// <summary>Spec 2555: the sector of the run (1 = the start). The Journey area sets it from the run map; else the sector index.</summary>
         public static Func<Run, int> Step = run => run.State.SectorIndex;
         /// <summary>Spec 2555: the sectors of the run, the start and the Buyer counted. The Journey area sets it from the run map.</summary>
@@ -333,14 +339,15 @@ public sealed class Run
     /// </summary>
     public float HeatMultiplier(int units) => (float)HeatMultiplierTerms(new Breakdown(BreakdownUnit.HeatPerMinute).Base("HeatBase", 1), units).Total;
 
-    /// <summary>Spec 26, 681: the tech table step (with the hint to sell one unit) and the difficulty step.</summary>
+    /// <summary>Spec 26, 681: the tech table step (with the hint to sell one unit) and area heat multiplier steps (difficulty).</summary>
     Breakdown HeatMultiplierTerms(Breakdown b, int units)
     {
         var table = T.Heat.HeatMultiplierByUnits;
         bool sell = units > 0;
-        return b.Times("HeatTech", HeatModel.Multiplier(table, units), units.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                sell ? "HintSellOne" : null, sell ? HeatModel.Multiplier(table, units - 1) : null)
-            .Times("HeatDifficulty", this.Pressure().HeatRate, RunModes.Difficulty.LevelNames(Mode));
+        b.Times("HeatTech", HeatModel.Multiplier(table, units), units.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            sell ? "HintSellOne" : null, sell ? HeatModel.Multiplier(table, units - 1) : null);
+        Hooks.HeatMultiplierTerms(this, b);
+        return b;
     }
 
     /// <summary>

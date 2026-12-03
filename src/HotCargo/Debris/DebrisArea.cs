@@ -19,6 +19,7 @@ public static class DebrisArea
 {
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) => t.Debris.Validate(require));
         Run.Hooks.Tick += (run, sim, dt) => Errors.Guard("debris tick", () => OnTick(run, sim, dt));
         Run.Hooks.Frame += run => Ux.UxKit.Guard("debris glow", () => DebrisGlow.Update(run));
         DebrisAutotest.Register();

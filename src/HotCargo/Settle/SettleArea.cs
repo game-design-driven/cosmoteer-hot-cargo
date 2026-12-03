@@ -35,6 +35,7 @@ public static class SettleArea
 
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) => t.Settle.Validate(require));
         Run.Hooks.SystemEntered += OnSystemEntered;
         Run.Hooks.Tick += OnTick;
         AddAutotest();

@@ -21,6 +21,7 @@ public static class ContentArea
 {
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) => t.Stash.Validate(require));
         Run.Hooks.GameStarted += _ => ContentObjective.LastCreated = null;
         Autotest.Fields["content_errors"] = () => ContentRuntime.Problems.Count(p => p.StartsWith("error", StringComparison.Ordinal));
         Autotest.Fields["content_warnings"] = () => ContentRuntime.Problems.Count(p => p.StartsWith("warning", StringComparison.Ordinal));

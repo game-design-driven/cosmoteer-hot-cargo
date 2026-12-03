@@ -25,6 +25,7 @@ public static class TelemetryArea
 
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) => t.Telemetry.Validate(require));
         Run.Hooks.NewRunStarted += _ => Session.NewRunPending = true;
         Run.Hooks.StageStarted += Session.OnStageStarted;
         Run.Hooks.StrikeWave += Session.OnStrikeWave;

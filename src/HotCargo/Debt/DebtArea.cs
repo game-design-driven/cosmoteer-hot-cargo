@@ -21,6 +21,7 @@ public static class DebtArea
 
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) => t.Debt.Validate(require));
         CommsHail.Providers.Add(DebtHailProvider.Instance);
         SharedChoice.SharedChoices.Register(DebtChoiceDomain.Instance);
         Run.Hooks.Tick += DebtTick.OnTick;

@@ -11,6 +11,12 @@ public static class TechArea
 {
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) =>
+        {
+            require(t.Tech.TechShipFraction > 0, "Tech.TechShipFraction must be above 0");
+            require(t.Tech.TechShipFractionPerGameHour >= 0 && t.Tech.TechShipFractionPer100Notoriety >= 0, "Tech value growth must not be negative: the value only goes up (spec 19)");
+            require(t.Tech.BuyBackFactor >= 1, "Tech.BuyBackFactor must be 1 or more, or players can sell and buy back for profit");
+        });
         Run.Hooks.CountFleetTech = Vaults.CountFleetTech;
         // Spec 2623: the content effect TechCrate.
         ContentEffects.DropTech = HunterGrab.Drop;

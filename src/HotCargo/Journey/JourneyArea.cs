@@ -23,6 +23,13 @@ public static class JourneyArea
 
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) =>
+        {
+            require(t.Journey.RunSectorCount is >= 2 and <= 20, "Journey.RunSectorCount must be 2 to 20 (the start and the Buyer are 2 steps)");
+            require(t.Journey.RewardScale > 0 && t.Journey.TechCostScale >= 0, "Journey.RewardScale must be above 0 and Journey.TechCostScale must not be negative");
+            require(t.Journey.MissionMoneyScale > 0, "Journey.MissionMoneyScale must be above 0");
+            require(t.Journey.FinalSectorTier is >= 2 and <= 16, "Journey.FinalSectorTier must be 2 to 16 (systems span 2 tiers more; the tier tables end at 18)");
+        });
         Run.Hooks.SystemEntered += Buyer.OnSystemEntered;
         Run.Hooks.NewRunStarted += Buyer.OnNewRun;
         Run.Hooks.SetScore = Buyer.SetScore;

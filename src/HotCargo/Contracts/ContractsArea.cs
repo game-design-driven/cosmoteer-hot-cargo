@@ -17,6 +17,15 @@ public static class ContractsArea
 {
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) =>
+        {
+            var c = t.Contracts;
+            require(c.FeeMin >= 0 && c.FeeMax >= c.FeeMin, "Contracts.FeeMin must be 0 or more and at most FeeMax");
+            require(c.InformantChanceMin >= 0 && c.InformantChanceMax >= c.InformantChanceMin && c.InformantChanceMax <= 1, "Contracts.InformantChanceMin/Max must be 0 to 1, min at most max");
+            require(c.InformantDelayMin >= 0 && c.InformantDelayMax >= c.InformantDelayMin, "Contracts.InformantDelayMin must be 0 or more and at most InformantDelayMax");
+            require(c.MoneyRoundTo >= 1, "Contracts.MoneyRoundTo must be 1 or more");
+            require(c.Metatypes.All(m => m.Metatype.Length > 0), "Contracts.Metatypes entries need a Metatype");
+        });
         Run.Hooks.Tick += ContractBook.OnTick;
         RegisterAutotest();
     }

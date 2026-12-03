@@ -8,6 +8,7 @@ public static class DiplomacyArea
 {
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) => t.Diplomacy.Validate(require));
         CommsHail.Providers.Add(DiplomacyHail.Instance);
         SharedChoice.SharedChoices.Register(DiplomacyChoiceDomain.Instance);
         MultiChoice.MultiChoices.Register(DiplomacyMultiDomain.Instance);

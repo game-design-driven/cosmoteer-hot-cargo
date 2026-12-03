@@ -97,7 +97,6 @@ public static class Mod
             }
             catch (Exception ex) { TurnOff(harmony, ns, ex); }
         }
-        Core.TunablesDefaults.Validate();
         var areas = Areas.Select(r => r.Method.DeclaringType?.Namespace ?? throw new InvalidOperationException($"area {r.Method.Name} has no namespace")).ToHashSet();
         foreach (string ns in harmony.GetPatchedMethods().SelectMany(PatchesOf).Select(p => p.PatchMethod.DeclaringType?.Namespace ?? "").Distinct())
             if (!BaseNamespaces.Contains(ns) && !areas.Contains(ns)) Core.Errors.Report($"boot {ns}", "has Harmony patches but no area in Mod.Areas");
@@ -109,6 +108,8 @@ public static class Mod
             catch (Exception ex) when (BaseNamespaces.Contains(ns)) { Core.Errors.Report($"boot {register.Method.DeclaringType.Name}", $"failed: {ex.Message}", ex); }
             catch (Exception ex) { TurnOff(harmony, ns, ex); }
         }
+        // Validate C# defaults after areas register their TunablesFile.Validators.
+        Core.TunablesDefaults.Validate();
         Log.Info($"harmony patched {harmony.GetPatchedMethods().Count()} methods; areas off: {(AreasOff.Count == 0 ? "none" : string.Join(", ", AreasOff))}; mod root {ModRoot}");
     }
 

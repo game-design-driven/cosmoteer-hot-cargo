@@ -22,6 +22,7 @@ public static class FactionsArea
 {
     public static void Register()
     {
+        TunablesFile.Validators.Add((t, require) => t.Factions.Validate(require));
         var timeHeat = Run.Hooks.TimeHeatTerms;
         Run.Hooks.TimeHeatTerms = (run, b) =>
         {
