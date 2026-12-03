@@ -38,8 +38,9 @@ internal static class Mayday
     /// <summary>The victim has the convoy freighter tag and the attackers the convoy raider tag, so the attackers want the victim (spec 36, 1885).</summary>
     static readonly ID<ShipAIRules> MissionShipAi = new("HotCargoMissionShip");
     static readonly ID<SimObjectSpawner> FreighterTag = new("hc_escort_ship");
-    /// <summary>The content mission finds the victim by this tag, which only its start sees.</summary>
-    internal static readonly ID<SimObjectSpawner> VictimTag = new("hc_mayday_victim");
+    /// <summary>The content mission finds the victim by this tag, which only its start sees: <c>Game.Tag(Mayday.VictimTagName)</c>.</summary>
+    internal const string VictimTagName = "hc_mayday_victim";
+    internal static readonly ID<SimObjectSpawner> VictimTag = new(VictimTagName);
 
     internal static void Register()
     {

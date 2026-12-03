@@ -17,7 +17,7 @@ sealed class Mayday : Story
 	public override void Define()
 	{
 		station.Is(Spawns.Existing(Game.Tag("station")));
-		victim.Is(Spawns.Existing(Game.Tag("hc_mayday_victim")));
+		victim.Is(Spawns.Existing(Game.Tag(HotCargo.Missions.Mayday.VictimTagName)));
 		// Spec 2431: one hostile allegiance; the convoy raider tag makes them want the victim, which has the convoy freighter tag (spec 1885).
 		attackers.Is(Spawns.Wave(t => Wave.Fixed(t.Missions.MaydayRaiders, 99, t.Missions.MaydayRaiderTierOffset, t.Missions.MaydayRaiderTags,
 			t.Missions.MaydayRaiderDistanceMin, t.Missions.MaydayRaiderDistanceMax)) with { Tags = [Game.Tag(EscortRaiders.TagName)] });
