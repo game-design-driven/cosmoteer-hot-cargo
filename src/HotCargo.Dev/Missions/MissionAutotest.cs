@@ -24,7 +24,6 @@ internal static class MissionAutotest
     static readonly HashSet<ObjectID> _swept = []; // static-state: autotest mission sweep diagnostic set
     static int _sweepErrors; // static-state: autotest mission sweep error count
     static Mission? _visit; // static-state: autotest visit mission handle
-    static Mission? _mayday; // static-state: autotest mayday mission handle
 
     internal static void Register()
     {
@@ -130,56 +129,15 @@ internal static class MissionAutotest
             Vector2 at = RequireGuarded().Escort.DetLocation() ?? throw new InvalidOperationException("escort is not in this system");
             Autotest.Commands["camera"](string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{at.X} {at.Y} {arg.Trim()}"));
         };
-        // Spec 2430 to 2434, the Mayday. hc_mayday_start: starts one now (no chance roll, no pacer).
-        Autotest.Commands["hc_mayday_start"] = _ => _mayday = Mayday.Start(RequireRun(), RequireSim()) ?? throw new InvalidOperationException("no mayday started");
+        // Spec 2430, 2431, the Mayday beat. hc_mayday_start: starts one now (no chance roll, no pacer check). The content mission
+        // (ms_use mayday) runs the fight.
+        Autotest.Commands["hc_mayday_start"] = _ =>
+        {
+            if (!Mayday.Start(RequireRun(), RequireSim())) throw new InvalidOperationException("no mayday started");
+        };
         // hc_mayday_roll <chance>: the arrival roll (spec 2430) with this chance; at 1 a mayday is due MaydayDelaySeconds later.
         Autotest.Commands["hc_mayday_roll"] = arg => Mayday.Roll(RequireRun(), RequireSim(), float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture));
         Autotest.Fields["hc_mayday_due"] = () => RequireRun().State.Mayday.Node is null ? 0 : 1;
-        Autotest.Fields["hc_mayday_active"] = () => RequireRun().Mode.Missions.Count(m => m.MetatypeID.Equals(Mayday.Metatype) && m.Completion == CompletionState.InProgress);
-        Autotest.Fields["hc_mayday_attackers"] = () => RequireMayday().AttackersLeft(RequireSim());
-        Autotest.Fields["hc_mayday_hull"] = () => RequireMayday().HullPercent() ?? -1;
-        Autotest.Fields["hc_mayday_done"] = () => RequireMayday().Completion == CompletionState.Completed ? 1 : 0;
-        Autotest.Fields["hc_mayday_failed"] = () => RequireMayday().Completion == CompletionState.Failed ? 1 : 0;
-        Autotest.Fields["hc_mayday_ring"] = () => RequireMayday().RingId is { } id && RequireSim().Doodads[id] is not null ? 1 : 0;
-        // Live attackers whose attack order targets the victim.
-        Autotest.Fields["hc_mayday_on_victim"] = () =>
-        {
-            var o = RequireMayday();
-            Ship? victim = o.Victim.TargetShip;
-            var sim = RequireSim();
-            int n = 0;
-            for (int i = 0; i < sim.Ships.Count; i++)
-                if (sim.Ships[i].Metadata.PlayerIndex == o.Attackers && sim.Ships[i].Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.AttackCommand a && a.Target == victim && victim is not null) n++;
-            return n;
-        };
-        // Distance from the victim to the nearest player ship: it runs to the players.
-        Autotest.Fields["hc_mayday_victim_dist"] = () =>
-        {
-            Ship v = RequireMayday().Victim.TargetShip ?? throw new InvalidOperationException("victim is not live");
-            return RequireSim().Ships.HumanPlayerSignificantShips.Min(h => h.DetWorldCenter.DistanceTo(v.DetWorldCenter));
-        };
-        // hc_mayday_camera <size>: the camera on the victim, this many units wide (screenshots).
-        Autotest.Commands["hc_mayday_camera"] = arg =>
-        {
-            Vector2 at = RequireMayday().Victim.DetLocation() ?? throw new InvalidOperationException("the victim is not in this system");
-            Autotest.Commands["camera"](string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{at.X} {at.Y} {arg.Trim()}"));
-        };
-        Autotest.Commands["hc_mayday_kill_attackers"] = _ =>
-        {
-            var o = RequireMayday();
-            var sim = RequireSim();
-            foreach (Ship s in Enumerable.Range(0, sim.Ships.Count).Select(i => sim.Ships[i]).Where(s => s.Metadata.PlayerIndex == o.Attackers).ToList())
-                sim.Ships.Remove(s, dispose: true, handleLostShip: false);
-            // An attacker that spawned past the live range waits in stasis.
-            foreach (var s in sim.Stasis.OfType<StasisShipSpawner>().Where(s => s.ObjectAllegiance == o.Attackers).ToList()) sim.Stasis.RemoveStasisSpawner(s);
-        };
-        Autotest.Commands["hc_mayday_kill_victim"] = _ =>
-        {
-            Ship v = RequireMayday().Victim.TargetShip ?? throw new InvalidOperationException("victim is not live");
-            RequireSim().Ships.Remove(v, dispose: true, handleLostShip: false);
-        };
-        // #313: the paying station gives missions (it has a mission module), so the pay step can register there.
-        Autotest.Fields["hc_mayday_payer_missions"] = () => MaydayPayer().GetProvidedMissions() is null ? 0 : 1;
         // hc_military_goto: the players next to the nearest military station, live or in stasis, so a mayday that starts now finds it
         // nearest. Test only.
         Autotest.Commands["hc_military_goto"] = _ =>
@@ -192,18 +150,6 @@ internal static class MissionAutotest
             var at = Autotest.ClearSpotNear(sim, military.Location, 900f, sim.Ships.HumanPlayerSignificantShips.Max(s => s.WorldBoundingRadius));
             foreach (Ship s in sim.Ships.HumanPlayerSignificantShips.ToList()) Autotest.Teleport(s, at);
             Autotest.Wait(3);
-        };
-        Autotest.Commands["hc_mayday_collect"] = _ =>
-        {
-            var m = _mayday ?? throw new InvalidOperationException("no mayday; run hc_mayday_start first");
-            var sim = RequireSim();
-            var station = MaydayPayer();
-            var me = sim.Ships.HumanPlayerSignificantShips.First();
-            var at = Autotest.ClearSpotNear(sim, station.DetWorldCenter, 900f, me.WorldBoundingRadius);
-            foreach (Ship s in sim.Ships.HumanPlayerSignificantShips.ToList()) Autotest.Teleport(s, at);
-            var id = station.StationID;
-            Autotest.WaitFor(() => sim.Ships[id] is not null, 20, "the station to leave stasis", then: () =>
-                RequireRun().Game.NetManager.EnqueueInput(new Cosmoteer.Modes.Career.Comms.CommMissionsTab.MPMissionPaymentInput(sim.Ships[id]!, m)));
         };
         // hc_guard_clear_raiders: removes the live raid ships of the newest escort (sim; "mp" in co-op), so a later step is not a fight.
         Autotest.Commands["hc_guard_clear_raiders"] = _ =>
@@ -321,17 +267,19 @@ internal static class MissionAutotest
 
     /// <summary>
     /// Moves the players next to the station that pays the mission, then presses its receive payment button. Vanilla ReceiveRewards pays
-    /// only at the station that offered the mission (Mission.SpawnedAt); a mission without one (a galaxy offer) pays at the nearest station
-    /// that gives missions.
+    /// only at its contact station (Steps.CollectPayAt), else at the station that offered the mission (Mission.SpawnedAt); a mission
+    /// without either (a galaxy offer) pays at the nearest station that gives missions.
     /// </summary>
     internal static void CollectAt(Mission m)
     {
         var sim = RequireSim();
         var me = sim.Ships.HumanPlayerSignificantShips.First();
-        // The offering station can be in stasis (far from the players): it wakes when they arrive.
-        var station = m.SpawnedAt is { } at0
-            ? SpaceStation.GetStations(sim, onlyOperating: false).Where(st => st.StationID == at0.ShipID).Select(st => (MetaSpaceStation?)st).FirstOrDefault()
-              ?? throw new InvalidOperationException($"the station that offered {m.MetatypeID} is not in this system")
+        var pay = new List<Cosmoteer.Modes.Career.Missions.Objectives.ReceiveRewardsObjective>();
+        m.GetObjectives(pay);
+        // The station can be in stasis (far from the players): it wakes when they arrive.
+        var station = (pay.FirstOrDefault(r => r.ContactShip is not null)?.ContactShip?.ShipID ?? m.SpawnedAt?.ShipID) is { } payer
+            ? SpaceStation.GetStations(sim, onlyOperating: false).Where(st => st.StationID == payer).Select(st => (MetaSpaceStation?)st).FirstOrDefault()
+              ?? throw new InvalidOperationException($"the station that pays {m.MetatypeID} is not in this system")
             : SpaceStation.GetStations(sim, onlyOperating: true).Where(st => st.GetProvidedMissions() is not null)
                 .OrderBy(st => st.DetWorldCenter.DistanceTo(me.DetWorldCenter)).ThenBy(st => st.StationID).Select(st => (MetaSpaceStation?)st).FirstOrDefault();
         if (station is not { } st0) throw new InvalidOperationException("no station that gives missions in this system");
@@ -380,26 +328,6 @@ internal static class MissionAutotest
         foreach (Mission m in RequireRun().Mode.Missions)
             foreach (var o in m.Objectives) o.GetObjectives(found);
         return found.LastOrDefault();
-    }
-
-    /// <summary>The station where the newest mayday pays: the contact of its ReceiveRewards step.</summary>
-    static MetaSpaceStation MaydayPayer()
-    {
-        var m = _mayday ?? throw new InvalidOperationException("no mayday; run hc_mayday_start first");
-        var objectives = new List<Cosmoteer.Modes.Career.Missions.Objectives.Objective>();
-        m.GetObjectives(objectives);
-        var contact = objectives.OfType<Cosmoteer.Modes.Career.Missions.Objectives.ReceiveRewardsObjective>().Single().ContactShip
-            ?? throw new InvalidOperationException("the mayday pays at no station");
-        return SpaceStation.GetStations(RequireSim(), onlyOperating: false).Single(st => st.StationID == contact.ShipID);
-    }
-
-    static MaydayObjective RequireMayday()
-    {
-        var m = _mayday = _mayday ?? RequireRun().Mode.Missions.LastOrDefault(x => x.MetatypeID.Equals(Mayday.Metatype))
-            ?? throw new InvalidOperationException("no mayday in the log");
-        var found = new List<MaydayObjective>();
-        m.GetObjectives(found);
-        return found.Single();
     }
 
     /// <summary>The newest objective that meets the players and then runs the guard rule.</summary>

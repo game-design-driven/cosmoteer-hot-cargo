@@ -72,6 +72,15 @@ public static class Slots
         public static readonly MissionSlot Buyer = new();
     }
 
+    public static class Mayday
+    {
+        /// <summary>
+        /// Spec 2430, 2431: the distress fight. C# picks the station that pays and spawns the victim of its faction with the tag
+        /// hc_mayday_victim for this start only, then starts the mission at the station.
+        /// </summary>
+        public static readonly MissionSlot Distress = new();
+    }
+
     public static class OffBooks
     {
         /// <summary>Spec 1804: the meet with the fence. C# starts it from the chooser's ship and finds the new fence by its tag.</summary>

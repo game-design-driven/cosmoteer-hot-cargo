@@ -49,6 +49,7 @@ Mission spawners can name the mod's own ship designs like vanilla ships (spec 76
 | Courier Job | `courier` | Station visit (Deliveries, 50% (`Events.CourierChance`)) | 1.25× money, 1× fame | free, heat +3, trail 0.5, informant 15% |
 | Deliver the tech to the Buyer | `buyer` | Slot `Journey.Buyer` | — | default |
 | Freighter Under Fire | `freighter_siege` | From event outcome | 2× money, 2× fame, 2× rep | free, trail 0 |
+| Mayday | `mayday` | Slot `Mayday.Distress` | 2× (`Missions.MaydayMoneyFactor`) money, 2× (`Missions.MaydayFameFactor`) fame | free, trail 0 |
 | Off the Books | `off_books` | Slot `OffBooks.Meet` | — | free, trail 0 |
 | Rescue Tow | `rescue_tow` | Slot `Rescue.Tow` | — | free, trail 0 |
 | Rival Crew | `rivals` | From event outcome | 1× money | free, trail 0 |
