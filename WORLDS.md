@@ -6,14 +6,19 @@ Cosmoteer's Career 2.0 dev blog ([Steam news](https://store.steampowered.com/new
 
 ## Archetypes
 
-| Archetype | Sector ID | Weight | Hazard | Mission |
-|---|---|---|---|---|
-| Trade Hub | `hc_trade_hub` | 1 | A current: a cloud band that pushes ships and loose items one way | none of its own; the hub world sits next to a trade station |
-| Mining Belt | `hc_mining_belt` | 1 | A dense rock belt with 3 or 4 cleared passes | Hold the Pass |
-| Solar Zone | `hc_solar_zone` | 0.8 | The vanilla sun heat zone | Sundive (and the gameplay area's Sunside Ore) |
-| Deep Space | `hc_deep_space` | 0.8, tier 3+ | Dense clouds and ion storms | Close the Pass | Be in the pass ring before the clock (`ClosePassDeadlineSeconds`, 300 s) runs out; then a raider convoy jumps in and its freighters fly through the pass to the exit, no faster than `ClosePassRunSeconds` (165 s, × `ClosePassRunFactorPerHullTier` 2.6 per tier the hulls are above the convoy tier). Kill every freighter. | A freighter reaches the exit, or the clock runs out with nobody near | 2 × money, 2 × fame | like Hold the Pass |
-| Raid the Lair |
-| Vanilla types | `basic`, `binary`, `high_density_nebula`, `supernova`, `electron` | 0.5 to 0.1 | vanilla | vanilla |
+<!-- BEGIN GENERATED: worlds-archetypes — tools/gen-catalog-docs.py (do not edit by hand) -->
+| Archetype | Sector ID | Weight | Min tier | Hazard | Missions |
+|---|---|---|---|---|---|
+| Trade Hub | `hc_trade_hub` | 1 | any | A current runs through the system. Ships in it drift downstream. | — |
+| Mining Belt | `hc_mining_belt` | 1 | any | A dense rock belt. Big ships go through the passes. | Close the Pass, Hold the Pass |
+| Solar Zone | `hc_solar_zone` | 0.8 | any | The star is close. Its heat burns hulls that dive deep. | Sundive |
+| Deep Space | `hc_deep_space` | 0.8 | tier 3+ | Dense clouds and ion storms. Pirates hide in the eyes of the storms. | Raid the Lair |
+| Basic (vanilla) | `basic` | 0.5 | any | Quiet space. | — |
+| Binary (vanilla) | `binary` | 0.25 | any | Two suns. Their heat zones overlap. | — |
+| High Density Nebula (vanilla) | `high_density_nebula` | 0.2 | tier 5+ | Dense clouds. Sensors go blind inside. | — |
+| Supernova (vanilla) | `supernova` | 0.1 | tier 5+ | Supernova remnant. Many rock belts and no star. | — |
+| Electron (vanilla) | `electron` | 0.15 | any | Electron clouds. Shields fail and reactors sag, but energy weapons hit harder. | — |
+<!-- END GENERATED: worlds-archetypes -->
 
 With the defaults, about 3 of 4 systems are archetypes. The start system stays basic. A test map had 11 trade hubs, 9 mining belts, 8 solar zones and 11 deep space systems among 50.
 
@@ -56,11 +61,14 @@ With the defaults, about 3 of 4 systems are archetypes. The start system stays b
 
 ## Missions
 
-| Mission | Steps | Fails when | Pay | Contract terms |
-|---|---|---|---|---|
-| Hold the Pass | Defeat the campers in a pass. Hold the pass ring for `PassHoldSeconds` (120 s); a wave comes every `PassWaveSeconds` (35 s) of holding. | The ring stays empty for `PassLostSeconds` (15 s) after the first entry | 2 × money, 2 × fame | free, heat 6, trail 1, informant 10 % |
-| Sundive | Fly to the wreck at depth 0.15 to 0.25. Stay `SundiveSalvageSeconds` (5 s): the Flight Recorder goes into the hold (it needs a free storage slot). Leave the heat with it, then hand it to the client at the station (spec 2707). | The recorder is lost | 3 × money, 1.5 × fame | fee 0.3, heat 2, trail 0.5, informant 5 % |
-| Raid the Lair | Find the lair in a search circle of radius 4,500 (come within `LairDiscoverDistance`, 2,000). Destroy it. | (vanilla) | 2.5 × money, 2 × fame | free, heat 4, trail 1, informant 20 % |
+<!-- BEGIN GENERATED: worlds-missions — tools/gen-catalog-docs.py (do not edit by hand) -->
+| Archetype | Mission | Offer | Pay | Contract terms | Brief |
+|---|---|---|---|---|---|
+| `hc_deep_space` | Raid the Lair (`lair_raid`) | Bounties (trade station), 100% | 2.5× money, 2× fame, 3× rep | free, heat +4, informant 20% | Find the pirate lair in the ion storm and destroy it. |
+| `hc_mining_belt` | Close the Pass (`close_pass`) | Faction wars (trade station), 60% | 2× money, 2× fame, 3× rep | free, heat +6, informant 10% | A raider supply convoy will run the belt through this pass. Close it: no freighter gets through. |
+| `hc_mining_belt` | Hold the Pass (`hold_pass`) | Faction wars (trade station), 75% | 2× money, 2× fame, 3× rep | free, heat +6, informant 10% | Clear the raiders from the pass, then keep a ship in the ring until the timer runs out. |
+| `hc_solar_zone` | Sundive (`sundive`) | Exploration (trade station), 80% | 3× money, 1.5× fame, 2× rep | fee 0.3, heat +2, trail 0.5, informant 5% | Dive to the courier wreck near the star and salvage its flight recorder for the station. It needs a free storage slot. |
+<!-- END GENERATED: worlds-missions -->
 
 Pay is in standard mission units at the system tier, before `RewardScale`. Every mission ends with the vanilla "receive rewards" step at the station.
 

@@ -2,7 +2,7 @@
 
 Story chains: missions in parts, one chain per station. Spec requirements 160 to 175 (`spec/25-chains.md`) describe the system. This file holds the design and the catalog.
 
-The content is the source of truth: each chain is a C# story file in `mod/content/Chains` (spec 77) with its stages, result rows and pages; its stage missions are content missions with `Offers.Stage` in `mod/content/Chains/StageMissions.cs`. When you change a chain, update its graph here.
+The content is the source of truth: each chain is a C# story file in `mod/content/Chains` (spec 77) with its stages, result rows and pages; its stage missions are content missions with `Offers.Stage` in `mod/content/Chains/StageMissions.cs`. The catalog graphs and stage missions table below are generated (`python3 tools/gen-catalog-docs.py`).
 
 ## 1. Goals
 
@@ -59,151 +59,171 @@ The content is the source of truth: each chain is a C# story file in `mod/conten
 
 ## 3. Catalog
 
-Graph legend: rectangles are missions, rounded boxes are pages, edges are results, `END` ends the chain. "later" marks a Return or Arrival stage.
+Graph legend: rectangles are missions, rounded boxes are pages, edges are results, `END` ends the chain.
 
-### 3.1 The Fence's Ledger (trade stations)
+<!-- BEGIN GENERATED: chains-catalog — tools/gen-catalog-docs.py (do not edit by hand) -->
+### Lights Out (`lights_out`)
 
-Mara Quell keeps the books for half the fences in the sector.
-
-```mermaid
-graph LR
-  courier["Quiet Freight: escort"] -->|success| offer("Mara's Offer")
-  courier -->|lost: heat +5| debt("Mara's Bill")
-  courier -->|fail| debt
-  offer -->|account| standing("Mara's Account: standing offer")
-  offer -->|codes: heat -10, fake_codes| END1[END]
-  offer -->|paid: 0.8 money| END2[END]
-  standing -->|sold: 1.33 x tech value per crate| standing
-  standing -->|later| standing
-  standing -->|closed| END3[END]
-  debt -->|pay: 1 money| END4[END]
-  debt -->|crate: 1 tech for 0.2 money| END5[END]
-  debt -->|refuse: reputation -1| collectors["later, Arrival: Debt Collectors"]
-  collectors -->|success: fame| END6[END]
-  collectors -->|fail: heat +10| END7[END]
-```
-
-Reads as: protect the freighter and get a fence's price for the rest of the run, or fail her and pay, in money, tech or blood.
-
-### 3.2 The Quiet Defector (any station)
-
-Sabine Okafor ran supply schedules for the hunter fleets.
+Stations: trade stations; terms: free, trail 0.5. Source: `mod/content/Chains/LightsOut.cs`.
 
 ```mermaid
 graph LR
-  extract["Extraction: careful targeting, 7 min, pickup"] -->|success| debrief("Debrief")
-  extract -->|lost: heat +10, reputation -0.5| END1[END]
-  extract -->|timeout: heat +15| END2[END]
-  extract -->|fail| END3[END]
-  debrief -->|aboard: she stays, heat -10| insider("later, Arrival +1: Old Schedules")
-  debrief -->|navy: crew -1, 0.5 money, reputation +1.5| END4[END]
-  debrief -->|sold: crew -1, 1.5 money, heat -20| vengeance["later, Arrival +2: Okafor's Friends"]
-  insider -->|raid| depot["Arrival +0: Okafor's Depot"]
-  insider -->|slip: heat -25| END5[END]
-  depot -->|success: a tech crate drifts loose| END6[END]
-  depot -->|fail| END7[END]
-  vengeance -->|success: fame| END8[END]
-  vengeance -->|fail: heat +10| END9[END]
+  ore["Reactor Shielding (Mine)"]
+  thanks("Brandt's Thanks")
+  dark("Dark Station")
+  inspection["Arrival +1: Corporate Inspection (StationRaid)"]
+  ore -->|"success"| thanks
+  ore -->|"fail"| dark
+  thanks -->|"hide: heat -20"| inspection
+  thanks -->|"crew: crew +2"| END1[END]
+  dark -->|"refugees: fame +0.3, heat +10, crew +2"| END2[END]
+  dark -->|"coil: cost coil, 0.6 money, rep +1"| END3[END]
+  dark -->|"leave: rep -1"| END4[END]
+  inspection -->|"success: rep +2"| END5[END]
+  inspection -->|"fail: heat +10, rep -1"| END6[END]
 ```
 
-Reads as: shoot the escorts, not the transport. Then decide who she is to you, and live with who comes for you later.
+### The Black Box (`black_box`)
 
-### 3.3 The Magpies' Rivalry (any station)
-
-Captain Rook's crew of rival thieves.
+Stations: any station; terms: fee 0.2, heat +5, informant 10%. Source: `mod/content/Chains/BlackBox.cs`.
 
 ```mermaid
 graph LR
-  race["Salvage Race: haul 3 processors, 8 min"] -->|success| parley("Parley")
-  race -->|fail| gloat("Rook's Offer")
-  parley -->|truce| favor("later, Arrival +1: Rook Calls In")
-  parley -->|warn: fame| END1[END]
-  gloat -->|buy: 0.5 money for 3 processors| END2[END]
-  gloat -->|fight| ambush["Arrival +0: Take It Back"]
-  favor -->|even: heat -15| END3[END]
-  favor -->|partners: 0.3 money, heat -30| END4[END]
-  ambush -->|success: 3 processors drift loose, fame| END5[END]
-  ambush -->|fail| END6[END]
+  recorder["The Black Box (BlackBox)"]
+  playback("Playback")
+  routes("Arrival +1: Courier Schedule")
+  courier["Arrival +0: Courier Run (CourierHit)"]
+  sting["Arrival +1: The Sting (Ambush)"]
+  recorder -->|"success"| playback
+  recorder -->|"fail"| END1[END]
+  playback -->|"sold: 2.5 money"| END2[END]
+  playback -->|"routes: heat -15"| routes
+  playback -->|"deal: heat -30"| END3[END]
+  playback -->|"trap"| sting
+  routes -->|"hit"| courier
+  routes -->|"slip: heat -15"| END4[END]
+  courier -->|"success: tech +1"| END5[END]
+  courier -->|"lost: heat +5"| END6[END]
+  courier -->|"fail"| END7[END]
+  sting -->|"success: fame +0.3"| END8[END]
+  sting -->|"fail: heat +15"| END9[END]
 ```
 
-Reads as: win the race and gain an ally who warns you later. Lose it and pay, or fight her whole crew now.
+### The Commander's Price (`commanders_price`)
 
-### 3.4 Lights Out (trade stations)
-
-Station master Ilse Brandt refused to report you, and the corporation cut her repair shipments.
+Stations: military stations; terms: free, heat +4, informant 5%. Source: `mod/content/Chains/CommandersPrice.cs`.
 
 ```mermaid
 graph LR
-  ore["Reactor Shielding: deliver 40-60 iron, 15 min"] -->|success| thanks("Brandt's Thanks")
-  ore -->|fail| dark("Dark Station")
-  thanks -->|hide: heat -20| inspection["later, Arrival: Corporate Inspection"]
-  thanks -->|crew: +2 crew| END1[END]
-  dark -->|refugees: +2 crew, fame, heat +10| END2[END]
-  dark -->|coil: 20 coil for 0.6 money, reputation +1| END3[END]
-  dark -->|leave: reputation -1| END4[END]
-  inspection -->|success: reputation +2| END5[END]
-  inspection -->|fail: reputation -1, heat +10| END6[END]
+  patrol["Clear the Lane (ClearRaiders)"]
+  offer("The Commander's Price")
+  convoy["Navy Tender (Escort)"]
+  reported["Arrival +1: Hale's Report (StationRaid)"]
+  patrol -->|"success"| offer
+  patrol -->|"fail: rep -0.5"| END1[END]
+  offer -->|"bribe: cost 1 money, heat -25"| END2[END]
+  offer -->|"job"| convoy
+  offer -->|"refuse: rep -1"| reported
+  convoy -->|"success: heat -30, rep +1"| END3[END]
+  convoy -->|"lost: heat +15, rep -1.5"| END4[END]
+  convoy -->|"fail: heat +10, rep -1"| END5[END]
+  reported -->|"success: fame +0.3"| END6[END]
+  reported -->|"fail: heat +10"| END7[END]
 ```
 
-Reads as: mine or buy ore against the clock. Hiding at the station costs nothing now and brings the corporation to Brandt's door later.
+### The Fence's Ledger (`fence_ledger`)
 
-### 3.5 The Commander's Price (military stations)
-
-Commander Hale has the corporation's request for your hull number on her desk.
+Stations: trade stations; terms: free, heat +3, informant 5%. Source: `mod/content/Chains/FenceLedger.cs`.
 
 ```mermaid
 graph LR
-  patrol["Clear the Lane: defeat raiders"] -->|success| offer("The Commander's Price")
-  patrol -->|fail: reputation -0.5| END1[END]
-  offer -->|bribe: 1 money, heat -25| END2[END]
-  offer -->|job| convoy["Navy Tender: escort"]
-  offer -->|refuse: reputation -1| reported["later, Arrival: Hale's Report"]
-  convoy -->|success: heat -30, reputation +1| END3[END]
-  convoy -->|lost: heat +15, reputation -1.5| END4[END]
-  convoy -->|fail: heat +10, reputation -1| END5[END]
-  reported -->|success: fame| END6[END]
-  reported -->|fail: heat +10| END7[END]
+  courier["Quiet Freight (Escort)"]
+  offer("Mara's Offer")
+  standing("Mara's Account")
+  debt("Mara's Bill")
+  collectors["Arrival +1: Debt Collectors (StationRaid)"]
+  courier -->|"success"| offer
+  courier -->|"lost: heat +5"| debt
+  courier -->|"fail"| debt
+  offer -->|"account"| standing
+  offer -->|"codes: heat -10, set `fake_codes`"| END1[END]
+  offer -->|"paid: 0.8 money"| END2[END]
+  standing -->|"sold: cost 1 tech, 1.33× tech value, heat -5, cost 2 tech, 2.66× tech value, heat -10"| standing
+  standing -->|"later"| standing
+  standing -->|"closed"| END3[END]
+  debt -->|"pay: cost 1 money"| END4[END]
+  debt -->|"crate: cost 1 tech, 0.2 money"| END5[END]
+  debt -->|"refuse: rep -1"| collectors
+  collectors -->|"success: fame +0.3"| END6[END]
+  collectors -->|"fail: heat +10"| END7[END]
 ```
 
-Reads as: pay, work or refuse. Each answer changes heat, and a refusal brings a hunter team to her station.
+### The Magpies' Rivalry (`magpie_rivalry`)
 
-### 3.6 The Black Box (any station)
-
-A dead hunter's flight recorder.
+Stations: any station; terms: heat +2, rival `magpies`. Source: `mod/content/Chains/MagpieRivalry.cs`.
 
 ```mermaid
 graph LR
-  recorder["The Black Box: drone at tier + 1, recover and hand over the recorder"] -->|success| playback("Playback")
-  recorder -->|fail| END1[END]
-  playback -->|sold: 2.5 money| END2[END]
-  playback -->|routes: heat -15| routes("later, Arrival +1: Courier Schedule")
-  playback -->|deal, 40%: heat -30| END3[END]
-  playback -->|trap, 60% + heat| sting["later, Arrival +1: The Sting"]
-  routes -->|hit| courier["Arrival +0: Courier Run, careful targeting"]
-  routes -->|slip: heat -15| END4[END]
-  courier -->|success: a tech crate drifts loose| END5[END]
-  courier -->|lost: heat +5| END6[END]
-  courier -->|fail| END7[END]
-  sting -->|success: fame| END8[END]
-  sting -->|fail: heat +15| END9[END]
+  race["Salvage Race (SalvageRace)"]
+  parley("Parley")
+  gloat("Rook's Offer")
+  favor("Arrival +1: Rook Calls In")
+  ambush["Arrival +0: Take It Back (Ambush)"]
+  race -->|"success"| parley
+  race -->|"fail"| gloat
+  parley -->|"truce"| favor
+  parley -->|"warn: fame +0.3"| END1[END]
+  gloat -->|"buy: cost 0.5 money, processor"| END2[END]
+  gloat -->|"fight"| ambush
+  favor -->|"even: heat -15"| END3[END]
+  favor -->|"partners: cost 0.3 money, heat -30"| END4[END]
+  ambush -->|"success: fame +0.3, processor"| END5[END]
+  ambush -->|"fail"| END6[END]
 ```
 
-Reads as: the corporation's own data is worth money, safety or a crate. Selling it back to them is a gamble that gets worse with heat.
+### The Quiet Defector (`quiet_defector`)
+
+Stations: any station; terms: fee 0.3, heat +8, trail 1.5, informant 10%. Source: `mod/content/Chains/QuietDefector.cs`.
+
+```mermaid
+graph LR
+  extract["Extraction (Extraction)"]
+  debrief("Debrief")
+  insider("Arrival +1: Old Schedules")
+  depot["Arrival +0: Okafor's Depot (Depot)"]
+  vengeance["Arrival +2: Okafor's Friends (Ambush)"]
+  extract -->|"success"| debrief
+  extract -->|"lost: heat +10, rep -0.5"| END1[END]
+  extract -->|"timeout: heat +15"| END2[END]
+  extract -->|"fail"| END3[END]
+  debrief -->|"aboard: heat -10"| insider
+  debrief -->|"navy: 0.5 money, rep +1.5"| END4[END]
+  debrief -->|"sold: 1.5 money, heat -20"| vengeance
+  insider -->|"raid"| depot
+  insider -->|"slip: heat -25"| END5[END]
+  depot -->|"success: tech +1"| END6[END]
+  depot -->|"fail"| END7[END]
+  vengeance -->|"success: fame +0.3"| END8[END]
+  vengeance -->|"fail: heat +10"| END9[END]
+```
+<!-- END GENERATED: chains-catalog -->
 
 ## 4. Stage missions
 
-| Mission (`StageMissions` in `mod/content/Chains/StageMissions.cs`) | Where | Mechanic | Objectives |
+<!-- BEGIN GENERATED: chains-stage-missions — tools/gen-catalog-docs.py (do not edit by hand) -->
+| Mission (`StageMissions`) | ID | Pay | Notes |
 |---|---|---|---|
-| `Escort` | Station | Escort | Freighter to a jump point past 2 to 3 raiders (`Steps.Deliver` with `Roles.Escort`, `Steps.Protect`), raiders that jump in ahead of it on the route like Convoy Duty, payment at the station. The freighter waits for the players' answer to its hail, then keeps the pace of the nearest player ship (spec 64). |
-| `Extraction` | Station | Careful targeting, pickup | 7 minutes: destroy 2 escorts, keep the hostile transport whole (ProtectShips). Then hail the transport: Okafor crosses over as crew (needs a free bunk). Its hold is real processors: wreck it after the pickup to take them. Payment at the station. |
-| `CourierHit` | Arrival | Careful targeting | As above, near the fleet, no payment trip. |
-| `Mine` | Station | Mining | 15 minutes: deliver 40 to 60 iron to the station. |
-| `SalvageRace` | Station | Salvage | 8 minutes: haul 3 processors from a drifting cargo pod to the station; 2 rival ships guard it (vanilla Normal AI, so they fight only near the pod). |
-| `ClearRaiders` | Station | Combat | Defeat 2 to 3 raiders near the station, payment at the station. |
-| `BlackBox` | Station | Combat, salvage | Defeat a tier + 1 security drone at a hunter wreck (vanilla Normal AI, so it fights only near the wreck). Salvage the wreck for the Flight Recorder (a hull without storage gets one vanilla storage bay for it), hand it to the station's broker in comms, then collect the payment. |
-| `StationRaid` | Arrival | Defend | Defeat 2 corporate ships (hunter AI) near the fleet. |
-| `Ambush` | Arrival | Combat | Defeat a rival fleet (hunter AI) that drops in near the fleet. |
-| `Depot` | Arrival | Combat | Destroy 2 defense platforms and a guard ship (two lines: a defeat targets one ship spawn). |
+| `Escort` | `chain_escort` | 2× money, 2× fame, 1× rep | Escort {value} to the jump point. Raiders wait on the way. |
+| `Extraction` | `chain_extraction` | 2× money, 2× fame, 1× rep | Destroy the escorts of {value} and keep the transport whole. Then get Okafor off it. |
+| `CourierHit` | `chain_courier_hit` | 1× money, 1× fame | Destroy the escorts of {value} and keep the transport whole. |
+| `Mine` | `chain_mine` | 2× money, 2× fame, 1× rep | Bring iron to the station before the time runs out. |
+| `SalvageRace` | `chain_salvage_race` | 2× money, 2× fame, 1× rep | Haul the processors of the cargo pod to the station before the rival crew gets them. |
+| `ClearRaiders` | `chain_clear_raiders` | 2× money, 2× fame, 1× rep | Destroy the raiders near the station. |
+| `BlackBox` | `chain_black_box` | 2× money, 2× fame, 1× rep | Destroy the drone that guards the wreck. Recover the flight recorder and hand it to the broker at the station. |
+| `StationRaid` | `chain_station_raid` | 1× money, 1× fame | Corporate ships came for the vault. Destroy them. |
+| `Ambush` | `chain_ambush` | 1× money, 1× fame | A corporate ship dropped in to take the vault. Destroy it. |
+| `Depot` | `chain_depot` | 1× money, 1× fame | Destroy the corporate supply depot: its defense platforms and its guard. |
+<!-- END GENERATED: chains-stage-missions -->
 
 Contract terms (spec 164): each Station stage has `Terms` (a `HotCargoContract`), so the same mission can cost differently in two chains. Return and Arrival missions carry zero terms.
 

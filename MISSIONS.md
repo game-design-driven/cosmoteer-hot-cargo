@@ -2,7 +2,59 @@
 
 Mission spawners can name the mod's own ship designs like vanilla ships (spec 76): `Ship = hc_<design>`, or `ShipCriteria { UseLocalFactionWeights = true; Tags = [hc_<design>] }` for the local faction's copy. A name that no built-in ship has is a content error at load.
 
-`spec/24-mechanics-missions.md` holds the numbered requirements. This file describes how each mission plays. Numbers are defaults. The `Mechanics` section of `tunables.rules` holds the live numbers. Rewards are in the mission content files (`mod/content/Missions/`).
+`spec/24-mechanics-missions.md` holds the numbered requirements. This file describes how each mission plays. The catalog tables below are generated from `mod/content/` (`python3 tools/gen-catalog-docs.py`). The `Mechanics` section of `tunables.rules` holds the live numbers.
+
+## Catalog
+
+<!-- BEGIN GENERATED: missions-catalog — tools/gen-catalog-docs.py (do not edit by hand) -->
+### Board missions
+
+| Mission | ID | Offer | Pay | Contract terms |
+|---|---|---|---|---|
+| Blind Courier | `blind_courier` | Stations (trade station), 50% | 2× money, 2× fame, 2× rep | trail 0.5 |
+| Claim Jumpers | `claim_jumpers` | Stations (trade station), 50% (`Mechanics.MiningGuardChance`) | 2× money, 3× fame, 2× rep | free, rival `ore_claims`, informant 5% |
+| Convoy Duty | `convoy` | Stations (trade station), 50% | 2× money, 2× fame, 2× rep, escort heat cut | trail 0.5 |
+| Discreet Bounty | `shady_bounty` | Bounties (trade station), 50% (`Missions.ShadyOfferChance`) | 2× (`Missions.ShadyRewardFactor`) money, 1× fame | fee 0.5, heat +4 |
+| Drone Siege | `drone_siege` | Stations (trade station), 50% (`Mechanics.DroneSiegeChance`) | 2× money, 3× fame, 2× rep | free |
+| Joint Strike | `joint_strike` | Faction wars (trade station), 50% | 2× money, 2× fame, 3× rep | free, heat +5 |
+| Listening Post | `listening_post` | Stations (trade station), 50% (`Mechanics.ListeningPostChance`) | 2× money, 3× fame, 2× rep | free, heat +3, informant 10% |
+| Mining Escort | `mining_escort` | Stations (trade station), 50% (`Mechanics.MiningEscortChance`) | 2× money, 3× fame, 2× rep | free, trail 0.5, rival `ore_claims`, informant 5% |
+| Prototype Retrieval | `prototype` | Bounties (trade station), 50% (`Mechanics.PrototypeChance`) | 2× money, 2× fame | fee 0.3, heat +5, informant 10% |
+| Repossession | `repossession` | Bounties (trade station), 50% (`Mechanics.CaptureChance`) | 2× money, 2× fame | fee 0.4, heat +4, rival `salvage_rights`, informant 10% |
+| Rumoured Stash | `rumoured_stash` | Bounties (trade station), 50% (`Stash.OfferChance`) | — | fee 0.2, heat +2 |
+| Salvage Rights | `salvage_rights` | Stations (trade station), 50% (`Mechanics.TowChance`) | 1.25× money, 1× fame, 2× rep | free, rival `salvage_rights` |
+| Storm Survey | `survey` | Stations (trade station), 50% (`Mechanics.SurveyChance`) | 1.25× money, 1× fame, 1× rep | free, trail 0.5 |
+| Sunside Ore | `sun_mining` | Deliveries (trade station), 50% (`Mechanics.SunMiningChance`) | 1.25× money, 1× fame, 1× rep | free, rival `ore_claims`, informant 5% |
+
+### World archetype missions
+
+| Mission | ID | Offer | Pay | Contract terms |
+|---|---|---|---|---|
+| Close the Pass | `close_pass` | Faction wars (trade station), 60%, `hc_mining_belt` | 2× money, 2× fame, 3× rep | free, heat +6, informant 10% |
+| Hold the Pass | `hold_pass` | Faction wars (trade station), 75%, `hc_mining_belt` | 2× money, 2× fame, 3× rep | free, heat +6, informant 10% |
+| Raid the Lair | `lair_raid` | Bounties (trade station), 100%, `hc_deep_space` | 2.5× money, 2× fame, 3× rep | free, heat +4, informant 20% |
+| Sundive | `sundive` | Exploration (trade station), 80%, `hc_solar_zone` | 3× money, 1.5× fame, 2× rep | fee 0.3, heat +2, trail 0.5, informant 5% |
+
+### Debt and special board slots
+
+| Mission | ID | Offer | Pay | Contract terms |
+|---|---|---|---|---|
+| Collect a Debt | `debt_collect` | Bounties (slot `Debt.Collect`) | 1.5× (`Debt.CollectRewardFactor`) money, 1× fame | free, heat +2 |
+
+### Event, station-visit, and slot missions
+
+| Mission | ID | Offer | Pay | Contract terms |
+|---|---|---|---|---|
+| Bounty Hunters | `bounty_hunters` | From event outcome | 1× money | free, trail 0 |
+| Courier Job | `courier` | Station visit (Deliveries, 50% (`Events.CourierChance`)) | 1.25× money, 1× fame | free, heat +3, trail 0.5, informant 15% |
+| Deliver the tech to the Buyer | `buyer` | Slot `Journey.Buyer` | — | default |
+| Freighter Under Fire | `freighter_siege` | From event outcome | 2× money, 2× fame, 2× rep | free, trail 0 |
+| Off the Books | `off_books` | Slot `OffBooks.Meet` | — | free, trail 0 |
+| Rescue Tow | `rescue_tow` | Slot `Rescue.Tow` | — | free, trail 0 |
+| Rival Crew | `rivals` | From event outcome | 1× money | free, trail 0 |
+| Rival Crew | `rivals_return` | From event outcome | 1.5× money | free, trail 0 |
+| Tow Job | `tow_job` | From event outcome | 1× money, 1× fame, 2× rep | free, trail 0 |
+<!-- END GENERATED: missions-catalog -->
 
 ## Escorts
 
@@ -18,19 +70,7 @@ Spec 24 (requirements 2430 to 2434). Sometimes a distress call comes after you a
 
 ## Mechanics missions
 
-These missions use the game's own systems: building, tractor beams, mining, crew, surrender, sensors and careful targeting. Each one shows up in half of the systems (`Mechanics.<Name>Chance`, 50 %; BALANCE.md, finding 10). The Mining Escort also needs an asteroid field without pirates or platforms. Rewards use the vanilla tier tables, so the pay rises with the sector tier. The table shows each reward as a multiple of a standard vanilla mission.
-
-| Mission | Offered at | Money | Fame | Contract terms |
-|---|---|---|---|---|
-| Drone Siege | Stations | 2× | 3× (no kill fame) | free |
-| Prototype Retrieval | Bounties | 2× | 2× | fee 0.3, heat +5, informant 10 % |
-| Sunside Ore | Deliveries | 1.25× plus ore sales | 1× | free, rival `ore_claims`, informant 5 % |
-| Salvage Rights | Stations | 1.25× | 1× | free, rival `salvage_rights` |
-| Repossession | Bounties | 2× | 2× | fee 0.4, heat +4, rival `salvage_rights`, informant 10 % |
-| Storm Survey | Stations | 1.25× | 1× | free, trail weight 0.5 |
-| Claim Jumpers | Stations | 2× | 3× (no kill fame) | free, rival `ore_claims`, informant 5 % |
-| Listening Post | Faction wars | 2×, more with intensive scans | 3× (no kill fame) | heat +3, informant 10 % |
-| Mining Escort | Stations | 2× | 3× (no kill fame) | free, trail weight 0.5, rival `ore_claims`, informant 5 % |
+These missions use the game's own systems: building, tractor beams, mining, crew, surrender, sensors and careful targeting. Each one shows up in half of the systems (`Mechanics.<Name>Chance`, 50 %; BALANCE.md, finding 10). The Mining Escort also needs an asteroid field without pirates or platforms. Rewards use the vanilla tier tables, so the pay rises with the sector tier. See the generated Catalog tables above for exact offers, pay multiples, and contract terms.
 
 The contract terms are `HotCargoContract` entries in each mission's rewards (the economy area reads them). The fee is in units of a standard mission's pay at the mission's tier.
 
@@ -79,10 +119,6 @@ The Rumoured Stash has no station step: what you find is the pay. A found stash 
 
 ## Debt missions
 
-Spec 55 (requirements 1420 to 1422). They exist only while the players owe a faction (section 55).
-
-| Mission | Offered at | Money | Fame | Contract terms |
-|---|---|---|---|---|
-| Collect a Debt | A trade station of the lender, once in each system | 1.5×, always off the debt | 1× | free, heat +2 |
+Spec 55 (requirements 1420 to 1422). They exist only while the players owe a faction (section 55). See `Collect a Debt` in the Catalog above.
 
 Any mission of the lender's faction pays off the debt instead of money with chance `Debt.MissionPayoffChance` (35 %). Its money line shows it.
