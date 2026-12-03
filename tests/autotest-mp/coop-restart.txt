@@ -1,26 +1,25 @@
 # Co-op session: a new run after a restart starts in sync (spec 60, 504). Short on purpose: it repeats the start of a new co-op run
 # three times. The host's tunables differ from the defaults, so a machine that applies them at another tick desyncs at once.
-# Queue run 45384440792: the first state hash after mprestart differed and the game resynced. See coop-core.txt for "as 1" and "on 1".
+# Queue run 45384440792: the first state hash after mprestart differed and the game resynced.
 tunablesfile Heat { HeatPerGameMinute = 30 }  Events { Enabled = false }
 mphost {PORT}
 mpstart {PLAYERS}
-# The player ships take no damage and lose no crew (SessionRulesModel.ShieldProblem, #410): no step here tests who wins a fight.
 mp shieldplayers on
 
 step core.restart-sync
-# The same lines as the start of tech.move in coop-economy: sim inputs right after the new game starts.
+# Sim inputs right after each new game starts.
 mprestart
 mp godmode off
 mp ev_set Enabled false
 as 1 heat 5
 mp heat 3
-wait 3
+mp_sync
 on 1 waitfor heatperminute == 30 30
 expect heatperminute == 30
 mprestart
 mp godmode off
 as 1 heat 5
-wait 3
+mp_sync
 on 1 waitfor heatperminute == 30 30
 mprestart
 on 1 waitfor heatperminute == 30 30

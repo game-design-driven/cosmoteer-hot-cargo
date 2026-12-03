@@ -1,0 +1,90 @@
+# Co-op session: Convoy Duty escort ambush, Blind Courier lead, and Mayday distress fight.
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+mp maxhunters 0
+
+step missions.escort-ambush
+# Spec 1512, 1852, 1881, 1882, 1887-1892: Convoy Duty escort, ambush, alone raid, and Blind Courier follow in a clean world.
+mp ms_force convoy
+mp ms_goto
+pause off
+mp_sync
+waitfor ms_m_hailed == 1 60
+# The freighter came to the host's nearest ship. The client brings its own ship into comms reach first.
+as 1 ms_bring
+mp_sync
+on 1 ms_call
+on 1 comms_click Ready
+waitfor ms_m_waiting == 0 15
+on 1 waitfor ms_m_waiting == 0 15
+pause off
+waitfor paused == 0 10
+# Spec 1887: the freighter keeps the pace of the nearest player ship, so the players walk along behind it.
+mp hc_guard_walk 40
+mp_sync
+hc_mark
+ms_mark
+ms_diag walk
+waitfor ms_progress > 50 45
+# Just before the ambush point (EscortAmbushAt 0.3). The freighter flies on and springs the ambush itself.
+mp ms_advance 0.29
+mp hc_guard_walk 70
+pause off
+mp_sync
+ms_diag advance
+waitfor ms_progress > 150 15
+waitfor hc_escort_raiders >= 2 60
+on 1 waitfor hc_escort_raiders >= 2 60
+# Spec 1889: with the players right behind the freighter, every raider spawns live on both machines.
+expect hc_escort_raiders_frozen == 0
+on 1 expect hc_escort_raiders_frozen == 0
+mp hc_guard_walk 0
+# Spec 1881, 1882: both players leave the freighter. It holds alone, and its raid spawns at the same tick and place on both machines.
+mp ms_goto 1800
+pause off
+waitfor hc_guard_alone == 1 15
+on 1 waitfor hc_guard_alone == 1 15
+mp hc_guard_expose 59
+waitfor hc_guard_raiders >= 2 30
+on 1 waitfor hc_guard_raiders >= 2 30
+# Spec 1890 to 1892: the Blind Courier answers the client and follows the players on both machines.
+mp hc_guard_clear_raiders
+mp ms_force blind_courier
+waitfor ms_m_waiting == 1 20
+on 1 waitfor ms_m_waiting == 1 20
+mp hc_guard_goto
+pause off
+waitfor ms_m_hailed == 1 60
+as 1 ms_ready
+waitfor ms_m_waiting == 0 15
+on 1 waitfor ms_m_waiting == 0 15
+mp debt_kill_enemies
+mp ms_lead 150
+pause off
+mp_sync
+wait 2  # lint: let courier detect player within pace gap before moving to 350
+mp ms_lead 350
+pause off
+mp_sync
+ms_diag lead
+wait 4
+ms_diag lead
+waitfor ms_m_gap < 300 45
+on 1 waitfor ms_m_gap < 300 45
+wait 5  # lint: let courier keep following so state hash compares steady flight
+
+step missions.mayday
+# Spec 2434: the mayday starts in the sim on both machines, with the same victim and attackers, and ends the same way.
+mp hc_mayday_start
+waitfor hc_mayday_active == 1 15
+on 1 waitfor hc_mayday_active == 1 15
+waitfor hc_mayday_attackers >= 2 15
+on 1 waitfor hc_mayday_attackers >= 2 15
+mp hc_mayday_kill_attackers
+waitfor hc_mayday_done == 1 15
+on 1 waitfor hc_mayday_done == 1 15
+
+end

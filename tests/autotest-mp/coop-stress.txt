@@ -1,6 +1,5 @@
 # Co-op session: performance measure (spec 870 to 873). A heavy fight: the Strike stage with repeat waves, personalities, teams and
 # cover among rocks, 60 wrecks, events and diplomacy hails on. selfprof and frameprof run on both machines (SELFPROF and FRAMEPROF lines).
-# See coop-core.txt for "on 1" and steps.
 mphost {PORT}
 mpstart {PLAYERS}
 mp godmode on
@@ -19,14 +18,14 @@ mp heat 100
 step telemetry.stress
 selfprof on
 on 1 selfprof on
-wait 20
+wait 20  # lint: warmup window before resetting profiler
 selfprof reset
 on 1 selfprof reset
 # Spec 875: a profile measures play, so the test-only hash trail records nothing from here on (#367: it took 0.5 ms of each tick).
 hashtrail_mark
 frameprof on
 on 1 frameprof on
-wait 90
+wait 90  # lint: 90s profiling measurement window
 selfprof report coop
 frameprof report coop
 on 1 selfprof report client

@@ -1,0 +1,48 @@
+# Co-op session: per-player tech vault sales and loss screen on selling the last crate (spec 10, 17, 443, 1011).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode off
+mp shieldplayers on
+mp ev_set Enabled false
+
+step tech.trade-loss
+# Spec 17, 443, 1011: each player's starter ship has 2 vaults and a share of the tech (4 + 4, or 3 + 3 + 2 with 3 players);
+# each player sells from their own ship. The last sale loses the run for all.
+mp tech_set LossGraceSeconds 3
+expect vaulttech == 8
+@2p expect vaults == 4
+@3p expect vaults == 6
+expect vaultpaths == vaults
+expect noaccess == 0
+# The host money before the client sells: the client's sale must not change it.
+hc_mark
+mp tostation
+as 1 tostation
+@3p as 2 tostation
+mp_sync
+@2p on 1 tech sell 4
+@2p waitfor tech == 4 60
+@2p on 1 waitfor moneygain >= 60000 60
+@3p on 1 tech sell 3
+@3p waitfor tech == 5 60
+@3p on 1 waitfor moneygain >= 45000 60
+expect hc_money_gain == 0
+# The game drops a sale to a station tile that another sale in the same tick filled (MPMoveResourcesInput), so the sales take turns.
+@3p on 2 tech sell 2
+@3p waitfor tech == 3 60
+@2p tech sell 4
+@3p tech sell 3
+waitfor lost == 1 120
+expect tech == 0
+@2p expect moneygain >= 60000
+@3p expect moneygain >= 45000
+on 1 waitfor lost == 1 30
+# Spec 10: the loss has a score (the sales are in the money), and each machine shows one game-over screen with it, while the crew lives.
+expect score > 0
+wait 2
+expect end_screens == 1
+on 1 expect end_screens == 1
+expect end_screen_ok == 1
+on 1 expect end_screen_ok == 1
+
+end

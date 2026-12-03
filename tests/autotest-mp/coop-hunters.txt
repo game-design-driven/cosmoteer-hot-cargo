@@ -1,0 +1,28 @@
+# Co-op session: hunter spawn anchor near a player ship when fleets are split apart (spec 2241 to 2243).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+mp aiset FleeEnabled false
+mp aiset CallEnabled false
+mp dip_set DemandHailChance 0
+
+step hunters.anchor
+# Spec 2241 to 2243: the client flies 16,000 away from the host. A hunter wave spawns near one player ship, not at the
+# center between the fleets (far from both, where vanilla puts ships into stasis), so the hunters stay live.
+as 1 apart 16000
+mp_sync
+# The hunters take no damage until the checks: the step checks where they are, not who wins.
+mp shieldhunters on
+mp spawnstage Warning
+waitfor hunters >= 1 30
+# The stasis manager takes ships out of the live area within a few seconds.
+wait 8
+expect hunters >= 1
+expect hunterstasis == 0
+on 1 expect hunterstasis == 0
+mp shieldhunters off
+mp_sync
+
+end

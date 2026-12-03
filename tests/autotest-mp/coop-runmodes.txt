@@ -1,0 +1,30 @@
+# Co-op session: difficulty settings pressure sync (spec 680 to 685).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+mp maxhunters 4
+
+step runmodes.difficulty
+# Spec 680 to 685: the host changes the difficulty through the vanilla settings inputs. The client sees the same effective
+# heat rate, hunter count and tier, tech value and fees. The state hash compares the heat that time adds at the new rate.
+rm_difficulty very_hard slow scarce
+mp_sync
+rm_log host
+on 1 expect rm_heatrate > 1
+on 1 expect rm_ships > 1
+on 1 expect rm_tech < 1
+on 1 expect rm_techgap < 0.01
+on 1 expect pricegap == 0
+on 1 rm_log client
+# Two ships of the sector tier: the Warning response of the last sector (#19 removed the Patrol stage).
+mp stageset Warning EarlyScale 1
+mp spawnstage Warning
+waitfor hunters >= 1 30
+mp_sync
+rm_log host-after
+on 1 expect rm_tiers >= 1
+on 1 rm_log client-after
+
+end

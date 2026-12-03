@@ -1,0 +1,56 @@
+# Co-op session: host tunables menu edits, client read-only enforcement, and live tunables.rules reload.
+tunablesfile Heat { HeatPerGameMinute = 30; HeatCarryOverFraction = 0.5 }  Events { Enabled = false }
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+
+step tunablesmenu.host-edit
+# Spec 504: the host's menu change reaches the client through the tunables input. A menu edit keeps the file's other values.
+waitfor heatperminute == 30 30
+waitfor menu_ready == 1 30
+menu open
+expect menu_readonly == 0
+menu set Events.Enabled off
+menu set Heat.HeatPerGameMinute 45
+menu set Hunters.Stages[0].ShipCount 4
+menu close
+waitfor heatperminute == 45 30
+menu file has HeatPerGameMinute = 45
+menu file has HeatCarryOverFraction = 0.5
+menu value Heat.HeatCarryOverFraction == 0.5
+
+step tunablesmenu.client-readonly
+on 1 waitfor heatperminute == 45 30
+on 1 menu open
+on 1 expect menu_readonly == 1
+on 1 menu reject Heat.HeatPerGameMinute 10
+on 1 menu close
+on 1 menu value Hunters.Stages[0].ShipCount == 4
+on 1 menu value Heat.HeatCarryOverFraction == 0.5
+
+step tunablesmenu.file
+# Spec 60, 850: a change of the host's tunables.rules mid-run goes out as the tunables input, and every machine applies it
+# at the same tick. A bad file sends nothing. The client's own file has no effect.
+tunablesfile Events { Enabled = false }; Heat { HeatPerGameMinute = 50 }; Hunters { MaxLiveHunters = 7 }
+waitfor heatperminute == 50 30
+menu open
+menu shows Heat.HeatPerGameMinute 50
+menu close
+tunablesfile Heat { HeatPerGameMinute = 55; HeatCarryOverFraction = 2 }
+wait 3
+expect tunables_error == 1
+expect heatperminute == 50
+on 1 waitfor heatperminute == 50 30
+on 1 menu open
+on 1 expect menu_readonly == 1
+on 1 menu shows Heat.HeatPerGameMinute 50
+on 1 menu close
+on 1 menu value Hunters.MaxLiveHunters == 7
+on 1 tunablesfile Heat { HeatPerGameMinute = 99 }
+on 1 wait 3  # lint: let client file-watcher poll to confirm local file is ignored
+on 1 expect heatperminute == 50
+mp_sync
+expect heatperminute == 50
+
+end

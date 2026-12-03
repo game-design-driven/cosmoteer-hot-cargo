@@ -1,0 +1,43 @@
+# Co-op session: content missions — Rumoured Stash and Discreet Bounty trap (spec 2626, 2672, 2673).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+
+step content.stash
+# Spec 2626, 2672, 2673: a content mission on both machines. The offer and accept run in the sim on both; the step objective
+# runs in the sim tick, so both machines see the same step, outcome and state (MPHASH).
+mp ms_force rumoured_stash
+waitfor ms_active == 1 20
+on 1 waitfor ms_active == 1 30
+mp ms_use rumoured_stash
+mp ms_when hit 0
+mp ms_step
+waitfor ms_state == 1 30
+on 1 waitfor ms_state == 1 30
+expect ms_paid == 0
+on 1 expect ms_paid == 0
+mp ms_use any
+
+step missions.trap
+# A forced trap of the Discreet Bounty (content). The client kills the ambush; the survival pay pays both players.
+mp ms_force shady_bounty
+waitfor ms_active == 1 20
+on 1 waitfor ms_active == 1 30
+mp ms_when hit
+mp ms_step
+waitfor ms_spawned >= 3 20
+on 1 waitfor ms_spawned >= 3 30
+# The ambush can wait in stasis for some ticks after it spawns.
+waitfor ms_loaded >= 3 30
+on 1 waitfor ms_loaded >= 3 30
+hc_mark
+on 1 hc_mark
+as 1 ms_defeat corporate
+waitfor ms_paid == 1 30
+on 1 waitfor ms_paid == 1 30
+expect hc_money_gain > 0
+on 1 expect hc_money_gain > 0
+
+end
