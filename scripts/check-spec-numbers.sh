@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The spec number rules (tools/spec_refs.py check): unique section and requirement numbers, every requirement inside a block
-# of its own file in spec/blocks.txt, no overlapping blocks, and no reference to a requirement that does not exist.
+# The spec requirement ID rules (tools/spec_refs.py check): unique section numbers and requirement IDs,
+# new requirements use their file's S<section>-<n> prefix (plain numbers are frozen for legacy requirements),
+# and no reference names a requirement that does not exist.
 # Each problem line says how to fix it. Runs in CI (check.yml job spec-numbers, and pr-text through scripts/check-rules.sh).
 # Exit code 1 when a rule breaks.
 set -euo pipefail
