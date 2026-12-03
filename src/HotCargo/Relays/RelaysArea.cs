@@ -137,7 +137,7 @@ public static class RelaysArea
             if (runMap && Journey.RunMap.Band(next) <= Journey.RunMap.Band(node)) continue;
             if (run.State.VisitedNodes.Contains(next.UniqueID) || !s.Rolled.Add(next.UniqueID)) continue;
             if (step < t.MinSector || !Pursuit.Pacer.MayStart(run, Pursuit.PacedKinds.RelayLockdown)) return;
-            var rand = new FastRand((ulong)run.Mode.Init.RandSeed ^ 0x5245_4C41_5953UL, (ulong)next.UniqueID.GetHashCode());
+            var rand = new FastRand((ulong)run.Mode.Init.RandSeed ^ 0x5245_4C41_5953UL, (ulong)next.UniqueID.GetHashCode()); // determinism: ObjectID.GetHashCode is the deterministic object ID
             if (rand.Single() >= t.ChancePerSystem) continue;
             var kind = RelaysModel.PickKind(rand.Single(), t.ClosedWeight, t.FeeWeight, t.PiratesWeight, next.ControllingFaction is not null);
             if (kind == LockKind.None) continue;
@@ -213,7 +213,7 @@ public static class RelaysArea
         if (fleet is not { } f || gates.Count == 0) { Log.Info("relays: no relay or fleet for the guards; the relays open"); a.Open = true; return; }
         var at = gates.OrderBy(g => g.DetWorldCenter.DistanceSquaredTo(f)).ThenBy(g => g.GateID).First().DetWorldCenter;
         var before = SimQueries.TaggedShips(sim, GuardTag).Select(t => t.Id).ToHashSet();
-        Guards.Generator.Generate(sim, new FastRand((ulong)a.Node.GetHashCode(), 0x4755_4152_44UL), loadInstantly: true, rootLoc: at);
+        Guards.Generator.Generate(sim, new FastRand((ulong)a.Node.GetHashCode(), 0x4755_4152_44UL), loadInstantly: true, rootLoc: at); // determinism: ObjectID.GetHashCode is the deterministic object ID
         a.Guards = SimQueries.TaggedShips(sim, GuardTag).Select(t => t.Id).Where(id => !before.Contains(id)).Order().ToList();
         if (a.Guards.Count == 0) throw new InvalidOperationException("the relay guard spawner made no ships");
         Log.Info($"relays: {a.Guards.Count} pirate guards at the relay");

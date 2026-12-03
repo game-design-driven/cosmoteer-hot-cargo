@@ -80,7 +80,7 @@ public static class HeatZone
         {
             float deepest = 0f;
             string? name = null;
-            foreach (var ship in sim.Ships.LocalPlayerShips)
+            foreach (var ship in sim.Ships.LocalPlayerShips) // determinism: UI heat zone warning checks local player ships only
             {
                 float d = Depth(suns, ship.DetWorldCenter);
                 if (d > deepest) { deepest = d; name = Halfling.StringTools.EscapeForXml(ship.Metadata.PlainShipName); }

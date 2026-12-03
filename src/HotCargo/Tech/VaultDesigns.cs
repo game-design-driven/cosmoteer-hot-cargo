@@ -61,8 +61,8 @@ static class VaultDesigns
             _storageKept = ship is not null && StorageParts(ship) == storageBefore;
             _matches = false;
             if (ship is null) return;
-            double until = Halfling.App.Clock.Time.Seconds + PowerUpSeconds;
-            Autotest.WaitFor(() => Halfling.App.Clock.Time.Seconds >= until, PowerUpSeconds + 30, "vaultbuild power-up", () =>
+            double until = Halfling.App.Clock.Time.Seconds + PowerUpSeconds; // determinism: single-player dev build tool wait timer
+            Autotest.WaitFor(() => Halfling.App.Clock.Time.Seconds >= until, PowerUpSeconds + 30, "vaultbuild power-up", () => // determinism: single-player dev build tool wait timer
             {
                 _matches = ship.PhysicalMatchesBlueprints && ship.OptionalConstructionManager?.HasAnyNonRepairsQueued != true;
                 if (!_matches) Log.Info($"AUTOTEST vaultbuild mismatch: physical [{string.Join(" ", ship.Parts.UnmatchedParts.Select(p => $"{p.Rules.ID}@{p.Location}"))}] " +
@@ -201,8 +201,8 @@ static class VaultDesigns
             {
                 var (ship, line) = Build(b, file);
                 if (ship is null) { Add(b, rel, line); continue; }
-                double until = Halfling.App.Clock.Time.Seconds + PowerUpSeconds;
-                Autotest.WaitFor(() => Halfling.App.Clock.Time.Seconds >= until, PowerUpSeconds + 30, $"power-up of {rel}", () =>
+                double until = Halfling.App.Clock.Time.Seconds + PowerUpSeconds; // determinism: single-player dev build tool wait timer
+                Autotest.WaitFor(() => Halfling.App.Clock.Time.Seconds >= until, PowerUpSeconds + 30, $"power-up of {rel}", () => // determinism: single-player dev build tool wait timer
                 {
                     Add(b, rel, Finish(b, ship, file, dest, line));
                     Next(b);
@@ -259,7 +259,7 @@ static class VaultDesigns
             foreach (var t in techs) mode.Techs.UnlockTech(t.ID);
         }
         var near = Autotest.ActingShip(sim) ?? throw new InvalidOperationException("no player ship to build next to");
-        var ship = Ship.Load(bytes, name, b.Game.LocalPlayerIndex, spawnWithCrew: true, builtByPlayer: true, randSeed: 1UL);
+        var ship = Ship.Load(bytes, name, b.Game.LocalPlayerIndex, spawnWithCrew: true, builtByPlayer: true, randSeed: 1UL); // determinism: single-player dev build tool loads ship for local player
         ship.WorldCenter = Autotest.ClearSpotNear(sim, near.DetWorldCenter, near.WorldBoundingRadius + ship.WorldBoundingRadius + 500f, ship.WorldBoundingRadius);
         sim.Ships.Add(ship);
         // Runtime only, not saved with the design: no shot may break a part during the power-up, or the save draws a blueprint.

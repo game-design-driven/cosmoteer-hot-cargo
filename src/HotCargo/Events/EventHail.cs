@@ -145,7 +145,7 @@ public sealed class EventHailProvider : IHailProvider
         if (Run.Current is not { } run || caller.Sim is not { } sim) return;
         if (run.State.Events.Pending is { Carrier: { } carrier } p && carrier == callee.UniqueID)
         {
-            var view = EventView.Pending(run, sim, p, run.Game.LocalPlayerIndex);
+            var view = EventView.Pending(run, sim, p, run.Game.LocalPlayerIndex); // determinism: event comms page view for the local player only
             page.AddText($"<b>{view.Title}</b>\n{view.Body}");
             // Shared choices: the comms tab shows co-op hovers and votes, and sends the shared choice input with this page's serial.
             page.Shared = (EventsChoiceDomain.Name, p.Serial);

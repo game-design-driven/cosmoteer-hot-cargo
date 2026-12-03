@@ -53,7 +53,7 @@ public static class ContractBook
         var rules = m.Rewards.OfType<ContractTermsCarrier>().FirstOrDefault();
         string metatype = m.MetatypeID.ToString();
         var meta = t.Metatypes.FirstOrDefault(x => x.Metatype == metatype);
-        var r = new FastRand(0x4843_434F_4E54_5241UL ^ (uint)m.MissionID.GetHashCode());
+        var r = new FastRand(0x4843_434F_4E54_5241UL ^ (uint)m.MissionID.GetHashCode()); // determinism: ObjectID.GetHashCode is the deterministic object ID
         // Fixed draw order, so a tunables change moves values but not which offers are paid.
         float feeRoll = r.Single(), feeUnits = r.Single(new Range<float>(t.FeeMin, t.FeeMax));
         float informantRoll = r.Single(), informantChance = r.Single(new Range<float>(t.InformantChanceMin, t.InformantChanceMax));
@@ -203,7 +203,7 @@ public static class ContractBook
             return mine.Contains(of) || theirs.Contains(mf);
         }
         Mission? rival = earlier.FirstOrDefault(o => Free(o) && Conflict(o));
-        if (rival is null && new FastRand(0x5249_5641_4CUL ^ (uint)m.MissionID.GetHashCode()).Single() < run.T.Contracts.RivalPairChance)
+        if (rival is null && new FastRand(0x5249_5641_4CUL ^ (uint)m.MissionID.GetHashCode()).Single() < run.T.Contracts.RivalPairChance) // determinism: ObjectID.GetHashCode is the deterministic object ID
             rival = earlier.FirstOrDefault(Free);
         if (rival is null) return;
         string group = $"pair-{m.MissionID}";

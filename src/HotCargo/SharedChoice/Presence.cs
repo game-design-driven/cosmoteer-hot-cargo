@@ -53,16 +53,16 @@ public static class Presence
     public static void Report(string domain, int serial, int option)
     {
         _want = new(domain, serial, ForcedOption ?? option);
-        _wantAt = App.Clock.Time.Seconds;
+        _wantAt = App.Clock.Time.Seconds; // determinism: UI hover presence send timestamp only
     }
 
     /// <summary>The hovers of the other players on a page, in a stable order.</summary>
     public static IReadOnlyList<Hover> Others(Run run, string domain, int serial)
     {
         if (!run.IsMultiplayer) return [];
-        double now = App.Clock.Time.Seconds;
+        double now = App.Clock.Time.Seconds; // determinism: UI hover presence expiry check only
         float expiry = run.T.SharedChoice.PresenceExpirySeconds;
-        var local = run.Game.NetManager.LocalPlayerID;
+        var local = run.Game.NetManager.LocalPlayerID; // determinism: UI hover hides local player's own hover
         return Remote.Values
             .Where(h => h.Player != local && h.Domain == domain && h.Serial == serial && h.Option >= 0 && now - h.SeenAt <= expiry)
             .OrderBy(h => h.Player)
@@ -79,7 +79,7 @@ public static class Presence
     static void Flush()
     {
         if (Run.Current is not { IsMultiplayer: true } run || !Attach(run.Game) || _send is null) return;
-        double now = App.Clock.Time.Seconds;
+        double now = App.Clock.Time.Seconds; // determinism: UI hover presence send rate limit only
         // Flush runs once or more per frame (once per input tick in co-op); a report holds between the dialog's updates.
         var want = now - _wantAt <= Math.Max(2 * run.T.Ux.HudRefreshSeconds, 0.1) ? _want : Target.None;
         var t = run.T.SharedChoice;
@@ -110,5 +110,5 @@ public static class Presence
     }
 
     static void OnHover(string domain, int serial, int option, RpcInfo info) =>
-        Remote[info.SenderID] = new Hover(info.SenderID, domain ?? "", serial, option, App.Clock.Time.Seconds);
+        Remote[info.SenderID] = new Hover(info.SenderID, domain ?? "", serial, option, App.Clock.Time.Seconds); // determinism: UI hover presence receive timestamp only
 }

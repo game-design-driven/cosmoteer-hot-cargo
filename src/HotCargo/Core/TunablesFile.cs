@@ -101,8 +101,8 @@ public static class TunablesFile
 
     public static bool ChangedSinceLastRead()
     {
-        if (DateTime.UtcNow < _nextPoll) return false;
-        _nextPoll = DateTime.UtcNow.AddSeconds(1);
+        if (DateTime.UtcNow < _nextPoll) return false; // determinism: host file poll rate limit; changes reach sim via MPInput
+        _nextPoll = DateTime.UtcNow.AddSeconds(1); // determinism: host file poll rate limit; changes reach sim via MPInput
         return File.Exists(FilePath) && File.GetLastWriteTimeUtc(FilePath) != _lastWrite;
     }
 

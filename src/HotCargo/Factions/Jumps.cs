@@ -116,7 +116,7 @@ static class Jumps
                 if (game.DestinationMapNode.Confirmed is { } dest)
                 {
                     game.Map.GetTotalFtlJumpFuelCost(ready, dest, out bool canAfford, out _);
-                    __instance._jumpBtn.SelfInputActive = canAfford && !game.PlayersReadyToJump.Contains(game.NetManager.LocalPlayerID)
+                    __instance._jumpBtn.SelfInputActive = canAfford && !game.PlayersReadyToJump.Contains(game.NetManager.LocalPlayerID) // determinism: jump button UI state for the local player only
                         && game.Sim.Ships.HumanPlayerSignificantShips.Any(s => s.Ftl.IsReadyToJump);
                 }
             });

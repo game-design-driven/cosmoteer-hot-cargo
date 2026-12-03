@@ -41,7 +41,7 @@ internal sealed class RelayHail : IHailProvider
         if (page.Shared is { } owner && owner.Domain != RelayChoiceDomain.Name) return;
         var a = RelaysArea.ActiveHere(run) ?? throw new InvalidOperationException("relay page without a lockdown");
         int serial = RelayChoiceDomain.Serial(callee);
-        int player = run.Game.LocalPlayerIndex;
+        int player = run.Game.LocalPlayerIndex; // determinism: comms page view for the local player only
         page.Shared = (RelayChoiceDomain.Name, serial);
         if (a.Kind == LockKind.Fee)
         {

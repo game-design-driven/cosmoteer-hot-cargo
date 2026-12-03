@@ -77,7 +77,7 @@ public sealed class DebtHailProvider : IHailProvider
             int price = DebtHelp.Price(run, help);
             string helpers = Lenders.Name(help.Faction);
             page.AddText(DebtArea.Format("HelpAskFmt", helpers, DebtModel.Percent(1f - share), DebtModel.Percent(share), Money(price)));
-            long cash = run.Game.GetPlayerState(run.Game.LocalPlayerIndex, deterministic: true).Money;
+            long cash = run.Game.GetPlayerState(run.Game.LocalPlayerIndex, deterministic: true).Money; // determinism: comms choice affordability for the local player only
             page.AddChoice(DebtArea.Format("HelpPayFmt", Money(price)), DebtModel.Option(DebtChoice.HelpPay, 0), active: cash >= price, close: true);
             page.AddChoice(DebtArea.Format("HelpTabChoiceFmt", DebtArea.DebtMoney(price), helpers), DebtModel.Option(DebtChoice.HelpTab, 0), close: true);
             bool works = DebtModel.ClaimWorks(share, t.ClaimMaxShare);
@@ -97,7 +97,7 @@ public sealed class DebtHailProvider : IHailProvider
                 name, Ratio(t.HostileRatio)));
         page.AddText(DebtArea.Format("BalanceFmt", DebtArea.DebtMoney(d.Balance), name, Ratio(Lenders.Ratio(d)), Percent(t.InterestRate * d.RateFactor),
             Pursuit.PursuitModel.Clock(Math.Max(0, d.NextInterestAt - run.State.GameSeconds))));
-        long money = run.Game.GetPlayerState(run.Game.LocalPlayerIndex, deterministic: true).Money;
+        long money = run.Game.GetPlayerState(run.Game.LocalPlayerIndex, deterministic: true).Money; // determinism: comms payoff range for the local player only
         if (DebtModel.PayRange(d.Balance, money, t.PayStepShare) is { } range)
         {
             long balance = d.Balance;

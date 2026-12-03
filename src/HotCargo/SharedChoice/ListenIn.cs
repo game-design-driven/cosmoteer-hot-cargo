@@ -52,7 +52,7 @@ public static class ListenIn
     /// </summary>
     static string PlayerName(Run run, int playerIndex, bool othersOnly = false)
     {
-        var local = run.Game.NetManager.LocalPlayerID;
+        var local = run.Game.NetManager.LocalPlayerID; // determinism: UI listen-in label for the local player only
         var names = run.Game.HumanPlayersByID.Where(kv => kv.Value == playerIndex && !(othersOnly && kv.Key == local)).Select(kv => kv.Key).Order()
             .Select(id => SharedChoices.PlayerName(run, id)).ToList();
         return names.Count > 0 ? string.Join(", ", names) : SharedChoices.Text("SomePlayer");
@@ -62,7 +62,7 @@ public static class ListenIn
     internal static List<Hail<Ship, ObjectID>> Hails(Run run)
     {
         if (!run.IsMultiplayer || run.Game.Sim is not { Mode: CareerSimModeManager mode }) return [];
-        int local = run.Game.LocalPlayerIndex;
+        int local = run.Game.LocalPlayerIndex; // determinism: UI listen-in window list for the local player only
         bool shared = run.Game.HumanPlayersByID.Values.Count(i => i == local) > 1;
         var comms = mode.OpenComms.SelectMany(kv => kv.Value.Select(caller => new OpenComm<Ship, ObjectID>(
             caller, kv.Key, caller.UniqueID, kv.Key.UniqueID, caller.Metadata.PlayerIndex,
@@ -96,7 +96,7 @@ public static class ListenIn
         if (role == HailRole.Join)
         {
             run.Game.Gui.FloatingWindows.AddChild(new CommWindow(run.Game, hail.Caller, hail.Callee));
-            Log.Info($"listen-in: player {run.Game.LocalPlayerIndex} joins the hail with {hail.Callee.Metadata.PlainShipName}");
+            Log.Info($"listen-in: player {run.Game.LocalPlayerIndex} joins the hail with {hail.Callee.Metadata.PlainShipName}"); // determinism: UI listen-in log line only
             return;
         }
         if (WindowOf(hail.Caller, hail.Callee) is { } open) { open.Unparent(); return; }
@@ -105,7 +105,7 @@ public static class ListenIn
         Windows.Add(window, new Listen(hail.Caller, hail.Callee, speaker));
         window.TitleText = SharedChoices.Format("ListenTitleFmt", hail.Callee.Metadata.PlainShipName);
         run.Game.Gui.FloatingWindows.AddChild(window);
-        Log.Info($"listen-in: player {run.Game.LocalPlayerIndex} listens to {speaker} and {hail.Callee.Metadata.PlainShipName}");
+        Log.Info($"listen-in: player {run.Game.LocalPlayerIndex} listens to {speaker} and {hail.Callee.Metadata.PlainShipName}"); // determinism: UI listen-in log line only
     }
 
     /// <summary>Each UI frame: the list of listen buttons above the comms button.</summary>
@@ -141,7 +141,7 @@ public static class ListenIn
         }
         var hails = Hails(run);
         if (hails.Count != _shown.Count)
-            Log.Info($"listen-in: player {game.LocalPlayerIndex} sees {hails.Count} hail(s): " +
+            Log.Info($"listen-in: player {game.LocalPlayerIndex} sees {hails.Count} hail(s): " + // determinism: UI listen-in log line only
                      string.Join(", ", hails.Select(h => $"{h.Role} player {h.Comm.CallerPlayer} with {h.Comm.Callee.Metadata.PlainShipName}")));
         _shown = hails;
         _bar.SelfActive = _shown.Count > 0 && game.MapDisplayFactor < 1f;
@@ -220,7 +220,7 @@ public static class ListenIn
         bool speakerOpen = w.SimMode.OpenComms.TryGetValue(l.Callee, out var callers) && callers.Contains(l.Caller);
         if (!speakerOpen && l.ClosedAt is null)
         {
-            l.ClosedAt = App.Clock.Time.Seconds;
+            l.ClosedAt = App.Clock.Time.Seconds; // determinism: UI listen-in window linger timer only
             w.TitleText = SharedChoices.Format("ListenClosedFmt", l.Speaker);
         }
         if (speakerOpen && l.ClosedAt is not null)
@@ -229,7 +229,7 @@ public static class ListenIn
             l.ClosedAt = null;
             w.TitleText = SharedChoices.Format("ListenTitleFmt", l.Callee.Metadata.PlainShipName);
         }
-        if (ListenInModel.CloseNow(l.ClosedAt, App.Clock.Time.Seconds, run.T.SharedChoice.ListenLingerSeconds)) { w.SelfActive = false; return; }
+        if (ListenInModel.CloseNow(l.ClosedAt, App.Clock.Time.Seconds, run.T.SharedChoice.ListenLingerSeconds)) { w.SelfActive = false; return; } // determinism: UI listen-in window linger timer only
         _dialogueOnly = true;
         try { if (!w.UpdateTabs()) w.SelfActive = false; }
         finally { _dialogueOnly = false; }

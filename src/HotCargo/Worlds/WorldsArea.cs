@@ -43,7 +43,7 @@ public static class WorldsArea
         // async void: an exception here would end the game, so it reports instead.
         try
         {
-            await App.Clock.UntilElapsed(run.T.Worlds.ArrivalLineDelaySeconds);
+            await App.Clock.UntilElapsed(run.T.Worlds.ArrivalLineDelaySeconds); // determinism: UI arrival line display delay only
             if (Run.Current != run) return;
             UxKit.CenterText(run.Game, center);
             UxKit.ChatLine(run.Game, line);

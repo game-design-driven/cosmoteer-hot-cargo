@@ -137,7 +137,7 @@ public sealed class Hacker : IHailProvider, ISharedChoiceDomain
         double left = Math.Max(0, run.State.Pursuit.HackerLeaveAt - run.State.GameSeconds);
         page.Shared = (DomainName, Serial(callee));
         page.AddText(PursuitText.Format("HackerOfferFmt", minutes, price.ToString("N0"), PursuitModel.Clock(left)));
-        bool canPay = Diplomacy.Situation.CanPay(run, run.Game.LocalPlayerIndex, price);
+        bool canPay = Diplomacy.Situation.CanPay(run, run.Game.LocalPlayerIndex, price); // determinism: comms choice affordability for the local player only
         page.AddChoice(PursuitText.Format("HackerPayFmt", price.ToString("N0"), minutes), OptionPay, active: canPay,
             tooltip: canPay ? null : PursuitText.Text("HackerNoMoney"));
         page.AddChoice(PursuitText.Text("HackerDecline"), OptionDecline, close: true);

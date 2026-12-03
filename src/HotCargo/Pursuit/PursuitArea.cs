@@ -197,7 +197,7 @@ public static class PursuitArea
             int money = int.Parse(arg, CultureInfo.InvariantCulture);
             foreach (int p in R().Game.HumanPlayersIndexes) { var ps = R().Game.GetPlayerState(p, deterministic: true); ps.AddMoney(money - ps.Money); }
         };
-        Autotest.Commands["pu_money"] = _ => _moneyMark = R().Game.GetPlayerState(R().Game.LocalPlayerIndex, deterministic: true).Money;
+        Autotest.Commands["pu_money"] = _ => _moneyMark = R().Game.GetPlayerState(R().Game.LocalPlayerIndex, deterministic: true).Money; // determinism: autotest command records local player money
 
         Autotest.Fields["pu_scouts"] = () => R().State.Pursuit.Scouts.Count;
         Autotest.Fields["pu_scoutdist"] = () => R().State.Pursuit.Scouts.FirstOrDefault() is { } s && Sim().Ships[s.Ship] is { } sh ? sh.DetWorldCenter.DistanceTo(s.RelayAt) : -1;
@@ -213,7 +213,7 @@ public static class PursuitArea
         Autotest.Fields["pu_hacker_done"] = () => R().State.Pursuit.HackerDone ? 1 : 0;
         Autotest.Fields["pu_hacker_buttons"] = () => _hackerButtons;
         Autotest.Fields["pu_hacker_price"] = () => Hacker.Price(R());
-        Autotest.Fields["pu_moneyspent"] = () => _moneyMark - R().Game.GetPlayerState(R().Game.LocalPlayerIndex, deterministic: true).Money;
+        Autotest.Fields["pu_moneyspent"] = () => _moneyMark - R().Game.GetPlayerState(R().Game.LocalPlayerIndex, deterministic: true).Money; // determinism: autotest field reads local player money
         Autotest.Fields["pu_ramp"] = () => Director.RampFactor(R());
         Autotest.Fields["pu_fleet"] = () => Director.FleetFactor(R(), Sim());
         Autotest.Fields["pu_interval"] = () => Director.IntervalFactor(R());

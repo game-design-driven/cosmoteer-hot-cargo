@@ -56,8 +56,8 @@ public static class Hints
     internal static void OnFrame(Run run)
     {
         if (!_validated) { _validated = true; Errors.Guard("onboarding pages", Validate); }
-        if (!TutorialsOn(run) || App.Clock.Time.Seconds < _nextCheck) return;
-        _nextCheck = App.Clock.Time.Seconds + 0.25;
+        if (!TutorialsOn(run) || App.Clock.Time.Seconds < _nextCheck) return; // determinism: UI hint check poll interval only
+        _nextCheck = App.Clock.Time.Seconds + 0.25; // determinism: UI hint check poll interval only
         foreach (var hint in All)
         {
             var page = Page(hint.PageId);

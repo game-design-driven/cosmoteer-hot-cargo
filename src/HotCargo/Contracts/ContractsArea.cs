@@ -131,7 +131,7 @@ public static class ContractsArea
         {
             var m = Picked();
             var ship = StationOf(m);
-            _markedMoney = R().Game.LocalPlayerMoney;
+            _markedMoney = R().Game.LocalPlayerMoney; // determinism: autotest money mark for local player
             _markedNotices = ContractBook.RivalNotices;
             R().Game.NetManager.EnqueueInput(new CommMissionsTab.MPAcceptMissionInput(CommMissionsTab.MissionSourceType.Ship, ship, m));
             Autotest.Wait(2);
@@ -161,7 +161,7 @@ public static class ContractsArea
         // contract_set <ContractsTunables field> <value>: changes a live tunable for this run. Test only.
         Autotest.Commands["contract_set"] = arg => Autotest.SetField(R().T.Contracts, arg);
         Autotest.Commands["contract_money"] = arg => R().Game.GetPlayerState(Autotest.ActingPlayerIndex, deterministic: true).AddMoney(int.Parse(arg, CultureInfo.InvariantCulture));
-        Autotest.Commands["money_mark"] = _ => _markedMoney = R().Game.LocalPlayerMoney;
+        Autotest.Commands["money_mark"] = _ => _markedMoney = R().Game.LocalPlayerMoney; // determinism: autotest command records local player money
         Autotest.Commands["heat_mark"] = _ => _markedHeat = R().State.Heat;
         // Pairs the picked offer with the first other contract offer in this system, as the scan would. Test setup only.
         Autotest.Commands["contract_make_rival"] = _ =>
@@ -250,8 +250,8 @@ public static class ContractsArea
         Autotest.Fields["heat_change"] = () => R().State.Heat - _markedHeat;
         Autotest.Fields["contract_trail_heat"] = () => ContractBook.TrailHeatAdded;
         // Money change since contract_accept plus the saved fee: 0 when exactly the fee was paid.
-        Autotest.Fields["contract_fee_diff"] = () => R().Game.LocalPlayerMoney - _markedMoney + (ContractBook.Find(R(), Picked())?.Fee ?? 0);
-        Autotest.Fields["contract_money_change"] = () => R().Game.LocalPlayerMoney - _markedMoney;
+        Autotest.Fields["contract_fee_diff"] = () => R().Game.LocalPlayerMoney - _markedMoney + (ContractBook.Find(R(), Picked())?.Fee ?? 0); // determinism: autotest field reads local player money
+        Autotest.Fields["contract_money_change"] = () => R().Game.LocalPlayerMoney - _markedMoney; // determinism: autotest field reads local player money
         // Spec 103: 1 when the picked offer's accept button names its rival (the button text, as the comms tab shows it).
         Autotest.Fields["contract_accept_rival"] = () =>
             ContractBook.RivalsOf(R(), Sim(), Picked()) is [var (rival, _), ..] && ContractsUi.AcceptButtonPatch.State(Picked()).Text is { } text
@@ -264,12 +264,12 @@ public static class ContractsArea
             return g.Length == 0 ? -1 : ContractBook.Offers(Sim()).Count(o => o.Mission != Picked() && ContractBook.Find(R(), o.Mission)?.RivalGroup == g);
         };
         Autotest.Fields["contract_bonus_payer"] = () => Picked().Rewards.OfType<ContractBonusReward>().Single().PayerIndex;
-        Autotest.Fields["contract_bonus_payer_local"] = () => Picked().Rewards.OfType<ContractBonusReward>().Single().PayerIndex == R().Game.LocalPlayerIndex ? 1 : 0;
+        Autotest.Fields["contract_bonus_payer_local"] = () => Picked().Rewards.OfType<ContractBonusReward>().Single().PayerIndex == R().Game.LocalPlayerIndex ? 1 : 0; // determinism: autotest field compares reward payer with local player
         Autotest.Fields["contract_bonus_given"] = () => _bonusGiven;
         // Gives the picked contract's bonus now, as completion would, and remembers money first (contract_money_change).
         Autotest.Commands["contract_give_bonus"] = _ =>
         {
-            _markedMoney = R().Game.LocalPlayerMoney;
+            _markedMoney = R().Game.LocalPlayerMoney; // determinism: autotest command records local player money
             Picked().Rewards.OfType<ContractBonusReward>().Single().GiveReward(R().Game);
             _bonusGiven++;
         };

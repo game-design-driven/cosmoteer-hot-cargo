@@ -97,7 +97,7 @@ public static class EventsArea
             var p = run.State.Events.Pending ?? throw new InvalidOperationException("no pending event");
             var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             int choice = parts[0] == "last" ? EventLibrary.Get(p.EventId).Choices.Length - 1 : Int(parts[0]) - 1;
-            if (parts.Length > 1) EventRunner.Choose(run, RequireSim(), run.Game.LocalPlayerIndex, p.Serial, choice, Int(parts[1]) - 1);
+            if (parts.Length > 1) EventRunner.Choose(run, RequireSim(), run.Game.LocalPlayerIndex, p.Serial, choice, Int(parts[1]) - 1); // determinism: autotest command acting as local player
             else run.Game.NetManager.EnqueueInput(EventsChoiceDomain.Pick(p.Serial, choice));
             Autotest.Wait(2);
         };
@@ -204,7 +204,7 @@ public static class EventsArea
             var page = CurrentView();
             if (page is null) { Log.Info("AUTOTEST EVENT VIEW: none"); return; }
             var r = RequireRun();
-            Log.Info($"AUTOTEST EVENT VIEW {page.Key} (money {r.Game.GetPlayerState(r.Game.LocalPlayerIndex, deterministic: true).Money:n0}): {page.Title}\n{EventView.Plain(page.Body)}");
+            Log.Info($"AUTOTEST EVENT VIEW {page.Key} (money {r.Game.GetPlayerState(r.Game.LocalPlayerIndex, deterministic: true).Money:n0}): {page.Title}\n{EventView.Plain(page.Body)}"); // determinism: autotest log line reads local player money
             foreach (var c in page.Choices) Log.Info($"  [{(c.Enabled ? "x" : " ")}] {EventView.Plain(c.Text)}");
         };
         // eventviewall: builds the view of every event page with the current fleet, to catch content and text errors.
@@ -219,7 +219,7 @@ public static class EventsArea
                 // A join deal (spec 2506) comes from the page's memory, so it renders only on a callback page (test events-callbacks).
                 if (e.JoinDeal) continue;
                 var p = new PendingEvent { EventId = e.ID, Serial = 0, Tier = run.CurrentTier, TechValue = EventRunner.CurrentTechValue(run) };
-                var page = EventView.Pending(run, sim, p, run.Game.LocalPlayerIndex);
+                var page = EventView.Pending(run, sim, p, run.Game.LocalPlayerIndex); // determinism: autotest log line renders local event view
                 Log.Info($"AUTOTEST EVENT {e.ID} ({e.Trigger}): {page.Title}\n{EventView.Plain(page.Body)}");
                 foreach (var c in page.Choices) Log.Info($"  [{(c.Enabled ? "x" : " ")}] {EventView.Plain(c.Text)}");
             }
@@ -303,7 +303,7 @@ public static class EventsArea
             var e = EventLibrary.Get(parts[0]);
             var p = new PendingEvent { EventId = e.ID, Tier = run.CurrentTier, TechValue = EventRunner.CurrentTechValue(run), Heat = run.State.Heat };
             var unmet = EventModel.FirstUnmet(EventRunner.ToNeed(run, e.Need, p.Tier, p.TechValue),
-                EventRunner.Snap(run, RequireSim(), run.Game.GetPlayerState(run.Game.LocalPlayerIndex, deterministic: true).Money, p.Tier, p.TechValue));
+                EventRunner.Snap(run, RequireSim(), run.Game.GetPlayerState(run.Game.LocalPlayerIndex, deterministic: true).Money, p.Tier, p.TechValue)); // determinism: autotest check reads local player money
             string actual = unmet is null ? "met" : "unmet";
             Autotest.Check(actual == parts[1], $"need of {e.ID} is {parts[1]} (actual {actual}{(unmet is null ? "" : $": {unmet}")})");
         };
@@ -312,7 +312,7 @@ public static class EventsArea
         {
             var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             var run = RequireRun();
-            var snap = EventRunner.Snap(run, RequireSim(), run.Game.GetPlayerState(run.Game.LocalPlayerIndex, deterministic: true).Money,
+            var snap = EventRunner.Snap(run, RequireSim(), run.Game.GetPlayerState(run.Game.LocalPlayerIndex, deterministic: true).Money, // determinism: autotest check reads local player money
                 run.CurrentTier, EventRunner.CurrentTechValue(run));
             bool eligible = EventRunner.Eligible(run, EventLibrary.Get(parts[0]), snap);
             Autotest.Check(eligible == (parts[1] == "1"), $"{parts[0]} eligible is {parts[1]} (actual {(eligible ? 1 : 0)})");
@@ -418,7 +418,7 @@ public static class EventsArea
         {
             var h = OpenHandOvers().LastOrDefault(o => o.Goods) ?? throw new InvalidOperationException("no open goods delivery");
             var contact = h.Contact.TargetShip ?? throw new InvalidOperationException("the goods contact is not live");
-            EventHail.OpenLine(RequireRun(), RequireSim(), RequireRun().Game.LocalPlayerIndex, HandOverObjective.GoodsPage, contact.UniqueID);
+            EventHail.OpenLine(RequireRun(), RequireSim(), RequireRun().Game.LocalPlayerIndex, HandOverObjective.GoodsPage, contact.UniqueID); // determinism: autotest command opens comms for local player
             Autotest.Wait(1);
         };
         // ev_goods_supply: MinAmount of the latest open goods delivery's resource into the human ships' storage. Test only.
@@ -828,7 +828,7 @@ public static class EventsArea
         {
             var run = RequireRun();
             if (CourierContact(RequireSim()).Live is not { } ship) return -1;
-            int team = run.Game.GetPlayerState(run.Game.LocalPlayerIndex, deterministic: true).Team;
+            int team = run.Game.GetPlayerState(run.Game.LocalPlayerIndex, deterministic: true).Team; // determinism: autotest field reads local player team sight
             return ship.IsWithinSightOfTeam(team) ? 1 : 0;
         };
         // Reputation with the faction that controls the system, for the Reputation outcome effect.
@@ -1031,7 +1031,7 @@ public static class EventsArea
             var run = RequireRun();
             if (run.State.Events.Pending?.Carrier is not { } id) return 0;
             var mode = (CareerSimModeManager)RequireSim().Mode;
-            return mode.ShipsHailingPlayer.TryGetValue(run.Game.LocalPlayerIndex, out var list) && list.Any(h => h.Item1.UniqueID == id) ? 1 : 0;
+            return mode.ShipsHailingPlayer.TryGetValue(run.Game.LocalPlayerIndex, out var list) && list.Any(h => h.Item1.UniqueID == id) ? 1 : 0; // determinism: autotest field reads local player open hails
         };
         // ev_carrier_goto: the player ships go to clear spots next to the carrier (Autotest.ClearSpotNear: no ship and no sun heat zone).
         Autotest.Commands["ev_carrier_goto"] = _ =>
@@ -1215,7 +1215,7 @@ public static class EventsArea
     static ID<Cosmoteer.Resources.ResourceRules>? _selectedItem;
 
     /// <summary>The player that a test command acts for: the "as" player inside the sim, else the local player.</summary>
-    static int ActingPlayer() => Autotest.SimPlayer ?? RequireRun().Game.LocalPlayerIndex;
+    static int ActingPlayer() => Autotest.SimPlayer ?? RequireRun().Game.LocalPlayerIndex; // determinism: autotest helper resolves local acting player
 
     /// <summary>The acting player's first vanilla sensor array, by ship ID and part location.</summary>
     static Cosmoteer.Ships.Parts.Part? SensorArray(SimRoot sim) =>
@@ -1256,8 +1256,8 @@ public static class EventsArea
     static EventPage? CurrentView()
     {
         var run = RequireRun();
-        if (run.State.Events.Pending is { } p) return EventView.Pending(run, RequireSim(), p, run.Game.LocalPlayerIndex);
-        return EventView.Current(run, RequireSim(), run.Game.LocalPlayerIndex, lastResultShown: int.MaxValue);
+        if (run.State.Events.Pending is { } p) return EventView.Pending(run, RequireSim(), p, run.Game.LocalPlayerIndex); // determinism: autotest helper renders local event view
+        return EventView.Current(run, RequireSim(), run.Game.LocalPlayerIndex, lastResultShown: int.MaxValue); // determinism: autotest helper renders local event view
     }
 
     /// <summary>The ship a comms test talks to: carrier (the pending page's ship), contact (the Courier Job's contact), station (nearest trade station), faction (nearest faction ship).</summary>
@@ -1286,7 +1286,7 @@ public static class EventsArea
 
     static IEnumerable<(string Name, Func<double> Value)> Gauges()
     {
-        yield return ("money", () => { var r = RequireRun(); return r.Game.GetPlayerState(r.Game.LocalPlayerIndex, deterministic: true).Money; });
+        yield return ("money", () => { var r = RequireRun(); return r.Game.GetPlayerState(r.Game.LocalPlayerIndex, deterministic: true).Money; }); // determinism: autotest gauge reads local player money
         yield return ("heat", () => RequireRun().State.Heat);
         yield return ("tech", () => Vaults.All(RequireSim()).Sum(g => g.Resources));
         yield return ("fame", () => RequireRun().Mode.PlayerFame);

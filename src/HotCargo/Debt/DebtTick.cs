@@ -214,7 +214,7 @@ static class DebtTick
     /// </summary>
     static void InterestNotice(Run run, List<(int Player, string Faction, long Added, long Balance)> charged)
     {
-        var mine = charged.Where(c => c.Player == run.Game.LocalPlayerIndex).ToList();
+        var mine = charged.Where(c => c.Player == run.Game.LocalPlayerIndex).ToList(); // determinism: interest notice and sound for the local player only
         if (mine.Count == 0) return;
         InterestNotices++;
         Ux.UxKit.Guard("debt interest sound", () => App.Audio.Play(GameApp.Rules.Game.GameGui.MoneyTickDownSound, Cosmoteer.AudioGroups.Interface));

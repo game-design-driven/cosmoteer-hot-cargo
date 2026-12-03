@@ -54,7 +54,7 @@ internal sealed class DisableTargeting : AITargetingModule
             if (weapon.Rules.IsShipWideExplicitTargetingSuppressed(ship, _partTarget)) continue;
             if (weapon.ExplicitTargets.CurConfirmedTarget?.Target != _partTarget)
             {
-                var wt = new WeaponTarget(weapon, _partTarget, ship.Weapons.AllocGlobalTargetID()) { PlayerTimeGiven = App.Clock.Time };
+                var wt = new WeaponTarget(weapon, _partTarget, ship.Weapons.AllocGlobalTargetID()) { PlayerTimeGiven = App.Clock.Time }; // determinism: vanilla display timestamp only (not read by sim)
                 weapon.ExplicitTargets.EnqueueTarget(wt, append: false, confirmed: true);
             }
             weapons.RemoveAt(i);

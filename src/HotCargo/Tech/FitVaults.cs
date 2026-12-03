@@ -140,7 +140,7 @@ static class StarterCheck
     internal static List<string> Find()
     {
         string folder = Path.GetFullPath(Path.Combine(Mod.ModRoot, "tech", "starters"));
-        var presets = Directory.EnumerateFiles(folder, "*.ship.png").Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var presets = Directory.EnumerateFiles(folder, "*.ship.png").Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase); // determinism: preset names stored in a HashSet; enumeration order is never read
         var starters = GameApp.Rules.CareerMode.StarterShips.Select(s => Path.GetFullPath((string)s.Ship.FilePath)).ToList();
         var problems = starters.Where(p => !string.Equals(Path.GetDirectoryName(p), folder, StringComparison.OrdinalIgnoreCase))
             .Select(p => $"career starter {p} has no vault preset; add it to mod/tech/starters and mod/tech/actions.rules").ToList();

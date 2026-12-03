@@ -30,7 +30,7 @@ public static class BalanceArea
         {
             static string Units(IEnumerable<(string Id, int Units)> rs) =>
                 string.Join(",", rs.GroupBy(r => r.Id).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key}:{g.Sum(r => r.Units)}"));
-            foreach (var part in Autotest.RequireRun().Game.Sim.Ships.LocalPlayerShips.First().Rules.Parts.OrderBy(p => p.ID.ToString(), StringComparer.Ordinal))
+            foreach (var part in Autotest.RequireRun().Game.Sim.Ships.LocalPlayerShips.First().Rules.Parts.OrderBy(p => p.ID.ToString(), StringComparer.Ordinal)) // determinism: balance test command reads local ship rules
                 Log.Info($"ECON part {part.ID} cost={part.Cost} res={Units(part.Resources.Select(r => (r.Type.ToString(), (int)r.Quantity)))}");
             foreach (var b in GameApp.Rules.BuiltinShips.OrderBy(b => b.ID.ToString(), StringComparer.Ordinal))
             {
@@ -73,7 +73,7 @@ public static class BalanceArea
                     break;
                 case "report":
                     var now = Loose();
-                    var me = sim.Ships.LocalPlayerShips.First();
+                    var me = sim.Ships.LocalPlayerShips.First(); // determinism: balance test command reads local ship
                     var tiles = Tech.Vaults.StorageTiles(me).ToList();
                     foreach (string r in now.Keys.Union(_lootCargo.Keys).OrderBy(k => k, StringComparer.Ordinal))
                     {

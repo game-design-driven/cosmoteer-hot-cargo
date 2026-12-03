@@ -126,7 +126,7 @@ public static class UxArea
         Autotest.Commands["win"] = _ =>
         {
             var run = Autotest.RequireRun();
-            run.State.DeliveredUnits = 4;
+            run.State.DeliveredUnits = 4; // determinism: autotest win command sets delivered units before Run.Win
             run.Win(Cosmoteer.Localization.Strings.GetText("HotCargoJourney/WinReason"));
         };
         Autotest.Commands["lose"] = arg => Autotest.RequireRun().Lose(arg.Length > 0 ? arg : "The last Tech Vault was destroyed.");

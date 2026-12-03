@@ -94,7 +94,7 @@ static class BalanceCensus
             return;
         }
         int fuel = sim.Nuggets.Where(n => n.ResourceType == GameApp.Rules.FtlFuelResource).Sum(n => n.Quantity);
-        HotCargo.Log.Info($"AUTOTEST BALANCE salvage {label} nuggetValue={NuggetValue(sim) - _nuggetMark:0} fuelNuggets={fuel} money={run.Game.LocalPlayerMoney}");
+        HotCargo.Log.Info($"AUTOTEST BALANCE salvage {label} nuggetValue={NuggetValue(sim) - _nuggetMark:0} fuelNuggets={fuel} money={run.Game.LocalPlayerMoney}"); // determinism: balance test log line only
     }
 
     static void LogFuel(Run run, SimRoot sim, string label)
@@ -130,6 +130,6 @@ static class BalanceCensus
             : "none";
         int held = ship.Resources.GetResourceTotal(fuel, includeStored: true, includeCarried: false);
         HotCargo.Log.Info($"AUTOTEST BALANCE {label} fuel stationStock=[{string.Join(",", stocks)}] buyPrice={price} shipMass={ship.Parts.Mass:0} " +
-                          $"shipValue={ship.BaseBlueprintCost} held={held} jumpCosts=[{jumps}] mapDistances=[{distances}] money={run.Game.LocalPlayerMoney}");
+                          $"shipValue={ship.BaseBlueprintCost} held={held} jumpCosts=[{jumps}] mapDistances=[{distances}] money={run.Game.LocalPlayerMoney}"); // determinism: balance test log line only
     }
 }
