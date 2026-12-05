@@ -22,7 +22,7 @@ Every PC script sources `scripts/pc.sh`. Its header names the settings: `PC_MACH
 
 - `scripts/with-slot.sh <command> [args]`: takes a free test slot lock, exports `SLOT`, runs the command, then stops the game and frees the slot. The scripts below take no lock, so run manual test slot work through it. Example: `scripts/with-slot.sh bash -c 'scripts/deploy.sh && scripts/run.sh 60'`.
 - `scripts/stage.sh <dir>`: builds and stages the mod with a content hash. It makes no PC call.
-- `scripts/deploy.sh`: stages (or uses `HOT_CARGO_STAGE`) and installs into the slot. The PC caches builds by hash, so it uploads a build only once. The PC side is `scripts/slot-install.ps1`. It ships inside the build, because the T3 link allows only 8192 characters for a command.
+- `scripts/deploy.sh`: stages (or uses `HOT_CARGO_STAGE`) and installs into the slot. The PC caches builds by hash, so it uploads a build only once. The PC side is `scripts/slot-install.ps1`. It ships inside the build, because `pc` takes a script of at most about 12,000 characters.
 - `scripts/run.sh [seconds]`: starts the slot's game. With seconds, it waits and then prints the logs.
 - `scripts/stop.sh`: closes the slot's game.
 - `scripts/logs.sh [lines]`: the Hot Cargo log and the newest game log of the slot.
@@ -43,5 +43,6 @@ Every PC script sources `scripts/pc.sh`. Its header names the settings: `PC_MACH
 - Find a slot's game only with `Get-SlotProcess`. It finds a test slot's game by its `--rootsavepath` folder `HotCargoSlots\<slot>`, and the player's game as each game without that path. Never use a pid file or a process id: Windows reuses ids, and a stale id can name the player's game.
 - Never kill Cosmoteer processes by hand. Use `SLOT=tN scripts/stop.sh`.
 - Never print process command lines.
+- `pc` in `scripts/pc.sh` runs each PowerShell script through the kitshn ops `exec.call` and `exec.run` on the PC's place card (`PC_MACHINE`), as your thread. Its header names the limits. Exit code 3: kitshn refused the call or waits for the owner's approval, and the output has the /ask link. `scripts/check-pc-link.sh` checks the link and starts no game.
 - PC calls work only while your turn is active (CLAUDE.md, Agents). Game tests do not need the link while they run.
-- The T3 link to the PC drops when the PC's display turns off, even when the PC does not sleep. The display, sleep and hibernate timeouts on AC are "never" for that reason. If the link drops after some idle minutes, check them first (`powercfg /q`).
+- The display, sleep and hibernate timeouts on AC are "never": the old T3 link dropped when the display turned off, even when the PC did not sleep. If kitshn shows the PC offline after some idle minutes, check them first (`powercfg /q`).

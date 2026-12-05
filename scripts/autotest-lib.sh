@@ -231,10 +231,6 @@ start_slot() {
   return $rc
 }
 
-# T3 refuses PC calls from an agent thread that has no active turn (the agent ended its turn). Every later call fails the
-# same way. Tests do not need the link while they run (scripts/pc-suite.sh); a refused call there exits with code 3.
-LINK_REFUSED_TEXT="no longer owns an active thread run"
-
 # Prints the slot's Hot Cargo log, and the line <<GAME EXITED>> when the slot's game no longer runs.
 slot_log() {
   (
