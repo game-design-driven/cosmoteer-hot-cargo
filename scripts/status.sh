@@ -43,7 +43,7 @@ gh release list -R "$R" -L 1 --exclude-pre-releases --json tagName,publishedAt -
 echo "== installed"
 mac="$(grep -h -m1 '^Version' "$HOME/Library/Application Support/Cosmoteer/"*/Mods/hot_cargo/mod.rules 2>/dev/null | head -1 | cut -d= -f2 | tr -d ' ')"
 echo "this Mac: ${mac:-not installed}"
-# The PC through the T3 link; an offline PC or a refused link prints "PC offline".
+# The PC through kitshn (pc in pc.sh); an offline PC or a refused call prints "PC offline".
 pcv="$(timeout 30 bash -c 'source scripts/pc.sh; pc "$PS_PATHS"'"'"'$f = Join-Path $mainMods "hot_cargo\mod.rules"; if (Test-Path $f) { (Select-String -Path $f -Pattern "^Version" | Select-Object -First 1).Line } else { "not installed" }'"'"'' 2>/dev/null | tr -d '\r' | grep -m1 -E 'Version|not installed')"
 echo "PC: $(if [[ -n "$pcv" ]]; then echo "$pcv" | sed 's/^Version *= *//'; else echo "PC offline"; fi)"
 

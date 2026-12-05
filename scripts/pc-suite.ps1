@@ -1,6 +1,6 @@
 # Runs a suite of game tests on the PC by itself, with no call from the Mac while it runs. scripts/pc-suite.sh uploads it
-# with the suite folder (%USERPROFILE%\HotCargoSlots\_suites\<id>) and starts it once; it keeps running when the T3 link
-# drops or the agent's turn ends. The Mac reads the results later (pc-suite.sh wait).
+# with the suite folder (%USERPROFILE%\HotCargoSlots\_suites\<id>) and starts it once; it keeps running when the link to the
+# PC drops or the agent's turn ends. The Mac reads the results later (pc-suite.sh wait).
 # Two modes, both this file:
 # - the scheduler (-Suite <folder>): hands the suite's slots to the jobs, one worker process for each job, until every job has
 #   a result, the suite's deadline passes or the file "stop" appears. Then it stops every game of its slots.

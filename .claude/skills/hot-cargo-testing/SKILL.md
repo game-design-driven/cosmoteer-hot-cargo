@@ -17,11 +17,11 @@ description: Build Hot Cargo, run unit tests, game tests and co-op tests (in the
 - One test on the PC: `scripts/autotest.sh tests/autotest/<name>.txt [timeoutSeconds]`. It is a suite of one test (below): it takes a free headless slot on the PC (own save, settings and cache folders, no window), runs your worktree's build and the script. Exit 0 means pass.
   - The PC caches each build by a hash of its content. A build that the PC already has is not uploaded again.
   - It prints a `== timing` line: seconds for wait (slot), deploy, start (to the first script line), script and teardown.
-  - Exit code 3 ("PC SUITE LINK REFUSED"): the PC refused a call, because your turn was not active. The test still runs on the PC. Collect it in an active turn: `scripts/pc-suite.sh wait`.
+  - Exit code 3 ("PC SUITE LINK REFUSED"): kitshn refused a PC call, because your turn was not active, or it waits for the owner's approval (the output has the /ask link). The test still runs on the PC. Collect it in an active turn, or after the approval: `scripts/pc-suite.sh wait`.
   - It prints only the lines that explain a failure. The full log stays in `../.state/logs/<worktree>/` (it survives restarts) for `HOT_CARGO_TEST_OUTPUT_HOURS` (default 24; the newest run of each worktree stays longer), and its path is in the output.
   - A failed run is retried once. "AUTOTEST FLAKY" means the retry passed. Fix a flaky test with `waitfor <condition>` in place of a fixed `wait`. `../.state/flaky.log` lists flaky runs.
 - Several tests: `scripts/autotest-all.sh 400 <name> <name> mp:<coop name>`. They run in parallel as one suite, also from one worktree. The suite builds once, and every test runs that build. At the end it prints the seconds per phase (sum, median, max).
-- A PC suite runs on the PC by itself (`scripts/pc-suite.sh`, PC side `scripts/pc-suite.ps1`). The Mac only starts it and collects the results, so the suite survives the end of your turn, a dropped link ("relay was lost") and a restart of this Mac.
+- A PC suite runs on the PC by itself (`scripts/pc-suite.sh`, PC side `scripts/pc-suite.ps1`). The Mac only starts it and collects the results, so the suite survives the end of your turn, a dropped link (kitshn shows the PC offline) and a restart of this Mac.
   - Long suite: `scripts/autotest-all.sh --detach 400 <names>` starts it and prints the suite id. `scripts/pc-suite.sh wait [id]` collects the results (without an id: the newest suite of this worktree). Run it in any later turn, as often as needed; it prints the results that it has and waits for the rest. Exit code 124: still running.
   - Short suite: run `scripts/autotest-all.sh 400 <names>` in the foreground, or as a Bash `run_in_background` command with `t3_background_wait`.
   - `scripts/pc-suite.sh list` shows the suites of this worktree. `scripts/pc-suite.sh stop [id]` stops one; run `wait` after it for the results of the tests that ran.
@@ -61,9 +61,9 @@ description: Build Hot Cargo, run unit tests, game tests and co-op tests (in the
 
 ## Infrastructure failures
 - After a change to the slot locks in `scripts/autotest-lib.sh`, run `scripts/test-slot-locks.sh`: dummy takers on this Mac, in their own lock folder (no PC, no game).
-- After a change to `scripts/pc-suite.sh` or the suite locks, run `scripts/test-pc-suite.sh` (CI runs it in `build`): a stand-in answers the PC calls, so it needs no PC. A change to `scripts/pc-suite.ps1` needs a real run on the PC.
+- After a change to `pc` in `scripts/pc.sh`, `scripts/pc-suite.sh` or the suite locks, run `scripts/test-pc-suite.sh` (CI runs it in `build`): a stand-in answers the PC calls, so it needs no PC. A change to `scripts/pc-suite.ps1` or to the PC side of `pc` (`PS_PC_*` in `scripts/pc.sh`) needs a real run on the PC.
 These are not game failures. Rerun the test:
-- At the start of a suite: "relay was lost", "no signed connection to kitshn", "kitshn refused the run", "tar: Write error", "the PC did not start the suite". The start tries 3 times. During a suite the link does not matter: `pc-suite.sh wait` tries again until its timeout.
+- At the start of a suite: "is not connected" (the PC is offline in kitshn), "the link to kitshn closed", "arrived damaged", "tar: Write error", "the PC did not start the suite". The start tries 3 times. During a suite the link does not matter: `pc-suite.sh wait` tries again until its timeout.
 - "not enough free memory to start slot" in a test's log (the PC is full; it waited 120 s). "it did not run (deadline)": the suite passed its time limit.
 - A test log with only the deploy lines.
 A game failure shows `CHECK FAILED`, `ERROR` or `MP DESYNC` in the log.

@@ -1,5 +1,5 @@
 # Installs a cached build into a slot. scripts/deploy.sh runs it on the PC: it ships inside the build
-# (%USERPROFILE%\HotCargoSlots\_builds\<hash>\slot-install.ps1), so the command over the T3 link stays short (8192 limit).
+# (%USERPROFILE%\HotCargoSlots\_builds\<hash>\slot-install.ps1), so the script that pc sends stays short (pc.sh).
 # deploy.sh sets before it: the PS_PATHS variables and Get-SlotProcess (scripts/pc.sh), $cache (the build folder),
 # $cacheState (text for the output), $autotestFile (path of the autotest script, or $null), $startGame (PS_START) and
 # $minFreeGB (free memory that a test slot needs before its game starts).
