@@ -43,6 +43,6 @@ Every PC script sources `scripts/pc.sh`. Its header names the settings: `PC_MACH
 - Find a slot's game only with `Get-SlotProcess`. It finds a test slot's game by its `--rootsavepath` folder `HotCargoSlots\<slot>`, and the player's game as each game without that path. Never use a pid file or a process id: Windows reuses ids, and a stale id can name the player's game.
 - Never kill Cosmoteer processes by hand. Use `SLOT=tN scripts/stop.sh`.
 - Never print process command lines.
-- `pc` in `scripts/pc.sh` runs each PowerShell script through the kitshn ops `exec.call` and `exec.run` on the PC's place card (`PC_MACHINE`), as your thread. Its header names the limits. Exit code 3: kitshn refused the call or waits for the owner's approval, and the output has the /ask link.
+- `pc` in `scripts/pc.sh` runs each PowerShell script through the kitshn ops `exec.call` and `exec.run` on the PC's place card (`PC_MACHINE`), as your thread. Its header names the limits. Exit code 3: kitshn refused the call or waits for the owner's approval, and the output has the /ask link. `scripts/check-pc-link.sh` checks the link and starts no game.
 - PC calls work only while your turn is active (CLAUDE.md, Agents). Game tests do not need the link while they run.
 - The display, sleep and hibernate timeouts on AC are "never": the old T3 link dropped when the display turned off, even when the PC did not sleep. If kitshn shows the PC offline after some idle minutes, check them first (`powercfg /q`).

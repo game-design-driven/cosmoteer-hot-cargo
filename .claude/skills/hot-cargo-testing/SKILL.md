@@ -61,7 +61,7 @@ description: Build Hot Cargo, run unit tests, game tests and co-op tests (in the
 
 ## Infrastructure failures
 - After a change to the slot locks in `scripts/autotest-lib.sh`, run `scripts/test-slot-locks.sh`: dummy takers on this Mac, in their own lock folder (no PC, no game).
-- After a change to `pc` in `scripts/pc.sh`, `scripts/pc-suite.sh` or the suite locks, run `scripts/test-pc-suite.sh` (CI runs it in `build`): a stand-in answers the PC calls, so it needs no PC. A change to `scripts/pc-suite.ps1` or to the PC side of `pc` (`PS_PC_*` in `scripts/pc.sh`) needs a real run on the PC.
+- After a change to `pc` in `scripts/pc.sh`, `scripts/pc-suite.sh` or the suite locks, run `scripts/test-pc-suite.sh` (CI runs it in `build`): a stand-in answers the PC calls, so it needs no PC. A change to `scripts/pc-suite.ps1` needs a real run on the PC. After a change to the PC side of `pc` (`PS_PC_*` in `scripts/pc.sh`) or a kitshn update, run `scripts/check-pc-link.sh`: it checks the link on the real PC and starts no game.
 These are not game failures. Rerun the test:
 - At the start of a suite: "is not connected" (the PC is offline in kitshn), "the link to kitshn closed", "arrived damaged", "tar: Write error", "the PC did not start the suite". The start tries 3 times. During a suite the link does not matter: `pc-suite.sh wait` tries again until its timeout.
 - "not enough free memory to start slot" in a test's log (the PC is full; it waited 120 s). "it did not run (deadline)": the suite passed its time limit.

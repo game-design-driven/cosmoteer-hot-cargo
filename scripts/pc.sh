@@ -22,7 +22,8 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SHARED_GAME="$REPO_ROOT/../.game"
 
 # pc <PowerShell script>: runs the script on the PC in Windows PowerShell (powershell.exe -NoProfile -NonInteractive
-# -EncodedCommand, in the user's home folder) with stdin, stdout, stderr and the exit code. It calls the kitshn ops exec.call
+# -OutputFormat Text -EncodedCommand, in the user's home folder) with stdin, stdout, stderr and the exit code. Without
+# -OutputFormat Text, -EncodedCommand writes errors to stderr as CLIXML. It calls the kitshn ops exec.call
 # and exec.run on the PC's place card as the calling agent's thread: T3 gives each agent session a kitshn attestation
 # (KITSHN_ATTEST_FILE) and removes it when the session ends.
 # - stdin, when it is not a terminal, reaches the script byte for byte. exec takes at most 256 KiB of text as stdin, so pc
@@ -33,11 +34,14 @@ SHARED_GAME="$REPO_ROOT/../.game"
 # - stderr comes back as text (its last 64 KiB), after stdout. The exit code is the script's.
 # - Exit code 3: kitshn refused the call (PC_REFUSED_TEXTS) or waits for the owner's approval; kitshn's message, with the
 #   /ask link, is on stderr. The PC scripts never exit with 3 themselves. Other failures of the link exit with 1.
+#   An approval of one call does not cover the next one (each call sends new input): approve a time window, or give the
+#   thread a control Wire on the PC.
 # Known limits: a script of at most about 12,000 characters, because the Windows command line takes 32,767 and
 # -EncodedCommand needs 8 for every 3 (PS_PC_RUN checks it). deploy.sh sends the longest, about 3,900; revisit with a
 # script file on the PC when a caller needs more. A call ends after 9 minutes, the longest exec.call. The output comes when
 # the script ends, not while it runs.
 pc() (
+  set -o pipefail
   [[ $# -eq 1 ]] || { echo "pc: takes one PowerShell script, not $# arguments" >&2; exit 2; }
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
   call="$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
@@ -63,11 +67,13 @@ pc() (
     cat "$tmp/report" >&2; jq -j .stderr "$tmp/answer" >&2
     echo "pc: the PC gave no output report (exit code $code): the script did not run, or its output is lost" >&2; exit 1
   fi
-  if [[ "$kind" == inline ]]; then tail -n +2 "$tmp/report" | tr -d '\n' | base64 -d > "$tmp/out" || exit 1
+  # A broken payload fails the size and SHA-256 check below.
+  if [[ "$kind" == inline ]]; then tail -n +2 "$tmp/report" | tr -d '\n' | base64 -d > "$tmp/out" || true
   else pc_op exec.run "$PS_PC_FETCH" "$call" > "$tmp/out" || exit $?; fi
   got="$(wc -c < "$tmp/out" | tr -d ' ')"
   if [[ "$got" != "$size" || "$(shasum -a 256 "$tmp/out" | cut -d' ' -f1)" != "$sha" ]]; then
-    echo "pc: the output of the script arrived damaged: $got of $size bytes ($kind)" >&2; exit 1
+    jq -j .stderr "$tmp/answer" >&2
+    echo "pc: the output of the script arrived damaged: $got of $size bytes ($kind, exit code $code)" >&2; exit 1
   fi
   cat "$tmp/out"
   jq -j .stderr "$tmp/answer" >&2
@@ -84,7 +90,7 @@ pc_op() {
   err="$(mktemp)"
   jq -n --arg op "$op" --arg card "$PC_MACHINE" --arg call "$3" --arg script "${4:-}" --rawfile stdin "${5:-/dev/null}" \
     --arg command "$(printf '%s' "$2" | iconv -f UTF-8 -t UTF-16LE | base64 | tr -d '\n')" \
-    '{cardId: $card, argv: ["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", $command], cwd: null,
+    '{cardId: $card, argv: ["powershell.exe", "-NoProfile", "-NonInteractive", "-OutputFormat", "Text", "-EncodedCommand", $command], cwd: null,
       env: ({PC_CALL: $call} + (if $script == "" then {} else {PC_SCRIPT: $script} end))}
      + (if $stdin == "" then {} else {stdin: $stdin} end) + (if $op == "exec.call" then {timeoutMs: 540000} else {} end)' \
     | "$KITSHN_CLI" op "$op" --input - --reason "Hot Cargo: a PC script (scripts/pc.sh)" 2> "$err" || rc=$?
@@ -106,10 +112,11 @@ PC_PART_BYTES="${PC_PART_BYTES:-262144}"
 PC_REFUSED_TEXTS=("(refused)." "(paused)." "KITSHN_ATTEST_FILE names " "Set KITSHN_ATTEST, KITSHN_ATTEST_FILE, KITSHN_TOKEN")
 
 # The PC side of pc. Each call keeps its files in %TEMP%\hot_cargo_pc\<call id>.* until it ends; PS_PC_RUN removes the files
-# of calls older than a day (the Mac stopped between two calls).
+# of calls older than a day (the Mac stopped between two calls, or a virus scan held a file). Each one turns off progress records first: with redirected
+# output, Windows PowerShell can write them to stderr as "#< CLIXML" (for example when it loads a module).
 # PS_PC_APPEND: adds one part of stdin (base64 text) to <call>.in.
 PS_PC_APPEND="$(cat <<'PS'
-$ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"; $ErrorActionPreference = "Stop"
 $dir = Join-Path $env:TEMP "hot_cargo_pc"; New-Item -ItemType Directory -Force $dir | Out-Null
 [IO.File]::AppendAllText((Join-Path $dir ($env:PC_CALL + ".in")), [Console]::In.ReadToEnd())
 PS
@@ -118,43 +125,45 @@ PS
 # gunzipped. It prints "PC_OUT inline <bytes> <sha256>" and stdout in base64, or "PC_OUT spool <bytes> <sha256>" and keeps
 # stdout in <call>.out for PS_PC_FETCH. Then it writes the script's stderr to its own and exits with the script's exit code.
 PS_PC_RUN="$(cat <<'PS'
-$ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"; $ErrorActionPreference = "Stop"
 $dir = Join-Path $env:TEMP "hot_cargo_pc"; $base = Join-Path $dir $env:PC_CALL
 New-Item -ItemType Directory -Force $dir | Out-Null
 Get-ChildItem $dir -File | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-1) } | Remove-Item -Force -ErrorAction SilentlyContinue
 $script = $env:PC_SCRIPT; Remove-Item Env:PC_SCRIPT, Env:PC_CALL
-$command = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('$ProgressPreference = "SilentlyContinue"' + "`n" + $script))
+$command = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('$ProgressPreference = "SilentlyContinue"; ' + $script))
 if ($command.Length -gt 32000) { throw "pc: the script has $($script.Length) characters; the Windows command line takes about 12,000" }
 $in = [Console]::In.ReadToEnd()
-if (Test-Path "$base.in") { $in = [IO.File]::ReadAllText("$base.in") + $in; Remove-Item "$base.in" }
+if (Test-Path "$base.in") { $in = [IO.File]::ReadAllText("$base.in") + $in; Remove-Item "$base.in" -ErrorAction SilentlyContinue }
+# The script's stdin, decoded before the script starts, so that broken input fails before the script runs.
+$data = [IO.MemoryStream]::new()
+if ($in) { [IO.Compression.GZipStream]::new([IO.MemoryStream]::new([Convert]::FromBase64String($in)), [IO.Compression.CompressionMode]::Decompress).CopyTo($data); $data.Position = 0 }
 $p = New-Object Diagnostics.Process; $s = $p.StartInfo
-$s.FileName = "powershell.exe"; $s.Arguments = "-NoProfile -NonInteractive -EncodedCommand $command"; $s.WorkingDirectory = $env:USERPROFILE
+$s.FileName = "powershell.exe"; $s.Arguments = "-NoProfile -NonInteractive -OutputFormat Text -EncodedCommand $command"; $s.WorkingDirectory = $env:USERPROFILE
 $s.UseShellExecute = $false; $s.CreateNoWindow = $true
 $s.RedirectStandardInput = $true; $s.RedirectStandardOutput = $true; $s.RedirectStandardError = $true
+# .NET Framework writes the preamble of [Console]::InputEncoding into a redirected stdin first. A UTF-8 code page has one.
+if ($data.Length -and [Console]::InputEncoding.GetPreamble().Length) { throw "pc: [Console]::InputEncoding ($([Console]::InputEncoding.WebName)) would put a byte order mark before stdin; PS_PC_RUN needs a change for this PC" }
 [void]$p.Start()
 $out = [IO.File]::Create("$base.out"); $err = [IO.File]::Create("$base.err")
 $copies = $p.StandardOutput.BaseStream.CopyToAsync($out), $p.StandardError.BaseStream.CopyToAsync($err)
-try {
-  if ($in) { [IO.Compression.GZipStream]::new([IO.MemoryStream]::new([Convert]::FromBase64String($in)), [IO.Compression.CompressionMode]::Decompress).CopyTo($p.StandardInput.BaseStream) }
-  $p.StandardInput.Close()
-} catch {
-  # A script that does not read all of its stdin ends the pipe early, as with any pipe.
-  if ($_.Exception.GetBaseException() -isnot [IO.IOException]) { throw }
-}
+# A script that does not read all of its stdin ends the pipe early, as with any pipe: the rest is lost, with no error.
+try { $data.CopyTo($p.StandardInput.BaseStream); $p.StandardInput.Close() } catch { }
 $p.WaitForExit(); foreach ($c in $copies) { $c.Wait() }; $out.Close(); $err.Close()
 $size = (Get-Item "$base.out").Length; $hash = (Get-FileHash "$base.out" -Algorithm SHA256).Hash.ToLower()
-if ($size -le 131072) { "PC_OUT inline $size $hash"; [Convert]::ToBase64String([IO.File]::ReadAllBytes("$base.out")); Remove-Item "$base.out" }
+if ($size -le 131072) { "PC_OUT inline $size $hash"; [Convert]::ToBase64String([IO.File]::ReadAllBytes("$base.out")); Remove-Item "$base.out" -ErrorAction SilentlyContinue }
 else { "PC_OUT spool $size $hash" }
-$e = [IO.File]::ReadAllBytes("$base.err"); Remove-Item "$base.err"
+$e = [IO.File]::ReadAllBytes("$base.err"); Remove-Item "$base.err" -ErrorAction SilentlyContinue
 $keep = [Math]::Min($e.Length, 65536); $stderr = [Console]::OpenStandardError(); $stderr.Write($e, $e.Length - $keep, $keep); $stderr.Flush()
 exit $p.ExitCode
 PS
 )"
-# PS_PC_FETCH: streams <call>.out (exec.run) and removes it.
+# PS_PC_FETCH: streams <call>.out (exec.run) and removes it. exec.run mixes stderr into the bytes, so it uses .NET calls only.
 PS_PC_FETCH="$(cat <<'PS'
-$ErrorActionPreference = "Stop"
-$f = Join-Path (Join-Path $env:TEMP "hot_cargo_pc") ($env:PC_CALL + ".out")
-$in = [IO.File]::OpenRead($f); $out = [Console]::OpenStandardOutput(); $in.CopyTo($out); $out.Flush(); $in.Close(); Remove-Item $f
+$ProgressPreference = "SilentlyContinue"; $ErrorActionPreference = "Stop"
+$f = [IO.Path]::Combine($env:TEMP, "hot_cargo_pc", $env:PC_CALL + ".out")
+$in = [IO.File]::OpenRead($f); $out = [Console]::OpenStandardOutput(); $in.CopyTo($out); $out.Flush(); $in.Close()
+# A file that a virus scan holds for a moment stays, and PS_PC_RUN removes it after a day.
+try { [IO.File]::Delete($f) } catch { }
 PS
 )"
 
