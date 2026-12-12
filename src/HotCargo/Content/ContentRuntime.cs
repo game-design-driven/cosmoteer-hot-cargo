@@ -57,6 +57,23 @@ internal static class ContentRuntime
         /// <summary>The event ID of a page of this mission: the short ID for Hot Cargo's own content (spec 2655).</summary>
         public string PageId(Page page) => ContentPages.PageId(page, own: Mod == OwnMod);
 
+        /// <summary>The rolls of the steps' effects and trigger rows, also the rolls of roll outcomes, each once (spec 2665: the content list).</summary>
+        public IReadOnlyList<Roll> Rolls => _rolls ??= FindRolls(Tree);
+        IReadOnlyList<Roll>? _rolls;
+
+        static List<Roll> FindRolls(StepTree tree)
+        {
+            var found = new List<Roll>();
+            var todo = new Queue<Effect>(tree.Flatten().SelectMany(s => s.Step.Required.AllEffects));
+            while (todo.TryDequeue(out var e))
+                if (e is RollEffect { Roll: var r } && !found.Contains(r))
+                {
+                    found.Add(r);
+                    foreach (var x in r.Required.Hit.Concat(r.Required.Miss).SelectMany(o => o.Do)) todo.Enqueue(x);
+                }
+            return found;
+        }
+
         /// <summary>The spawns that the outcomes of the steps make, also through rolls.</summary>
         static IEnumerable<Spawn> OutcomeSpawns(StepTree tree)
         {

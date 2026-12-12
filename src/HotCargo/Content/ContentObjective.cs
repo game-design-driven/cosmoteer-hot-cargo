@@ -924,16 +924,29 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     internal void Age(double seconds) => OfferedAt -= seconds;
 
     /// <summary>Tests (ms_step): finishes the running step the way a player would. Single player.</summary>
-    internal void TestStep(SimRoot sim) =>
-        (CurrentRun(sim, start: true) ?? throw new InvalidOperationException($"{Content}: no running content step to finish")).Finish(Context(CurrentTrack, sim.RequireGame()));
+    internal void TestStep(SimRoot sim) => TestStep(sim, CurrentTrack);
+
+    /// <summary>Tests: finishes the running step of this track the way a player would. Single player.</summary>
+    internal void TestStep(SimRoot sim, ContentSteps track) =>
+        (RunOf(track, sim, start: true) ?? throw new InvalidOperationException($"{Content}: no running content step to finish")).Finish(Context(track, sim.RequireGame()));
+
+    /// <summary>
+    /// Tests (content-smoke, spec 2665): the first leaf of the step tree that runs now and that a player acts on, with its objective. A
+    /// Protect leaf runs beside its branch and ends with it, so it is never the leaf to act on. Null: no such leaf runs now.
+    /// </summary>
+    internal (StepNode Node, Objective Objective)? TestLeaf() =>
+        Leaves(Plan ?? throw new InvalidOperationException($"{Content}: the content is gone or changed"))
+            .Where(x => x.Node is not VanillaProtectNode && x.Objective.Completion == CompletionState.InProgress)
+            .Select(x => ((StepNode, Objective)?)x).FirstOrDefault();
 
     /// <summary>
     /// Tests: the runtime of the first running track. Before its first tick a field reads a fresh runtime that it does not keep, so a test
     /// field never changes the sim (co-op: one machine reads it); with start, a single-player command starts the runtime now.
     /// </summary>
-    internal StepRun? CurrentRun(SimRoot sim, bool start = false)
+    internal StepRun? CurrentRun(SimRoot sim, bool start = false) => RunOf(CurrentTrack, sim, start);
+
+    StepRun? RunOf(ContentSteps track, SimRoot sim, bool start)
     {
-        var track = CurrentTrack;
         if (track.Completion != CompletionState.InProgress || track.StepIndex >= StepsOf(track).Count) return null;
         if (track.Run is not null) return track.Run;
         var run = StepsOf(track)[track.StepIndex].Required.NewRun();
@@ -1200,7 +1213,10 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         IsActive = false;
         Completion = CompletionState.Completed;
         OnDisplayLinesChanged();
-        ContentTelemetry.End(this, _why == "no_pay" ? "no_pay" : "completed", "");
+        string result = _why == "no_pay" ? "no_pay" : "completed";
+        // Spec 2665: tools/content-coverage.py reads this line.
+        Log.Info($"content mission {Content}: ends ({result})");
+        ContentTelemetry.End(this, result, "");
     }
 
     /// <summary>Vanilla Sequential calls this when a child fails; the content calls it through <see cref="FailMission"/>.</summary>

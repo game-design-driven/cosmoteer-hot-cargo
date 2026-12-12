@@ -34,11 +34,81 @@ internal static class ContentAutotest
         {
             foreach (string p in ContentRuntime.Problems) Log.Info($"AUTOTEST content problem: {p}");
         };
+        // content_list: each content mission with its offer and pay (tools/balance/missions.py), and the content that
+        // tools/content-coverage.py counts (spec 2665): each step, roll outcome, page and page outcome.
         Autotest.Commands["content_list"] = _ =>
         {
             var t = new Tunables();
             foreach (var plan in ContentRuntime.All.OrderBy(p => p.Handle.FullId, StringComparer.Ordinal))
-                Log.Info($"AUTOTEST CONTENT mission id={plan.Handle.Id} metatype={plan.Metatype} {ListOffer(plan.Definition.Offer, t)} {ListPay(plan.Definition.Pay, t)}");
+            {
+                Log.Info($"AUTOTEST CONTENT mission id={plan.Handle.Id} full={plan.Handle.FullId} metatype={plan.Metatype} {ListOffer(plan.Definition.Offer, t)} {ListPay(plan.Definition.Pay, t)}");
+                foreach (var (step, track) in plan.Tree.Flatten())
+                    Log.Info($"AUTOTEST CONTENT step id={step.Name} mission={plan.Handle.FullId} kind={(track < 0 ? "vanilla" : "content")}");
+                foreach (var roll in plan.Rolls)
+                    Log.Info($"AUTOTEST CONTENT roll id={roll.Name} mission={plan.Handle.FullId} hit={roll.Required.Hit.Count} miss={roll.Required.Miss.Count}");
+            }
+            foreach (var page in Pages())
+            {
+                Log.Info($"AUTOTEST CONTENT page id={page.ID}");
+                for (int c = 0; c < page.Choices.Length; c++)
+                    Log.Info($"AUTOTEST CONTENT outcome page={page.ID} choice={c + 1} outcomes={page.Choices[c].Outcomes.Length}");
+            }
+        };
+        // Spec 2665: content_smoke adds two lines for each content mission and each page to the script: a step, and ms_smoke or
+        // page_smoke. The list comes from the loaded content, so new content needs no test change (the game test content-smoke).
+        Autotest.Commands["content_smoke"] = _ => Autotest.Inject([
+            .. ContentRuntime.All.OrderBy(p => p.Handle.FullId, StringComparer.Ordinal).SelectMany(p => new[] { $"step smoke.mission.{p.Handle.Id}", $"ms_smoke {p.Handle.FullId}" }),
+            .. Pages().SelectMany(e => new[] { $"step smoke.page.{e.ID}", $"page_smoke {e.ID}" }),
+        ]);
+        // ms_smoke <id> (spec 2665): offers and accepts the mission here, then ms_smoke_step runs it to its end. An offer that places
+        // nothing in this system is not covered: it logs why, and tools/content-coverage.py lists the mission if no other test runs it.
+        Autotest.Commands["ms_smoke"] = arg =>
+        {
+            var plan = Find(arg.Trim());
+            _use = plan.Handle.FullId;
+            _last = null;
+            if (Place(plan, anyNebula: true) is null)
+            {
+                Log.Info($"AUTOTEST CONTENT SMOKE not covered: {plan.Handle.FullId}: the offer places nothing in this system");
+                _use = null;
+                return;
+            }
+            if (plan.Definition.Offer is not FromOutcomeOffer) Missions.MissionAutotest.AcceptOffer(plan.Metatype);
+            Autotest.Wait(2);
+            Autotest.Inject(["ms_smoke_step 0"]);
+        };
+        // ms_smoke_step <n>: one action on the leaf of the step tree that runs now, the way a player would (ms_step, ms_defeat,
+        // ms_collect), then the next ms_smoke_step. A failed mission, or no end after a limit of actions, fails with the mission's ID.
+        Autotest.Commands["ms_smoke_step"] = arg =>
+        {
+            int done = int.Parse(arg, CultureInfo.InvariantCulture);
+            var o = Objective();
+            var plan = o.Plan ?? throw new InvalidOperationException($"{o.Content}: the content is gone or changed");
+            if (o.Completion == CompletionState.Failed) throw new InvalidOperationException($"{o.Content}: the mission failed in the smoke test (the log line 'content mission {o.Content}: fails' says why)");
+            if (o.Completion == CompletionState.Completed)
+            {
+                Log.Info($"AUTOTEST CONTENT SMOKE mission {o.Content} ends after {done} actions");
+                _use = null;
+                return;
+            }
+            var leaf = o.TestLeaf();
+            // Each step takes one action; a step can take more ticks than one wait (a spawn that loads, a payment input).
+            int limit = 3 * plan.Tree.Flatten().Count() + 5;
+            if (done >= limit) throw new InvalidOperationException($"{o.Content}: no end after {done} smoke actions; it waits at {(leaf is { } l ? LeafName(o, l.Node, l.Objective) : "no step a player acts on")}");
+            switch (leaf?.Node)
+            {
+                case TrackNode: o.TestStep(Sim(), (ContentSteps)leaf.Value.Objective); break;
+                case VanillaDefeatNode d: o.TestDefeat(Sim(), d.Defeat.Target.Name); break;
+                case CollectPayNode: Missions.MissionAutotest.CollectAt(o.Mission ?? throw new InvalidOperationException($"{o.Content}: the mission is not in the log")); break;
+                case VanillaBringNode b:
+                    Log.Info($"AUTOTEST CONTENT SMOKE not covered: {o.Content}: the step {b.Step.Name} is a vanilla resource delivery, which needs real play");
+                    _use = null;
+                    return;
+                case null: break;
+                default: throw new InvalidOperationException($"{o.Content}: the smoke test has no action for the step node {leaf.Value.Node.GetType().Name}");
+            }
+            Autotest.Wait(2);
+            Autotest.Inject([$"ms_smoke_step {done + 1}"]);
         };
         Autotest.Commands["content_fixture"] = arg =>
         {
@@ -656,11 +726,30 @@ internal static class ContentAutotest
     {
         var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var plan = Find(parts[0]);
-        bool outcome = plan.Definition.Offer is FromOutcomeOffer;
-        var root = outcome ? SimQueries.AnchorShip(Sim())?.DetWorldCenter ?? throw new InvalidOperationException("no working human ship") : default;
-        ContentRuntime.SpawnOffer(Sim(), plan, new FastRand(Sim().Rand.UInt64()), root, anyNebula: parts is [_, "nonebula"]);
-        return outcome ? null : plan;
+        Place(plan, anyNebula: parts is [_, "nonebula"]);
+        return plan.Definition.Offer is FromOutcomeOffer ? null : plan;
     }
+
+    /// <summary>Spawns the offer of the mission here; an outcome mission places from the fleet and goes into the log at once.</summary>
+    /// <returns>The objective of the new offer; null when the offer placed nothing.</returns>
+    static ContentObjective? Place(ContentRuntime.MissionPlan plan, bool anyNebula)
+    {
+        var root = plan.Definition.Offer is FromOutcomeOffer ? SimQueries.AnchorShip(Sim())?.DetWorldCenter ?? throw new InvalidOperationException("no working human ship") : default;
+        return ContentRuntime.SpawnOffer(Sim(), plan, new FastRand(Sim().Rand.UInt64()), root, anyNebula);
+    }
+
+    /// <summary>The pages that open as a page (a signal wreck has none, spec 2353), in file order.</summary>
+    static IEnumerable<Events.EventRules> Pages() => Events.EventLibrary.InOrder.Where(e => e.Wreck.Length == 0);
+
+    /// <summary>The step of a leaf of the step tree, for a message.</summary>
+    static string LeafName(ContentObjective o, StepNode node, Objective objective) => node switch
+    {
+        TrackNode when objective is ContentSteps track => o.CurrentStep(track) is not null ? o.StepsOf(track)[track.StepIndex].Name : $"the end of track {track.Track}",
+        VanillaDefeatNode d => d.Step.Name,
+        VanillaBringNode b => b.Step.Name,
+        CollectPayNode c => c.Step.Name,
+        _ => node.GetType().Name,
+    };
 
     static ContentRuntime.MissionPlan Find(string id) =>
         ContentRuntime.TryPlan(id) ?? ContentRuntime.All.SingleOrDefault(p => p.Handle.Id == id) ?? throw new InvalidOperationException($"no content mission '{id}'");

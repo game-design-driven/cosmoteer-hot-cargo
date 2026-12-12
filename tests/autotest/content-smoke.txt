@@ -1,0 +1,15 @@
+# Spec 2665: the generated content smoke test. content_smoke adds a step for each content mission and each page that the game loaded:
+# ms_smoke offers the mission here and runs it to its end (ms_step, ms_defeat, ms_collect); page_smoke opens the page and applies each
+# outcome of each choice. A new mission or page needs no change here. A failed step names its mission or page; the next step still runs.
+# What the smoke test cannot run logs "AUTOTEST CONTENT SMOKE not covered" with the reason. content_list logs the content for
+# tools/content-coverage.py.
+newgame
+wait 8
+ev_set Enabled false
+contract_set RivalsEnabled off
+godmode full
+expect content_errors == 0
+content_list
+content_smoke
+end
+# tier: smoke

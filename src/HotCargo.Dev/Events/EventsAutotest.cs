@@ -70,6 +70,43 @@ internal static class EventsAutotest
             else run.Game.NetManager.EnqueueInput(EventsChoiceDomain.Pick(p.Serial, choice));
             Autotest.Wait(2);
         };
+        // page_smoke <id> (spec 2665, the game test content-smoke): opens the page once for each outcome of each choice and applies that
+        // outcome, also when the choice's needs are unmet. A callback page first gets a memory of its kind. Each try closes the pages
+        // that it left and removes the carrier that it spawned. An exception fails with the page, the choice and the outcome. An
+        // outcome that acts on a running hand-over (spec 1118) is not covered here: its mission's hand-over step runs it.
+        Autotest.Commands["page_smoke"] = arg =>
+        {
+            var run = RequireRun();
+            var sim = RequireSim();
+            var e = EventLibrary.Get(arg.Trim());
+            for (int c = 0; c < e.Choices.Length; c++)
+                for (int o = 0; o < e.Choices[c].Outcomes.Length; o++)
+                {
+                    if (e.Choices[c].Outcomes[o] is { HandOver: true } or { ContactTurns: not ContactReaction.None })
+                    {
+                        Log.Info($"AUTOTEST CONTENT SMOKE not covered: page {e.ID} choice {c + 1} outcome {o + 1}: it needs a running hand-over");
+                        continue;
+                    }
+                    if (e.Recalls != MemoryKind.None)
+                        Memories.Record(run, e.Recalls, "Smoke Test", sim.MapNode?.ControllingFaction?.ToString() ?? "", sim.MapNode?.Name ?? "", run.State.SectorIndex - 1);
+                    if (!EventRunner.Open(run, sim, e, lead: "")) throw new InvalidOperationException($"page {e.ID} did not open (see the log line above)");
+                    var p = run.State.Events.Pending ?? throw new InvalidOperationException($"page {e.ID} opened, but no page waits");
+                    try
+                    {
+                        EventRunner.ChooseNow(run, sim, run.Game.LocalPlayerIndex, p.Serial, c, o, needsMet: true); // determinism: autotest command acting as local player
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new InvalidOperationException($"page {e.ID} choice {c + 1} outcome {o + 1}: {ex.Message}", ex);
+                    }
+                    finally
+                    {
+                        EventRunner.ClosePages(run, "content smoke");
+                        if (p.Carrier is { } carrier && sim.Ships[carrier] is { } ship && !ship.IsHumanPlayerShip) sim.Ships.Remove(ship, dispose: true, handleLostShip: false);
+                    }
+                }
+            Autotest.Wait(1);
+        };
         // answer: answers a page that the test did not pick (a random trigger), as a player does. A plain last choice is taken.
         // A last choice that submits options (spec 811) first gets the first option the player can select, at
         // its full amount. A page with no option to select fails: in play it could not be closed.
