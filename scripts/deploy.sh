@@ -32,7 +32,7 @@ if [[ -n "${AUTOTEST_SCRIPT:-}" ]]; then cp "$AUTOTEST_SCRIPT" "$SEND_DIR/autote
 send() { COPYFILE_DISABLE=1 tar -cf - -C "$SEND_DIR" . "$@"; }
 
 # The PC side: unpack stdin and put a new build into the cache (PS_RECEIVE_BUILD in pc.sh), then run the build's
-# slot-install.ps1. Kept short: the T3 link allows 8192 characters.
+# slot-install.ps1. Kept short: pc takes a script of at most about 12,000 characters (pc.sh).
 PS_BOOT='$ErrorActionPreference = "Stop"
 $tmpDir = Join-Path $env:USERPROFILE ("HotCargoSlots\_builds\tmp-" + $slot + "-" + $PID); $unpackDir = $tmpDir
 '"$PS_RECEIVE_BUILD"'

@@ -33,7 +33,7 @@ Generic:
 Hot Cargo:
 - Beta: each run is a new save. Breaking old saves is fine. Agents write no save migration and no old-save compatibility code, and a PR does not list a save break as a risk (`CLAUDE.md`, Agents).
 - An area is a folder `src/HotCargo/<Area>/` and `mod/<area>/` with its own entry point, tunables and rules (`CONTRIBUTING.md`, Layout; skill `hot-cargo-new-area`). Areas own separate files, so parallel work rarely edits the same file.
-- The agents run as Claude threads in T3 Code. PC calls go over the T3 link and work only while the calling thread has an active turn (`CLAUDE.md`, Agents). Game tests run on the PC by themselves and need the link only for their start and for the results (`scripts/pc-suite.sh`).
+- The agents run as Claude threads in T3 Code. PC calls go through kitshn as the calling thread and work only while that thread has an active turn (`CLAUDE.md`, Agents). Game tests run on the PC by themselves and need the link only for their start and for the results (`scripts/pc-suite.sh`).
 
 ## Branches and worktrees
 
@@ -113,7 +113,7 @@ Generic:
 - Steps: skill `hot-cargo-pr-flow`, "A failure that looks unrelated".
 
 Hot Cargo:
-- Infrastructure failure texts (the T3 relay, the PC memory, the deploy): skill `hot-cargo-testing`, "Infrastructure failures".
+- Infrastructure failure texts (the link to the PC, the PC memory, the deploy): skill `hot-cargo-testing`, "Infrastructure failures".
 
 ## The player's machine
 

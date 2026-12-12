@@ -36,7 +36,7 @@ for w in $(git --git-dir .bare worktree list --porcelain | awk '/^worktree /{pri
   last=$(git -C "$w" log -1 --format=%ct 2>/dev/null || echo "$now")
   pushed=$(git -C "$w" status -sb 2>/dev/null | head -1 | grep -o 'ahead [0-9]*' || true)
   dirty=$(git -C "$w" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
-  refused=$(ls -t "$(pwd)/.state/logs/$w"/*.log 2>/dev/null | head -5 | xargs grep -l "no longer owns an active thread run\|LINK REFUSED" 2>/dev/null | wc -l | tr -d ' ')
+  refused=$(ls -t "$(pwd)/.state/logs/$w"/*.log 2>/dev/null | head -5 | xargs grep -l "LINK REFUSED\|kitshn refused the PC call" 2>/dev/null | wc -l | tr -d ' ')
   printf "  %-16s commit %4dm ago  %-9s dirty %-3s tests %-3s slots %-2s refused-logs %s\n" "$w" $(( (now - last) / 60 )) "${pushed:-pushed}" "$dirty" "${tests[$w]:-0}" "${held[$w]:-0}" "$refused"
 done
 # PRs that the queue dropped on a known flake go back in (tests/flaky.txt).
