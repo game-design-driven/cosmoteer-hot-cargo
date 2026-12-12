@@ -23,6 +23,11 @@ internal static class ContentAutotest
     static EventHandler<SimRoot>? _shadow;
     static Cosmoteer.Modes.Career.Missions.Mission? _defeatedOffer;
     static string? _use;
+    /// <summary>Spec 2665: the progress of the mission before the last smoke action, and the actions in a row that made none.</summary>
+    static (CompletionState State, Objective? Leaf, int Step, int Confirms)? _smokeBefore;
+    static int _smokeStalls;
+    /// <summary>A step that needs more than one action (a field that runs dry, then raiders) moves on by the second; three is stuck.</summary>
+    const int MaxSmokeStalls = 3;
 
     internal static void Register()
     {
@@ -67,6 +72,7 @@ internal static class ContentAutotest
             var plan = Find(arg.Trim());
             _use = plan.Handle.FullId;
             _last = null;
+            _smokeStalls = 0;
             if (SmokeStart(plan) is { } why)
             {
                 Log.Info($"AUTOTEST CONTENT SMOKE not covered: {plan.Handle.FullId}: {why}");
@@ -94,7 +100,8 @@ internal static class ContentAutotest
             var leaf = o.TestLeaf();
             // Each step takes one action; a step can take more ticks than one wait (a spawn that loads, a payment input).
             int limit = 3 * plan.Tree.Flatten().Count() + 5;
-            if (done >= limit) throw new InvalidOperationException($"{o.Content}: no end after {done} smoke actions; it waits at {(leaf is { } l ? LeafName(o, l.Node, l.Objective) : "no step a player acts on")}; lines: {Lines(o)}");
+            if (done >= limit || _smokeStalls >= MaxSmokeStalls)
+                throw new InvalidOperationException($"{o.Content}: {(done >= limit ? $"no end after {done} smoke actions" : $"no progress after {_smokeStalls} smoke actions in a row")}; it waits at {(leaf is { } l ? LeafName(o, l.Node, l.Objective) : "no step a player acts on")}; lines: {Lines(o)}");
             // The players kill the mission's raiders as they come (a Clear spawn, waves): a step can wait for them.
             var sim = Sim();
             foreach (var raider in LiveRaiders()) sim.Ships.Remove(raider, dispose: true, handleLostShip: false);
@@ -122,10 +129,19 @@ internal static class ContentAutotest
                 case null: break;
                 default: throw new InvalidOperationException($"{o.Content}: the smoke test has no action for the step node {leaf.Value.Node.GetType().Name}");
             }
-            // The fewest ticks: the next action comes when the mission moves on (another step, a new order, its end), else after a short
-            // limit, so a step that needs more time (a wave that spawns) gets one more action.
-            Autotest.WaitFor(() => SmokeProgress(o) != before, 3, $"{o.Content} to move on", onTimeout: () => { });
-            Autotest.Inject([$"ms_smoke_step {done + 1}"]);
+            // The progress wait is its own script line: an action can wait for something first (ms_collect waits for the station), and one
+            // wait must not replace the other.
+            _smokeBefore = before;
+            Autotest.Inject(["ms_smoke_wait", $"ms_smoke_step {done + 1}"]);
+        };
+        // ms_smoke_wait: the fewest ticks after a smoke action. The next action comes when the mission moves on (another step, a new
+        // order, its end), else after 3 s, so a step that needs more time (a wave that spawns) gets one more action. Three actions in a
+        // row without progress fail the mission at once (ms_smoke_step).
+        Autotest.Commands["ms_smoke_wait"] = _ =>
+        {
+            var o = Objective();
+            var before = _smokeBefore ?? throw new InvalidOperationException("ms_smoke_wait runs only after ms_smoke_step");
+            Autotest.WaitFor(() => SmokeProgress(o) != before, 3, $"{o.Content} to move on", then: () => _smokeStalls = 0, onTimeout: () => _smokeStalls++);
         };
         Autotest.Commands["content_fixture"] = arg =>
         {
