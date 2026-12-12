@@ -1,57 +1,54 @@
 #!/usr/bin/env bash
 # Tests the Mac side of the PC transport (pc in scripts/pc.sh) and of the PC suite runner (scripts/pc-suite.sh, the suite locks
-# of autotest-lib.sh) with a stand-in for kitshn and the PC: no PC, no game, no build, own lock and log folders. The stand-in
-# plays the PC side of pc (PS_PC_APPEND, PS_PC_RUN, PS_PC_FETCH) and answers each script from files that the test writes.
+# of autotest-lib.sh) with a stand-in for "kitshn run" and the PC: no PC, no game, no build, own lock and log folders. The
+# stand-in plays the PC side of pc (PC_CUT_GUARD) and answers each script from files that the test writes.
 # Usage: test-pc-suite.sh   exit code 0 when all checks hold.
-# Checks: pc carries binary stdin in parts and binary stdout both ways byte for byte, keeps the script's exit code and stderr,
-# fails on a damaged download, and turns kitshn's refusals and approval waits into exit code 3; a start hands the slots to the
-# suite; a refused link and a dropped link stop the wait loudly and keep the suite and its locks; a later wait collects each
-# result once and gives the verdicts; the locks end with the suite.
+# Checks: pc streams binary stdin and stdout byte for byte, sends no stdin for /dev/null, keeps the script's exit code and
+# stderr, fails on output that kitshn cut off, and turns kitshn's refusals and approval waits into exit code 3; a start hands
+# the slots to the suite; a refused link and a dropped link stop the wait loudly and keep the suite and its locks; a later
+# wait collects each result once and gives the verdicts; the locks end with the suite.
 # Called by: CI (check.yml, build), and by hand after a change to pc.sh, pc-suite.sh or the lock code.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-# pc reads stdin when it is not a terminal: the PC calls of this test get none, also in CI.
+# pc sends no stdin for /dev/null: the PC calls of this test get none unless a check gives some, also in CI.
 exec < /dev/null
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/locks" "$T/state" "$T/stage/build"; echo testhash > "$T/stage/hash"; : > "$T/calls"
 
-# The stand-in for "kitshn op exec.call|exec.run --input - --reason <text>". "$STUB/fail" holds "<exit code> <message>": a
-# kitshn failure for every call. The script of a run call (PC_SCRIPT) decides its output: a test word for the pc checks, the
-# suite calls by their text.
+# The stand-in for "kitshn run <machine> [-n] --intent <text> --env PC_SCRIPT=<script> -- <PC_CUT_GUARD command>".
+# "$STUB/fail" holds "<exit code> <message>": a kitshn failure for every call. "$STUB/cut": kitshn cuts the output off (half
+# of it, no PC_END line) and still exits 0. The script decides the output: a test word for the pc checks, the suite calls by
+# their text.
 cat > "$T/kitshn" <<'STUB'
 #!/usr/bin/env bash
 set -uo pipefail
-op="$2"; input="$(cat)"
 if [[ -f "$STUB/fail" ]]; then read -r code message < "$STUB/fail"; echo "$message" >&2; exit "$code"; fi
-call="$(jq -r .env.PC_CALL <<<"$input")"; script="$(jq -r '.env.PC_SCRIPT // empty' <<<"$input")"
-if [[ "$op" == exec.run ]]; then
-  # PS_PC_FETCH: the kept stdout; "$STUB/damage" drops its last byte.
-  echo download >> "$STUB/calls"
-  if [[ -e "$STUB/damage" ]]; then head -c "$(( $(wc -c < "$STUB/out.$call") - 1 ))" "$STUB/out.$call"; else cat "$STUB/out.$call"; fi
-  rm -f "$STUB/out.$call"; exit 0
-fi
-jq -j '.stdin // ""' <<<"$input" >> "$STUB/in.$call"
-if [[ -z "$script" ]]; then echo append >> "$STUB/calls"; echo '{"exitCode": 0, "stdout": "", "stderr": "", "truncated": false}'; exit 0; fi
-# PS_PC_RUN: the script's stdin (all parts, gunzipped), stdout, stderr and exit code.
-if [[ -s "$STUB/in.$call" ]]; then base64 -d < "$STUB/in.$call" | gunzip > "$STUB/stdin.$call"; else : > "$STUB/stdin.$call"; fi
-out="$STUB/out.$call" err="" rc=0
+stdin=yes script=""
+shift 2
+while [[ $# -gt 0 && "$1" != -- ]]; do
+  case "$1" in
+    -n) stdin=no; shift ;;
+    --env) if [[ "$2" == PC_SCRIPT=* ]]; then script="$(printf '%s' "${2#PC_SCRIPT=}" | base64 -d | iconv -f UTF-16LE -t UTF-8)"; fi; shift 2 ;;
+    *) shift 2 ;;
+  esac
+done
+prefix='$ProgressPreference = "SilentlyContinue"; '; script="${script#"$prefix"}"
+echo "run stdin=$stdin" >> "$STUB/calls"
+out="$(mktemp)"; rc=0
+if [[ "$stdin" == yes ]]; then cat > "$out.in"; else : > "$out.in"; fi
 case "$script" in
-  ECHO_STDIN) cp "$STUB/stdin.$call" "$out" ;;
-  BIG_OUTPUT) cp "$STUB/big" "$out" ;;
-  FAIL_7) printf partial > "$out"; err=boom rc=7 ;;
+  ECHO_STDIN) cp "$out.in" "$out" ;;
+  FAIL_7) printf partial > "$out"; echo boom >&2; rc=7 ;;
   *SUITE_STARTED*) echo start >> "$STUB/calls"; echo "SUITE_STARTED cached build testhash" > "$out" ;;
   *'"<<<FILE "'*) tag="$(sed -n 's/.*StartsWith("\([^"]*\)\.").*/\1/p' <<<"$script")"; echo "fetch $tag" >> "$STUB/calls"; cat "$STUB/fetch-$tag" > "$out" ;;
   *'"job "'*) cat "$STUB/status" > "$out" ;;
   *suite=ended*) cat "$STUB/lock-answer" > "$out" ;;
   *Get-SlotProcess*) echo closed > "$out" ;;
-  *) : > "$out"; err="the stand-in does not know this script" rc=1 ;;
+  *) echo "the stand-in does not know this script" >&2; rc=1 ;;
 esac
-rm -f "$STUB/in.$call" "$STUB/stdin.$call"
-size="$(wc -c < "$out" | tr -d ' ')"; sha="$(shasum -a 256 "$out" | cut -d' ' -f1)"
-# PowerShell ends its lines with CRLF.
-if (( size <= 131072 )); then report="PC_OUT inline $size $sha"$'\r\n'"$(base64 < "$out" | tr -d '\n')"$'\r\n'; rm -f "$out"
-else report="PC_OUT spool $size $sha"$'\r\n'; fi
-jq -n --arg out "$report" --arg err "$err" --argjson rc "$rc" '{exitCode: $rc, stdout: $out, stderr: $err, truncated: false}'
+if [[ -e "$STUB/cut" ]]; then head -c "$(( $(wc -c < "$out") / 2 ))" "$out"; rm -f "$out" "$out.in"; exit 0; fi
+cat "$out"; printf '\nPC_END %s %s %s\n' "$(wc -c < "$out" | tr -d ' ')" "$(shasum -a 256 < "$out" | cut -d' ' -f1)" "$rc"
+rm -f "$out" "$out.in"; exit "$rc"
 STUB
 chmod +x "$T/kitshn"
 export STUB="$T" KITSHN_CLI="$T/kitshn" PC_MACHINE=stand-in HOT_CARGO_LOCK_DIR="$T/locks" HOT_CARGO_STATE="$T/state" HOT_CARGO_LOG_DIR="$T/state/logs"
@@ -64,25 +61,22 @@ check() { if eval "$2"; then echo "  ok   $1"; else echo "  FAIL $1"; FAILED=1; 
 locks() { ls -d "$T"/locks/hot_cargo_slot_[0-9]*.lock 2>/dev/null | wc -l | tr -d ' '; }
 
 echo "pc"
-head -c 3000 /dev/urandom > "$T/data"
-OUT="$(PC_PART_BYTES=1000 pc ECHO_STDIN < "$T/data" | shasum -a 256)"
-check "binary stdin goes up in parts and comes back byte for byte" '[[ "$OUT" == "$(shasum -a 256 < "$T/data")" && "$(grep -c "^append$" "$T/calls")" -ge 3 ]]'
-head -c 200000 /dev/urandom > "$T/big"
-OUT="$(pc BIG_OUTPUT < /dev/null | shasum -a 256)"
-check "stdout above 128 KiB comes in a second call, byte for byte" '[[ "$OUT" == "$(shasum -a 256 < "$T/big")" && "$(grep -c "^download$" "$T/calls")" == 1 ]]'
-touch "$T/damage"; pc BIG_OUTPUT < /dev/null > /dev/null 2> "$T/err"; RC=$?; rm "$T/damage"
-check "a damaged download fails" '[[ $RC == 1 && "$(cat "$T/err")" == *damaged* ]]'
-OUT="$(pc FAIL_7 < /dev/null 2> "$T/err")"; RC=$?
-check "the script's exit code, stdout and stderr" '[[ $RC == 7 && "$OUT" == partial && "$(cat "$T/err")" == boom ]]'
+head -c 300000 /dev/urandom > "$T/data"
+OUT="$(pc ECHO_STDIN < "$T/data" | shasum -a 256)"
+check "binary stdin streams to the script and its stdout comes back, byte for byte" '[[ "$OUT" == "$(shasum -a 256 < "$T/data")" && "$(tail -1 "$T/calls")" == "run stdin=yes" ]]'
+pc FAIL_7 < /dev/null > "$T/out" 2> "$T/err"; RC=$?
+check "no stdin for /dev/null; the script's exit code, stdout and stderr" '[[ $RC == 7 && "$(cat "$T/out")" == partial && "$(cat "$T/err")" == boom && "$(tail -1 "$T/calls")" == "run stdin=no" ]]'
+touch "$T/cut"; pc ECHO_STDIN < "$T/data" > "$T/out" 2> "$T/err"; RC=$?; rm "$T/cut"
+check "output that kitshn cut off fails loudly and passes nothing on" '[[ $RC == 1 && ! -s "$T/out" && "$(cat "$T/err")" == *"cut off"* ]]'
 RCS=""
-for fail in "1 kitshn: exec.call: The attestation is not valid: the token expired. (refused)." \
-  "1 kitshn: exec.call: Refused: needs control on card:stand-in. (refused)." "1 kitshn: exec.call: kitshn is paused. (paused)." \
+for fail in "255 kitshn: exec.run: The attestation is not valid: the token expired. (refused)." \
+  "255 kitshn: exec.run: Refused: needs control on card:stand-in. (refused)." "255 kitshn: exec.run: kitshn is paused. (paused)." \
   "1 kitshn: KITSHN_ATTEST_FILE names $T/attest, which cannot be read: ENOENT: no such file or directory" \
-  "1 kitshn: Set KITSHN_ATTEST, KITSHN_ATTEST_FILE, KITSHN_TOKEN, or pass --as-machine to act as this machine." \
-  "3 kitshn: exec.call waits for approval. Approve it here: https://kitshn.example/ask/a1"; do
-  echo "$fail" > "$T/fail"; pc x < /dev/null 2> /dev/null; RCS+="$?"
+  "1 kitshn: not signed in to https://kitshn.example. (Scripts and CI: set KITSHN_TOKEN, KITSHN_ATTEST or KITSHN_ATTEST_FILE instead.)" \
+  "3 kitshn: exec.run waits for approval. Approve it here: https://kitshn.example/ask/a1"; do
+  echo "$fail" > "$T/fail"; pc x 2> /dev/null; RCS+="$?"
 done
-echo "1 kitshn: exec.call: The machine stand-in is not connected. (not-found)." > "$T/fail"; pc x < /dev/null 2> /dev/null; RC=$?; rm "$T/fail"
+echo "255 kitshn: exec.run: The machine stand-in is offline. (offline)." > "$T/fail"; pc x 2> /dev/null; RC=$?; rm "$T/fail"
 check "exit code 3 for a refusal or an approval wait, 1 for an offline PC" '[[ "$RCS" == 333333 && $RC == 1 ]]'
 
 echo "start"
@@ -104,7 +98,7 @@ check "the output says LINK REFUSED and how to collect the results" '[[ "$OUT" =
 check "the suite keeps its slots" '[[ "$(locks)" == 3 ]]'
 
 echo "wait while the link is down"
-echo "1 kitshn: exec.call: The machine stand-in is not connected. (not-found)." > "$T/fail"
+echo "255 kitshn: exec.run: The machine stand-in is offline. (offline)." > "$T/fail"
 OUT="$(scripts/pc-suite.sh wait "$ID" 2 2>&1)"; RC=$?
 rm "$T/fail"
 check "exit code 124, the suite runs on" '[[ $RC == 124 && "$OUT" == *"trying again"* ]]'

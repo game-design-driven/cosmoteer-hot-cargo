@@ -31,7 +31,7 @@ The mod checks at the first frame of a run that each trigger has a page and each
 
 ## Build and test
 
-1. Create `scripts/pc.local.sh` with `PC_MACHINE="<kitshn machine id of the PC>"` (see the top of `scripts/pc.sh`). The PC scripts reach the PC through kitshn (`pc` in `scripts/pc.sh`): this Mac needs the kitshn CLI (`~/.local/bin/kitshn`) and `jq`, and the caller needs a kitshn identity with control on the PC. T3 gives one to each agent session. Then run `scripts/pull-game.sh` once. It copies the game DLLs, rules, ship designs and name generator files from the PC to `../.game` and decompiles them to `../.game/decompiled`.
+1. Create `scripts/pc.local.sh` with `PC_MACHINE="<kitshn machine name of the PC>"` (see the top of `scripts/pc.sh`). The PC scripts reach the PC with `kitshn run` (`pc` in `scripts/pc.sh`): this Mac needs the kitshn CLI (`~/.local/bin/kitshn`), and the caller needs a kitshn identity with control on the PC. T3 gives one to each agent session. Then run `scripts/pull-game.sh` once. It copies the game DLLs, rules, ship designs and name generator files from the PC to `../.game` and decompiles them to `../.game/decompiled`.
 2. Build: `dotnet build src/HotCargo/HotCargo.csproj -c Release`.
 3. Unit tests (pure math only): `cd tests/HotCargo.Tests && dotnet run`.
 4. Game test on the PC: `scripts/autotest.sh tests/autotest/<name>.txt`. It deploys, turns the mod on, runs the game headless in a test slot and prints the result and a `== timing` line (seconds per phase). Commands are in `src/HotCargo/Dev/Autotest.cs`.

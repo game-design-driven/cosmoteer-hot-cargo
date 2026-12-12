@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks the link to the real PC (pc in scripts/pc.sh): who runs the scripts there, the exit code and stderr, random bytes up
-# in parts and back through exec.run, and a tar.exe download through PowerShell. It starts no game and touches no slot: on
-# the PC it writes only the temporary files of pc. scripts/test-pc-suite.sh checks the Mac side with no PC.
+# through stdin, and a small and a large tar.exe download through PowerShell. It starts no game and touches no slot.
+# The large download fails while the kitshn bug of the cut-off guard (PC_CUT_GUARD in pc.sh) lasts; once it passes, delete
+# the guard. scripts/test-pc-suite.sh checks the Mac side with no PC.
 # Usage: check-pc-link.sh   exit code 0 when all checks hold, 1 when one fails, 3 when kitshn refuses the calls (pc).
 # Called by: by hand, after a change to pc in pc.sh or a kitshn update (hot-cargo-testing, Infrastructure failures).
 set -uo pipefail
@@ -24,18 +25,22 @@ check "the exit code, stdout and stderr of the script" '[[ $rc == 7 && "$(tr -d 
 
 head -c 3000000 /dev/urandom > "$T/data"
 start=$SECONDS
-pc '$i = [Console]::OpenStandardInput(); $o = [Console]::OpenStandardOutput(); $i.CopyTo($o); $o.Flush()' < "$T/data" > "$T/back"
+OUT="$(pc '[BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Console]::OpenStandardInput())).Replace("-", "").ToLower()' < "$T/data")"
 rc=$?
-check "3 MB of random bytes up in parts and back through exec.run, byte for byte ($((SECONDS - start)) s)" '[[ $rc == 0 ]] && cmp -s "$T/data" "$T/back"'
+check "3 MB of random bytes up through stdin, byte for byte ($((SECONDS - start)) s)" \
+  '[[ $rc == 0 && "$(tr -d "\r" <<<"$OUT")" == "$(shasum -a 256 < "$T/data" | cut -d" " -f1)" ]]'
 
-dll="$PC_GAME_DIR\\Bin\\Cosmoteer.dll"
-start=$SECONDS
-pc 'tar.exe -cf - -C "'"$PC_GAME_DIR"'\Bin" Cosmoteer.dll' | tar -xf - -C "$T"
-rc=${PIPESTATUS[0]}
-seconds=$((SECONDS - start))
-want="$(pc '(Get-FileHash "'"$dll"'" -Algorithm SHA256).Hash.ToLower()' | tr -d '\r')"
-check "tar.exe through PowerShell: Cosmoteer.dll, byte for byte ($seconds s)" \
-  '[[ $rc == 0 && -n "$want" && "$(shasum -a 256 "$T/Cosmoteer.dll" 2>/dev/null | cut -d" " -f1)" == "$want" ]]'
+# download <file in the game's Bin folder> <note>: tar.exe through PowerShell, checked against the PC's own SHA-256.
+download() {
+  local file="$1" start=$SECONDS rc want
+  pc 'tar.exe -cf - -C "'"$PC_GAME_DIR"'\Bin" '"$file" | tar -xf - -C "$T"
+  rc=${PIPESTATUS[0]}
+  want="$(pc '(Get-FileHash "'"$PC_GAME_DIR\\Bin\\$file"'" -Algorithm SHA256).Hash.ToLower()' | tr -d '\r')"
+  check "tar.exe through PowerShell: $file, byte for byte ($((SECONDS - start)) s)$2" \
+    '[[ $rc == 0 && -n "$want" && "$(shasum -a 256 "$T/$file" 2>/dev/null | cut -d" " -f1)" == "$want" ]]'
+}
+download Cosmoteer.deps.json ""
+download Cosmoteer.dll "; it fails while the kitshn bug of PC_CUT_GUARD in pc.sh lasts"
 
 if [[ $FAILED -eq 0 ]]; then echo "== pc link check: all checks hold"; else echo "== pc link check: FAILED"; fi
 exit $FAILED
