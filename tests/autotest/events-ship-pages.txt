@@ -72,6 +72,9 @@ choose 2 1
 expect ev_pending == 0
 expecttagged hc_ev_corp >= 1
 expect dip_leaving >= 1
+# The corporate ships of the fight above stay near. Under load they destroyed the Rival Crew carrier before its hail (PC suite of #469).
+debt_kill_enemies
+expecttagged hc_ev_corp == 0
 # Rook's gunship hails; telling him to take it spawns the Magpies, and the gunship leaves.
 event rival_crew
 expect ev_carrier == 1
