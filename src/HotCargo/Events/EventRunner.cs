@@ -346,7 +346,14 @@ public static class EventRunner
     /// Ignores the input when the page changed (another player chose first) or the chooser cannot pay.
     /// forcedOutcome: test only, picks that outcome instead of rolling.
     /// </summary>
-    public static void Choose(Run run, SimRoot sim, int playerIndex, int serial, int choiceIndex, int forcedOutcome = -1) => Guard(run, "event choice", () =>
+    public static void Choose(Run run, SimRoot sim, int playerIndex, int serial, int choiceIndex, int forcedOutcome = -1) =>
+        Guard(run, "event choice", () => ChooseNow(run, sim, playerIndex, serial, choiceIndex, forcedOutcome, needsMet: false));
+
+    /// <summary>
+    /// Choose without the guard, so a test gets the exception. needsMet: test only (the content smoke test, spec 2665): the choice
+    /// applies although its needs, its points or its heat buy are not met.
+    /// </summary>
+    internal static void ChooseNow(Run run, SimRoot sim, int playerIndex, int serial, int choiceIndex, int forcedOutcome, bool needsMet)
     {
         var s = State(run);
         if (run.State.Result != RunResult.Running) return;
@@ -361,7 +368,7 @@ public static class EventRunner
         int money = run.Game.GetPlayerState(playerIndex, deterministic: true).Money;
         var snapshot = PageSnap(run, sim, money, p);
         var picks = choice.IsSubmit ? Picks(run, e, serial) : [];
-        if (ChoiceUnmet(run, choice, p, picks, snapshot) is { } unmet)
+        if (!needsMet && ChoiceUnmet(run, choice, p, picks, snapshot) is { } unmet)
         {
             Log.Info($"event choice ignored: {e.ID} choice {choiceIndex + 1} needs {unmet}");
             // UI only, for the player who clicked: the choice did nothing, so say why.
@@ -405,7 +412,7 @@ public static class EventRunner
         }
         OutcomeChosen?.Invoke(run, sim, serial, playerIndex, outcome);
         RestoreParked(run);
-    });
+    }
 
     /// <summary>
     /// Spec 474: closes the waiting page and the parked page, with no result page. At the run end (the RunEnded hook) and while no
