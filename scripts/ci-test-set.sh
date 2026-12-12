@@ -55,7 +55,10 @@ pr_set() {
     none) ;;
     harness) for t in "${ALL_TESTS[@]}"; do mine[$t]=1; done ;;
     game)
-      for t in $(CHANGED_FILE="$files" LIST_ONLY=1 RUNNER=sim scripts/autotest-affected.sh | tail -1 | sed 's/^== affected (runner sim): //'); do
+      local affected
+      affected="$(CHANGED_FILE="$files" LIST_ONLY=1 RUNNER=sim scripts/autotest-affected.sh | tail -1)"
+      [[ "$affected" == "== affected (runner sim): "* ]] || fail "missing affected test list"
+      for t in ${affected#*: }; do
         [[ "$t" == none ]] || mine[$t]=1
       done
       for t in "${BASELINE[@]}"; do mine[$t]=1; done ;;
@@ -93,7 +96,8 @@ case "${1:-}" in
   --all) for t in "${ALL_TESTS[@]}"; do SET[$t]=1; done; echo "== every CI game test" ;;
   --group)
     base="${2:?--group needs a base and a head sha}" head="${3:?--group needs a base and a head sha}"
-    mapfile -t PRS < <(scripts/queue-group-prs.sh "$base" "$head")
+    group="$(scripts/queue-group-prs.sh "$base" "$head")"
+    mapfile -t PRS <<<"$group"
     (( ${#PRS[@]} > 0 )) || fail "no PR in the merge queue group $base..$head"
     echo "== merge queue group: PR ${PRS[*]}" ;;
   "") fail "usage: ci-test-set.sh <pr number> ... | --group <base> <head> | --all" ;;
@@ -108,6 +112,8 @@ for t in "${ALL_TESTS[@]}"; do
   TESTS+=("$t")
   if [[ "$t" == mp:* ]]; then weight=$((weight + SESSION_WEIGHT)); else weight=$((weight + 1)); fi
 done
+for t in "${TESTS[@]}"; do unset "SET[$t]"; done
+(( ${#SET[@]} == 0 )) || fail "selected tests missing from the CI inventory: ${!SET[*]}"
 shards=$(( (weight + SHARD_WEIGHT - 1) / SHARD_WEIGHT ))
 (( shards <= MAX_SHARDS )) || shards=$MAX_SHARDS
 echo "== ${#TESTS[@]} of ${#ALL_TESTS[@]} tests, $shards shard jobs"

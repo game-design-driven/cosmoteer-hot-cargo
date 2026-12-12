@@ -66,7 +66,7 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | diplomacy-friends | KEEP | Start-world fix elsewhere. | 67 |
 | diplomacy-demand-odds | 50 s | a damaged enemy does not demand from a stronger fleet; far allies do not count | vanilla dialogue rule, sim positions | RiskModel | keep |
 | diplomacy-hunters | KEEP | Hunters; game fix acbc92b. | 64 |
-| diplomacy-surrender | KEEP | Surrender smoke test (PC only). | PC |
+| diplomacy-surrender | KEEP | Surrender smoke test. | Sim |
 | events-abandoned | KEEP | Relic and hulk spawns; caught a bug (d014687). | 62 |
 | events-batch2 | TO_UNIT | Toll, Buyer price and flag age: EventModelTests. | 44 |
 | events-courier | DELETE | Same steps as events-courier-handover; its once-per-system check moved there. | 78 |
@@ -130,7 +130,7 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | content-check | KEEP | The content check in the game (spec 2667): Hot Cargo's content and each bad fixture. Replaces tools/content-check. | 40 |
 | content-shady | KEEP | Discreet Bounty as content: risk, trap roll, ambush, survival pay, station pay; kept over the co-op step. | 54 |
 | missions-visit | KEEP | Visit mission through the accept patch, the jump hook and the station payment (spec 2251; playtest report of 2026-11-14). | - |
-| onboarding-hints | KEEP | Onboarding smoke test (PC only). | PC |
+| onboarding-hints | KEEP | Onboarding smoke test. | Sim |
 | onboarding-log | KEEP | Run log hooks, saved with the run. | 215 |
 | pursuit-blockade | KEEP | Bug history (4614036, d25f1c4); heat. | 72 |
 | pursuit-director | TO_UNIT | Ramp, fleet factor band, ship counts, pacer: PursuitModelTests. | 60 |
@@ -192,7 +192,7 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | worlds-solar | KEEP | Sundive survival (fix 73ccc56). | 60 |
 | worlds-sundive | KEEP | Mission item rules (fix 796ff9e). | 75 |
 | mp:coop-core | KEEP | Short multi-step smoke session (`# tier: smoke`): tunables, heat, hunters, capture, resync, save/load. | - |
-| mp:coop-* (33 split/focused sessions) | KEEP | Small isolated 1–3 step sessions split from the old mega-sessions (`coop-core`, `coop-economy`, `coop-combat`) using `mp_sync`, plus `coop-autonomy`, `coop-friendly`, `coop-restart`, `coop-shared`. | - |
+| mp:coop-* (focused sessions) | KEEP | Small isolated 1–3 step sessions split from the old mega-sessions (`coop-core`, `coop-economy`, `coop-combat`) using `mp_sync`, plus `coop-autonomy`, `coop-friendly`, `coop-restart`, `coop-shared`. | - |
 | mp:coop-stress | PC | A cost measure (spec 42): now PC only, run on demand. | 285 |
 
 ### Co-op

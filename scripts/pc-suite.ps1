@@ -7,7 +7,7 @@
 # - a worker (-Suite <folder> -Job <tag> -Slots t1,t2): runs one job: installs the build and the script in its slots, starts
 #   the games, waits for the end, stops the games and copies the logs.
 # The suite folder (written by pc-suite.sh start):
-#   suite.txt      "set <key> <value>" lines (hash, slots, retry, deadline, whilePlaying, minFreeGB) and one
+#   suite.txt      "set <key> <value>" lines (hash, slots, deadline, whilePlaying, minFreeGB) and one
 #                  "job <tag> <players> <timeout seconds>" line for each job, in the order that they start
 #   jobs\<tag>.host.txt, jobs\<tag>.client.txt   the game scripts; "{PORT}" becomes 35870 + the host slot number
 #   paths.ps1      PS_PATHS_BODY and PS_START of scripts/pc.sh: the variables and functions of one slot
@@ -17,7 +17,7 @@
 #   results\<tag>.done   "attempts=<n> slots=<t1-t2>", written last: the job's files are complete
 #   done           the end state: done, stopped or deadline
 #   runner.log     what the scheduler did
-# The verdict (pass, fail, co-op report) is made on the Mac from the logs. This file only decides if a job runs again.
+# The verdict (pass, fail, co-op report) is made on the Mac from the logs.
 param([Parameter(Mandatory = $true)][string]$Suite, [string]$Job = "", [string]$Slots = "")
 $ErrorActionPreference = "Stop"
 
@@ -88,13 +88,8 @@ function Save-SlotLogs([string]$slot, [string]$base) {
   }
 }
 
-# One run of a job. Returns true when the job must run again:
-# - a single-player test that did not pass (the pass rule of log_passed in scripts/autotest-lib.sh: AUTOTEST DONE and no
-#   AUTOTEST FAIL or ERROR line);
-# - a co-op session in which nothing ran (no script line in the host log). A session that ran reports each step, and a
-#   rerun would hide a flaky step.
-function Invoke-Attempt($job, [string[]]$slots, [int]$attempt, [int]$queuedSeconds) {
-  $tag = $job.Tag; $base = Join-Path $results "$tag.$attempt"; $deployLog = "$base.deploy.log"
+function Invoke-Test($job, [string[]]$slots, [int]$queuedSeconds) {
+  $tag = $job.Tag; $base = Join-Path $results "$tag.1"; $deployLog = "$base.deploy.log"
   $port = 35870 + [int]$slots[0].Substring(1)
   $roles = @("host"); for ($i = 1; $i -lt $slots.Count; $i++) { $roles += "client$i" }
   $scriptOf = {
@@ -134,13 +129,10 @@ function Invoke-Attempt($job, [string[]]$slots, [int]$attempt, [int]$queuedSecon
   foreach ($slot in $slots) { Stop-Slot $slot }
   # A slot whose start failed can still hold the log of an older run: never copy it.
   foreach ($i in $started) { Save-SlotLogs $slots[$i] ("$base." + $roles[$i]) }
-  $hostLog = if (Test-Path "$base.host.log") { [IO.File]::ReadAllText("$base.host.log") } else { "" }
   $seconds = { param($from, $to) [int]($to - $from).TotalSeconds }
   $firstLine = if ($tFirstLine) { $tFirstLine } else { $tEnd }
   Set-Content "$base.timing" ("wait=$queuedSeconds deploy=" + (& $seconds $t0 $tDeployed) + " start=" + (& $seconds $tDeployed $firstLine) +
     " script=" + (& $seconds $firstLine $tEnd) + " teardown=" + (& $seconds $tEnd (Get-Date)) + " total=" + ($queuedSeconds + (& $seconds $t0 (Get-Date))))
-  if ($slots.Count -gt 1) { return -not $hostLog.Contains("AUTOTEST line") }
-  return -not ($hostLog.Contains("AUTOTEST DONE") -and $hostLog -notmatch "AUTOTEST FAIL| ERROR ")
 }
 
 function Write-JobDone([string]$tag, [string]$text) {
@@ -154,11 +146,10 @@ function Invoke-Job([string]$tag, [string[]]$slots) {
   if (-not $job) { throw "suite.txt has no job '$tag'" }
   if ($slots.Count -ne $job.Players) { throw "job $tag needs $($job.Players) slots, got $($slots.Count)" }
   $queued = [int]((Get-Date) - (Get-Item (Join-Path $Suite "started")).LastWriteTime).TotalSeconds
-  $attempt = 0
   try {
-    do { $attempt++; $again = Invoke-Attempt $job $slots $attempt $queued } while ($again -and $attempt -le [int](Need "retry"))
+    Invoke-Test $job $slots $queued
   } finally { foreach ($slot in $slots) { Stop-Slot $slot } }
-  Write-JobDone $tag ("attempts=$attempt slots=" + ($slots -join "-"))
+  Write-JobDone $tag ("attempts=1 slots=" + ($slots -join "-"))
 }
 
 function Invoke-Suite {

@@ -12,8 +12,8 @@ OUT="${3:?usage: screens-mp.sh <host script> <client script> <out folder> [timeo
 if [[ "${RUNNER:-pc}" == mac ]]; then
   # Both games use the Mac game data: a headless sim client cannot join a Mac host ("game data is incompatible").
   # Co-op needs the real-time clock (MAC_SIM_REALTIME). Both start together: each loads for minutes, the client retries its join
-  # meanwhile, and the host waits for it. A random port, as scripts/autotest-sim-mp.sh, so parallel sessions rarely meet.
-  PORT=$((40000 + RANDOM % 20000)) TMP="$(mktemp -d)"
+  # meanwhile, and the host waits for it. Keep screenshot ports separate from the test slots.
+  PORT=$((50000 + RANDOM % 10000)) TMP="$(mktemp -d)"
   trap 'rm -rf "$TMP"' EXIT
   mkdir -p "$TMP/host" "$TMP/client" "$OUT/client"
   sed "s/{PORT}/$PORT/g" "$HOST_SCRIPT" > "$TMP/host/$(basename "$HOST_SCRIPT")"

@@ -47,7 +47,6 @@ Generic:
 |---|---|
 | `.state/logs/<worktree>/` | full test logs |
 | `.state/suites/` | logs of detached Mac runs (`scripts/detach.sh`) |
-| `.state/flaky.log` | tests that passed only on their retry |
 | `.state/player-hold` | the player hold (see "The player's machine") |
 | `.state/installed_sha` | the commit in the player's game |
 | `.state/slots.env` | the number of PC test slots |
@@ -61,7 +60,7 @@ Hot Cargo:
 
 Generic:
 - Every change goes through a PR. Nobody pushes to `main`.
-- The agent that owns a PR merges it: mark it ready, then `scripts/queue-pr.sh <n>` (auto-merge, and the queue entry if `gh pr merge --auto` adds none). Only the coordinator uses `--admin`, and only for a known flake (`hot-cargo-coordinate`).
+- The agent that owns a PR merges it: mark it ready, then `scripts/queue-pr.sh <n>` (auto-merge, and the queue entry if `gh pr merge --auto` adds none). Never bypass required checks.
 - `main` has a GitHub merge queue. It tests each PR on top of the newest `main` and the PRs ahead of it. A PR does not have to be up to date with `main`.
 - `main` gets one merge commit for each PR, titled with the PR title. Read the history with `git log --first-parent --oneline`. Squash merges are off, because they broke stacked branches.
 - PR text starts with 🤖, stays short, and shows images of visible changes.
@@ -78,7 +77,7 @@ Generic:
 - Tiers: each area has one smoke test. A change runs the smoke tests of the areas it touches; the full tier runs every test (`tests/TIERS.md`).
 - A new game test needs a reason: a critical, complex or bug-prone area (`tests/TIERS.md`, Rules).
 - The area of a test comes from its file name, so no list maps areas to tests (`scripts/autotest-affected.sh`, header).
-- Each failed test runs once more. A pass on the retry is FLAKY, not a failure.
+- Each test runs once. Every selected name needs one PASS. The PC scheduler must also finish normally.
 
 Hot Cargo:
 - Unit tests: `tests/HotCargo.Tests`, every `*Model.cs` file.
@@ -106,14 +105,18 @@ Hot Cargo:
 
 ## Flakes and failures
 
-Generic:
-- Before you call a failure unrelated, check the same test on `main`. A failure that shows only with the change belongs to the PR.
-- A flaky or infrastructure failure in a test that the PR does not touch counts as passing. Note it in the PR in one line.
-- Do not babysit a fragile test. Decide in one look if it is a bug or test variance, then move on.
-- Steps: skill `hot-cargo-pr-flow`, "A failure that looks unrelated".
+The PR owner follows `hot-cargo-pr-flow`. The coordinator assigns one owner across PRs for a shared failure. The watch only reports state.
 
-Hot Cargo:
-- Infrastructure failure texts (the link to the PC, the PC memory, the deploy): skill `hot-cargo-testing`, "Infrastructure failures".
+| Result | Action | Merge |
+|---|---|---|
+| All selected tests pass once and the suite finishes | Keep the result | Require the other checks |
+| Assertion, crash, timeout or desync | Preserve the first logs and compare the same base, seed and load | Block until fixed |
+| Missing, duplicate or conflicting result | Inspect the runner and recover evidence | Block |
+| PC link lost or refused | Resume the same suite by ID | Wait for the result |
+| PC suite stopped, dead, missing, failed or past its deadline | Inspect the scheduler and workers | Block even if all available logs pass |
+| Confirmed infrastructure fault | Correct the fault and rerun the affected job | Require a clean result |
+
+A later pass alone does not resolve an intermittent failure. Keep both logs. Never remove a test to get a green check.
 
 ## The player's machine
 

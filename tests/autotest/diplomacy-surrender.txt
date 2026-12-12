@@ -4,6 +4,8 @@ newgame
 wait 8
 ev_set Enabled false
 godmode on
+# Keep the surrender target alive until the player answers its hail.
+playerweapons off
 aiset FleeEnabled false
 aiset CallEnabled false
 aiset RegroupEnabled false
@@ -62,11 +64,9 @@ dip_set HunterYieldChance 1
 spawnstage Warning
 wait 2
 dip_near fresh
-# The player ship shoots the beaten hunter, so the checks run soon after the hail (sim checks every CheckSeconds).
 damagehunters 0.3
-wait 1.5
-expect dip_yieldoffers >= 1
-expect dip_hailing >= 1
+waitfor dip_yieldoffers >= 1 15
+waitfor dip_hailing >= 1 15
 dip_dropfuel 1000
 dip_mark
 dip acceptyield fresh
@@ -87,5 +87,3 @@ expect dip_moneyspent > 0
 expect dip_enemyhostile == 0
 quit
 # tier: smoke
-# Fails most runs in the headless sim: the Mac draws the same hunters each run, and the hail of the beaten one ends before the check (docs/headless-sim.md).
-# runner: pc

@@ -10,6 +10,7 @@ using Halfling.IO;
 using Halfling.Platforms;
 using Halfling.Windows;
 using Halfling.Windows.Null;
+using HarmonyLib;
 
 /// <summary>
 /// Replaces the Windows platform (HalflingPlatformWDX: Direct3D, XAudio2, Win32). Every device is the game's own
@@ -49,4 +50,32 @@ sealed class HeadlessPlatform : Platform
     }
 
     public override string GetDebugText() => nameof(HeadlessPlatform);
+}
+
+/// <summary>
+/// Startup race: the "Asset Loader" thread registers an input event source (WidgetRules.InitializeDefaults sets the
+/// tooltip scroll binding) while the main thread's InputManager.Poll copies the same unlocked list. A copy taken during the add
+/// can hold a null entry, and Poll throws a NullReferenceException. The Windows game has the same race; the host runs the
+/// loading screen hundreds of frames per second, so it hits the race far more often. This lock makes the copy and the
+/// changes of the list take turns. It holds through the event handlers of Poll, so a handler must not wait for another thread
+/// that registers an event source (none does: the null input manager presses nothing). Revisit if a deadlock shows in Poll.
+/// </summary>
+static class InputSourcesLock
+{
+    static readonly Lock s_lock = new();
+
+    public static void Apply(Harmony harmony)
+    {
+        var prefix = new HarmonyMethod(typeof(InputSourcesLock), nameof(Enter));
+        var finalizer = new HarmonyMethod(typeof(InputSourcesLock), nameof(Exit));
+        var manager = typeof(InputManager);
+        var writers = manager.GetInterfaceMap(typeof(InputManager.IHiddenMethods)).TargetMethods;
+        foreach (var method in writers.Append(AccessTools.Method(manager, nameof(InputManager.Poll))))
+            harmony.Patch(method, prefix: prefix, finalizer: finalizer);
+    }
+
+    static void Enter() => s_lock.Enter();
+
+    // A void finalizer rethrows the method's exception.
+    static void Exit() => s_lock.Exit();
 }

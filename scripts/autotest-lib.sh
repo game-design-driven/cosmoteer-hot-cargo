@@ -11,7 +11,7 @@ load_slot_settings() { if [[ -f "$SLOTS_ENV" ]]; then set -a; source "$SLOTS_ENV
 load_slot_settings
 # Full logs of every run stay here, one folder per worktree, so a later run in the same slot cannot overwrite them. They stay
 # HOT_CARGO_TEST_OUTPUT_HOURS (default 24); the newest run of each worktree stays longer (prune_all_test_output).
-# Logs, flaky list and pass markers live in <container>/.state (next to .bare and .game), not in /tmp, so they survive a restart.
+# Logs and pass markers live in <container>/.state (next to .bare and .game), not in /tmp, so they survive a restart.
 STATE_DIR="${HOT_CARGO_STATE:-$(cd "$REPO_ROOT/.." && pwd)/.state}"
 LOG_DIR="${HOT_CARGO_LOG_DIR:-$STATE_DIR/logs/$(basename "$REPO_ROOT")}"
 mkdir -p "$LOG_DIR"
@@ -84,7 +84,7 @@ suite_lock_ended() {
 # Writes this shell's pid into a lock folder in one rename, so a reader never sees an empty pid file.
 lock_write_pid() { echo $$ > "$1/pid.tmp" && mv -f "$1/pid.tmp" "$1/pid"; }
 
-# Folder of the PC slot locks. Only scripts/test-slot-locks.sh changes it, so its dummy takers never touch live locks.
+# Folder of the PC and sim slot locks. Only scripts/test-slot-locks.sh changes it, so its dummy takers never touch live locks.
 LOCK_DIR="${HOT_CARGO_LOCK_DIR:-/tmp}"
 slot_lock() { echo "$LOCK_DIR/hot_cargo_slot_${1#t}.lock"; }
 
@@ -130,9 +130,9 @@ take_sim_slots() {
   if (( $2 > jobs )); then echo "take_sim_slots: $2 Mac sim slots needed, the cap HOT_CARGO_SIM_JOBS is $jobs; run it on the PC" >&2; return 1; fi
   while :; do
     got=()
+    clean_stale_locks "$LOCK_DIR"/hot_cargo_sim_slot_[0-9]*.lock
     for ((i = 1; i <= jobs && ${#got[@]} < $2; i++)); do
-      lock="/tmp/hot_cargo_sim_slot_$i.lock"
-      if lock_is_stale "$lock"; then rm -rf "$lock"; fi
+      lock="$LOCK_DIR/hot_cargo_sim_slot_$i.lock"
       # A slot counts only when its pid landed: another taker's stale cleanup can remove a lock between mkdir and the write.
       if mkdir "$lock" 2>/dev/null && echo "$1" > "$lock/pid.tmp" 2>/dev/null && mv -f "$lock/pid.tmp" "$lock/pid" 2>/dev/null; then got+=("$lock"); fi
     done
@@ -286,3 +286,10 @@ failure_lines() {
 # The lines of a co-op runner's output (a file) that explain a failure, for the suite summaries: the step lines, the crash lines
 # of the processes, the report's detail lines and the result. The cap fits two machines' tails from coop-report.sh.
 coop_failure_lines() { grep -E "^FAIL |^STOPPED |^== crash|^== result|^   |log /" "$1" | head -120 || true; }
+
+# A worker can exit before it writes a result. Check every selected test.
+suite_passed() {
+  local summary="$1"; shift
+  (( $# > 0 )) && [[ -s "$summary" ]] || { echo "== empty suite or missing results" >&2; return 1; }
+  printf 'PASS %s\n' "$@" | LC_ALL=C sort | diff -u - <(LC_ALL=C sort "$summary")
+}

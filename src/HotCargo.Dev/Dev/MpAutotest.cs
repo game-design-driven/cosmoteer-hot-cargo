@@ -340,7 +340,7 @@ public static class MpAutotest
 
     /// <summary>A frame of at least this many real seconds in a co-op session is a stall (WatchStalls).</summary>
     const double StallSeconds = 2;
-    static double _lastFrame = -1;
+    static long _lastFrame = -1;
     static int _lastGen2;
     static TimeSpan _lastPause;
 
@@ -349,14 +349,17 @@ public static class MpAutotest
     /// after 10 s without messages, so one long stall ends the session for both machines (queue run 45346638923: the client left
     /// the resync 12.8 s after the host, and both sides dropped the connection). The line gives the gen 2 collections and the GC
     /// pause in the stall, the memory and the screens. A failed run then shows whether a machine froze, and if the GC froze it.
+    /// The wall clock, not App.Clock: App.Clock advances at most 0.25 s a frame (GenericApp sets its MaxDeltaTime), so it never
+    /// shows a stall.
     /// </summary>
     static void WatchStalls()
     {
-        double now = App.Clock.Time.Seconds;
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
         int gen2 = GC.CollectionCount(2);
         var pause = GC.GetTotalPauseDuration();
-        if (_mpGames > 0 && _lastFrame >= 0 && now - _lastFrame >= StallSeconds)
-            Log.Info($"MP STALL {now - _lastFrame:0.0} s: gen 2 GCs +{gen2 - _lastGen2}, GC pause +{(pause - _lastPause).TotalMilliseconds:0} ms, " +
+        double seconds = _lastFrame < 0 ? 0 : System.Diagnostics.Stopwatch.GetElapsedTime(_lastFrame, now).TotalSeconds;
+        if (_mpGames > 0 && seconds >= StallSeconds)
+            Log.Info($"MP STALL {seconds:0.0} s: gen 2 GCs +{gen2 - _lastGen2}, GC pause +{(pause - _lastPause).TotalMilliseconds:0} ms, " +
                      $"memory {Environment.WorkingSet / (1024 * 1024)} MB, screens {Autotest.StateNames()}");
         (_lastFrame, _lastGen2, _lastPause) = (now, gen2, pause);
     }
@@ -619,13 +622,13 @@ public static class MpAutotest
     internal static string Hash(string name, object? value, Type type) => WorldHash.HashObjectBits(name, value, type);
 
     /// <summary>
-    /// Every StateLogTicks sim ticks in co-op autotests, logs a hash of the whole Hot Cargo run state and of key vanilla values
+    /// On tick 1 and every StateLogTicks sim ticks in co-op autotests, logs a hash of the whole Hot Cargo run state and of key vanilla values
     /// (MPHASH), and one hash per RunState member (MPFIELDS). Lockstep machines log at the same ticks; scripts/coop-report.sh
     /// compares them and names the members that differ. It catches divergence that the game's integrity hash does not cover.
     /// </summary>
     static void LogState(Run run, SimRoot sim, double dt)
     {
-        if (!Autotest.IsActive || !run.IsMultiplayer || sim.Tick % StateLogTicks != 0) return;
+        if (!Autotest.IsActive || !run.IsMultiplayer || (sim.Tick != 1 && sim.Tick % StateLogTicks != 0)) return;
         var s = run.State;
         var players = new List<PlayerState>();
         run.Game.GetHumanPlayerStates(players, deterministic: true);

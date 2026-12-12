@@ -22,6 +22,8 @@ static class HashTrail
     sealed record Entry(int Game, int InputTick, int SimTick, string Parts, string Ships);
 
     static readonly Queue<Entry> _trail = new();
+    static readonly HashSet<ObjectID> _previousShips = new();
+    static int _lastGame = -1;
 
     /// <summary>Trail entries recorded since the start. A profile records none (spec 875, test field "hashtrail_since_mark").</summary>
     internal static int Recorded;
@@ -72,6 +74,17 @@ static class HashTrail
                 }
             })),
         }.Select(p => $"{p.Name}={p.Hash:X8}"));
+        // A ship can differ on its first tick and disappear before the game reports a desync.
+        // Log its identity at birth so the report can distinguish wrecks from unrelated spawns.
+        if (_lastGame == MpAutotest._mpGames)
+        {
+            foreach (var ship in sim.Ships)
+                if (!_previousShips.Contains(ship.UniqueID))
+                    Log.Info($"MP ship {ship.Metadata.PlainShipName} id={ship.UniqueID} game={MpAutotest._mpGames} input={iHash.InputTick} junk={ship.IsJunk} parts={ship.Parts.Count} crew={ship.Crew.OnShip.Count}");
+        }
+        _lastGame = MpAutotest._mpGames;
+        _previousShips.Clear();
+        foreach (var ship in sim.Ships) _previousShips.Add(ship.UniqueID);
         string ships = string.Join(" ", sim.Ships.Select(s => $"{s.UniqueID}:{(sim.Mode.IncludeInIntegrityHash(s) ? Part(s.GetIntegrityHash) : 0):X8}"));
         _trail.Enqueue(new Entry(MpAutotest._mpGames, iHash.InputTick, iHash.Tick, parts, ships));
         Recorded++;

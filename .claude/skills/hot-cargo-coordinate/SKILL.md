@@ -1,6 +1,6 @@
 ---
 name: hot-cargo-coordinate
-description: Coordinator work on Hot Cargo. Brief and watch the agents, set and clear the player hold, judge failures and admin merges, and run work in the player's game slot. Use when you coordinate several Hot Cargo agents, or when an agent asks for main-slot work.
+description: Coordinator work on Hot Cargo. Brief and watch the agents, set and clear the player hold, assign failures, and run work in the player's game slot. Use when you coordinate several Hot Cargo agents, or when an agent asks for main-slot work.
 ---
 
 # Coordinate
@@ -14,13 +14,14 @@ The whole workflow and which parts are generic: `docs/WORKFLOW.md`. Each rule be
 - Signs that an agent needs a message:
   - No commit for a long time, with no running tests.
   - Commits that are not pushed (ahead).
-  - Refused logs: kitshn refused the agent's PC calls, because its turn was not active, or waited for an approval (CLAUDE.md, Agents). A test suite is not lost by that: `scripts/pc-suite.sh wait` in its worktree collects it.
+  - Refused logs: kitshn refused the agent's PC calls, because its identity or permission was missing, or waited for approval (CLAUDE.md, Agents). A test suite is not lost by that: `scripts/pc-suite.sh wait` in its worktree collects it.
   - Slots held for hours: a PC suite that nobody collects. Its locks end when the suite ends on the PC, at the latest at its time limit; `scripts/pc-suite.sh stop` in its worktree ends it sooner.
 - To reach a running agent thread, send with `t3_thread_send` mode `steer`. Put "do this after your current step" in the text for follow-up work. Use `auto` only for idle or finished threads. Reason: a queued message waits for the end of a long turn, and T3 often drops it.
 
 ## Brief the agents
 
 - One agent for each area, with a queue of its features. Never start two agents on features that touch the same files. Reason: parallel edits of one file end in merge conflicts in the queue.
+- Include the current runner limits and who runs and collects tests in each brief. When the sim cap is zero and a delegate lacks PC access, the parent runs the integrated PC suite.
 - Point every brief that ends in a PR to `hot-cargo-pr-flow`.
 - When the player's words have two readings (a size, a count, a layout), write "I read this as: ..." in the reply that starts the agent. The agent starts on that reading. Reason: a 2x2 vault brief was read the wrong way, and an agent built the wrong part.
 - New requirements use each spec file's own `S<section>-<n>` prefix (`CLAUDE.md`, Spec), so agents working on different spec files need no reserved number block. When two parallel briefs add new spec files, assign them distinct next section numbers. Reason: a global block registry caused merge conflicts and cross-branch number clashes; `scripts/check-spec-numbers.sh` enforces per-file prefixes and rejects newly added plain numbers.
@@ -40,13 +41,9 @@ The whole workflow and which parts are generic: `docs/WORKFLOW.md`. Each rule be
 
 - Rule failures (PR text, Game tests block, spec numbers, determinism) reach the PR owner from the `pr-text` check itself: its output and its one PR comment say what to fix. Do not relay them. Reason: the user wants the rule to ask, not the coordinator.
 - Agents merge their own PRs (`hot-cargo-pr-flow`). The GitHub merge queue of `main` orders the merges. No agent runs a merge queue of its own.
-- When you add a PR to the merge queue, call `watch_pull_request` on it. `scripts/agent-watch.sh` puts a PR back into the queue once per commit when the queue dropped it only for tests in `tests/flaky.txt` or for an infrastructure failure (`scripts/requeue-flakes.sh`, with a PR comment). Add a test to `tests/flaky.txt` only after you checked it on `main`, with the reason; remove it when its cause is fixed. Reason: on 2026-11-16 a PR left the queue on a flake, and nobody noticed it for 7 hours.
-- A flaky or infrastructure failure in a test that the PR does not touch counts as passing, after a check of the same test on `main` (`hot-cargo-pr-flow`). Reason: slow, flaky gates blocked merges for hours, and one PR merged with 4 real regressions that its owner called unrelated without that check.
-- Admin merge: when the only failure is a known flake unrelated to the PR and every other check passed, cancel the pending rerun and merge with `gh pr merge <n> --admin --merge`. Only the coordinator does this; never tell an agent to. Reason: agents act through the owner's account, and each admin merge needs a judgment call.
-- After admin merges, cancel the `merge_group` runs whose `gh-readonly-queue/...` branch no longer exists. Reason: each direct merge moves `main`, the queue rebuilds its groups, and the old group runs keep runners busy.
-- When CI jams (the free plan runs about 20 jobs at once), cancel other PRs' runs to let the key PR through. Tell their agents not to rerun, then rerun them yourself.
-- Never post a commit status by hand. Reason: the owner rejected it; checks come only from CI.
-- Note each flake you accept. `../.state/flaky.log` lists the local ones.
+- Watch each queued PR with `watch_pull_request`. The agent watch only reports state. Never bypass the queue or cancel another owner's checks.
+- The PR owner keeps the first log and follows `hot-cargo-pr-flow`. Assign shared failures to one owner across PRs. Include the runner, revision, seed, first failed step and logs.
+- If a worker lacks PC access, run the tests from that worktree yourself. Collect an existing suite by ID before you schedule another. Respect the slot caps and the player hold.
 - Releases: `hot-cargo-release`.
 - After a batch of merges, remove merged worktrees: `scripts/prune-worktrees.sh` (`--dry-run` lists them). It keeps detached, dirty, busy and fresh worktrees. Reason: old worktrees filled the disk.
 

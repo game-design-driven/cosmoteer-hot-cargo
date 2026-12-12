@@ -52,6 +52,7 @@ aispawn pirates 1 6
 waitfor tactics_target_row == 1 60
 expect tactics_weapons > 0
 expect tactics_held == 0
+# Ship 1 goes onto the line just ahead of the leader, and ship 2 behind it, so the next AI tick sees ship 1 on the line.
 formation_block 1
 waitfor tactics_held == tactics_weapons 20
 quit

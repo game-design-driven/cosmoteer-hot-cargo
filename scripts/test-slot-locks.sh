@@ -31,6 +31,7 @@ check() { if eval "$2"; then echo "  ok   $1"; else echo "  FAIL $1"; FAILED=1; 
 # Samples the lock folder every 0.1 s: the most slot locks with a live owner at once, and the longest hold of one pair lock
 # (same pid and mtime).
 monitor() {
+  source scripts/autotest-lib.sh || exit 1
   local dir="$1" max=0 n pair key first=0 longest=0 last="" now l pid
   while [[ -d "$dir" && ! -e "$dir/stop" ]]; do
     n=0
@@ -105,14 +106,14 @@ rm -rf "$SCENARIO_DIR"
 #    back after HOT_CARGO_PAIR_WAIT (4 s) instead of holding them until a second slot frees.
 export HOT_CARGO_PAIR_WAIT=4
 scenario "co-op taker gives back the pair lock after HOT_CARGO_PAIR_WAIT=4 s" 60 1:20 1:20 1:20 2:1:2
-check "the pair lock was held at most 4 s + 3 s of polls (longest $LONGEST s)" 'awk -v l="$LONGEST" "BEGIN { exit !(l <= 7) }"'
+check "the pair lock was held at most 4 s + 3 s of polls (longest $LONGEST s)" 'awk -v l="$LONGEST" "BEGIN { exit !(l > 0 && l <= 7) }"'
 check "the co-op taker gave back and lined up again ($GIVEBACKS times)" '[[ $GIVEBACKS -ge 1 ]]'
 rm -rf "$SCENARIO_DIR"
 
 # 4. The case of a 34 min hold: every slot stays taken for 20 s, so the co-op taker waits for its first slot. It must give
 #    the pair lock back after HOT_CARGO_PAIR_WAIT too, not hold it until a slot frees.
 scenario "co-op taker waiting for its first slot gives back after 4 s" 60 1:20 1:20 1:20 1:20 2:1:2
-check "the pair lock was held at most 4 s + 3 s of polls (longest $LONGEST s)" 'awk -v l="$LONGEST" "BEGIN { exit !(l <= 7) }"'
+check "the pair lock was held at most 4 s + 3 s of polls (longest $LONGEST s)" 'awk -v l="$LONGEST" "BEGIN { exit !(l > 0 && l <= 7) }"'
 rm -rf "$SCENARIO_DIR"
 
 if [[ $FAILED -eq 0 ]]; then echo "== slot lock tests passed"; else echo "== slot lock tests FAILED"; fi

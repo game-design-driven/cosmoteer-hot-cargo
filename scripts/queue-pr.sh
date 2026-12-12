@@ -4,7 +4,7 @@
 # queues nothing, also after all checks passed.
 # Prints the queue state and position. Exit 0 when queued, or when the checks still run (auto-merge then queues the PR; run
 # this script again after the checks if no entry appears). Exit 1 on a closed or draft PR, failed checks, or no entry.
-# Called by: agents and the coordinator (skill hot-cargo-pr-flow, step 7 and a requeue after a flaky queue run).
+# Called by: agents and the coordinator (skill hot-cargo-pr-flow, after the required tests pass).
 set -euo pipefail
 n="${1:?usage: scripts/queue-pr.sh <pr number>}"
 fail() { echo "queue-pr: PR $n: $*" >&2; exit 1; }

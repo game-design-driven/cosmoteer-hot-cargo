@@ -1,0 +1,37 @@
+# Earlier build and looter steps leave old cargo. Start with fresh targets so the cooldown applies to this fixture.
+mphost {PORT}
+mpstart {PLAYERS}
+mp ev_set Enabled false
+mp godmode on
+mp shieldplayers on
+closepanel
+on 1 closepanel
+
+step scavenge.collect
+# Spec 1338: an NPC scavenger waits out the cooldown, salvages a wreck, fetches loose steel and sells at the station. The ages are run
+# state and the module runs on both machines; the state hash compares them, so a divergence fails the step.
+mp scav_set CooldownSeconds 60
+mp scav_spawn Scav station
+scav_ship Scav
+waitfor scav_live == 1 60
+on 1 scav_ship Scav
+on 1 waitfor scav_live == 1 60
+auto_ship Scav
+on 1 auto_ship Scav
+# Station guards also scavenge. Keep them away from the test wreck and steel.
+mp scav_alone
+mp auto_wreck 0,500
+mp auto_loot steel 5 3 200
+mp_sync
+waitfor scav_wreck_parts > 0 60
+waitfor scav_wreck_seen == 1 60
+on 1 waitfor scav_wreck_seen == 1 60
+waitfor scav_target > 0 300
+expect scav_idle == 1
+waitfor scav_cargo > 0 400
+on 1 waitfor scav_cargo > 0 60
+mp scav_set FullFraction 0.01
+waitfor scav_sold > 0 300
+on 1 waitfor scav_sold > 0 60
+
+end
