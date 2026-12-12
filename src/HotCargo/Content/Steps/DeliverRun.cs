@@ -189,9 +189,20 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
             // The health of its parts as a percent: below 100 once it took a hit.
             "health" => Live(s => 100.0 * s.Parts.Sum(p => (double)p.Health) / Math.Max(1.0, s.Parts.Sum(p => (double)p.Rules.MaxHealth))),
             "gap" => Live(s => c.Sim.Ships.HumanPlayerSignificantShips.Min(h => h.DetWorldCenter.DistanceTo(s.DetWorldCenter) - h.DetWorldBoundingCircle.Radius - s.DetWorldBoundingCircle.Radius)),
+            // Spec 2433: the hull share in percent (the Hull token), so a lost part counts, unlike "health".
+            "hull" => Live(s => 100.0 * Hunters.HunterOrders.HealthFraction(s)),
+            "crew" => Live(s => s.Crew.Assigned.Count),
+            // The cells that burn, and the cells with fire foam: vanilla crew put foam on a burning cell (statuses/fire/fire.rules).
+            "fire" => Live(s => s.Statuses.GetStatusCount(Status("cosmoteer.fire"))),
+            "foam" => Live(s => s.Statuses.GetStatusCount(Status("cosmoteer.fire_foam"))),
+            // Ships of the mission's raider allegiance whose attack order targets the ship.
+            "raider_attacks" => Live(s => c.Mission.RaidAllegiance == 0 ? 0 : Enumerable.Range(0, c.Sim.Ships.Count).Select(i => c.Sim.Ships[i])
+                .Count(r => r.Metadata.PlayerIndex == c.Mission.RaidAllegiance && r.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.AttackCommand a && a.Target == s)),
             _ => null,
         };
     }
+
+    static Cosmoteer.Ships.Statuses.StatusType Status(string id) => GameApp.Rules.Statuses[new ID<Cosmoteer.Ships.Statuses.StatusType>(id)];
 
     /// <summary>Tests (ms_lead): every player ship this far (hull to hull) ahead of the ship toward the destination, fanned out 20 degrees apart.</summary>
     internal void LeadPlayers(StepContext c, float gap)

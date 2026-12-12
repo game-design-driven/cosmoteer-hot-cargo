@@ -407,13 +407,20 @@ public static class Autotest
 
     public static Run RequireRun() => Run.Current ?? throw new InvalidOperationException("no Hot Cargo run is active");
 
-    /// <summary>Sets one public bool, int or float field of a live tunables section. Arg: "field value" (bool: on|true, else off).</summary>
+    /// <summary>
+    /// Sets one public bool, int or float field of a live tunables section. Arg: "field value" (bool: on|true, else off). The field can be
+    /// in a nested section: "Section.Field value".
+    /// </summary>
     public static void SetField(object target, string arg)
     {
         var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length != 2) throw new InvalidOperationException("needs: field value");
-        var field = target.GetType().GetField(parts[0], System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
-            ?? throw new InvalidOperationException($"{target.GetType().Name} has no field '{parts[0]}'");
+        const System.Reflection.BindingFlags Public = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+        var path = parts[0].Split('.');
+        foreach (string section in path[..^1])
+            target = target.GetType().GetField(section, Public)?.GetValue(target) is { } inner && !inner.GetType().IsValueType ? inner
+                : throw new InvalidOperationException($"{target.GetType().Name} has no section '{section}'");
+        var field = target.GetType().GetField(path[^1], Public) ?? throw new InvalidOperationException($"{target.GetType().Name} has no field '{path[^1]}'");
         object value = field.FieldType switch
         {
             var t when t == typeof(bool) => parts[1] is "on" or "true",
@@ -423,7 +430,7 @@ public static class Autotest
             _ => throw new InvalidOperationException($"{parts[0]} is a {field.FieldType.Name}; only bool, int, float and string[] (comma-separated) are supported"),
         };
         field.SetValue(target, value);
-        Log.Info($"AUTOTEST {target.GetType().Name}.{parts[0]} = {(value is string[] list ? string.Join(",", list) : value)}");
+        Log.Info($"AUTOTEST {target.GetType().Name}.{path[^1]} = {(value is string[] list ? string.Join(",", list) : value)}");
     }
 
     /// <summary>Moves a ship and stops it. Test only: it changes sim state from a GUI frame, so single player only.</summary>

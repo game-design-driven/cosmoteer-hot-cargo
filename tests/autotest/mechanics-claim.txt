@@ -8,9 +8,9 @@ wait 8
 ev_set Enabled false
 contract_set RivalsEnabled off
 godmode on
-mech_claim_set OreGoal 12
+mech_set ClaimJumpers.OreGoal 12
 # The barge moves from rock to rock in its field (radius 1,500): a wide guard radius keeps the parked player's ship on guard.
-mech_claim_set GuardRadius 4000
+mech_set ClaimJumpers.GuardRadius 4000
 ms_offer claim_jumpers
 ms_accept claim_jumpers
 expect ms_active_claim_jumpers == 1
@@ -23,10 +23,10 @@ expect ms_m_goal <= 12
 waitfor ms_m_ore > 0 120
 # The first wave (5 % of the goal) comes, and the raiders go for the barge, not for the players' ship next to it.
 waitfor ms_m_fired >= 1 30
-waitfor mech_claim_on_barge >= 1 60
-mech_claim_clear
+waitfor ms_m_raider_attacks >= 1 60
+ms_raiders_kill
 # Alone, the barge waits and no wave comes.
-mech_claim_away 6000
+ms_goto 6000
 wait 3
 expect ms_m_guarded == 0
 ms_goto
@@ -34,15 +34,16 @@ waitfor ms_m_guarded == 1 20
 # With the ore in, every wave that is left comes; the job ends when the raiders are dead.
 waitfor ms_m_fired == 3 240
 expect ms_step == 0
-mech_claim_clear
+# The barge keeps mining while the last wave fights; only the mine step has its ore count.
+waitfor ms_m_ore >= 12 60
+ms_raiders_kill
 waitfor ms_step == 1 30
-expect mech_mine_ore >= 12
 # Failure: a second claim, and the barge dies.
 ms_offer claim_jumpers
 ms_accept claim_jumpers
 ms_goto
 waitfor ms_m_guarded == 1 20
-mech_mine_kill
+ms_ship_kill
 wait 2
 expect ms_state == 2
 quit
