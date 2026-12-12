@@ -16,17 +16,18 @@ waitfor ms_m_hailed == 1 60
 wait 2
 pause on
 wait 1
-mech_mine_camera 45
+ms_camera 45
 wait 1
 screenshot mining-escort-ship
 pause off
 ms_ready
-mech_mine_field
+ms_ship_goto field
 pause off
-waitfor mech_mine_ore >= 5 120
+waitfor ms_step == 2 60
+waitfor ms_m_ore >= 5 120
 pause on
 wait 1
-mech_mine_camera 120
+ms_camera 120
 wait 1
 screenshot mining-escort-mining
 quit

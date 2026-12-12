@@ -11,12 +11,12 @@ godmode full
 # (a small hold carries less than 30): 20, then 10. The job completes at the rules' minimum of 30 of 45, and the pay follows the total.
 ms_offer sun_mining
 ms_accept sun_mining
-mech_sun_goto
+ms_spawn_goto ore
 wait 5
-expect mech_sun_ore_units >= 30
-expect mech_deliver_min == 30
-expect mech_deliver_max == 45
-mech_deliver_goto
+expect ms_units_yarden_zamir.helion_ore@hc_sun_ore >= 30
+expect ev_goods_min == 30
+expect ev_goods_max == 45
+ms_spawn_goto station
 wait 3
 expect ev_goods_held == 0
 ev_res_add yarden_zamir.helion_ore 20

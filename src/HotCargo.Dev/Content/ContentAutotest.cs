@@ -1,6 +1,7 @@
 using System.Globalization;
 using Cosmoteer;
 using Cosmoteer.Data;
+using Cosmoteer.Generators.Simulation;
 using Cosmoteer.Localization;
 using Cosmoteer.Modes.Career.Missions;
 using Cosmoteer.Modes.Career.Missions.Objectives;
@@ -17,7 +18,7 @@ internal static class ContentAutotest
 {
     static ContentObjective? _last;
     static Cosmoteer.Modes.Career.Missions.Mission? _lastMission;
-    static double _markedDist;
+    static readonly Dictionary<string, double> _marked = [];
     static int _markedMoney;
     static EventHandler<SimRoot>? _shadow;
     static Cosmoteer.Modes.Career.Missions.Mission? _defeatedOffer;
@@ -105,13 +106,12 @@ internal static class ContentAutotest
             var run = o.CurrentRun(Sim()) ?? throw new InvalidOperationException($"{o.Content}: no running content step");
             run.AddClock(o.Context(o.CurrentTrack, Sim().RequireGame()), double.Parse(arg, CultureInfo.InvariantCulture));
         };
-        Autotest.Fields["ms_raiders"] = () =>
+        Autotest.Fields["ms_raiders"] = () => LiveRaiders().Count;
+        // ms_raiders_kill: removes the raiders that ms_raiders counts, as the players kill them.
+        Autotest.Commands["ms_raiders_kill"] = _ =>
         {
-            var o = Objective();
-            var sim = Sim();
-            var humans = sim.RequireGame().HumanPlayersIndexes;
-            return o.RaidAllegiance == 0 ? 0 : Enumerable.Range(0, sim.Ships.Count).Select(i => sim.Ships[i])
-                .Count(s => !s.IsJunk && s.Metadata.PlayerIndex == o.RaidAllegiance && humans.All(h => sim.Mode.AreEnemies(s.Metadata.PlayerIndex, h)));
+            foreach (var ship in LiveRaiders()) Sim().Ships.Remove(ship, dispose: true, handleLostShip: false);
+            Autotest.Wait(2);
         };
         Autotest.Fields["ms_earned"] = () => Objective().CurrentTrack.EarnedFraction(Autotest.RequireRun().Game);
         Autotest.Commands["ms_leave"] = _ =>
@@ -126,6 +126,11 @@ internal static class ContentAutotest
             Autotest.RequireRun().Game.NetManager.EnqueueInput(new Missions.Mechanics.LeaveEarlyInput(m.MissionID));
             Autotest.Wait(1);
         };
+        // Spec 141: ms_leave_dialogs counts the leave dialogs that opened, ms_leave_open is 1 while one is open, and ms_leave_lines counts the
+        // missions in progress that show a leave line now.
+        Autotest.Fields["ms_leave_dialogs"] = () => Missions.Mechanics.LeaveEarly.DialogsShown;
+        Autotest.Fields["ms_leave_open"] = () => Missions.Mechanics.LeaveEarly.OpenDialogText is null ? 0 : 1;
+        Autotest.Fields["ms_leave_lines"] = () => Autotest.RequireRun().Mode.Missions.Count(m => m.Completion == CompletionState.InProgress && LeaveLines(m) > 0);
         Autotest.Commands["ms_step"] = _ => Objective().TestStep(Sim());
         Autotest.Commands["ms_defeat"] = arg => Objective().TestDefeat(Sim(), arg);
         Autotest.Commands["ms_always"] = arg => ContentRuntime.AlwaysOffer = arg.Trim() switch
@@ -183,8 +188,10 @@ internal static class ContentAutotest
             });
             game.EventHub.Tick += _shadow; // guard: _shadow is Errors.Guarded above
         };
-        Autotest.Commands["ms_mark"] = _ => _markedDist = Measure("dist");
-        Autotest.Fields["ms_progress"] = () => _markedDist - Measure("dist");
+        // ms_mark [measure]: remembers a measure of the running step (default dist). ms_gain_<measure>: how much it grew since.
+        Autotest.Commands["ms_mark"] = arg => Mark(arg.Trim() is "" ? "dist" : arg.Trim());
+        Autotest.Fields["ms_progress"] = () => _marked.GetValueOrDefault("dist") - Measure("dist");
+        Autotest.FieldPrefixes["ms_gain_"] = name => Measure(name) - (_marked.TryGetValue(name, out double at) ? at : throw new InvalidOperationException($"no mark of '{name}'; run ms_mark {name} first"));
         Autotest.FieldPrefixes["ms_m_"] = name =>
         {
             var o = Objective();
@@ -223,7 +230,7 @@ internal static class ContentAutotest
         Autotest.Commands["ms_advance"] = arg =>
         {
             Deliver(out var c).Advance(c, float.Parse(arg, CultureInfo.InvariantCulture));
-            _markedDist = Measure("dist");
+            Mark("dist");
         };
         Autotest.Commands["ms_expire"] = _ =>
         {
@@ -344,6 +351,199 @@ internal static class ContentAutotest
             Objective().CurrentTrack.GetDisplayLinesImpl(lines, game, CompletionState.InProgress);
             Log.Info($"AUTOTEST content line: '{(lines.Count > 0 ? lines[0].Text.Text : "")}'");
         };
+
+        // ms_spawn_goto <spawn>: the players to the place of a spawn of the mission (its first ship, else its latest object).
+        Autotest.Commands["ms_spawn_goto"] = arg => Missions.MissionAutotest.TeleportPlayers(SpawnPlace(arg.Trim()));
+        // ms_ship_goto <spawn> [distance]: the running step's live ship to the place of a spawn (this far east of it), and the players 600
+        // north of the ship.
+        Autotest.Commands["ms_ship_goto"] = arg =>
+        {
+            var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length is < 1 or > 2) throw new InvalidOperationException("usage: ms_ship_goto <spawn> [distance]");
+            var ship = StepShip(live: true);
+            var spot = SpawnPlace(parts[0]) + new Halfling.Geometry.Vector2(parts.Length == 2 ? float.Parse(parts[1], CultureInfo.InvariantCulture) : 0f, 0f);
+            Autotest.Teleport(ship, Autotest.ClearSpotNear(Sim(), spot, 0f, ship.WorldBoundingRadius));
+            Missions.MissionAutotest.TeleportPlayers(ship.DetWorldCenter + new Halfling.Geometry.Vector2(0f, 600f));
+        };
+        Autotest.Commands["ms_ship_kill"] = _ =>
+        {
+            Sim().Ships.Remove(StepShip(live: true), dispose: true, handleLostShip: false);
+            Autotest.Wait(2);
+        };
+        // ms_ship_fire <parts>: stray hits set this many parts of the running step's live ship on fire at full strength (vanilla
+        // cosmoteer.fire), spread from nose to tail. The measures fire and foam count the burning cells and the cells with foam.
+        Autotest.Commands["ms_ship_fire"] = arg =>
+        {
+            var ship = StepShip(live: true);
+            int n = int.Parse(arg, CultureInfo.InvariantCulture);
+            var fire = GameApp.Rules.Statuses[new ID<Cosmoteer.Ships.Statuses.StatusType>("cosmoteer.fire")];
+            var parts = ship.Parts.OrderBy(p => p.Location.Y).ThenBy(p => p.Location.X).ToList();
+            for (int i = 0; i < n; i++)
+                foreach (var cell in parts[i * parts.Count / n].PhysicalRect)
+                    ship.Statuses.ApplyStatus(fire, cell, -1f, 75f, null, null, null);
+            Log.Info($"AUTOTEST fire on {n} parts of {ship.Metadata.PlainShipName}: {ship.Statuses.GetStatusCount(fire)} burning cells, crew {ship.Crew.Assigned.Count}");
+        };
+        // ms_drop <field> <n>: n units of the ore of a field spawn loose next to the running step's live ship, as a player drops them.
+        Autotest.Commands["ms_drop"] = arg =>
+        {
+            var parts = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2) throw new InvalidOperationException("usage: ms_drop <field> <n>");
+            var (_, ore) = ContentMining.FieldOf(Objective().TestSpawn(parts[0]));
+            var ship = StepShip(live: true);
+            SimQueries.DropLoose(Sim(), ship.DetWorldCenter, ship.WorldBoundingRadius + 100f, ore, int.Parse(parts[1], CultureInfo.InvariantCulture));
+        };
+
+        // Spec 1860: ms_field_skip_gap_<POI type>: the POIs of that type with the tag of the mission's field minus the POIs that the last
+        // field pick skipped. 0 when the pick skips each of them and nothing else.
+        Autotest.FieldPrefixes["ms_field_skip_gap_"] = type =>
+        {
+            var sim = Sim();
+            var objects = Missions.MissionArea.ExistingSpawnTags(sim);
+            int ofType = objects.TryGetValue(new ID<SimObjectSpawner>(Field().Def.FieldTag.Value), out var pois)
+                ? pois.Count(p => p.UniqueID is { } id && sim.Doodads[id]?.Rules.ID.ToString() == type) : 0;
+            return ofType - ContentMining.LastSkippedPois;
+        };
+        // ms_field_block <sun|pirate|wanderer>: the field pick (spec 1860) on the mission's field. Unblocked it picks the field (the
+        // control). sun: a test sun whose heat zone reaches 500 into the field; not picked. pirate: a hostile ship with a spawn tag of the
+        // field's own group, at 80 % of its radius; not picked. wanderer: a hostile ship without such a tag at the same place; still picked.
+        Autotest.Commands["ms_field_block"] = arg =>
+        {
+            var (def, state) = Field();
+            var (field, _) = ContentMining.FieldOf(state);
+            var sim = Sim();
+            var own = Missions.Mechanics.MiningFields.OwnShipTags(sim, new ID<Cosmoteer.Simulation.Doodads.DoodadRules>(def.FieldPoi.Value));
+            Log.Info($"AUTOTEST field own ship tags: [{string.Join(" ", own.Order())}]");
+            Autotest.Check(Missions.Mechanics.MiningFields.Pick(sim, [field], own) is not null, $"unblocked, the field at {field.Center} is picked");
+            var run = Autotest.RequireRun();
+            Cosmoteer.Ships.Ship? hostile = null;
+            switch (arg.Trim())
+            {
+                case "sun":
+                    run.Test.HeatZoneTestSuns.Add((field.Center + new Halfling.Geometry.Vector2(field.Radius + 1000f, 0f), 500f, 1500f));
+                    break;
+                case "pirate" or "wanderer":
+                    int enemy = ((Cosmoteer.Modes.Career.CareerSimModeManager)sim.Mode).AllocUniquePlayerIndex();
+                    float at = field.Radius * 0.8f;
+                    var tag = arg.Trim() == "pirate" ? own.Order().First() : new ID<SimObjectSpawner>("hc_test_wanderer");
+                    Missions.Mechanics.WaveSpawns.Spawn(sim, field.Center, 0f, 1, 1, HostileTags, enemy, tag, at, at);
+                    hostile = sim.Ships.Single(s => s.Metadata.PlayerIndex == enemy);
+                    break;
+                default:
+                    throw new InvalidOperationException($"ms_field_block needs sun, pirate or wanderer, not '{arg}'");
+            }
+            try
+            {
+                bool picked = Missions.Mechanics.MiningFields.Pick(sim, [field], own) is not null;
+                bool want = arg.Trim() == "wanderer";
+                Autotest.Check(picked == want, $"with a {arg.Trim()}, the field at {field.Center} is {(want ? "" : "not ")}picked");
+            }
+            finally
+            {
+                run.Test.HeatZoneTestSuns.Clear();
+                if (hostile is not null) sim.Ships.Remove(hostile, dispose: true, handleLostShip: false);
+            }
+        };
+
+        // Objects of this system with a spawn tag (content spawns add theirs with Tags): ships, doodads and objects in stasis.
+        // ms_objects_<tag> counts them; ms_sun_min_<tag> and ms_sun_max_<tag> are their smallest and largest distance to the nearest sun;
+        // ms_units_<resource>@<tag> is the resource in the parts of the live ships with the tag.
+        Autotest.FieldPrefixes["ms_objects_"] = tag => Tagged(Missions.MissionArea.ExistingSpawnTags(Sim()), tag).Count;
+        Autotest.FieldPrefixes["ms_sun_min_"] = tag => Tagged(Missions.MissionArea.ExistingSpawnTags(Sim()), tag).Min(SunDistance);
+        Autotest.FieldPrefixes["ms_sun_max_"] = tag => Tagged(Missions.MissionArea.ExistingSpawnTags(Sim()), tag).Max(SunDistance);
+        Autotest.FieldPrefixes["ms_units_"] = arg =>
+        {
+            var parts = arg.Split('@');
+            if (parts.Length != 2) throw new InvalidOperationException("usage: ms_units_<resource>@<tag>");
+            var resource = new ID<Cosmoteer.Resources.ResourceRules>(parts[0]);
+            var tag = new ID<SimObjectSpawner>(parts[1]);
+            var sim = Sim();
+            return Enumerable.Range(0, sim.Ships.Count).Select(i => sim.Ships[i]).Where(s => s.HasTag(tag))
+                .Sum(s => s.Parts.Sum(p => p.Rules.Resources.Where(r => r.Type == resource).Sum(r => r.Quantity)));
+        };
+        // Spec 105, 2626: ms_beyond_gates counts the objects of the content board offers that lie farther from the system center than the
+        // farthest FTL gate. ms_census logs the offers, and each such object's distance from the center and the nearest gate.
+        Autotest.Fields["ms_beyond_gates"] = () => Census(log: false);
+        Autotest.Commands["ms_census"] = _ => Census(log: true);
+    }
+
+    /// <summary>The vanilla ship tag of the hostile ship of ms_field_block. Any combat ship: the field pick reads only its spawn tag and allegiance.</summary>
+    static readonly string[] HostileTags = ["combat"];
+
+    static readonly ID<SimObjectSpawner> SunTag = new("sun");
+
+    /// <summary>The live raiders of the mission: ships of its raider allegiance that are hostile to every player.</summary>
+    static List<Cosmoteer.Ships.Ship> LiveRaiders()
+    {
+        var o = Objective();
+        var sim = Sim();
+        var humans = sim.RequireGame().HumanPlayersIndexes;
+        return o.RaidAllegiance == 0 ? [] : [.. Enumerable.Range(0, sim.Ships.Count).Select(i => sim.Ships[i])
+            .Where(s => !s.IsJunk && s.Metadata.PlayerIndex == o.RaidAllegiance && humans.All(h => sim.Mode.AreEnemies(s.Metadata.PlayerIndex, h)))];
+    }
+
+    /// <summary>The place of a spawn of the mission: its first ship (also in stasis), else its latest object.</summary>
+    static Halfling.Geometry.Vector2 SpawnPlace(string spawn)
+    {
+        var state = Objective().TestSpawn(spawn);
+        return state.Ships.FirstOrDefault()?.DetLocation() ?? state.Location;
+    }
+
+    /// <summary>The field spawn of the mission (spec 1860) and its state. A mission with no field or with two fails loudly.</summary>
+    static (FieldSpawn Def, ContentObjective.SpawnState State) Field()
+    {
+        var o = Objective();
+        var plan = o.Plan ?? throw new InvalidOperationException($"{o.Content}: the content is gone or changed");
+        var spawn = plan.OfferSpawns.SingleOrDefault(s => s.Required is FieldSpawn) ?? throw new InvalidOperationException($"{o.Content}: the mission has no field");
+        return ((FieldSpawn)spawn.Required, o.SpawnOf(spawn));
+    }
+
+    static void Mark(string measure) => _marked[measure] = Measure(measure);
+
+    /// <summary>The leave lines (spec 141) that the mission's objectives show now.</summary>
+    static int LeaveLines(Cosmoteer.Modes.Career.Missions.Mission m)
+    {
+        var game = Autotest.RequireRun().Game;
+        var found = new List<Objective>();
+        m.GetObjectives(found);
+        return found.OfType<Missions.Mechanics.ILeaveEarly>().Count(o => Missions.Mechanics.LeaveEarly.Line(o, game) is not null);
+    }
+
+    static List<Halfling.Geometry.Vector2> Tagged(SpawnedObjectCollection objects, string tag) =>
+        objects.TryGetValue(new ID<SimObjectSpawner>(tag), out var list) ? [.. list.Select(so => so.Location.Center)] : [];
+
+    static float SunDistance(Halfling.Geometry.Vector2 at) =>
+        Sim().Doodads.Where(d => d.Tags?.Contains(SunTag) == true).Select(d => d.Location.DistanceTo(at)).DefaultIfEmpty(float.NaN).Min();
+
+    /// <summary>
+    /// Counts the objects of the content board offers (spec 2626: objects with the spawn tag of a board mission's spawn) that lie farther
+    /// from the system center than the farthest FTL gate. With log, it also writes one line: the offers, and each object's distance from
+    /// the center and the nearest gate.
+    /// </summary>
+    static int Census(bool log)
+    {
+        var sim = Sim();
+        var objects = Missions.MissionArea.ExistingSpawnTags(sim);
+        var gates = Tagged(objects, "ftl_gate");
+        if (gates.Count == 0) throw new InvalidOperationException("no FTL gate in this system");
+        float gateRing = gates.Max(g => g.Length);
+        var board = ContentRuntime.All.Where(p => p.Definition.Offer is BoardOffer).ToList();
+        var tags = board.SelectMany(p => p.OfferSpawns).Select(ContentRuntime.SpawnTag).Distinct().Order(StringComparer.Ordinal);
+        int beyond = 0;
+        var parts = new List<string>();
+        foreach (string tag in tags)
+        {
+            var at = Tagged(objects, tag);
+            beyond += at.Count(p => p.Length > gateRing);
+            if (at.Count > 0) parts.Add($"{tag}=[{string.Join(" ", at.Select(p => $"{p.Length:0}/{gates.Min(g => g.DistanceTo(p)):0}"))}]");
+        }
+        if (log)
+        {
+            var metatypes = board.Select(p => p.Metatype).ToHashSet();
+            Log.Info($"AUTOTEST CENSUS {Autotest.RequireRun().Mode.CurrentSectorType.ID}: offers={Missions.MissionArea.Offers(sim).Count(m => metatypes.Contains(m.MetatypeID.ToString()))} "
+                + $"objects (center/gate): {string.Join(" ", parts)}");
+            Log.Info($"AUTOTEST CENSUS gates at {string.Join(" ", gates.Select(g => $"{g.Length:0}"))}; asteroid fields={Tagged(objects, "asteroid_field_poi").Count}; military stations={Tagged(objects, "military_station").Count}; mission objects past the farthest gate={beyond}");
+        }
+        return beyond;
     }
 
     static SimRoot Sim() => Autotest.RequireRun().Game.Sim;

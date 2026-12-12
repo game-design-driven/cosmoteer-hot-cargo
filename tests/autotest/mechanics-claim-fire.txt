@@ -1,32 +1,28 @@
 # Playtest 2026-11-30: a few stray shots set the old barge (a vanilla trade freighter) on fire, its crew never put it out, and it burned
-# down. Vanilla crew fight a fire with foam from a fire extinguisher part (statuses/fire/fire.rules, ResourceSink). The census logs how
-# many vanilla trade ships have none. The Ore Tender has one: its crew put out the fire on every cell of four parts with foam, and the
-# barge and its crew stay sound.
+# down. Vanilla crew fight a fire with foam from a fire extinguisher part (statuses/fire/fire.rules, ResourceSink). The Ore Tender
+# has one: its crew put out the fire on every cell of four parts with foam, and the barge and its crew stay sound.
 # missions: random
 newgame
 wait 8
 ev_set Enabled false
-mech_trade_census
 # Fire only: the waves bring no ships, so no raider adds damage.
-mech_claim_set ShipsBase 0
-mech_claim_set ShipsPerTier 0
+mech_set ClaimJumpers.ShipsBase 0
+mech_set ClaimJumpers.ShipsPerTier 0
 ms_offer claim_jumpers
 ms_accept claim_jumpers
 ms_goto
 pause off
 waitfor ms_m_guarded == 1 20
 wait 2
-mech_claim_fire 4
+ms_ship_fire 4
 wait 1
-expect mech_claim_fires > 0
-mech_claim_diag start
-wait 5
-mech_claim_diag 5s
-wait 15
-mech_claim_diag 20s
-waitfor mech_claim_fires == 0 90
-expect mech_claim_foam > 0
-expect mech_claim_health > 80
-expect mech_claim_crew >= 10
+expect ms_m_fire > 0
+ms_diag start
+# The crew put foam on the fire before it dies: foam shows that they fought it, not that it died alone.
+waitfor ms_m_foam > 0 90
+ms_diag foam
+waitfor ms_m_fire == 0 90
+expect ms_m_hull > 80
+expect ms_m_crew >= 10
 expect ms_state == 0
 quit

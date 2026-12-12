@@ -18,7 +18,7 @@ namespace HotCargo.Content;
 /// <summary>Spec 1860, 1868: the C# part of the field and miner spawns (<see cref="FieldSpawn"/>, <see cref="MinerSpawn"/>).</summary>
 internal static class ContentMining
 {
-    /// <summary>Tests (mech_mine_skip_gap): POIs with the field tag that the last field pick skipped for their POI type.</summary>
+    /// <summary>Tests (ms_field_skip_gap_<type>): POIs with the field tag that the last field pick skipped for their POI type.</summary>
     internal static int LastSkippedPois { get; private set; } // static-state: autotest diagnostic count
 
     /// <summary>Spec 1860: the nearest field to the place that has ore, no hostile ship of its own group and no sun heat; null when none has.</summary>
