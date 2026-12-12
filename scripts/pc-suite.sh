@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run game tests on the PC as a suite that the PC runs by itself (scripts/pc-suite.ps1). The Mac only starts the suite and
-# collects the results, so a suite survives the end of the agent's turn and a drop of the T3 link. Every PC test goes
+# collects the results, so a suite survives the end of the agent's turn and a drop of the link to the PC. Every PC test goes
 # through it: autotest.sh, autotest-mp.sh, autotest-all.sh and autotest-affected.sh.
 # Usage:
 #   pc-suite.sh start [--telemetry] <timeout> <test> [...]   builds, uploads and starts the suite. Prints the suite id.
@@ -22,8 +22,9 @@
 #   one PASS, FLAKY or FAIL line per test, run-<time>/<test>.out with the lines that explain a failure).
 # - A failed single-player test runs once more (AUTOTEST_RETRY, default 1); a pass on the retry is FLAKY and counts as a pass.
 #   A co-op session runs again only when nothing ran in its host.
-# Exit code of wait and run: 0 when every test passed; 1 when a test failed; 3 when the PC refuses the calls because this
-# agent's turn is not active (the suite keeps running: run wait again in an active turn); 124 on timeout (same).
+# Exit code of wait and run: 0 when every test passed; 1 when a test failed; 3 when kitshn refuses the PC calls (this agent's
+# turn is not active) or waits for the owner's approval (the suite keeps running: run wait again in an active turn, or after
+# the approval); 124 on timeout (same).
 # Exit code of start: 1 when the build or the start failed; 2 for a bad test name; 3 as above (nothing started).
 # Called by: autotest.sh, autotest-mp.sh, autotest-all.sh, autotest-affected.sh, and by hand.
 set -uo pipefail
@@ -35,16 +36,17 @@ set +e
 usage() { sed -n '5,10p' "$0" | cut -c3- >&2; exit 2; }
 SUITES_ON_PC='(Join-Path $env:USERPROFILE "HotCargoSlots\_suites")'
 
-# A PC call for a suite. Output and errors go to stdout. Exit code 3 when the PC refuses the calls (the turn is not active).
+# A PC call for a suite. Output and errors go to stdout. Exit code 3 when kitshn refuses the call or waits for approval (pc in
+# pc.sh); kitshn's reason, with the /ask link of an approval, also goes to stderr, which no caller captures.
 suite_call() {
   local out rc=0
   out="$(pc "$1" 2>&1)" || rc=$?
   echo "$out" | tr -d '\r'
-  if [[ "$out" == *"$LINK_REFUSED_TEXT"* ]]; then return 3; fi
+  if [[ $rc -eq 3 ]]; then tail -3 <<<"$out" >&2; fi
   return $rc
 }
 refused() {
-  echo "== PC SUITE LINK REFUSED: the PC refused the calls, because this agent's turn is not active."
+  echo "== PC SUITE LINK REFUSED: kitshn refused the PC calls (this agent's turn is not active) or waits for the owner's approval (the reason is above)."
   echo "== $1"
   exit 3
 }
@@ -157,8 +159,8 @@ if (Test-Path (Join-Path $suite "started")) { "SUITE_STARTED " + $cacheState } e
     sleep 10
   done
   if [[ "$out" != *SUITE_STARTED* ]]; then
+    [[ $rc -eq 3 ]] && refused "Nothing started. Start the suite again in an active turn, or after the approval." >&2
     echo "$out" | tail -5 >&2
-    [[ $rc -eq 3 ]] && refused "Nothing started. Start the suite again in an active turn." >&2
     echo "== pc-suite: the PC did not start the suite" >&2; exit 1
   fi
 
@@ -314,7 +316,7 @@ Get-ChildItem (Join-Path $s "results") -Filter "*.done" -ErrorAction SilentlyCon
       [[ $rc -eq 3 ]] && refused "$resume"
       state="$(sed -n 's/^suite=//p' <<<"$out" | head -1)"
       if [[ -z "$state" ]]; then
-        # The link dropped ("relay was lost" and the like): the suite does not need it. Try again.
+        # The link failed (the PC is offline, a network error): the suite does not need it. Try again.
         fails=$((fails + 1))
         (( fails == 1 || fails % 20 == 0 )) && echo "== no answer from the PC ($(tail -1 <<<"$out" | cut -c1-120)); the suite runs on, trying again"
       else
