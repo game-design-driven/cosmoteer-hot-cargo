@@ -494,8 +494,19 @@ public static class Autotest
             // and SaveAs then throws. So the save waits until it may run.
             WaitFor(() => !game.IsGameSavingBlocked, 30, "game saving to be allowed", () =>
             {
-                game.SaveAs((string)(Paths.SavedGamesFolder / $"HotCargoTest_{arg}.savedgame"));
-                Wait(2);
+                string path = (string)(Paths.SavedGamesFolder / $"HotCargoTest_{arg}.savedgame");
+                if (!game.NetManager.IsMultiplayer)
+                {
+                    game.SaveAs(path);
+                    Wait(2);
+                    return;
+                }
+                // A synchronous save can stall the host past the connection timeout. Use the game's save button path.
+                var save = game._saveHandler.TrySaveAsAsync(path, showSavingDialog: true, showErrorDialog: false);
+                WaitForReal(() => save.IsCompleted, 120, "the co-op save", () =>
+                {
+                    if (!save.GetAwaiter().GetResult()) throw new InvalidOperationException($"save failed: {path}");
+                });
             });
         };
         Commands["load"] = arg =>

@@ -21,8 +21,8 @@ In the spike, 75 of the 79 single-player tests passed on the Mac (see "Test resu
 - Same pass rule as `scripts/autotest.sh`: the log has `telename <name>`, `AUTOTEST DONE`, and no `AUTOTEST FAIL` or `ERROR` line.
 - Same log place: `../.state/logs/<worktree>/<name>.<time>.sim.log`, the summary in `run-sim-<time>/`.
 - It builds the host and stages the mod once (`scripts/stage.sh`). Each run copies the stage into a new temporary save folder.
-- Parallel runs: `HOT_CARGO_SIM_JOBS`, default `min(cores - 2, memory GB / 2)` (8 on this Mac). The limit is for the whole Mac: all worktrees share the locks `/tmp/hot_cargo_sim_slot_<n>.lock`.
-- A failed run gets one retry, like on the PC. A pass on the retry prints `FLAKY` and goes to `../.state/flaky.log`.
+- Parallel runs: `HOT_CARGO_SIM_JOBS`, default `min(cores - 2, memory GB / 2)` (8 on this Mac). The limit is for the whole Mac: all worktrees share the locks `/tmp/hot_cargo_sim_slot_<n>.lock`. The co-op runner reserves two slots together and uses port 40000 plus the first slot number, including when invoked directly.
+- Each test runs once. The runner checks both process exits in co-op and requires one PASS per selected test. CI runs at most three sim processes per shard.
 
 Which runner a test uses:
 
@@ -68,13 +68,9 @@ Three full runs on this Mac (Apple Silicon, 10 cores, 64 GB, .NET 10.0.14), 8 ru
 | worlds | worlds-current, worlds-fit, worlds-lair, worlds-map, worlds-pass, worlds-save, worlds-solar | mp:worlds |
 | co-op only | - | mp:hail, mp:research, mp:save, mp:sharedchoice, mp:timer, mp:trade, mp:wanted, mp:win |
 
-Why the 4 single-player tests stay on the PC:
+The telemetry tests that depend on real time or profile frame cost stay on the PC. The sim can advance game time before the telemetry writer runs.
 
-- `telemetry-basic`, `telemetry-run`: real time. The `perf` event fires every few real seconds (`Telemetry/Perf.cs` uses `Stopwatch`), and `teleflush` waits 10 game seconds for the writer thread. The headless sim runs faster than real time. Both pass in some runs and fail in others.
-- `onboarding-hints`: failed in all 8 runs. `save onboarding` throws "Game saving is currently blocked". The test raises heat to 80, so 6 hunters arrive, and a delayed hit effect (`HitEffectRules`, `BlockGameSaving`) blocks the save 2 s later.
-- `diplomacy-surrender`: failed in 4 of 5 suites. The hail of the beaten hunter ends (`CareerSimModeManager.ValidateShipHailing`) before `expect dip_hailing >= 1`, 1.5 s later.
-
-The Mac draws the same hunters in every run (`diplomacy-surrender`: Swift, Pogoo, Spotter). The PC draws different hunters in each run, because it runs in real time. So a Mac failure that depends on the draw repeats, and the PC retry hides it. Both tests are fragile on the PC too (`onboarding-hints` is in `flaky.log`). A fix in the tests (no combat before the save, a `waitfor` for the hail) can move them back to the Mac.
+Two former PC-only cases run in CI. The onboarding test ends combat before it saves. The surrender test disables player fire and waits for the hail.
 
 ## Evidence
 
@@ -107,16 +103,17 @@ Platform and game loop (`HeadlessPlatform.cs`, `Boot.cs`, `Program.cs`):
 7. `GameRoot.JumpToNode` loads the new system on a background thread (about 4 s). A test waits for it in game seconds, and the fast clock ends the wait first. While a jump of the current game runs, each frame takes at least 1/60 s of real time. A jump with the FTL animation of a game that a test covers with a new game never ends (the animation waits for drawn frames), so it stops counting; before that fix, the rest of the process ran about 5 times slower.
 8. `GameApp.Main` reads `--cores` and sets `FastParallel.ThreadCount`. The host skips `Main`, so `Program.cs` reads `--cores`. Without it, each run starts one spinning helper thread per core.
 9. An exception that leaves the game loop after `AUTOTEST DONE` (for example a cancelled task in `StasisDoodadSpawner.CancelPreload` at shutdown) does not fail the run. The log decides, like on the PC.
+10. `InputManager.Poll` copies its list of input event sources without a lock, and the "Asset Loader" thread adds to that list while it reads the rules (`WidgetRules.InitializeDefaults` sets the tooltip scroll binding). A copy taken during the add can hold an empty entry, and `Poll` throws a `NullReferenceException` in the first seconds. The Windows game has the same race, but the host draws the loading screen hundreds of times per second, so it hits the race far more often. `InputSourcesLock` in `HeadlessPlatform.cs` makes `Poll` and the adds and removes of that list take turns.
 
 Native libraries and missing files (`NativeSeams.cs`):
 
-10. `TextureData.LoadFrom` decodes images with FreeImage (TeximpNet, Windows native). The host decodes with ImageSharp (managed, a game dependency). Ship files decode this way, because a ship design is stored in the PNG pixels.
-11. `TextureData.Compress` calls nvtt (TeximpNet, Windows native). The host skips it.
-12. `GameApp.CreateGraphicsManager` sets `TextureCache.LoadTexture` as the texture loader. The host replaces it: a missing PNG becomes a blank placeholder that is big enough for the requested mip levels.
-13. `SoundStream.FromFile` opens `*.wav`, `*.ogg` and `*.music` files, which exist only on the PC. A missing file becomes a short silent stereo stream.
-14. `ShipRoofRules.LoadRoofTextures` and `BuildRoofDecalsAtlas` list PNG folders. The host adds one placeholder for the default roof texture and skips the decal atlas. `DecalsManager.LoadSaveData` (ship paint) is skipped.
-15. `TextureData.SaveTo` encodes images with FreeImage. Co-op setup sends the ship icon as PNG bytes; the host writes a blank PNG with ImageSharp.
-16. Linux file names keep letter case; Windows and macOS ignore it, and the vanilla rules rely on that (`<tractor_Beam.rules>` for `tractor_beam.rules`, `Ghost hardware.ship.png`). CI puts the game files on an ext4 folder with case folding (`mkfs.ext4 -O casefold`, `chattr +F`), so every file access ignores case as on Windows.
+11. `TextureData.LoadFrom` decodes images with FreeImage (TeximpNet, Windows native). The host decodes with ImageSharp (managed, a game dependency). Ship files decode this way, because a ship design is stored in the PNG pixels.
+12. `TextureData.Compress` calls nvtt (TeximpNet, Windows native). The host skips it.
+13. `GameApp.CreateGraphicsManager` sets `TextureCache.LoadTexture` as the texture loader. The host replaces it: a missing PNG becomes a blank placeholder that is big enough for the requested mip levels.
+14. `SoundStream.FromFile` opens `*.wav`, `*.ogg` and `*.music` files, which exist only on the PC. A missing file becomes a short silent stereo stream.
+15. `ShipRoofRules.LoadRoofTextures` and `BuildRoofDecalsAtlas` list PNG folders. The host adds one placeholder for the default roof texture and skips the decal atlas. `DecalsManager.LoadSaveData` (ship paint) is skipped.
+16. `TextureData.SaveTo` encodes images with FreeImage. Co-op setup sends the ship icon as PNG bytes; the host writes a blank PNG with ImageSharp.
+17. Linux file names keep letter case; Windows and macOS ignore it, and the vanilla rules rely on that (`<tractor_Beam.rules>` for `tractor_beam.rules`, `Ghost hardware.ship.png`). CI puts the game files on an ext4 folder with case folding (`mkfs.ext4 -O casefold`, `chattr +F`), so every file access ignores case as on Windows.
 
 The spike also had fallbacks for missing ship designs and name generator files. `scripts/pull-game.sh` now copies the real files, so the fallbacks are gone. A missing file now fails the run. Limit: `tar.exe` skips one design-contest ship whose name is outside the Windows ANSI code page. No test needs it.
 

@@ -5,6 +5,7 @@
 # Reasons: join failed, no steps ran, steps failed: <names>, host did not finish, client did not finish, desync, start world differs,
 # state differs, state hash gap, errors.
 set -euo pipefail
+export LC_ALL=C
 HOST="$(tr -d '\r' < "${1:?usage: coop-report.sh <host log> <client log>}")"
 CLIENT="$(tr -d '\r' < "${2:?usage: coop-report.sh <host log> <client log>}")"
 REASONS=()
@@ -22,13 +23,16 @@ if ! grep -q 'AUTOTEST MP game' <<<"$CLIENT"; then
 fi
 
 # Steps: every started step, failed when the host logged a STEP FAIL for it (a sim line can fail it after its result line).
-# A step with no result line is where the host stopped; "host did not finish" counts it.
+# Check each result even if the log also reports a clean shutdown.
 FAILED=()
 while read -r step; do
   [[ -z "$step" ]] && continue
   reason="$(grep -F "AUTOTEST STEP FAIL $step:" <<<"$HOST" | head -1 | sed "s/.*AUTOTEST STEP FAIL $step: //" || true)"
   if [[ -n "$reason" ]]; then echo "FAIL $step: $reason"; FAILED+=("$step")
-  elif ! grep -qF "AUTOTEST STEP RESULT $step " <<<"$HOST"; then echo "STOPPED $step: the host stopped in this step"
+  elif grep -qF "AUTOTEST STEP RESULT $step FAIL" <<<"$HOST"; then echo "FAIL $step"; FAILED+=("$step")
+  elif ! grep -qF "AUTOTEST STEP RESULT $step PASS" <<<"$HOST"; then
+    echo "STOPPED $step: the host stopped in this step"
+    REASONS+=("missing step result: $step")
   else echo "PASS $step"; fi
 done < <(sed -n 's/.*AUTOTEST STEP START \([^ ]*\).*/\1/p' <<<"$HOST")
 grep -q 'AUTOTEST STEP START' <<<"$HOST" || REASONS+=("no steps ran")
@@ -36,8 +40,15 @@ grep -q 'AUTOTEST STEP START' <<<"$HOST" || REASONS+=("no steps ran")
 grep -q 'AUTOTEST STEPS ' <<<"$HOST" && grep -q 'AUTOTEST DONE' <<<"$HOST" || REASONS+=("host did not finish")
 grep -q 'AUTOTEST MP game' <<<"$CLIENT" && ! grep -q 'AUTOTEST DONE' <<<"$CLIENT" && REASONS+=("client did not finish")
 
+# The summary must account for every step, even if a log lost the line that explained a failure.
+starts="$(grep -c 'AUTOTEST STEP START ' <<<"$HOST" || true)"
+totals="$(sed -n 's/.*AUTOTEST STEPS //p' <<<"$HOST")"
+if [[ -n "$totals" && "$totals" != "passed=$starts failed=0" ]]; then
+  REASONS+=("step totals differ")
+fi
+
 # Desyncs that the game detected, with the step that ran at that sim tick.
-DESYNCS="$( { grep -h 'MP DESYNC' <<<"$HOST"; grep -h 'MP DESYNC' <<<"$CLIENT"; } || true)"
+DESYNCS="$( { grep -hE 'MP DESYNC|MP OUT OF SYNC' <<<"$HOST"; grep -hE 'MP DESYNC|MP OUT OF SYNC' <<<"$CLIENT"; } || true)"
 if [[ -n "$DESYNCS" ]]; then
   REASONS+=("desync")
   while read -r line; do
@@ -52,8 +63,10 @@ hashes() { sed -n 's/.*MPHASH \(game=[0-9]* tick=[0-9]* .*\)/\1/p' <<<"$1" | sor
 keys() { hashes "$1" | cut -d' ' -f1,2 | sort -u; }
 # Keys that both machines logged with different lines, in game and tick order.
 FIRST="$(comm -3 <(hashes "$HOST") <(hashes "$CLIENT") | sed 's/^\t//' | cut -d' ' -f1,2 | sort | uniq -d \
-  | sed 's/game=\([0-9]*\) tick=\([0-9]*\)/\1 \2/' | sort -n -k1,1 -k2,2 | head -1)"
-echo "== state hash: $(comm -12 <(keys "$HOST") <(keys "$CLIENT") | wc -l | tr -d ' ') common ticks compared"
+  | sed 's/game=\([0-9]*\) tick=\([0-9]*\)/\1 \2/' | sort -n -k1,1 -k2,2 | sed -n '1p')"
+common="$(comm -12 <(keys "$HOST") <(keys "$CLIENT") | wc -l | tr -d ' ')"
+echo "== state hash: $common common ticks compared"
+(( common > 0 )) || REASONS+=("no common state hash")
 if [[ -n "$FIRST" ]]; then
   read -r GAME TICK <<<"$FIRST"
   REASONS+=("state differs")
@@ -69,6 +82,13 @@ fi
 worlds() { sed -n 's/.*MPWORLD \(n=[0-9]* .*\)/\1/p' <<<"$1"; }
 HOST_WORLDS="$(worlds "$HOST")" CLIENT_WORLDS="$(worlds "$CLIENT")"
 echo "== start worlds: $(grep -c . <<<"$HOST_WORLDS" || true) host, $(grep -c . <<<"$CLIENT_WORLDS" || true) client"
+# Each game needs one world on each side, including a resync and a load.
+game_ids() { sed -n 's/.*AUTOTEST MP game \([0-9]*\):.*/n=\1/p' <<<"$1"; }
+games="$(game_ids "$HOST")"
+if [[ -z "$games" || "$games" != "$(game_ids "$CLIENT")" ||
+      "$games" != "$(cut -d' ' -f1 <<<"$HOST_WORLDS")" || "$games" != "$(cut -d' ' -f1 <<<"$CLIENT_WORLDS")" ]]; then
+  REASONS+=("start world gap")
+fi
 while read -r hline; do
   [[ -z "$hline" ]] && continue
   n="${hline%% *}"
@@ -76,8 +96,8 @@ while read -r hline; do
   [[ -z "$cline" || "$cline" == "$hline" ]] && continue
   REASONS+=("start world differs")
   echo "   start world $n differs in: $(comm -3 <(tr ' ' '\n' <<<"$hline" | sort) <(tr ' ' '\n' <<<"$cline" | sort) | sed 's/^\t//; s/=.*//' | sort -u | tr '\n' ' ')"
-  grep -m1 "MPWORLDLIST $n " <<<"$HOST" | sed 's/.*MPWORLDLIST/   host:  /'
-  grep -m1 "MPWORLDLIST $n " <<<"$CLIENT" | sed 's/.*MPWORLDLIST/   client:/'
+  grep -m1 "MPWORLDLIST $n " <<<"$HOST" | sed 's/.*MPWORLDLIST/   host:  /' || true
+  grep -m1 "MPWORLDLIST $n " <<<"$CLIENT" | sed 's/.*MPWORLDLIST/   client:/' || true
   break
 done <<<"$HOST_WORLDS"
 
@@ -85,7 +105,7 @@ done <<<"$HOST_WORLDS"
 # ships whose own hash differs. Lines are keyed by "game=N input=T". A part named "last" differs one tick after the real split.
 trail() { sed -n "s/.*$1 \(game=[0-9]* input=[0-9]* .*\)/\1/p" <<<"$2" | sed 's/ sim=[0-9]*//' | sort -u; }
 SPLIT="$(comm -3 <(trail MPHASHTRAIL "$HOST") <(trail MPHASHTRAIL "$CLIENT") | sed 's/^\t//' | cut -d' ' -f1,2 | sort | uniq -d \
-  | sed 's/game=\([0-9]*\) input=\([0-9]*\)/\1 \2/' | sort -n -k1,1 -k2,2 | head -1)"
+  | sed 's/game=\([0-9]*\) input=\([0-9]*\)/\1 \2/' | sort -n -k1,1 -k2,2 | sed -n '1p')"
 if [[ -n "$SPLIT" ]]; then
   read -r GAME INPUT <<<"$SPLIT"
   key="game=$GAME input=$INPUT"
@@ -104,7 +124,7 @@ GAPS="$(sed -n 's/.*MPHASH cannot serialize \([^ ]*\) .*/\1/p' <<<"$HOST$CLIENT"
 if [[ -n "$GAPS" ]]; then REASONS+=("state hash gap"); echo "   the state hash cannot serialize: $GAPS"; fi
 
 # Other errors (for example a failing Harmony patch). Step failures, client "on" failures and desyncs are counted above.
-ERRORS="$( { grep -h ' ERROR ' <<<"$HOST"; grep -h ' ERROR ' <<<"$CLIENT"; } | grep -vE 'AUTOTEST STEP FAIL|AUTOTEST ON FAIL|MP DESYNC' || true)"
+ERRORS="$( { grep -h ' ERROR ' <<<"$HOST"; grep -h ' ERROR ' <<<"$CLIENT"; } | grep -vE 'AUTOTEST STEP FAIL|MP DESYNC|MP OUT OF SYNC' || true)"
 if [[ -n "$ERRORS" ]]; then REASONS+=("errors"); head -5 <<<"$ERRORS" | sed 's/^/   /'; fi
 
 # A machine whose log has no AUTOTEST DONE stopped early (a crash, a hang, a kill). Its last script line, its exceptions and its

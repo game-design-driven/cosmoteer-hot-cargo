@@ -7,9 +7,9 @@
 #   of the runs that these tests made (tools/telemetry). The report path is printed at the end.
 # --mp: run every co-op session (mp:<session>, see coop_sessions in autotest-lib.sh).
 # - No test names (and no --mp): every tests/autotest/*.txt and every co-op session.
-# - Test names: only those, for example "tech-start mp:coop-economy" (autotest-affected.sh passes its list this way).
+# - Test names: only those, for example "tech-start mp:coop-economy-trade" (autotest-affected.sh passes its list this way).
 #   "mp3:<session>" runs a session with 3 players (the host and 2 clients, 3 slots).
-# Each test retries once; a pass on the retry counts as FLAKY, not as a failure.
+# Each test runs once.
 # The suite builds and stages the mod once (scripts/stage.sh), so all tests run the same build. Changes made in the worktree
 # after the start are not in it.
 # At the end it prints the seconds per phase over all runs, so the slowest phase is visible.
@@ -17,7 +17,7 @@
 # it with "scripts/pc-suite.sh wait" in an active turn). Full logs: <container>/.state/logs/<worktree>/.
 # Called by: agents and autotest-affected.sh.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 DETACH=no MP_ONLY=no TELEMETRY=()
 while [[ $# -gt 0 ]]; do
   case "$1" in

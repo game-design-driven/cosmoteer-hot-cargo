@@ -8,8 +8,6 @@
 # - Same pass rule as autotest.sh: the log has "telename <name>", AUTOTEST DONE, and no AUTOTEST FAIL or ERROR line.
 # - Same log place as the PC runner: <container>/.state/logs/<worktree>/<name>.<time>.sim.log, summary in run-sim-<time>/.
 #   Each run first prunes old test output (prune_all_test_output in autotest-lib.sh) and deletes its stage copy at the end.
-# - Retries a failed run once, like autotest.sh. A pass on the retry prints FLAKY and goes to ../.state/flaky.log.
-#   The fixed-step clock repeats most sim values, but background work (jumps, spawns, the telemetry writer) runs in real time.
 # - Parallel runs: the Mac sim cap (sim_jobs in autotest-lib.sh: HOT_CARGO_SIM_JOBS, else from the cores and the memory).
 #   The cap is for the whole machine: runs of every worktree, and Mac screenshot games (screens.sh RUNNER=mac), share the
 #   slot locks /tmp/hot_cargo_sim_slot_<n>.lock (take_sim_slots in autotest-lib.sh).
@@ -18,7 +16,7 @@
 # Needs the game files in ../.game (scripts/pull-game.sh). Exit code 0 only if every test passed.
 # Called by: agents, autotest-affected.sh and ci-sim-tests.sh (CI).
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 TIMEOUT=400 MP_ONLY=no
 if [[ "${1:-}" == "--mp" ]]; then MP_ONLY=yes; shift; fi
 if [[ -n "${1:-}" && "$1" != *[!0-9]* ]]; then TIMEOUT="$1"; shift; fi
@@ -28,8 +26,12 @@ TESTS=()
 if [[ $# -gt 0 ]]; then TESTS=("$@"); elif [[ "$MP_ONLY" == yes ]]; then
   for n in $(coop_sessions); do grep -qx '# runner: pc' "tests/autotest-mp/$n.txt" || TESTS+=("mp:$n"); done
 else for t in tests/autotest/*.txt; do TESTS+=("$(basename "$t" .txt)"); done; fi
+declare -A selected=()
 for t in "${TESTS[@]}"; do
+  [[ -n "$t" && -z "${selected[$t]:-}" ]] || { echo "autotest-sim: empty or duplicate test: $t" >&2; exit 2; }
+  selected[$t]=1
   if [[ "$t" == mp:* ]]; then f="tests/autotest-mp/${t#mp:}.txt"; else f="tests/autotest/$t.txt"; fi
+  if [[ -n "${CI_TESTS+set}" ]] && grep -qx '# runner: pc' "$f"; then echo "PC-only test in CI: $t" >&2; exit 2; fi
   [[ -f "$f" ]] || { echo "autotest-sim: no test $t ($f)" >&2; exit 2; }
 done
 
@@ -40,7 +42,7 @@ if (( JOBS < 1 )); then
 fi
 
 prune_all_test_output
-RUN_DIR="$LOG_DIR/run-sim-$(date +%Y%m%d-%H%M%S)"
+RUN_DIR="$LOG_DIR/run-sim-$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -p "$RUN_DIR"
 SUITE_START=$SECONDS
 STAGE="$RUN_DIR/stage"
@@ -52,18 +54,12 @@ echo "== build and stage: $((SECONDS - SUITE_START)) s"
 
 # One co-op session. Prints its result line; returns 0 on a pass.
 run_mp() {
-  local name="${1#mp:}" locks out rc=0 me=$BASHPID
-  # Read $BASHPID out here: inside "$(...)" it is the pid of the command substitution, which exits at once,
-  # so every other taker would judge the lock stale and remove it.
-  locks="$(take_sim_slots "$me" 2)" || { echo "FAIL $1 (no Mac sim slot pair: run co-op sessions on the PC)"; return 1; }
-  out="$RUN_DIR/$1.out"
+  local name="${1#mp:}" t
+  t="$(test_timeout "tests/autotest-mp/$name.txt" "$TIMEOUT")" || return 1
   # The real-time budget of a session: its timeout (the "# timeout:" line or the runner's), doubled. Its waits count game
   # seconds (requirement 1007), so a sim that runs at half speed on a loaded machine needs twice the wall time. Revisit if
   # sessions often run near this budget.
-  local t; t="$(test_timeout "tests/autotest-mp/$name.txt" "$TIMEOUT")" || return 1
-  SIM_STAGE="$STAGE" scripts/autotest-sim-mp.sh "tests/autotest-mp/$name.txt" "$((t * 2 + 200))" > "$out" 2>&1 || rc=$?
-  rm -rf $locks
-  return $rc
+  SIM_STAGE="$STAGE" scripts/autotest-sim-mp.sh "tests/autotest-mp/$name.txt" "$((t * 2 + 200))" > "$RUN_DIR/$1.out" 2>&1
 }
 
 # One run. Prints the log path; returns 0 on a pass.
@@ -72,7 +68,7 @@ run_once() {
   t="$(test_timeout "tests/autotest/$name.txt" "$TIMEOUT")" || return 1
   # $me: this run's process. Inside "$(...)" $BASHPID is the short-lived substitution subshell (see run_mp).
   lock="$(take_sim_slots "$me" 1)" || { echo "FAIL $1 (no Mac sim slot)"; return 1; }
-  log="$LOG_DIR/$name.$(date +%Y%m%d-%H%M%S).sim.log"
+  log="$LOG_DIR/$name.$(date +%Y%m%d-%H%M%S).$$.sim.log"
   save="$(mktemp -d)"
   { echo "telename $name"; speed_line "tests/autotest/$name.txt"; cat "tests/autotest/$name.txt"; } > "$save/script.txt"
   SIM_STAGE="$STAGE" SIM_SAVE="$save" timeout "$t" tools/headless-sim/run.sh autotest "$save/script.txt" > "$log" 2>&1 || rc=$?
@@ -86,35 +82,28 @@ run_once() {
 }
 
 run_test() {
-  local name="$1" first log
+  local name="$1" log
   if [[ "$name" == mp:* ]]; then
     if run_mp "$name"; then echo "PASS $name"; else echo "FAIL $name"; fi
     return
   fi
-  if first="$(run_once "$name")"; then echo "PASS $name"; return; fi
-  if log="$(run_once "$name")"; then
-    echo "$(date +%F\ %T) $name $first" >> "$STATE_DIR/flaky.log"
-    echo "FLAKY $name"
-    return
-  fi
-  { echo "== AUTOTEST FAILED $name (log $log, first log $first)"; failure_lines "$log"; } > "$RUN_DIR/$name.out"
+  if log="$(run_once "$name")"; then echo "PASS $name"; return; fi
+  { echo "== AUTOTEST FAILED $name (log $log)"; failure_lines "$log"; } > "$RUN_DIR/$name.out"
   echo "FAIL $name"
 }
 
 {
   for t in "${TESTS[@]}"; do
-    # A co-op session counts as one job here; take_sim_slots holds its second slot.
+    # A co-op session counts as one job here; the session runner reserves both slots.
     while [[ $(jobs -rp | wc -l) -ge $JOBS ]]; do sleep 1; done
     run_test "$t" &
   done
   wait
-} | tee "$RUN_DIR/summary.txt"
+} | tee "$RUN_DIR/summary.txt" || exit 1
 
 FAILED="$(grep '^FAIL ' "$RUN_DIR/summary.txt" | cut -d' ' -f2- | tr '\n' ' ')"
 echo "== $(grep -c . "$RUN_DIR/summary.txt") tests, $JOBS parallel, wall $((SECONDS - SUITE_START)) s ($RUN_DIR)"
-FLAKY="$(grep '^FLAKY ' "$RUN_DIR/summary.txt" | cut -d' ' -f2- | tr '\n' ' ')"
-[[ -n "$FLAKY" ]] && echo "== flaky in the sim (passed on retry): $FLAKY"
-if [[ -z "$FAILED" ]]; then echo "== all passed in the sim"; exit 0; fi
+if suite_passed "$RUN_DIR/summary.txt" "${TESTS[@]}"; then echo "== all passed in the sim"; exit 0; fi
 for t in $FAILED; do
   echo "--- $t"
   # A co-op session: its step lines and one result line with the reason.

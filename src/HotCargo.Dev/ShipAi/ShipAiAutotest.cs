@@ -18,6 +18,8 @@ internal static class ShipAiAutotest
     static int _shipIndex;
     static string? _shipName;
     static Ship? _loadedDesign;
+    /// <summary>formation_block: the edge-to-edge gap between the ships that it places.</summary>
+    const float BlockGap = 100f;
     static Dictionary<Cosmoteer.Game.ObjectID, (string Text, bool Auto)>? _snapshot;
 
     static SimRoot Sim() => Autotest.RequireRun().Game.Sim;
@@ -173,7 +175,25 @@ internal static class ShipAiAutotest
             var enemy = (lead.Commands.CurConfirmedCommand as AttackCommand)?.Target
                 ?? Sim().Ships.AllShips.Where(e => lead.IsEnemiesWith(e) && !e.IsJunk).MinBy(e => HunterOrders.EdgeDistance(lead, e))
                 ?? throw new InvalidOperationException("no enemy to block");
-            Autotest.Teleport(own[int.Parse(arg, CultureInfo.InvariantCulture)], (lead.DetWorldCenter + enemy.DetWorldCenter) / 2f);
+            var blocker = own[int.Parse(arg, CultureInfo.InvariantCulture)];
+            // The target can turn before the next AI tick. A blocker near the leader stays on the line through a wider turn.
+            var from = lead.DetWorldCenter;
+            var dir = (enemy.DetWorldCenter - from).Normalize();
+            float ahead = lead.WorldBoundingRadius + blocker.WorldBoundingRadius + BlockGap;
+            float enemyEdge = from.DistanceTo(enemy.DetWorldCenter) - enemy.WorldBoundingRadius;
+            if (ahead + blocker.WorldBoundingRadius + BlockGap > enemyEdge)
+                throw new InvalidOperationException($"the enemy is too near to block: its hull starts {enemyEdge:0} from the leader, the blocker needs {ahead + blocker.WorldBoundingRadius + BlockGap:0}");
+            Autotest.Teleport(blocker, from + dir * ahead);
+            // The other own ships go behind the leader, so none of them overlaps the blocker and pushes it off the line.
+            float behind = lead.WorldBoundingRadius + BlockGap;
+            foreach (var other in own.Where(s => s != lead && s != blocker))
+            {
+                behind += other.WorldBoundingRadius;
+                Autotest.Teleport(other, from - dir * behind);
+                behind += other.WorldBoundingRadius + BlockGap;
+            }
+            Log.Info($"AUTOTEST formation_block: leader {lead.UniqueID} at {from}, enemy {enemy.Metadata.PlainShipName} at {enemy.DetWorldCenter}, " +
+                     $"blocker {blocker.UniqueID} at {from + dir * ahead}");
         };
         Autotest.Commands["formation_squeeze"] = arg =>
         {

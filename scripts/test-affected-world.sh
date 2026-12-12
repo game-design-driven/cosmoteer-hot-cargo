@@ -2,7 +2,7 @@
 # Checks the affected-test and CI change-kind rules (scripts/autotest-affected.sh, scripts/ci-change-kind.sh):
 # - a change of the generated world (including Dev/TestWorld*) selects every game test at every tier;
 # - shared test/runtime infrastructure escalates to "harness" in ci-change-kind.sh;
-# - areas with PC-only smoke tests (Telemetry, Diplomacy, Onboarding) still select their sim tests under RUNNER=sim;
+# - areas with PC-only smoke tests (Telemetry) still select their sim tests under RUNNER=sim;
 # - areas whose test prefix differs from the folder name (Storyteller, Scavenge, Stash, Cut/Weld, Missions) map cleanly;
 # - an ordinary single-area change does not select the full suite.
 # Usage: scripts/test-affected-world.sh. Exit code 1 when a check fails. Called by: check.yml (build job).
@@ -55,10 +55,9 @@ check_kind README.md none
 # 3. Areas whose only smoke test has "# runner: pc" still select their CI/sim tests under RUNNER=sim.
 has_test "Telemetry sim" "$(affected smoke sim src/HotCargo/Telemetry/Relay.cs)" telemetry-notes
 has_test "Telemetry pc" "$(affected smoke pc src/HotCargo/Telemetry/Relay.cs)" telemetry-basic
-has_test "Diplomacy sim" "$(affected smoke sim src/HotCargo/Diplomacy/DiplomacyArea.cs)" diplomacy-demand-odds
-has_test "Diplomacy pc" "$(affected smoke pc src/HotCargo/Diplomacy/DiplomacyArea.cs)" diplomacy-surrender
-has_test "Onboarding sim" "$(affected smoke sim src/HotCargo/Onboarding/OnboardingArea.cs)" onboarding-log
-has_test "Onboarding pc" "$(affected smoke pc src/HotCargo/Onboarding/OnboardingArea.cs)" onboarding-hints
+has_test "Diplomacy sim" "$(affected smoke sim src/HotCargo/Diplomacy/DiplomacyArea.cs)" diplomacy-surrender
+has_test "Onboarding sim" "$(affected smoke sim src/HotCargo/Onboarding/OnboardingArea.cs)" onboarding-hints
+has_test "Scavenge session" "$(affected smoke sim src/HotCargo/Scavenge/ScavengeArea.cs)" mp:coop-scavenge
 
 # 4. Area aliases map folder names whose test prefix differs.
 has_test "Storyteller" "$(affected smoke sim src/HotCargo/Storyteller/StorytellerArea.cs)" story-profile

@@ -9,7 +9,7 @@
 # wait collects each result once and gives the verdicts; the locks end with the suite.
 # Called by: CI (check.yml, build), and by hand after a change to pc.sh, pc-suite.sh or the lock code.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 # pc sends no stdin for /dev/null: the PC calls of this test get none unless a check gives some, also in CI.
 exec < /dev/null
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
@@ -58,6 +58,14 @@ FAILED=0
 check() { if eval "$2"; then echo "  ok   $1"; else echo "  FAIL $1"; FAILED=1; fi; }
 locks() { ls -d "$T"/locks/hot_cargo_slot_[0-9]*.lock 2>/dev/null | wc -l | tr -d ' '; }
 
+echo "sim slot recovery"
+stale="$T/locks/hot_cargo_sim_slot_1.lock"
+mkdir "$stale"
+bash -c 'exit 0' & dead=$!; wait "$dead"
+echo "$dead" > "$stale/pid"
+pair="$(HOT_CARGO_SIM_JOBS=2 take_sim_slots "$$" 2)"
+check "a dead sim releases its slot for a pair" '[[ "$pair" == "$stale $T/locks/hot_cargo_sim_slot_2.lock" && "$(cat "$stale/pid")" == "$$" ]]'
+
 echo "pc"
 head -c 300000 /dev/urandom > "$T/data"
 OUT="$(pc ECHO_STDIN < "$T/data" | shasum -a 256)"
@@ -102,7 +110,7 @@ check "the suite keeps its slots" '[[ "$(locks)" == 3 ]]'
 
 echo "wait while the suite runs: one result is ready"
 printf 'suite=running\njob core\n' > "$T/status"
-printf '<<<FILE core.1.host.log>>>\n12:00:00 INFO AUTOTEST line 1: telename core\n12:00:09 INFO AUTOTEST DONE\n<<<FILE core.1.timing>>>\nwait=0 deploy=1 start=2 script=3 teardown=0 total=6\n<<<FILE core.done>>>\nattempts=1 slots=t1\n' > "$T/fetch-core"
+printf '<<<FILE core.1.host.log>>>\nlegacy byte: \377\n12:00:00 INFO AUTOTEST line 1: telename core\n12:00:09 INFO AUTOTEST DONE\n<<<FILE core.1.timing>>>\nwait=0 deploy=1 start=2 script=3 teardown=0 total=6\n<<<FILE core.done>>>\nattempts=1 slots=t1\n' > "$T/fetch-core"
 OUT="$(scripts/pc-suite.sh wait "$ID" 2 2>&1)"; RC=$?
 check "the result is collected, the wait goes on (exit code 124)" '[[ $RC == 124 && "$OUT" == *"PASS core"* ]]'
 
@@ -116,6 +124,26 @@ check "the summary has both tests" '[[ "$(sort "$T"/state/logs/run-*/summary.txt
 check "the slots are free and the holder is gone" '[[ "$(locks)" == 0 ]] && ! kill -0 "$HOLDER" 2>/dev/null'
 OUT="$(scripts/pc-suite.sh wait "$ID" 30 2>&1)"; RC=$?
 check "one more wait prints the same verdict with no PC call" '[[ $RC == 1 && "$(grep -c "^fetch" "$T/calls")" == 2 ]]'
+
+echo "suite verdict"
+printf 'PASS two\nPASS one\n' > "$T/results"
+check "completion order does not matter" 'suite_passed "$T/results" one two'
+for bad in '' 'PASS one' 'PASS one\nPASS one' 'PASS one\nFAIL two' 'PASS one\nFLAKY two' 'PASS one\nPASS two\nPASS extra'; do
+  printf '%b\n' "$bad" > "$T/results"
+  check "reject incomplete or contradictory results ($bad)" '! suite_passed "$T/results" one two >/dev/null'
+done
+for state in done stopped deadline dead missing failed; do
+  dir="$T/state/logs/run-$state"
+  mkdir -p "$dir"
+  echo "$state" > "$dir/suite"
+  echo "$state" > "$dir/ended"
+  echo "core 1 100 core core" > "$dir/jobs.txt"
+  echo "PASS core" > "$dir/summary.txt"
+  echo "$state" > "$dir/pass-sha"
+  scripts/pc-suite.sh wait "$state" >/dev/null; RC=$?
+  if [[ "$state" == done ]]; then check "completed suite records a pass" '[[ $RC == 0 && -f "$T/state/autotest_pass_$state" ]]'
+  else check "$state blocks a pass even with clean logs" '[[ $RC == 1 && ! -f "$T/state/autotest_pass_$state" ]]'; fi
+done
 
 echo "a suite that nobody collects"
 ID="$(scripts/pc-suite.sh start 100 core 2> "$T/start.err")"

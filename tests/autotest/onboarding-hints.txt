@@ -70,6 +70,8 @@ wait 2
 expect hint_hc_ship_tactics == 1
 expect hint_hc_coop == 0
 # The page state lives in the game settings, so a load does not show a page again.
+# Move hunters out of range before saving. Removing all enemies also destroys hostile mission stations.
+stasishunters
 save onboarding
 load onboarding
 wait 3
@@ -95,5 +97,3 @@ wait 1
 expect runlog_lost == 1
 quit
 # tier: smoke
-# Fails every run in the headless sim: the Mac draws the same hunters each run, and their combat blocks the save (docs/headless-sim.md).
-# runner: pc

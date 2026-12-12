@@ -100,6 +100,7 @@ jobs:
       - run: python3 -m unittest tools/test_gen_catalog_docs.py
       - run: python3 tools/gen-catalog-docs.py --check
       - run: scripts/test-pc-suite.sh
+      - run: scripts/test-ci-shards.sh
       - uses: actions/checkout@v7.0.1
         with:
           repository: Yarden-zamir/cosmoteer-hot-cargo-game-refs
@@ -124,14 +125,14 @@ jobs:
       # A change of the generated world selects every game test at every tier (scripts/autotest-affected.sh).
       - run: scripts/test-affected-world.sh
   # The game tests of the set, split over a few full jobs (scripts/ci-sim-tests.sh). A runner has 4 cores and 16 GB, and one
-  # sim takes about one core and 2 GB, so each job runs 4 sims at once. The set decides the job count, at most 6
+  # sim takes about one core and 2 GB, so each job runs at most 3 sims at once. The set decides the job count, at most 6
   # (scripts/ci-test-set.sh): two merge queue groups fit in the ~20 parallel jobs of the free plan.
   game-tests-shard:
     runs-on: ubuntu-latest
     # After build, so that the cheap required checks never wait in the job queue behind the shards. Forks: no secrets, no run.
     needs: build
     if: needs.build.outputs.game-tests == 'true'
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -154,7 +155,8 @@ jobs:
       - name: Game tests, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         working-directory: repo
         env:
-          HOT_CARGO_SIM_JOBS: "4"
+          # Keep one core free for the OS and game workers. Two simultaneous co-op pairs can starve the network loop.
+          HOT_CARGO_SIM_JOBS: "3"
           HOT_CARGO_TEST_SPEED: ${{ inputs.test_speed }}
           # The scheduled full suite on main runs with frame jitter, with a new seed for each run (the run number), so tests that
           # lean on the sim's tick order show there and not first on the PC. Merge queue runs keep the fixed frame: jitter
@@ -173,7 +175,7 @@ jobs:
           name: game-test-logs-${{ matrix.shard }}
           path: ${{ runner.temp }}/logs
           retention-days: 7
-          if-no-files-found: ignore
+          if-no-files-found: error
   # One stable check name for branch protection: passes only when every shard passed, or when build passed and found
   # that the change needs no game tests.
   # Spec 2654: a content error fails the pull request. Pull requests run no game test (the merge queue does), so this job runs the game
@@ -226,7 +228,7 @@ jobs:
         run: |
           list="$(LIST_ONLY=1 RUNNER=pc COMMITTED_ONLY=1 scripts/autotest-affected.sh "origin/${{ github.base_ref }}" | tail -1)"
           { echo "### Tests outside CI"; echo; echo "${list#== affected (runner pc): }"; echo
-            echo 'Run them on the PC when the merge depends on them: `scripts/autotest-all.sh 400 <names>`.'; } >> "$GITHUB_STEP_SUMMARY"
+            echo "Run the required PC tests with \`scripts/autotest-all.sh 400 <names>\`."; } >> "$GITHUB_STEP_SUMMARY"
           echo "$list"
       - name: Result of the shards
         run: |

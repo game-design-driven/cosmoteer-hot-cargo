@@ -19,16 +19,16 @@
 # - wait can stop and start again at any time, also from a later turn or after a restart of this Mac: the results stay on
 #   the PC, and what this Mac already collected is in the run folder. A failed PC call is tried again until the timeout.
 # - Results: the same files as before in <container>/.state/logs/<worktree>/ (one log per run, run-<time>/summary.txt with
-#   one PASS, FLAKY or FAIL line per test, run-<time>/<test>.out with the lines that explain a failure).
-# - A failed single-player test runs once more (AUTOTEST_RETRY, default 1); a pass on the retry is FLAKY and counts as a pass.
-#   A co-op session runs again only when nothing ran in its host.
+#   one PASS or FAIL line per test, run-<time>/<test>.out with the lines that explain a failure).
 # Exit code of wait and run: 0 when every test passed; 1 when a test failed; 3 when kitshn refuses the PC calls (this agent's
 # turn is not active) or waits for the owner's approval (the suite keeps running: run wait again in an active turn, or after
 # the approval); 124 on timeout (same).
 # Exit code of start: 1 when the build or the start failed; 2 for a bad test name; 3 as above (nothing started).
 # Called by: autotest.sh, autotest-mp.sh, autotest-all.sh, autotest-affected.sh, and by hand.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
+# Windows logs can contain bytes outside the Mac locale. Parse the ASCII markers byte by byte.
+export LC_ALL=C
 source scripts/autotest-lib.sh
 source scripts/pc.sh
 set +e
@@ -41,7 +41,7 @@ SUITES_ON_PC='(Join-Path $env:USERPROFILE "HotCargoSlots\_suites")'
 suite_call() {
   local out rc=0
   out="$(pc "$1" 2>&1)" || rc=$?
-  echo "$out" | tr -d '\r'
+  printf '%s\n' "$out" | tr -d '\r'
   if [[ $rc -eq 3 ]]; then tail -3 <<<"$out" >&2; fi
   return $rc
 }
@@ -51,13 +51,14 @@ refused() {
   exit 3
 }
 
+# Run names start with the launch timestamp. Collecting an older suite changes its directory mtime.
 # The run folder of a suite id on this Mac, or of the newest suite of this worktree.
 run_dir_of() {
   local id="${1:-}" d
-  for d in $(ls -td "$LOG_DIR"/run-*/ 2>/dev/null); do
+  while IFS= read -r d; do
     [[ -f "$d/suite" ]] || continue
     if [[ -z "$id" || "$(cat "$d/suite")" == "$id" ]]; then echo "${d%/}"; return; fi
-  done
+  done < <(printf '%s\n' "$LOG_DIR"/run-*/ | sort -r)
   echo "pc-suite: no suite${id:+ $id} in $LOG_DIR" >&2; return 1
 }
 
@@ -99,7 +100,8 @@ start() {
       t="$(test_timeout "$file" "$timeout")" || exit 2
       { echo "telename $name"; speed_line "$file"; cat "$file"; } > "$send/jobs/$tag.host.txt"
     else
-      t="${PC_SUITE_COOP_TIMEOUT:-$((timeout * 2 + 200))}"
+      t="$(test_timeout "$file" "$timeout")" || exit 2
+      t="${PC_SUITE_COOP_TIMEOUT:-$((t * 2 + 200))}"
       coop_host_script "$file" "{PORT}" "$players" > "$send/jobs/$tag.host.txt"
       coop_client_script "$file" "{PORT}" "$players" > "$send/jobs/$tag.client.txt"
     fi
@@ -126,12 +128,12 @@ start() {
   read -r -a pool <<<"$(take_slots "$need")"
   while (( ${#pool[@]} < total )) && s="$(take_one_slot "$(( $(date +%s) + 2 ))")"; do pool+=("$s"); done
 
-  # The longest time that the suite can take: every job at its timeout, with its retries, plus 150 s for each start and end.
-  local retry="${AUTOTEST_RETRY:-1}" work=0 deadline min_free="${HOT_CARGO_MIN_FREE_GB:-3}"
-  while read -r tag players t _; do work=$((work + (t + 150) * (retry + 1) * players)); done < "$run_dir/jobs.txt"
-  deadline=$((work / ${#pool[@]} + 600))
+  # The longest time that the suite can take: every job at its timeout, plus 150 s for each start and end.
+  local work=0 deadline min_free="${HOT_CARGO_MIN_FREE_GB:-3}"
+  while read -r tag players t _; do work=$((work + t + 150 * players)); done < "$run_dir/jobs.txt"
+  deadline=$((work + 600))
   {
-    echo "set hash $hash"; echo "set slots $(IFS=,; echo "${pool[*]}")"; echo "set retry $retry"; echo "set deadline $deadline"
+    echo "set hash $hash"; echo "set slots $(IFS=,; echo "${pool[*]}")"; echo "set deadline $deadline"
     echo "set whilePlaying ${HOT_CARGO_SLOTS_WHILE_PLAYING:-4}"; echo "set minFreeGB $min_free"
     while read -r tag players t _; do echo "job $tag $players $t"; done < "$run_dir/jobs.txt"
   } > "$send/suite.txt"
@@ -187,49 +189,39 @@ if (Test-Path (Join-Path $suite "started")) { "SUITE_STARTED " + $cacheState } e
 
 # The lines of a single-player job for <run dir>/<name>.out, and its verdict in VERDICT. Ported from the old autotest.sh.
 collect_single() {
-  local tag="$1" name="$2" attempts="$3" slots="$4" raw="$5" a log pass first=""
+  local tag="$1" name="$2" slots="$3" raw="$4" log
   VERDICT=FAIL
-  for ((a = 1; a <= attempts; a++)); do
-    log="$LOG_DIR/$name.$(date +%Y%m%d-%H%M%S).$slots$([[ $a -gt 1 ]] && echo .retry).log"
-    cat "$raw/$tag.$a.deploy.log" "$raw/$tag.$a.host.log" > "$log" 2>/dev/null
-    echo "== $name: slot $slots, log $log"
-    # A pass needs this run's own log: its first script line is "telename <this test>".
-    pass=no
-    if log_passed < "$log" && grep -qF "telename $name" "$log"; then pass=yes; fi
-    if [[ "$pass" == no && -f "$raw/$tag.$a.host.vanilla.log" ]]; then { echo; echo "=== vanilla game log"; cat "$raw/$tag.$a.host.vanilla.log"; } >> "$log"; fi
-    echo "== timing $name $(cat "$raw/$tag.$a.timing" 2>/dev/null)" | tee -a "$log"
-    if [[ "$pass" == yes && $a -eq 1 ]]; then echo "== AUTOTEST OK $name (slot $slots)"; VERDICT=PASS; return; fi
-    if [[ "$pass" == yes ]]; then
-      echo "== AUTOTEST FLAKY $name (failed once, passed on retry; first log $first)"
-      echo "$(date +%F\ %T) $name $first" >> "$STATE_DIR/flaky.log"
-      VERDICT=FLAKY; return
-    fi
-    if [[ $a -eq 1 ]]; then first="$log"; echo "== first run failed:"; else echo "== retry failed:"; fi
-    failure_lines "$log"
-  done
-  echo "== AUTOTEST FAILED $name (log ${log:-none})"
+  log="$LOG_DIR/$name.$(date +%Y%m%d-%H%M%S).$slots.log"
+  cat "$raw/$tag.1.deploy.log" "$raw/$tag.1.host.log" > "$log" 2>/dev/null
+  echo "== $name: slot $slots, log $log"
+  echo "== timing $name $(cat "$raw/$tag.1.timing" 2>/dev/null)" | tee -a "$log"
+  if log_passed < "$log" && grep -qF "telename $name" "$log"; then
+    echo "== AUTOTEST OK $name (slot $slots)"; VERDICT=PASS; return
+  fi
+  echo "== AUTOTEST FAILED $name (log $log)"
+  if [[ -f "$raw/$tag.1.host.vanilla.log" ]]; then { echo; echo "=== vanilla game log"; cat "$raw/$tag.1.host.vanilla.log"; } >> "$log"; fi
+  failure_lines "$log"
 }
 
 # The same for a co-op session: the verdict comes from scripts/coop-report.sh. Ported from the old autotest-mp.sh.
 collect_coop() {
-  local tag="$1" name="$2" attempts="$3" slots="$4" raw="$5" a="$3" i log host client report_rc=0 roles=()
+  local tag="$1" name="$2" slots="$3" raw="$4" i log host client report_rc=0 roles=()
   VERDICT=FAIL
   IFS=- read -r -a roles <<<"$slots"
-  host="$raw/$tag.$a.host.log"
+  host="$raw/$tag.1.host.log"
   log="$LOG_DIR/$tag.$(date +%Y%m%d-%H%M%S).$slots.log"
   { cat "$raw/$tag".*.deploy.log 2>/dev/null; echo "=== host (${roles[0]})"; cat "$host" 2>/dev/null
-    for ((i = 1; i < ${#roles[@]}; i++)); do echo "=== client (${roles[i]})"; cat "$raw/$tag.$a.client$i.log" 2>/dev/null; done; } > "$log"
-  [[ $a -gt 1 ]] && echo "== nothing ran in the host at the first try; this is the second try"
-  echo "== timing $tag $(cat "$raw/$tag.$a.timing" 2>/dev/null)" | tee -a "$log"
+    for ((i = 1; i < ${#roles[@]}; i++)); do echo "=== client (${roles[i]})"; cat "$raw/$tag.1.client$i.log" 2>/dev/null; done; } > "$log"
+  echo "== timing $tag $(cat "$raw/$tag.1.timing" 2>/dev/null)" | tee -a "$log"
   echo "== $tag: log $log"
   # Each log must be this run's own (first script line "telename <session>.<side>").
   if ! grep -qF "telename $name.host" "$host" 2>/dev/null; then
     echo "== result: FAIL: no host log of this run (the start failed)"; report_rc=1
-    grep -v '^$' "$raw/$tag.$a.deploy.log" 2>/dev/null | tail -5 | sed 's/^/   /'
+    grep -v '^$' "$raw/$tag.1.deploy.log" 2>/dev/null | tail -5 | sed 's/^/   /'
   else
     # One report for each client: the host's steps, and the client's desyncs and state hashes against the host's.
     for ((i = 1; i < ${#roles[@]}; i++)); do
-      client="$raw/$tag.$a.client$i.log"
+      client="$raw/$tag.1.client$i.log"
       grep -qF "telename $name.client" "$client" 2>/dev/null || client=/dev/null
       [[ ${#roles[@]} -ne 2 ]] && echo "== client ${roles[i]}"
       scripts/coop-report.sh "$host" "$client" | tee -a "$log"
@@ -241,10 +233,10 @@ collect_coop() {
   # its exception lines.
   for ((i = 0; i < ${#roles[@]}; i++)); do
     local side; side="$([[ $i -eq 0 ]] && echo host || echo "client$i")"
-    [[ -f "$raw/$tag.$a.$side.vanilla.log" ]] || continue
-    { echo; echo "=== vanilla game log, $side"; cat "$raw/$tag.$a.$side.vanilla.log"; } >> "$log"
-    grep -q 'AUTOTEST DONE' "$raw/$tag.$a.$side.log" 2>/dev/null && continue
-    grep -m3 'Exception' "$raw/$tag.$a.$side.vanilla.log" | cut -c1-300 | sed "s/^/   $side vanilla: /" | tee -a "$log"
+    [[ -f "$raw/$tag.1.$side.vanilla.log" ]] || continue
+    { echo; echo "=== vanilla game log, $side"; cat "$raw/$tag.1.$side.vanilla.log"; } >> "$log"
+    grep -q 'AUTOTEST DONE' "$raw/$tag.1.$side.log" 2>/dev/null && continue
+    grep -m3 'Exception' "$raw/$tag.1.$side.vanilla.log" | cut -c1-300 | sed "s/^/   $side vanilla: /" | tee -a "$log"
   done
   echo "== MP AUTOTEST FAILED $tag (log $log)"
 }
@@ -254,19 +246,24 @@ collect() {
   local run_dir="$1" id="$2" tag="$3" raw out rc=0 players t item name attempts slots reason
   read -r _ players t item name <<<"$(grep "^$tag " "$run_dir/jobs.txt")"
   raw="$run_dir/raw-$tag"; rm -rf "$raw"; mkdir -p "$raw"
-  out="$(suite_call '$r = Join-Path (Join-Path '"$SUITES_ON_PC"' "'"$id"'") "results"
+  out="$(suite_call '[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); $r = Join-Path (Join-Path '"$SUITES_ON_PC"' "'"$id"'") "results"
 Get-ChildItem $r | Where-Object { $_.Name.StartsWith("'"$tag"'.") } | Sort-Object Name | ForEach-Object { "<<<FILE " + $_.Name + ">>>"; Get-Content $_.FullName -Raw }')" || rc=$?
   [[ $rc -eq 0 && "$out" == *"<<<FILE $tag.done>>>"* ]] || { rm -rf "$raw"; return "$([[ $rc -eq 3 ]] && echo 3 || echo 1)"; }
   awk -v dir="$raw" '/^<<<FILE .*>>>$/ { file = dir "/" substr($0, 9, length($0) - 11); next } file != "" { print > file }' <<<"$out"
   attempts="$(sed -n 's/.*attempts=\([0-9]*\).*/\1/p' "$raw/$tag.done")"; slots="$(sed -n 's/.*slots=\([^ ]*\).*/\1/p' "$raw/$tag.done")"
+  local -a assigned
+  IFS=- read -r -a assigned <<<"$slots"
   reason="$(sed -n 's/.*reason=\([^ ]*\).*/\1/p' "$raw/$tag.done")"
   {
     if [[ "${attempts:-0}" -eq 0 ]]; then
       VERDICT=FAIL
       echo "== AUTOTEST FAILED $item: it did not run (${reason:-no reason}; slots $slots)"
       cat "$raw/$tag.worker.err.log" "$raw/$tag.worker.out.log" 2>/dev/null | grep -v '^$' | tail -15 | sed 's/^/   /'
-    elif [[ "$players" -eq 1 ]]; then collect_single "$tag" "$name" "$attempts" "$slots" "$raw"
-    else collect_coop "$tag" "$name" "$attempts" "$slots" "$raw"; fi
+    elif [[ "$attempts" != 1 || ${#assigned[@]} -ne "$players" ]]; then
+      VERDICT=FAIL
+      echo "== AUTOTEST FAILED $item: invalid result ($attempts attempts, $slots for $players players)"
+    elif [[ "$players" -eq 1 ]]; then collect_single "$tag" "$name" "$slots" "$raw"
+    else collect_coop "$tag" "$name" "$slots" "$raw"; fi
     echo "$VERDICT" > "$run_dir/verdict-$tag"
   } > "$run_dir/$item.out" 2>&1
   rm -rf "$raw"
@@ -286,7 +283,7 @@ release_locks() {
   done
 }
 
-# Seconds per phase over every run of the suite (a retry is a run of its own).
+# Seconds per phase over every run of the suite.
 phase_times() {
   local run_dir="$1" lines vals n p
   lines="$(cat "$run_dir"/*.out 2>/dev/null | grep '^== timing ' || true)"
@@ -315,7 +312,7 @@ elseif ((Test-Path $r) -and (Get-Process -Id ([int](Get-Content $r)) -ErrorActio
 Get-ChildItem (Join-Path $s "results") -Filter "*.done" -ErrorAction SilentlyContinue | ForEach-Object { "job " + $_.BaseName }')" || rc=$?
       [[ $rc -eq 3 ]] && refused "$resume"
       state="$(sed -n 's/^suite=//p' <<<"$out" | head -1)"
-      if [[ -z "$state" ]]; then
+      if [[ $rc -ne 0 || -z "$state" ]]; then
         # The link failed (the PC is offline, a network error): the suite does not need it. Try again.
         fails=$((fails + 1))
         (( fails == 1 || fails % 20 == 0 )) && echo "== no answer from the PC ($(tail -1 <<<"$out" | cut -c1-120)); the suite runs on, trying again"
@@ -352,11 +349,10 @@ Get-ChildItem (Join-Path $s "results") -Filter "*.done" -ErrorAction SilentlyCon
     fi
   fi
 
-  local failed flaky t
+  local failed t expected=()
+  while read -r tag _ _ item _; do expected+=("$item"); done < "$run_dir/jobs.txt"
   failed="$(grep '^FAIL ' "$run_dir/summary.txt" | cut -d' ' -f2- | tr '\n' ' ')"
-  flaky="$(grep '^FLAKY ' "$run_dir/summary.txt" | cut -d' ' -f2- | tr '\n' ' ')"
-  [[ -n "$flaky" ]] && echo "== flaky (passed on retry): $flaky"
-  if [[ -z "$failed" ]]; then
+  if [[ "$(cat "$run_dir/ended")" == "done" ]] && suite_passed "$run_dir/summary.txt" "${expected[@]}"; then
     echo "== all $(grep -c . "$run_dir/summary.txt") autotests passed ($run_dir)"
     if [[ -f "$run_dir/pass-sha" ]]; then touch "$STATE_DIR/autotest_pass_$(cat "$run_dir/pass-sha")"; echo "== pass marker written for $(cat "$run_dir/pass-sha")"; fi
     exit 0
@@ -365,7 +361,7 @@ Get-ChildItem (Join-Path $s "results") -Filter "*.done" -ErrorAction SilentlyCon
   for t in $failed; do
     echo "--- $t"
     if [[ "$t" == mp*:* ]]; then coop_failure_lines "$run_dir/$t.out"
-    else grep -A60 "first run failed\|retry failed\|did not run\|no result" "$run_dir/$t.out" | head -40; fi
+    else head -40 "$run_dir/$t.out"; fi
   done
   echo "== failed: $failed($run_dir)"; exit 1
 }
@@ -382,10 +378,10 @@ stop_suite() {
 
 list_suites() {
   local d
-  for d in $(ls -td "$LOG_DIR"/run-*/ 2>/dev/null); do
+  while IFS= read -r d; do
     [[ -f "$d/suite" ]] || continue
-    echo "$(cat "$d/suite")  $(cat "$d/ended" 2>/dev/null || echo "not collected")  $(grep -c . "$d/summary.txt" 2>/dev/null || echo 0) of $(grep -c . "$d/jobs.txt") results  ${d%/}"
-  done
+    echo "$(cat "$d/suite")  $(cat "$d/ended" 2>/dev/null || echo "not collected")  $(awk 'END { print NR }' "$d/summary.txt" 2>/dev/null || echo 0) of $(grep -c . "$d/jobs.txt") results  ${d%/}"
+  done < <(printf '%s\n' "$LOG_DIR"/run-*/ | sort -r)
 }
 
 case "${1:-}" in
