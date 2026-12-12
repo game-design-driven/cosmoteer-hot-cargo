@@ -383,8 +383,8 @@ public static class ChainRunner
         var timeLimits = new List<TimeLimitObjective>();
         m.GetObjectives(timeLimits);
         var guarded = new List<Objective>();
-        // A failed hand-over lost its contact or its item: the person or the cargo is gone (spec 1103). A content mission says itself.
-        m.GetObjectives(guarded, o => o is ProtectShipsObjective or Events.HandOverObjective or Missions.ITargetLoss { TargetLost: true });
+        // A failed hand-over lost its contact or its item: the person or the cargo is gone (spec 1103). Content missions and goods deliveries say it themselves.
+        m.GetObjectives(guarded, o => o is ProtectShipsObjective or Missions.ITargetLoss { TargetLost: true });
         return new MissionEnd(
             Completed: m.Completion == CompletionState.Completed,
             Failed: m.Completion == CompletionState.Failed,

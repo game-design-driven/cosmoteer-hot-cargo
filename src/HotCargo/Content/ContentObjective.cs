@@ -94,7 +94,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     state.Location = found.Location.Center;
                     // A doodad (live or in stasis) is a place of the world; anything else is a ship (a station in stasis has its own spawner type).
                     if (sim.Doodads[id] is not null || sim.Stasis.Any(x => x is Cosmoteer.Simulation.Stasis.StasisDoodadSpawner && x.ReservedObjectID == id)) state.World.Add(id);
-                    else state.Ships.Add(new ObjectiveTargetShip(game, sim.NodeId(), id));
+                    else state.AddShips(game, sim.NodeId(), [id]);
                     objective.Spawns.Add(state);
                     continue;
                 }
@@ -124,7 +124,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                 }
                 state.Location = list[^1].Location.Center;
                 if (spawn.Required is ShipsSpawn or BaseSpawn)
-                    state.Ships.AddRange(list.Select(o => new ObjectiveTargetShip(game, sim.NodeId(), o.UniqueID ?? throw new InvalidOperationException($"{spawn.Name}: a ship without an ID"))));
+                    state.AddShips(game, sim.NodeId(), list.Select(o => o.UniqueID ?? throw new InvalidOperationException($"{spawn.Name}: a ship without an ID")));
                 else
                     foreach (var o in list)
                     {
@@ -163,7 +163,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     ?? throw new InvalidOperationException($"{spawn.Name}: the field spawn {miner.Field.Name} is not a spawn of the mission");
                 var station = OfferStation(plan, objects, loc) ?? throw new InvalidOperationException($"{spawn.Name}: a miner needs a board offer at a station");
                 var ship = ContentMining.SpawnMiner(sim, rand, miner, station, field);
-                objective.Spawns.Add(new SpawnState { Spawn = spawn.Name, Location = ship.DetWorldCenter, Ships = [new ObjectiveTargetShip(game, ship)] });
+                var minerState = new SpawnState { Spawn = spawn.Name, Location = ship.DetWorldCenter };
+                minerState.AddShips(game, sim.NodeId(), [ship.UniqueID]);
+                objective.Spawns.Add(minerState);
             }
             // Spec 2633: a vanilla defeat shows the area that the offer resolved, so it is the same place as a step that reads that spawn.
             foreach (var (node, defeat) in objective.VanillaDefeats(plan))
@@ -218,6 +220,20 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         [Serialize(Optional = true)]
         [NotInRunHash("ContentObjective.GetIntegrityHash hashes each ship by the vanilla rule (its node and ID): ObjectiveTargetShip also saves name and tier caches that the UI fills on one machine")]
         public List<ObjectiveTargetShip> Ships = [];
+        /// <summary>
+        /// The hull IDs of <see cref="Ships"/>, in the same order. Vanilla clears the ID of an ObjectiveTargetShip when its ship becomes a
+        /// wreck (OnTargetShipChanged), so a step that follows the hull (a wreck that the players claim) reads it here.
+        /// </summary>
+        [Serialize(Optional = true)] public List<ObjectID> Hulls = [];
+
+        internal void AddShips(GameRoot game, ObjectID node, IEnumerable<ObjectID> ids)
+        {
+            foreach (var id in ids)
+            {
+                Ships.Add(new ObjectiveTargetShip(game, node, id));
+                Hulls.Add(id);
+            }
+        }
         /// <summary>Spec 1890: the main danger of a watched route, for the route hint token; null for any other spawn.</summary>
         [Serialize(Optional = true)] public RouteDanger? Danger;
         /// <summary>Spec 2446: how many tiers the largest hull of a wave is above the wave's tier (a near-tier pick can go above).</summary>
@@ -269,6 +285,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     [Serialize(Optional = true)] public List<int> PayFired { get; private set; } = [];
     /// <summary>The pay effects that paid: a track pays its fired pay effects when it ends (spec 2627).</summary>
     [Serialize(Optional = true)] List<int> PayGiven { get; set; } = [];
+    /// <summary>Spec 1107: the steps whose <see cref="StepDef.Seed"/> item is in its ship.</summary>
+    [Serialize(Optional = true)] List<string> Seeded { get; set; } = [];
 
     public override string ScriptTypeName => "HotCargoContent";
 
@@ -282,6 +300,14 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         Completion == CompletionState.InProgress && Mission is { } m
             ? [.. Running.SelectMany(t => t.Run is { } r ? r.Cargo(Context(t, m.Game)) : []).Select(i => new ID<ResourceRules>(i.Value))]
             : [];
+
+    /// <summary>Spec 1330: the items of the mission's steps that scavengers and thieves leave alone, from the start.</summary>
+    public IEnumerable<ID<ResourceRules>> Items =>
+        Plan is { } p ? p.Tree.Flatten().Select(x => x.Step.Required.KeptItem).OfType<ResourceId>().Select(i => new ID<ResourceRules>(i.Value)) : [];
+
+    /// <summary>Spec 1101: the items that the accept gives.</summary>
+    public IEnumerable<ID<ResourceRules>> GivenOnAccept =>
+        Plan is { } p ? p.Tree.Flatten().Select(x => x.Step.Required.GivenOnAccept).OfType<ResourceId>().Select(i => new ID<ResourceRules>(i.Value)) : [];
 
     ContentObjective(string content, string hash, ObjectID nodeId, IEnumerable<Objective> children) : base(children)
     {
@@ -408,7 +434,16 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         int index = Math.Min(track.StepIndex, steps.Count - 1);
         while (index >= 0 && IsThen(steps[index]) && !Started.Contains(steps[index].Name)) index--;
         if (index < 0) return;
-        AddLine(new StepContext(this, track, steps[index], game), lines, steps[index].Definition?.LineText, track.Completion);
+        var shown = new StepContext(this, track, steps[index], game);
+        // A step kind with a line of its own (a hand-over with an item) shows the line of a fresh runtime: the offer, and the step after it ended.
+        if (steps[index].Definition is { LineText: null } def && def.NewRun() is { } fresh)
+        {
+            var own = new List<DisplayLine>();
+            fresh.Lines(shown, own);
+            lines.AddRange(own.Select(l => l with { State = track.Completion }));
+            return;
+        }
+        AddLine(shown, lines, steps[index].Definition?.LineText, track.Completion);
     }
 
     /// <summary>Adds a live line of a text, if any: a growing chance or a count changes while the offer or the log shows it.</summary>
@@ -530,8 +565,11 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     {
         if (Spawn(spawn)?.Ships.FirstOrDefault() is not { } ship) return false;
         if (!hull) return !ship.IsAlive;
-        return game.Sim is { } sim && sim.NodeId().Equals(NodeId) && sim.Ships[ship.ShipID] is null && sim.Stasis[ship.ShipID] is null;
+        return HullOf(spawn) is { } id && game.Sim is { } sim && sim.NodeId().Equals(NodeId) && sim.Ships[id] is null && sim.Stasis[id] is null;
     }
+
+    /// <summary>The hull ID of the first ship of the spawn, also after it became a wreck; null when the spawn has no ship yet.</summary>
+    internal ObjectID? HullOf(Spawn spawn) => Spawn(spawn)?.Hulls is [var first, ..] ? first : null;
 
     /// <summary>Spec 2633: an offer goes away when a ship that one of its steps needs is gone.</summary>
     /// <remarks>Only steps that have not ended count: a delivered ship that the contact took is gone, and the pay still waits.</remarks>
@@ -551,6 +589,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     bool _expiryLogged;
 
     /// <summary>The steps that have not ended: the running and later steps of each running track, and vanilla steps still in progress.</summary>
+    internal IEnumerable<Step> StepsAhead(ContentRuntime.MissionPlan plan) => Ahead(plan);
+
     IEnumerable<Step> Ahead(ContentRuntime.MissionPlan plan) =>
         _tracks.Where(t => t.Completion == CompletionState.InProgress).SelectMany(t => StepsOf(t).Skip(t.StepIndex))
             .Concat(VanillaLeaves(plan).Where(x => x.Objective.Completion == CompletionState.InProgress).Select(x => x.Step));
@@ -608,7 +648,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     {
         game.EventHub.Tick += _tick ??= Errors.Guarded<SimRoot>("content mission tick", OnTick);
         game.SwitchedSimulation += _switched ??= Errors.Guarded<EventArgs>("content mission system switch", OnSwitchedSimulation);
-        // Spec 2630: a vanilla defeat or a hand-over with a content line shows that line.
+        // Spec 2630: a vanilla defeat with a content line shows that line.
         if (Plan is { } plan)
             foreach (var (step, vanilla) in VanillaLeaves(plan))
                 if (step.Definition?.LineText is { } text) ContentVanillaLines.Set(vanilla, game => text.Render(t => Fill(t, game)));
@@ -625,13 +665,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     internal IEnumerable<(VanillaDefeatNode Node, DefeatShipsObjective Objective)> VanillaDefeats(ContentRuntime.MissionPlan plan) =>
         Leaves(plan).Where(x => x.Node is VanillaDefeatNode).Select(x => ((VanillaDefeatNode)x.Node, (DefeatShipsObjective)x.Objective));
 
-    /// <summary>Each step that runs as a vanilla objective (a defeat, a hand-over), with that objective.</summary>
-    IEnumerable<(Step Step, Objective Objective)> VanillaLeaves(ContentRuntime.MissionPlan plan) => Leaves(plan).Select(x => x.Node switch
-    {
-        VanillaDefeatNode v => (v.Step, x.Objective),
-        VanillaHandOverNode h => (h.Step, x.Objective),
-        _ => default,
-    }).Where(x => x.Step is not null);
+    /// <summary>Each step that runs as a vanilla objective with a line of its own (a defeat), with that objective.</summary>
+    IEnumerable<(Step Step, Objective Objective)> VanillaLeaves(ContentRuntime.MissionPlan plan) =>
+        Leaves(plan).Where(x => x.Node is VanillaDefeatNode).Select(x => (((VanillaDefeatNode)x.Node).Step, x.Objective));
 
     IEnumerable<(StepNode Node, Objective Objective)> Leaves(ContentRuntime.MissionPlan plan) =>
         Leaves(plan.Tree.Root is SequenceNode root ? root.Items : [plan.Tree.Root], SubObjectives);
@@ -659,10 +695,35 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     void OnTick(object? sender, SimRoot sim)
     {
         if (Mission is null || Completion != CompletionState.InProgress || sim != Mission.Game.Sim || Plan is null) return;
-        foreach (var track in Running.ToList()) RefreshLiveLines(track, sim.RequireGame());
-        if (!sim.NodeId().Equals(NodeId)) return;
+        var game = sim.RequireGame();
+        foreach (var track in Running.ToList()) RefreshLiveLines(track, game);
+        if (!sim.NodeId().Equals(NodeId))
+        {
+            foreach (var track in Running.Where(t => t.Run is not null).ToList())
+                if (Completion == CompletionState.InProgress && track.Completion == CompletionState.InProgress) track.Run!.Away(Context(track, game));
+            return;
+        }
+        SeedItems(sim);
         // Tree order. A track that ends can start the next child of the tree; that one runs from the next tick.
         foreach (var track in Running.ToList()) RunTrack(sim, track);
+    }
+
+    /// <summary>
+    /// Spec 1107: puts the item of each step with a <see cref="StepDef.Seed"/> that has not ended into the seed's ship, once, the first
+    /// time that ship is live. Ships in stasis have no storage.
+    /// </summary>
+    void SeedItems(SimRoot sim)
+    {
+        foreach (var step in Ahead(Plan!).ToList())
+        {
+            if (step.Required.Seed is not { } seed || Seeded.Contains(step.Name) || Spawn(seed.Ship)?.Ships.FirstOrDefault() is not { } target
+                || sim.Ships[target.ShipID] is not { } ship) continue;
+            var item = new ID<ResourceRules>(seed.Item.Value);
+            Events.Hulks.EnsureHold(ship, item);
+            if (ship.Resources.AddResources(item, 1, excludeConstructionSinks: true) != 1) throw new InvalidOperationException($"{Content}: {ship.Metadata.PlainShipName} has no storage for {item}");
+            Seeded.Add(step.Name);
+            Log.Info($"content mission {Content}: {item} placed in {ship.Metadata.PlainShipName} for the step {step.Name}");
+        }
     }
 
     void RunTrack(SimRoot sim, ContentSteps track)
@@ -701,13 +762,30 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                 if (track.Run == run && track.Completion == CompletionState.InProgress && Completion == CompletionState.InProgress) RunTriggers(sim, c, run, clock);
                 return;
             }
-            Log.Info($"content mission {Content}: step {step.Name} done");
-            ContentTelemetry.Step(this, track.Track, step.Name, "done");
-            // The step is done before its effects run, so an effect that throws never runs twice.
-            NextStep(track, StepEnd.Done);
-            Apply(sim, def.OnEndEffects, new EffectPlace(at));
+            Done(sim, track, step, at);
         }
         if (track.Completion == CompletionState.InProgress && Completion == CompletionState.InProgress) EndTrack(track, pay: true);
+    }
+
+    void Done(SimRoot sim, ContentSteps track, Step step, Vector2 at)
+    {
+        Log.Info($"content mission {Content}: step {step.Name} done");
+        ContentTelemetry.Step(this, track.Track, step.Name, "done");
+        // The step is done before its effects run, so an effect that throws never runs twice.
+        NextStep(track, StepEnd.Done);
+        Apply(sim, step.Required.OnEndEffects, new EffectPlace(at));
+    }
+
+    /// <summary>
+    /// The running step is done outside its tick, in an input on every machine (a hand-over page outcome, spec 1102), so the mission goes on
+    /// at once. Its end effects run now; the next step starts in the next tick, and a track with no step left ends now.
+    /// </summary>
+    internal void StepDone(StepContext c, Vector2 at)
+    {
+        if (Completion != CompletionState.InProgress || c.Track.Run is null || c.Track.Completion != CompletionState.InProgress || StepsOf(c.Track)[c.Track.StepIndex] != c.Step)
+            throw new InvalidOperationException($"{Content}: the step {c.Step.Name} is done, but it does not run");
+        Done(c.Game.Sim ?? throw new InvalidOperationException("no sim"), c.Track, c.Step, at);
+        if (c.Track.Completion == CompletionState.InProgress && Completion == CompletionState.InProgress && c.Track.StepIndex >= StepsOf(c.Track).Count) EndTrack(c.Track, pay: true);
     }
 
     /// <summary>
@@ -828,6 +906,14 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             else if (single && sim.Stasis.FirstOrDefault(s => s.ReservedObjectID == a.ShipID) is { } stasis) { sim.Stasis.RemoveStasisSpawner(stasis); removed++; }
         }
         if (removed == 0) throw new InvalidOperationException($"{Content}: the spawn {state.Spawn} has no loaded ship; bring a player near it first");
+    }
+
+    /// <summary>Tests: the state of a step of a track: done once the track passed it, failed with the mission, else open.</summary>
+    internal CompletionState TestStepState(Step step)
+    {
+        var track = _tracks.FirstOrDefault(t => StepsOf(t).Contains(step)) ?? throw new InvalidOperationException($"{Content}: no track runs the step {step.Name}");
+        if (track.Completion == CompletionState.Completed || StepsOf(track).ToList().IndexOf(step) < track.StepIndex) return CompletionState.Completed;
+        return Completion == CompletionState.Failed ? CompletionState.Failed : CompletionState.InProgress;
     }
 
     /// <summary>Tests: the first chance token of the running step's line, as a whole percent; -1 when it has none.</summary>
@@ -1002,7 +1088,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         {
             var spawned = ShipIds(sim).Where(id => !before.Contains(id)).Order().ToList();
             count = spawned.Count;
-            state.Ships.AddRange(spawned.Select(id => new ObjectiveTargetShip(sim.RequireGame(), sim.NodeId(), id)));
+            state.AddShips(sim.RequireGame(), sim.NodeId(), spawned);
             Log.Info($"content mission {Content}: spawned {spawn.Name}, {count} ships");
             ContentTelemetry.Spawn(this, spawn.Name, count);
         }

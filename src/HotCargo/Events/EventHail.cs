@@ -88,13 +88,13 @@ public static class EventHail
         if (EventLibrary.LoadError is not null || run.State.Result != RunResult.Running) return [];
         // The contact of an active hand-over shows its own page's line until the hand-over ends, so a "not yet" can come back (spec 1102).
         // A mission step, so it works with random events turned off.
-        var handOver = HandOverObjective.ForContact(run, callee.UniqueID);
+        var handOver = HandOvers.ForContact(run, callee.UniqueID);
         // Spec 2383: one page waits at a time, but a hand-over line shows anyway: opening it parks the waiting page. Not while a page is
         // parked already, and not at a contact whose own comms show the waiting page.
         if (s.Pending is { } waiting && (handOver is null || s.Parked is not null || waiting.Carrier == callee.UniqueID)) return [];
         if (handOver is null && !run.T.Events.Enabled) return [];
         // With an item, the line needs a unit in any of its forms: sealed or opened (spec 1117).
-        if (handOver?.ResourceType is { } item && HandOverObjective.FleetUnits(sim, HandOverObjective.Forms(item)) == 0) return [];
+        if (handOver?.Item is { } item && HandOvers.FleetUnits(sim, HandOvers.Forms(item)) == 0) return [];
         HailTarget? target = handOver is not null ? HailTarget.Contact : TargetOf(callee, caller);
         if (target is null) return [];
         var snap = EventRunner.Snap(run, sim, run.Game.GetPlayerState(caller.Metadata.PlayerIndex, deterministic: true).Money, run.CurrentTier, EventRunner.CurrentTechValue(run));

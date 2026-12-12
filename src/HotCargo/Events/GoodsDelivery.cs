@@ -16,7 +16,7 @@ using HotCargo.Core;
 namespace HotCargo.Events;
 
 /// <summary>
-/// Spec 2384: every resource delivery is a goods hand-over at its contact (HandOverObjective.NewGoods), never a sale in the trade tab.
+/// Spec 2384: every resource delivery is a goods hand-over at its contact (GoodsObjective), never a sale in the trade tab.
 /// Both ways that the game makes a DeliverResources objective become one: a rules spawner (vanilla or Hot Cargo: Salvage Race, Sunside Ore,
 /// Reactor Shielding) and the vanilla Resource Delivery offers that career mode builds in code. A DeliverResources objective from an older
 /// save stays a trade delivery until it ends.
@@ -36,7 +36,7 @@ static class GoodsDelivery
             var contact = objects.FindObject(__instance.DeliveryLocationTag, loc, rand);
             var collection = __instance.SuggestedCollectionAreaTag is { } area ? objects.FindObject(area, loc, rand) : null;
             var contactShip = new ObjectiveTargetShip(sim.RequireGame(), sim.NodeId(), contact.UniqueID ?? throw new InvalidOperationException("delivery contact has no ID"));
-            __result = HandOverObjective.NewGoods(sim, resource, __instance.Amount.Min, __instance.Amount.Max, contactShip, contact.Location.Center, collection?.UniqueID);
+            __result = GoodsObjective.New(sim, resource, __instance.Amount.Min, __instance.Amount.Max, contactShip, contact.Location.Center, collection?.UniqueID);
             invalid = false;
             return false;
         }
@@ -58,12 +58,12 @@ static class GoodsDelivery
             ResourceDeliveryMissionRules.DeliveryTypeRules type;
             // Like vanilla: a resource that an offer of this list delivers already is not picked again.
             do type = wheel.RemoveRandom(rand).Object;
-            while (existingMissions.Any(m => m.HasObjective(o => o is HandOverObjective { Goods: true } h && h.ResourceType == type.ResourceType
+            while (existingMissions.Any(m => m.HasObjective(o => o is GoodsObjective g && g.ResourceType == type.ResourceType
                                                                || o is DeliverResourcesObjective d && d.ResourceType == type.ResourceType)));
             var mission = new Mission(__instance.Game, rules.Metatype, Cosmoteer.Factions.FactionRules.GetShipFaction(toShip)?.ID);
             int amount = rand.Int32(type.Quantity);
             amount = (int)(Mathx.Round((float)amount / type.RoundQuantityToMultiple) * type.RoundQuantityToMultiple);
-            var goods = HandOverObjective.NewGoods(__instance.Sim, type.ResourceType, amount, amount, new ObjectiveTargetShip(__instance.Sim, toShip), toShip.DetWorldCenter, null);
+            var goods = GoodsObjective.New(__instance.Sim, type.ResourceType, amount, amount, new ObjectiveTargetShip(__instance.Sim, toShip), toShip.DetWorldCenter, null);
             mission.AddObjective(new SequentialObjective([
                 new TimeLimitObjective([goods], __instance.Sim.LogicalTime, timeLimit),
                 new ReceiveRewardsObjective(new ObjectiveTargetShip(__instance.Sim, toShip)),

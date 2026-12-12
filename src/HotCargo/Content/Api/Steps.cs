@@ -85,6 +85,18 @@ public abstract record StepDef
     /// station also removes the offer (ContentObjective.CheckExpired). It stops after the step ends. A spawn that does not exist yet is not gone.
     /// </summary>
     internal virtual string? Gone(ContentObjective mission, GameRoot game) => null;
+
+    /// <summary>
+    /// Spec 1107: one unit of the item that the mission puts into the first ship of the spawn the first time that ship is live, from the
+    /// mission's start on, also before the step's turn (the players can salvage the ship early). Null: none.
+    /// </summary>
+    internal virtual (Spawn Ship, ResourceId Item)? Seed => null;
+
+    /// <summary>Spec 1101: the item that the accept loads into a ship of the accepting player, or null.</summary>
+    internal virtual ResourceId? GivenOnAccept => null;
+
+    /// <summary>Spec 1330: the item of the step that scavengers and thieves leave alone while the mission runs, or null.</summary>
+    internal virtual ResourceId? KeptItem => null;
 }
 
 /// <summary>Spec 2635: a trigger row of a step.</summary>
@@ -460,9 +472,9 @@ public sealed record RecoverStep(Spawn From, ResourceId Item, PartId Part) : Ste
 }
 
 /// <summary>
-/// Spec 2632, 1100 to 1103, 2380: an exchange with the contact ship (the hand-over runtime, rules type HotCargoHandOver). With an item,
-/// the contact's comms page takes one unit; the players recover it first unless the accept gives it. With a ship, the players bring that
-/// ship to the contact, which takes it once no player crew is aboard. The step fails when the contact dies or the item is lost.
+/// Spec 2632, 1100 to 1103, 2380: an exchange with the contact ship (<see cref="HandOverRun"/>). With an item, the contact's comms page
+/// takes one unit; the players recover it first unless the accept gives it. With a ship, the players bring that ship to the contact, which
+/// takes it once no player crew is aboard. The step fails when the contact dies, the ship is gone, or the item is lost.
 /// </summary>
 public sealed record HandOverStep(Spawn Contact) : StepDef
 {
@@ -480,7 +492,20 @@ public sealed record HandOverStep(Spawn Contact) : StepDef
     public Spawn? Source { get; init; }
 
     internal override IEnumerable<Spawn> Reads => new[] { Contact, Ship, Area, Source }.OfType<Spawn>();
-    internal override StepRun? NewRun() => null;
+    internal override StepRun NewRun() => new HandOverRun();
+
+    /// <summary>
+    /// The contact is dead, or the ship to deliver is no longer in the mission's system. Only while the step runs: an offer whose contact
+    /// died stays, and the step fails when its turn comes (spec 1103).
+    /// </summary>
+    internal override string? Gone(ContentObjective mission, GameRoot game) =>
+        mission.RunOf(this) is not HandOverRun ? null
+        : mission.ShipGone(game, Contact, hull: false) ? "contact_lost"
+        : Ship is { } ship && mission.ShipGone(game, ship, hull: true) ? "ship_lost" : null;
+
+    internal override (Spawn Ship, ResourceId Item)? Seed => Source is { } source && Item is { } item ? (source, item) : null;
+    internal override ResourceId? GivenOnAccept => GiveOnAccept ? Item : null;
+    internal override ResourceId? KeptItem => Item;
 }
 
 /// <summary>Spec 2633: branches that run at the same time (vanilla AnyOrder). Each branch runs its steps in order.</summary>

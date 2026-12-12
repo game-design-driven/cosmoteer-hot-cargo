@@ -246,7 +246,7 @@ internal static class MechanicsAutotest
 
         // Sun mining (spec 138): helion ore deposits on live asteroids, and their distance to the nearest sun.
         Autotest.Commands["mech_sun_goto"] = _ => MissionAutotest.TeleportPlayers(SunOreShips().FirstOrDefault()?.DetWorldCenter ?? SunOreStasis().First());
-        Autotest.Commands["mech_deliver_goto"] = _ => MissionAutotest.TeleportPlayers(Deliver().Contact.DetLocation() ?? throw new InvalidOperationException("delivery station is not in this system"));
+        Autotest.Commands["mech_deliver_goto"] = _ => MissionAutotest.TeleportPlayers(Deliver().ContactShip.DetLocation() ?? throw new InvalidOperationException("delivery station is not in this system"));
         Autotest.Fields["mech_sun_ore_asteroids"] = () => SunOreShips().Count() + SunOreStasis().Count();
         Autotest.Fields["mech_sun_ore_units"] = () => SunOreShips().Sum(s => s.Parts.Where(p => p.Rules.Resources.Any(r => r.Type == OreId)).Sum(p => p.Rules.Resources.First(r => r.Type == OreId).Quantity));
         Autotest.Fields["mech_sun_ore_maxdist"] = () => SunOreShips().Select(s => s.DetWorldCenter).Concat(SunOreStasis()).Max(SunDistance);
@@ -341,8 +341,8 @@ internal static class MechanicsAutotest
     }
 
     /// <summary>Spec 2384: the sun mining delivery, a goods hand-over.</summary>
-    static Events.HandOverObjective Deliver() =>
-        MissionAutotest.FindObjective<Events.HandOverObjective>() is { Goods: true } h ? h : throw new InvalidOperationException("the latest hand-over in the log is no goods delivery");
+    static Events.GoodsObjective Deliver() =>
+        MissionAutotest.FindObjective<Events.GoodsObjective>() ?? throw new InvalidOperationException("no goods delivery in the log");
 
     static void RemoveShip(Ship ship)
     {

@@ -64,13 +64,13 @@ public static class EventView
         var rows = new List<OptionView>();
         var options = EventRunner.OptionsOf(run, e, p.Serial);
         // Spec 2384: the goods option also says what its amount pays.
-        var goods = p.Carrier is { } contact && HandOverObjective.ForContact(run, contact) is { Goods: true } h ? h : null;
+        var goods = p.Carrier is { } contact ? HandOvers.ForContact(run, contact) as GoodsObjective : null;
         for (int i = 0; i < options.Length; i++)
         {
             var o = options[i];
             bool paysJob = goods is not null && e.Options[i].Resource == OptionRules.HandOverResource;
             string Value(float units) => ValueText(run, o, units, p) + (!paysJob ? ""
-                : goods!.Completes(units) ? ", " + EventText.Money(goods.GoodsPay(units))
+                : goods!.Completes(units) ? ", " + EventText.Money(goods.Pay(units))
                 : ", " + Cosmoteer.Localization.Strings.FormatText("HotCargoEventMissions/GoodsSoFarFmt", goods.Delivered + units, goods.MinAmount));
             var unmet = EventModel.FirstUnmet(EventRunner.ToNeed(run, o.Need, p.Tier, p.TechValue), snapshot);
             if (unmet is not null && o.HideIfUnmet) continue;
@@ -128,11 +128,11 @@ public static class EventView
     /// </summary>
     static string GainText(Run run, OutcomeRules o, PendingEvent p, float pickedUnits, float heatCutFactor)
     {
-        var handOver = o.HandOver && p.Carrier is { } contact ? HandOverObjective.ForContact(run, contact) : null;
+        var handOver = o.HandOver && p.Carrier is { } contact ? HandOvers.ForContact(run, contact) : null;
         // Spec 2384: a goods delivery pays for the picked units; with no amount in range picked yet, its pay is not shown.
-        if (handOver is { Goods: true } && (pickedUnits < 1 || pickedUnits > handOver.Remaining || !handOver.Completes(pickedUnits))) handOver = null;
-        var job = handOver?.Mission;
-        float handOverPay = handOver is { Goods: true } ? handOver.GoodsPayFactor(pickedUnits) : o.HandOverPay;
+        if (handOver is GoodsObjective trip && (pickedUnits < 1 || pickedUnits > trip.Remaining || !trip.Completes(pickedUnits))) handOver = null;
+        var job = handOver?.Job;
+        float handOverPay = handOver is GoodsObjective goods ? goods.PayFactor(pickedUnits) : o.HandOverPay;
         var rewards = job?.Rewards ?? [];
         var g = EventModel.Gain(
             EventRunner.Credits(run, o.Money, o.MoneyTech, p.Tier, p.TechValue),

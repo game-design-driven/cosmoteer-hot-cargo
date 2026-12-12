@@ -562,9 +562,8 @@ public static class EventRunner
     {
         if (!e.Options.Any(o => o.Resource == OptionRules.HandOverResource)) return e.Options;
         var p = State(run).Pending is { } pending && pending.Serial == serial ? pending : throw new InvalidOperationException($"page {e.ID} serial {serial} is not the pending page");
-        var h = p.Carrier is { } c ? HandOverObjective.ForContact(run, c) : null;
-        if (h is not { Goods: true, ResourceType: { } item }) throw new InvalidOperationException($"page {e.ID} needs an open goods hand-over at its contact");
-        return [.. e.Options.Select(o => o.Resource == OptionRules.HandOverResource ? o.ForHandOver(item.ToString(), 1, h.Remaining) : o)];
+        if ((p.Carrier is { } c ? HandOvers.ForContact(run, c) : null) is not GoodsObjective h) throw new InvalidOperationException($"page {e.ID} needs an open goods hand-over at its contact");
+        return [.. e.Options.Select(o => o.Resource == OptionRules.HandOverResource ? o.ForHandOver(h.ResourceType.ToString(), 1, h.Remaining) : o)];
     }
 
     public static float UnitSize(OptionRules o, PendingEvent p) => EventModel.UnitSize(o.Unit, o.UnitPerTier, o.UnitPerHeat, p.Tier, p.Heat);
@@ -702,8 +701,8 @@ public static class EventRunner
         }
         foreach (string f in o.ClearFlags) State(run).Flags.Remove(f);
         if (o.Spawn.Length > 0) Spawn(run, sim, o.Spawn, p.Seed, playerIndex);
-        if (o.HandOver) HandOverObjective.Deliver(run, p.Carrier, o.HandOverPay, p.PickedUnits);
-        if (o.ContactTurns != ContactReaction.None) HandOverObjective.React(run, sim, p.Carrier, o.ContactTurns);
+        if (o.HandOver) HandOvers.Deliver(run, p.Carrier, o.HandOverPay, p.PickedUnits);
+        if (o.ContactTurns != ContactReaction.None) HandOvers.React(run, sim, p.Carrier, o.ContactTurns);
         if (o.Effect.Length > 0) Effects[o.Effect](run, sim, playerIndex, p, lines);
         // UI only: the chat tells every player the result.
         if (o.Chat && o.Text.Length > 0) Ui.UxKit.ChatLine(run.Game, EventText.Fill(o.Text, run.State.FleetTech, p));

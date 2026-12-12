@@ -36,11 +36,10 @@ internal static class ContractsAutotest
 
     static bool StoresGoods(SimRoot sim, Mission m)
     {
-        var goods = new List<Events.HandOverObjective>();
+        var goods = new List<Events.GoodsObjective>();
         m.GetObjectives(goods);
-        goods.RemoveAll(g => !g.Goods);
         return goods.Count > 0 && goods.All(g => Vaults.HumanShips(sim).Sum(s => s.Resources.GetRemainingCapacity(
-            g.ResourceType ?? throw new InvalidOperationException("a goods delivery has no resource"), includeUntypedStorages: true, includeStored: true,
+            g.ResourceType, includeUntypedStorages: true, includeStored: true,
             includeCarried: true, includeOffShipCarried: false, includeAnticipatedDeliveries: true)) >= g.MinAmount);
     }
 

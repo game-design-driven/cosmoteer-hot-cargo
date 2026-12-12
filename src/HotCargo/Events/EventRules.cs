@@ -39,7 +39,7 @@ public enum HailTarget
     Station,
     /// <summary>Faction ships that are not stations and not hostile.</summary>
     FactionShip,
-    /// <summary>The contact of an open hand-over (HotCargoHandOver, spec 1102). The line stays while the hand-over is open.</summary>
+    /// <summary>The contact of an open hand-over (a goods delivery or a content hand-over step, spec 1102). The line stays while the hand-over is open.</summary>
     Contact,
 }
 

@@ -8,8 +8,9 @@ using Halfling.Geometry;
 using Halfling.Graphics;
 using Halfling.Scene2D;
 using HotCargo.Core;
+using HotCargo.Events;
 
-namespace HotCargo.Events;
+namespace HotCargo.Content;
 
 /// <summary>
 /// Spec 2381: while a hand-over step reads "Recover", its source ship and each loose unit of its item get a vanilla object indicator
@@ -21,16 +22,16 @@ internal static class RecoverMarkers
     /// <summary>Nodes that have an indicator or have one queued, so the tick adds each one once.</summary>
     static readonly ConditionalWeakTable<SceneNode, ItemIndicator> Marked = new();
 
-    /// <summary>Sim tick (<see cref="MissionCargo"/>), for a recovering hand-over: marks the live source while it holds the item, and every loose unit.</summary>
-    internal static void Mark(SimRoot sim, HandOverObjective o)
+    /// <summary>Sim tick of a recovering hand-over (<see cref="HandOverRun"/>): marks the live source while it holds the item, and every loose unit.</summary>
+    internal static void Mark(StepContext c, HandOverRun run)
     {
-        var item = o.ResourceType ?? throw new InvalidOperationException("a recovering hand-over has no item");
-        if (o.LiveSource(sim) is { } ship && HoldsItem(ship, item)) Add(sim, ship, item);
-        foreach (var loose in o.LooseUnits(sim)) Add(sim, loose, item);
+        var item = c.Def is HandOverStep { Item: { } i } ? new ID<ResourceRules>(i.Value) : throw new InvalidOperationException($"{c.Step.Name}: a recovering hand-over has no item");
+        if (run.LiveSource(c) is { } ship && HoldsItem(ship, item)) Add(c.Sim, ship, item);
+        foreach (var loose in HandOvers.LooseUnits(c.Sim, item)) Add(c.Sim, loose, item);
     }
 
     internal static bool HoldsItem(Ship ship, ID<ResourceRules> item) =>
-        HandOverObjective.Forms(item).Any(f => ship.Resources.GetResourceTotal(f, includeStored: true, includeCarried: true, includeOffShipCarried: false) > 0);
+        HandOvers.Forms(item).Any(f => ship.Resources.GetResourceTotal(f, includeStored: true, includeCarried: true, includeOffShipCarried: false) > 0);
 
     static void Add(SimRoot sim, SceneNode node, ID<ResourceRules> item)
     {
@@ -45,10 +46,10 @@ internal static class RecoverMarkers
     static bool StillWanted(SimRoot? sim, SceneNode? node, ID<ResourceRules> item)
     {
         if (Run.Current is not { } run || sim is null || node is null || sim != run.Game.Sim) return false;
-        foreach (var o in HandOverObjective.Open(run))
+        foreach (var (r, c) in HandOverRun.Running(run))
         {
-            if (!o.Recovering || o.ResourceType != item) continue;
-            if (node is Ship ship && o.LiveSource(sim) == ship && HoldsItem(ship, item)) return true;
+            if (!r.Recovering(c) || c.Def is not HandOverStep { Item: { } wanted } || new ID<ResourceRules>(wanted.Value) != item) continue;
+            if (node is Ship ship && r.LiveSource(c) == ship && HoldsItem(ship, item)) return true;
             if (node is Nugget) return true;
         }
         return false;
