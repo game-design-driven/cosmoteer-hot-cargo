@@ -249,8 +249,10 @@ internal sealed class HandOverRun : StepRun<HandOverStep>
     {
         if (Delivered(c) is { } delivered)
         {
-            var ship = c.Sim.Ships[delivered] ?? throw new InvalidOperationException($"{c.Step.Name}: the ship to deliver is not live");
-            c.Sim.Ships.Remove(ship, dispose: true, handleLostShip: false);
+            // The ship to deliver can be in stasis when the players flew to the contact first; the test delivers it from there too.
+            if (c.Sim.Ships[delivered] is { } ship) c.Sim.Ships.Remove(ship, dispose: true, handleLostShip: false);
+            else if (c.Sim.Stasis.FirstOrDefault(s => s.ReservedObjectID == delivered) is { } stasis) c.Sim.Stasis.RemoveStasisSpawner(stasis);
+            else throw new InvalidOperationException($"{c.Step.Name}: the ship to deliver is gone");
             c.Mission.StepDone(c, Contact(c).DetLocation() ?? c.Mission.SpawnOf(Def(c).Contact).Location);
             return;
         }
