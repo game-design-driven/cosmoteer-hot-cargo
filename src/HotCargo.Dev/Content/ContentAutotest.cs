@@ -60,20 +60,19 @@ internal static class ContentAutotest
             .. ContentRuntime.All.OrderBy(p => p.Handle.FullId, StringComparer.Ordinal).SelectMany(p => new[] { $"step smoke.mission.{p.Handle.Id}", $"ms_smoke {p.Handle.FullId}" }),
             .. Pages().SelectMany(e => new[] { $"step smoke.page.{e.ID}", $"page_smoke {e.ID}" }),
         ]);
-        // ms_smoke <id> (spec 2665): offers and accepts the mission here, then ms_smoke_step runs it to its end. An offer that places
-        // nothing in this system is not covered: it logs why, and tools/content-coverage.py lists the mission if no other test runs it.
+        // ms_smoke <id> (spec 2665): puts the mission into the log the way a player gets it (SmokeStart), then ms_smoke_step runs it to its
+        // end. A mission that cannot start here is not covered: it logs why, and tools/content-coverage.py lists it if no other test runs it.
         Autotest.Commands["ms_smoke"] = arg =>
         {
             var plan = Find(arg.Trim());
             _use = plan.Handle.FullId;
             _last = null;
-            if (Place(plan, anyNebula: true) is null)
+            if (SmokeStart(plan) is { } why)
             {
-                Log.Info($"AUTOTEST CONTENT SMOKE not covered: {plan.Handle.FullId}: the offer places nothing in this system");
+                Log.Info($"AUTOTEST CONTENT SMOKE not covered: {plan.Handle.FullId}: {why}");
                 _use = null;
                 return;
             }
-            if (plan.Definition.Offer is not FromOutcomeOffer) Missions.MissionAutotest.AcceptOffer(plan.Metatype);
             Autotest.Wait(2);
             Autotest.Inject(["ms_smoke_step 0"]);
         };
@@ -94,9 +93,17 @@ internal static class ContentAutotest
             var leaf = o.TestLeaf();
             // Each step takes one action; a step can take more ticks than one wait (a spawn that loads, a payment input).
             int limit = 3 * plan.Tree.Flatten().Count() + 5;
-            if (done >= limit) throw new InvalidOperationException($"{o.Content}: no end after {done} smoke actions; it waits at {(leaf is { } l ? LeafName(o, l.Node, l.Objective) : "no step a player acts on")}");
+            if (done >= limit) throw new InvalidOperationException($"{o.Content}: no end after {done} smoke actions; it waits at {(leaf is { } l ? LeafName(o, l.Node, l.Objective) : "no step a player acts on")}; lines: {Lines(o)}");
+            // The players kill the mission's raiders as they come (a Clear spawn, waves): a step can wait for them.
+            foreach (var raider in LiveRaiders()) Sim().Ships.Remove(raider, dispose: true, handleLostShip: false);
             switch (leaf?.Node)
             {
+                // A step whose ship is in stasis: the players fly to it first, so it loads, as in play.
+                case TrackNode when o.TestShipAway(Sim(), (ContentSteps)leaf.Value.Objective) is { } far:
+                    Log.Info($"AUTOTEST CONTENT SMOKE {o.Content}: the players fly to the ship of {LeafName(o, leaf.Value.Node, leaf.Value.Objective)}");
+                    Missions.MissionAutotest.TeleportPlayers(far, clear: true);
+                    Autotest.Inject([$"ms_smoke_step {done + 1}"]);
+                    return;
                 case TrackNode: o.TestStep(Sim(), (ContentSteps)leaf.Value.Objective); break;
                 case VanillaDefeatNode d: o.TestDefeat(Sim(), d.Defeat.Target.Name); break;
                 case CollectPayNode: Missions.MissionAutotest.CollectAt(o.Mission ?? throw new InvalidOperationException($"{o.Content}: the mission is not in the log")); break;
@@ -736,6 +743,55 @@ internal static class ContentAutotest
     {
         var root = plan.Definition.Offer is FromOutcomeOffer ? SimQueries.AnchorShip(Sim())?.DetWorldCenter ?? throw new InvalidOperationException("no working human ship") : default;
         return ContentRuntime.SpawnOffer(Sim(), plan, new FastRand(Sim().Rand.UInt64()), root, anyNebula);
+    }
+
+    /// <summary>
+    /// Spec 2665: puts the mission into the log the way a player gets it. A board or slot offer spawns here and is accepted, with the items
+    /// that the accept input loads (MissionCargo, spec 1101). An outcome mission goes into the log at once. A chain stage mission runs
+    /// through its chain: the chain starts at the nearest chain station, moves to the stage, and spawns the mission like its tick does.
+    /// </summary>
+    /// <returns>Why the mission cannot start here; null when it is in the log.</returns>
+    static string? SmokeStart(ContentRuntime.MissionPlan plan)
+    {
+        var sim = Sim();
+        var run = Autotest.RequireRun();
+        Cosmoteer.Modes.Career.Missions.Mission accepted;
+        switch (plan.Definition.Offer)
+        {
+            case StageOffer:
+                var found = Chains.ChainLibrary.InOrder.SelectMany(ch => ch.Stages.Select(st => (Chain: ch, Stage: st))).FirstOrDefault(x => x.Stage.Mission == plan.Handle.FullId);
+                if (found.Chain is not { } chain) return "no chain stage runs the mission";
+                var at = SimQueries.FleetCenter(sim) ?? throw new InvalidOperationException("no player ships");
+                if (Chains.ChainRunner.Stations(sim).OrderBy(st => st.DetWorldCenter.DistanceSquaredTo(at)).ThenBy(st => st.StationID).Select(st => (Cosmoteer.Ships.Special.MetaSpaceStation?)st).FirstOrDefault() is not { } station)
+                    return "no chain station in this system";
+                run.State.Chains.AssignedNodes.Add(sim.NodeId());
+                var c = Chains.ChainRunner.Start(run, sim, chain, station);
+                Chains.ChainRunner.Advance(run, chain, c, found.Stage.ID);
+                Chains.ChainRunner.SpawnMission(run, sim, c, found.Stage, found.Stage.Where == Chains.StageWhere.Station ? station.DetWorldCenter : at);
+                if (c.MissionId is not { } id) return $"the stage {found.Stage.ID} of the chain {chain.ID} spawned no mission here";
+                if (run.Mode.Missions[id] is not null) return null;
+                var list = station.GetProvidedMissions() ?? throw new InvalidOperationException($"the chain station of {chain.ID} offers no missions");
+                accepted = list[id] ?? throw new InvalidOperationException($"the stage mission of {chain.ID} is neither in the log nor offered");
+                list.RemoveMission(accepted);
+                run.Mode.Missions.AddMission(accepted, track: true);
+                break;
+            case FromOutcomeOffer:
+                return Place(plan, anyNebula: true) is null ? "the offer places nothing in this system" : null;
+            default:
+                if (Place(plan, anyNebula: true) is null) return "the offer places nothing in this system";
+                accepted = Missions.MissionAutotest.AcceptOffer(plan.Metatype);
+                break;
+        }
+        Events.MissionCargo.Load(sim, accepted, run.Game.LocalPlayerIndex);
+        return null;
+    }
+
+    /// <summary>The lines that the mission shows now, for a message.</summary>
+    static string Lines(ContentObjective o)
+    {
+        var lines = new List<Objective.DisplayLine>();
+        o.GetDisplayLinesImpl(lines, Autotest.RequireRun().Game, CompletionState.InProgress);
+        return string.Join(" | ", lines.Select(l => l.Text.Text));
     }
 
     /// <summary>The pages that open as a page (a signal wreck has none, spec 2353), in file order.</summary>

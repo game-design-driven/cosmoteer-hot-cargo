@@ -931,6 +931,15 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         (RunOf(track, sim, start: true) ?? throw new InvalidOperationException($"{Content}: no running content step to finish")).Finish(Context(track, sim.RequireGame()));
 
     /// <summary>
+    /// Tests (content-smoke, spec 2665): the place of the ship of this track's running step while that ship is in stasis (far from the
+    /// players), so a test can bring the players to it the way a player flies there. Null: the step has no ship, or it is live.
+    /// </summary>
+    internal Vector2? TestShipAway(SimRoot sim, ContentSteps track) =>
+        RunOf(track, sim, start: true)?.StepShip(Context(track, sim.RequireGame())) is { } target && sim.Ships[target.ShipID] is null
+            ? target.DetLocation() ?? throw new InvalidOperationException($"{Content}: the ship of the running step has no place")
+            : null;
+
+    /// <summary>
     /// Tests (content-smoke, spec 2665): the first leaf of the step tree that runs now and that a player acts on, with its objective. A
     /// Protect leaf runs beside its branch and ends with it, so it is never the leaf to act on. Null: no such leaf runs now.
     /// </summary>
