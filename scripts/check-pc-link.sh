@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Checks the link to the real PC (pc in scripts/pc.sh): who runs the scripts there, the exit code and stderr, random bytes up
 # through stdin, and a small and a large tar.exe download through PowerShell. It starts no game and touches no slot.
-# The large download fails while the kitshn bug of the cut-off guard (PC_CUT_GUARD in pc.sh) lasts; once it passes, delete
-# the guard. scripts/test-pc-suite.sh checks the Mac side with no PC.
+# scripts/test-pc-suite.sh checks the Mac side with no PC.
 # Usage: check-pc-link.sh   exit code 0 when all checks hold, 1 when one fails, 3 when kitshn refuses the calls (pc).
 # Called by: by hand, after a change to pc in pc.sh or a kitshn update (hot-cargo-testing, Infrastructure failures).
 set -uo pipefail
@@ -40,7 +39,7 @@ download() {
     '[[ $rc == 0 && -n "$want" && "$(shasum -a 256 "$T/$file" 2>/dev/null | cut -d" " -f1)" == "$want" ]]'
 }
 download Cosmoteer.deps.json ""
-download Cosmoteer.dll "; it fails while the kitshn bug of PC_CUT_GUARD in pc.sh lasts"
+download Cosmoteer.dll ""
 
 if [[ $FAILED -eq 0 ]]; then echo "== pc link check: all checks hold"; else echo "== pc link check: FAILED"; fi
 exit $FAILED

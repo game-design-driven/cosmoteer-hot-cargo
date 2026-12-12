@@ -44,6 +44,5 @@ Every PC script sources `scripts/pc.sh`. Its header names the settings: `PC_MACH
 - Never kill Cosmoteer processes by hand. Use `SLOT=tN scripts/stop.sh`.
 - Never print process command lines.
 - `pc` in `scripts/pc.sh` runs each PowerShell script with `kitshn run` on the PC (`PC_MACHINE`), as your thread. Its header names the limits. Exit code 3: kitshn refused the call or waits for the owner's approval, and the output has the /ask link. `scripts/check-pc-link.sh` checks the link and starts no game.
-- Until a kitshn fix is live on the PC, kitshn cuts long output off. `pc` then fails with "cut off" (the cut-off guard in `scripts/pc.sh`), so large downloads fail: `pull-game.sh`, screenshots, `pull-telemetry.sh` of large files, and suite results with large logs (`pc-suite.sh wait` tries them again).
 - PC calls work only while your turn is active (CLAUDE.md, Agents). Game tests do not need the link while they run.
 - The display, sleep and hibernate timeouts on AC are "never": the old T3 link dropped when the display turned off, even when the PC did not sleep. If kitshn shows the PC offline after some idle minutes, check them first (`powercfg /q`).

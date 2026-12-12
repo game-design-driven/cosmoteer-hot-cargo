@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Tests the Mac side of the PC transport (pc in scripts/pc.sh) and of the PC suite runner (scripts/pc-suite.sh, the suite locks
 # of autotest-lib.sh) with a stand-in for "kitshn run" and the PC: no PC, no game, no build, own lock and log folders. The
-# stand-in plays the PC side of pc (PC_CUT_GUARD) and answers each script from files that the test writes.
+# stand-in answers each script from files that the test writes.
 # Usage: test-pc-suite.sh   exit code 0 when all checks hold.
 # Checks: pc streams binary stdin and stdout byte for byte, sends no stdin for /dev/null, keeps the script's exit code and
-# stderr, fails on output that kitshn cut off, and turns kitshn's refusals and approval waits into exit code 3; a start hands
+# stderr, passes kitshn's own exit code on, and turns kitshn's refusals and approval waits into exit code 3; a start hands
 # the slots to the suite; a refused link and a dropped link stop the wait loudly and keep the suite and its locks; a later
 # wait collects each result once and gives the verdicts; the locks end with the suite.
 # Called by: CI (check.yml, build), and by hand after a change to pc.sh, pc-suite.sh or the lock code.
@@ -15,10 +15,9 @@ exec < /dev/null
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/locks" "$T/state" "$T/stage/build"; echo testhash > "$T/stage/hash"; : > "$T/calls"
 
-# The stand-in for "kitshn run <machine> [-n] --intent <text> --env PC_SCRIPT=<script> -- <PC_CUT_GUARD command>".
-# "$STUB/fail" holds "<exit code> <message>": a kitshn failure for every call. "$STUB/cut": kitshn cuts the output off (half
-# of it, no PC_END line) and still exits 0. The script decides the output: a test word for the pc checks, the suite calls by
-# their text.
+# The stand-in for "kitshn run <machine> [-n] --intent <text> --env PC_SCRIPT=<script> -- <PC_RUN command>".
+# "$STUB/fail" holds "<exit code> <message>": a kitshn failure for every call. The script decides the output: a test word for
+# the pc checks, the suite calls by their text.
 cat > "$T/kitshn" <<'STUB'
 #!/usr/bin/env bash
 set -uo pipefail
@@ -46,8 +45,7 @@ case "$script" in
   *Get-SlotProcess*) echo closed > "$out" ;;
   *) echo "the stand-in does not know this script" >&2; rc=1 ;;
 esac
-if [[ -e "$STUB/cut" ]]; then head -c "$(( $(wc -c < "$out") / 2 ))" "$out"; rm -f "$out" "$out.in"; exit 0; fi
-cat "$out"; printf '\nPC_END %s %s %s\n' "$(wc -c < "$out" | tr -d ' ')" "$(shasum -a 256 < "$out" | cut -d' ' -f1)" "$rc"
+cat "$out"
 rm -f "$out" "$out.in"; exit "$rc"
 STUB
 chmod +x "$T/kitshn"
@@ -66,8 +64,6 @@ OUT="$(pc ECHO_STDIN < "$T/data" | shasum -a 256)"
 check "binary stdin streams to the script and its stdout comes back, byte for byte" '[[ "$OUT" == "$(shasum -a 256 < "$T/data")" && "$(tail -1 "$T/calls")" == "run stdin=yes" ]]'
 pc FAIL_7 < /dev/null > "$T/out" 2> "$T/err"; RC=$?
 check "no stdin for /dev/null; the script's exit code, stdout and stderr" '[[ $RC == 7 && "$(cat "$T/out")" == partial && "$(cat "$T/err")" == boom && "$(tail -1 "$T/calls")" == "run stdin=no" ]]'
-touch "$T/cut"; pc ECHO_STDIN < "$T/data" > "$T/out" 2> "$T/err"; RC=$?; rm "$T/cut"
-check "output that kitshn cut off fails loudly and passes nothing on" '[[ $RC == 1 && ! -s "$T/out" && "$(cat "$T/err")" == *"cut off"* ]]'
 RCS=""
 for fail in "255 kitshn: exec.run: The attestation is not valid: the token expired. (refused)." \
   "255 kitshn: exec.run: Refused: needs control on card:stand-in. (refused)." "255 kitshn: exec.run: kitshn is paused. (paused)." \
@@ -77,7 +73,7 @@ for fail in "255 kitshn: exec.run: The attestation is not valid: the token expir
   echo "$fail" > "$T/fail"; pc x 2> /dev/null; RCS+="$?"
 done
 echo "255 kitshn: exec.run: The machine stand-in is offline. (offline)." > "$T/fail"; pc x 2> /dev/null; RC=$?; rm "$T/fail"
-check "exit code 3 for a refusal or an approval wait, 1 for an offline PC" '[[ "$RCS" == 333333 && $RC == 1 ]]'
+check "exit code 3 for a refusal or an approval wait, kitshn's 255 for an offline PC" '[[ "$RCS" == 333333 && $RC == 255 ]]'
 
 echo "start"
 echo "suite=open" > "$T/lock-answer"
