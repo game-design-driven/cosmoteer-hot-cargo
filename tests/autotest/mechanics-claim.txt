@@ -34,7 +34,8 @@ waitfor ms_m_guarded == 1 20
 # With the ore in, every wave that is left comes; the job ends when the raiders are dead.
 waitfor ms_m_fired == 3 240
 expect ms_step == 0
-expect ms_m_ore >= 12
+# The barge keeps mining while the last wave fights; only the mine step has its ore count.
+waitfor ms_m_ore >= 12 60
 ms_raiders_kill
 waitfor ms_step == 1 30
 # Failure: a second claim, and the barge dies.
