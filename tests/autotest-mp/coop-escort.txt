@@ -79,12 +79,14 @@ wait 5  # lint: let courier keep following so state hash compares steady flight
 step missions.mayday
 # Spec 2434: the mayday starts in the sim on both machines, with the same victim and attackers, and ends the same way.
 mp hc_mayday_start
-waitfor hc_mayday_active == 1 15
-on 1 waitfor hc_mayday_active == 1 15
-waitfor hc_mayday_attackers >= 2 15
-on 1 waitfor hc_mayday_attackers >= 2 15
-mp hc_mayday_kill_attackers
-waitfor hc_mayday_done == 1 15
-on 1 waitfor hc_mayday_done == 1 15
+waitfor ms_active_mayday == 1 15
+on 1 waitfor ms_active_mayday == 1 15
+ms_use mayday
+on 1 ms_use mayday
+waitfor ms_m_left >= 2 15
+on 1 waitfor ms_m_left >= 2 15
+mp ms_step
+waitfor ms_state == 1 15
+on 1 waitfor ms_state == 1 15
 
 end

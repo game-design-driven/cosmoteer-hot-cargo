@@ -11,17 +11,3 @@
 	Name = HotCargoMissionShip
 	ToAdd = &<missions/ai_mission_ship.rules>
 }
-{
-	Action = Overrides
-	OverrideIn = "<modes/career/mission_metatypes.rules>"
-	Overrides
-	{
-		// Spec 2430: a live distress fight. It never sits on a board: it enters the log by itself.
-		HotCargoMayday
-		{
-			NameKey = "HotCargoMissions/Mayday"
-			DescriptionKey = "HotCargoMissions/MaydayDesc"
-			CategoryID = stations
-		}
-	}
-}

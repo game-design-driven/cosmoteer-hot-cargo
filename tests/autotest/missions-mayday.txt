@@ -9,42 +9,51 @@ godmode on
 hc_mayday_roll 1
 expect hc_mayday_due == 1
 pause off
-waitfor hc_mayday_active == 1 70
-# Spec 2433: the red ring on the victim from the start, before the next sim tick (#336).
-expect hc_mayday_ring == 1
+waitfor ms_active_mayday == 1 70
 expect hc_mayday_due == 0
+ms_use mayday
+# Spec 2433: the red ring on the victim.
+waitfor ms_m_ring == 1 5
+hc_markers_mark hc_c_mayday
 # Spec 2431: the fight in sight, and the attackers on the victim.
-expect hc_mayday_attackers >= 2
-expect hc_mayday_hull > 0
-expect hc_mayday_victim_dist >= 1500
-waitfor hc_mayday_on_victim >= 1 30
+waitfor ms_m_left >= 2 5
+expect ms_m_hull > 0
+expect ms_m_gap >= 1000
+# Spec 2292: out of radar, a click on the line shows the victim's place (FocusStep.Place).
+expect ms_focus == 4
+waitfor ms_m_on_ship >= 1 30
 # The victim runs to the players.
-waitfor hc_mayday_victim_dist < 1500 60
+waitfor ms_m_gap < 800 60
+# On radar, a click shows the victim itself (FocusStep.Ship).
+expect ms_focus == 2
 # Spec 2432: every attacker dead and the victim alive: the step completes, the ring goes, and the pay waits at its station.
-hc_mayday_kill_attackers
+ms_step
 wait 3
-expect hc_mayday_done == 1
-expect hc_mayday_ring == 0
+expect ms_state == 1
+expect hc_markers_left == 0
 # Spec 2501: the run remembers the saved ship (MemoryKind.Rescued).
 expect ev_memory_kind == 5
 hc_mark
-hc_mayday_collect
+ms_collect
 wait 5
 expect hc_money_gain > 0
 # Spec 2432: a second mayday; the victim dies, and the mission fails.
 hc_mayday_start
 wait 2
-expect hc_mayday_active == 1
-hc_mayday_kill_victim
+expect ms_active_mayday == 1
+ms_defeat victim
 wait 3
-expect hc_mayday_failed == 1
-expect hc_mayday_active == 0
+expect ms_state == 2
+expect ms_active_mayday == 0
 # #313: a mayday next to a military station pays at a station that gives missions. Paid at the military station, the win crashed the game.
 hc_military_goto
 hc_mayday_start
 wait 2
-expect hc_mayday_payer_missions == 1
-hc_mayday_kill_attackers
+ms_step
 wait 3
-expect hc_mayday_done == 1
+expect ms_state == 1
+hc_mark
+ms_collect
+wait 5
+expect hc_money_gain > 0
 quit

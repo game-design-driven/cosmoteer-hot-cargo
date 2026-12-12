@@ -44,7 +44,7 @@ internal enum TokenKey
     MissionSystem, Crates,
     MemShip, MemSystem, JoinDeal, OfferTechs, OfferUnits, OfferWorth, OfferValue, OfferPrice, ObPrice, ObRisk, ObQuote, ObQuoteRisk, ObSting,
     Chance, Defeated, Count, RouteHint, HeatDepth, Ship,
-    Held, Need, NeedMinutes, HeldPercent, Left, Done, EmptyLeft, TimeLimitMinutes, Alive, DeadlineLeft, Ore, Mined, Goal, WithinKm, PayFactor, BoostPercent, Waves, ThroughShip,
+    Held, Need, NeedMinutes, HeldPercent, Left, Done, EmptyLeft, TimeLimitMinutes, Alive, Hull, DeadlineLeft, Ore, Mined, Goal, WithinKm, PayFactor, BoostPercent, Waves, ThroughShip,
 }
 
 /// <summary>Spec 2618: where a token can show. The content check refuses a token in the other place.</summary>
@@ -164,6 +164,9 @@ public sealed class Token
 
     /// <summary>How many ships of a spawn are alive.</summary>
     public static Token Alive(Spawn spawn) => Of(TokenKey.Alive, 3, TokenSubject.Ships, spawn);
+
+    /// <summary>The hull share in percent of the first ship of a spawn (its parts' health); "?" while the ship is not live.</summary>
+    public static Token Hull(Spawn spawn) => Of(TokenKey.Hull, 3, TokenSubject.Ships, spawn);
 
     /// <summary>The icon and plural name of the ore of a field.</summary>
     public static Token Ore(Spawn field) => Of(TokenKey.Ore, 20, TokenSubject.Field, field);

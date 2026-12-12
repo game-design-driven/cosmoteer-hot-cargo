@@ -450,6 +450,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         run.RunOrder(c, order, playerIndex);
     }
 
+    /// <summary>The hull share of a ship in whole percent: the health of its parts, weighted by their cost (spec 2433).</summary>
+    internal static int HullPercent(Ship ship) => (int)Math.Round(100f * Hunters.HunterOrders.HealthFraction(ship));
+
     /// <summary>Spec 2618: the value of a token for this mission now. The content check holds the token's place and subject kind.</summary>
     string Fill(Token token, GameRoot game) => token.Key switch
     {
@@ -464,6 +467,8 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         TokenKey.Count => Count(SpawnOf(Subject<Spawn>(token))).ToString(CultureInfo.InvariantCulture),
         // An outcome spawn has no ships before it spawns: none alive.
         TokenKey.Alive => (Spawn(Subject<Spawn>(token))?.Ships.Count(a => a.IsAlive) ?? 0).ToString(CultureInfo.InvariantCulture),
+        // Only a live hull has parts to read: in stasis or away the line shows "?".
+        TokenKey.Hull => Spawn(Subject<Spawn>(token))?.Ships.FirstOrDefault()?.TargetShip is { } hull ? HullPercent(hull).ToString(CultureInfo.InvariantCulture) : "?",
         TokenKey.Ore => ContentMining.OreText(ContentMining.FieldOf(SpawnOf(Subject<Spawn>(token))).Ore),
         TokenKey.TimeLimitMinutes => ((int)(Subject<Step>(token).Required.TimeLimitSeconds
             ?? throw new InvalidOperationException($"{Content}: the step {token.Subject!.Name} has no time limit")) / 60).ToString(CultureInfo.InvariantCulture),
@@ -920,10 +925,27 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                 case SayEffect { Kind: SayKind.Alert } alert: Alert(game, alert.Text.Render(tok => Fill(tok, game))); break;
                 // UI and audio only, like a hunter wave alert.
                 case AlarmEffect: Run.OnNextFrame(() => App.Audio.Play(GameApp.Rules.CareerMode.Wanted.WantedAlertSound, AudioGroups.Interface)); break;
+                case RememberEffect remember: Remember(sim, remember); break;
                 default: throw new InvalidOperationException($"{Content}: the effect {effect.GetType().Name} has no runtime");
             }
         }
         OnDisplayLinesChanged();
+    }
+
+    /// <summary>
+    /// Spec 2501: a memory of the first ship of the spawn. Only a live ship has the name and the team that a memory keeps; a ship that is
+    /// not live gets an error report, and the mission goes on (C6).
+    /// </summary>
+    void Remember(SimRoot sim, RememberEffect remember)
+    {
+        var run = Run.Current is { } r && r.Game == sim.RequireGame() ? r : throw new InvalidOperationException("content memories exist only in a run");
+        if (SpawnOf(remember.Ship).Ships.FirstOrDefault()?.TargetShip is not { } ship)
+        {
+            Errors.Report("content memory", $"{Content}: the memory {remember.Kind} of {remember.Ship.Name} has no live ship", null);
+            return;
+        }
+        Events.Memories.Record(run, sim, remember.Kind, ship);
+        Log.Info($"content mission {Content}: remembers {remember.Kind} with {ship.Metadata.PlainShipName}");
     }
 
     /// <summary>

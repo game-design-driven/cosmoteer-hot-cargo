@@ -57,6 +57,9 @@ public static class Outcomes
 
     /// <summary>The wanted alert sound: the players read what follows as a setup, not as chance (spec 40). Sound only, on each machine.</summary>
     public static Effect Alarm() => new AlarmEffect();
+
+    /// <summary>Spec 2501: the run remembers an act with the first ship of the spawn, for a callback (spec 72).</summary>
+    public static Effect Remember(Events.MemoryKind kind, Spawn ship) => new RememberEffect(kind, ship);
 }
 
 internal sealed record EndEffect(Result Result, bool Pay) : Effect;
@@ -69,6 +72,7 @@ internal sealed record RollEffect(Roll Roll) : Effect;
 internal sealed record LootEffect(HulkId Hulk) : Effect;
 internal sealed record TechCrateEffect(Tuned<int> Units) : Effect;
 internal sealed record AlarmEffect : Effect;
+internal sealed record RememberEffect(Events.MemoryKind Kind, Spawn Ship) : Effect;
 internal sealed record SpawnAroundEffect(Spawn Spawn, Tuned<float> Distance) : SpawnsEffect(Spawn);
 internal sealed record SpawnAheadEffect(Spawn Spawn, Tuned<float> Distance) : SpawnsEffect(Spawn);
 /// <summary>Where a <see cref="SayEffect"/> shows its line.</summary>

@@ -2,11 +2,6 @@ HotCargoMissions
 {
 	EscortCoverFmt = "Heat {0} (convoy cover)"
 	EscortCoverTip = "Flying in a registered convoy hides your trail. Heat changes when you collect the reward."
-	// Spec 2430 to 2433.
-	Mayday = "Mayday"
-	MaydayDesc = "A civilian ship calls for help: raiders are on it. Fight them off before they kill it. Its people pay at their station."
-	MaydayStartFmt = "Mayday! {0} is under attack"
-	MaydayThanksFmt = "{0}: they are gone. Thank you! Our station has your pay."
 	// Spec 1890 to 1897.
 	// Spec 1890: the mood line by the main danger of the direct route (Missions/LeadRoute.cs, RouteDanger). No counts, no names.
 	LeadRouteQuiet = "The direct route looks quiet, but raiders watch the lanes."
@@ -30,8 +25,6 @@ HotCargoObjectives
 	EscortAloneMarker = "Escort alone"
 	EscortRaidFmt = "{0}: raiders on our scope! Where are you?"
 	EscortLostFmt = "Contact lost with {0}. Raiders took it while it waited alone."
-	MaydayFmt = "Mayday: save {0}"
-	MaydayFightFmt = "Mayday: save {0}. {1} attackers left, hull {2} %"
 	LeadAmbushFmt = "{0}: contacts ahead! Raiders on the lane."
 }
 

@@ -204,6 +204,23 @@
 		ProportionalSize = true
 	}
 }
+// Mayday: defend a ship under attack (spec 2430).
+{
+	Action = Add
+	AddTo = "<gui/text_sprites.rules>"
+	Name = hc_mission_hc_c_mayday
+	ToAdd
+	{
+		Texture
+		{
+			File = "./Data/roof_decals/icons/icon_shield_1.png"
+			MipLevels = max
+			SampleMode = Linear
+		}
+		Size = [1, 1]
+		ProportionalSize = true
+	}
+}
 // Courier job.
 {
 	Action = Add
