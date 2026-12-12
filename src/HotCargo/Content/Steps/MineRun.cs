@@ -208,6 +208,9 @@ internal sealed class MineRun : StepRun<MineStep>
         "earned" => Earned(c),
         "left_early" => LeftEarly ? 1 : 0,
         "salvage" => Miner(c).TargetShip?.Resources.GetSalvageJobs(Cosmoteer.Game.Multiplayer.MPValueType.Confirmed).Count() ?? -1,
+        // Spec 1862: 1 when the live miner's next rock is in its field and out of the heat, 0 when it is not, -1 when it has no rock.
+        "rock_in_field" => Miner(c).TargetShip is not { } ship ? throw new InvalidOperationException($"{c.Step.Name}: the miner is not live")
+            : Field(c) is var (area, ore) && MinerWork.Rock(ship, ore, area) is { } rock ? (MinerWork.Workable(c.Sim, area)(rock) ? 1 : 0) : -1,
         _ => DeliverRun.ShipMeasure(c, Miner(c), name),
     };
 }

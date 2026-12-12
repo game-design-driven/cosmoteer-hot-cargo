@@ -39,11 +39,14 @@ internal static class MinerWork
     /// Spec 1862: the nearest asteroid with the ore whose center is in the field and that no sun's heat zone touches. Asteroids drift, so
     /// the heat check runs for each rock too. A rock in stasis counts with its place only.
     /// </summary>
-    internal static AsteroidRef? Rock(Ship ship, ID<ResourceRules> ore, Circle field)
+    internal static AsteroidRef? Rock(Ship ship, ID<ResourceRules> ore, Circle field) =>
+        AutonomyWorld.NearestAsteroid(ship, Mine(ore), Workable(Hunters.HunterOrders.Sim(ship), field));
+
+    /// <summary>Spec 1862: true for a rock whose center is in the field and that no sun's heat zone touches.</summary>
+    internal static Func<AsteroidRef, bool> Workable(SimRoot sim, Circle field)
     {
-        var suns = Worlds.HeatZone.Suns(Hunters.HunterOrders.Sim(ship));
-        return AutonomyWorld.NearestAsteroid(ship, Mine(ore),
-            a => a.Center.DistanceTo(field.Center) <= field.Radius && !Worlds.HeatZone.Touches(suns, new Circle(a.Center, a.Radius)));
+        var suns = Worlds.HeatZone.Suns(sim);
+        return a => a.Center.DistanceTo(field.Center) <= field.Radius && !Worlds.HeatZone.Touches(suns, new Circle(a.Center, a.Radius));
     }
 
     static CargoSettings Mine(ID<ResourceRules> ore) => new(0, [], [], [ore.ToString()], []);

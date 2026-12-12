@@ -421,6 +421,9 @@ internal static class EventsAutotest
             Autotest.Check(desc.Contains(contact), $"goods description names the contact {contact}: {desc}");
         };
         Autotest.Fields["ev_goods_held"] = () => OpenGoods().LastOrDefault() is { Held: true } ? 1 : 0;
+        // The least and the most units of the latest open goods delivery (spec 2384).
+        Autotest.Fields["ev_goods_min"] = () => (OpenGoods().LastOrDefault() ?? throw new InvalidOperationException("no open goods delivery")).MinAmount;
+        Autotest.Fields["ev_goods_max"] = () => (OpenGoods().LastOrDefault() ?? throw new InvalidOperationException("no open goods delivery")).MaxAmount;
         // The money reward of the latest goods delivery's mission (after the hand-over: what the amount pays).
         Autotest.Fields["ev_goods_reward"] = () =>
         {
