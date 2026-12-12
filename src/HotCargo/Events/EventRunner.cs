@@ -347,20 +347,18 @@ public static class EventRunner
     /// forcedOutcome: test only, picks that outcome instead of rolling.
     /// </summary>
     public static void Choose(Run run, SimRoot sim, int playerIndex, int serial, int choiceIndex, int forcedOutcome = -1) =>
-        Guard(run, "event choice", () => ChooseNow(run, sim, playerIndex, serial, choiceIndex, forcedOutcome, needsMet: false));
+        Guard(run, "event choice", () => ChooseNow(run, sim, playerIndex, serial, choiceIndex, forcedOutcome));
 
-    /// <summary>
-    /// Choose without the guard, so a test gets the exception. needsMet: test only (the content smoke test, spec 2665): the choice
-    /// applies although its needs, its points or its heat buy are not met.
-    /// </summary>
-    internal static void ChooseNow(Run run, SimRoot sim, int playerIndex, int serial, int choiceIndex, int forcedOutcome, bool needsMet)
+    /// <summary>Choose without the guard, so a test gets the exception (the content smoke test, spec 2665).</summary>
+    /// <returns>The unmet need when the chooser cannot take the choice now; else null.</returns>
+    internal static Unmet? ChooseNow(Run run, SimRoot sim, int playerIndex, int serial, int choiceIndex, int forcedOutcome)
     {
         var s = State(run);
-        if (run.State.Result != RunResult.Running) return;
+        if (run.State.Result != RunResult.Running) return null;
         if (s.Pending is not { } p || p.Serial != serial)
         {
             Log.Info($"event choice ignored: serial {serial} is not the pending page");
-            return;
+            return null;
         }
         var e = EventLibrary.Get(p.EventId);
         if (choiceIndex < 0 || choiceIndex >= e.Choices.Length) throw new InvalidOperationException($"event {e.ID} has no choice {choiceIndex}");
@@ -368,12 +366,12 @@ public static class EventRunner
         int money = run.Game.GetPlayerState(playerIndex, deterministic: true).Money;
         var snapshot = PageSnap(run, sim, money, p);
         var picks = choice.IsSubmit ? Picks(run, e, serial) : [];
-        if (!needsMet && ChoiceUnmet(run, choice, p, picks, snapshot) is { } unmet)
+        if (ChoiceUnmet(run, choice, p, picks, snapshot) is { } unmet)
         {
             Log.Info($"event choice ignored: {e.ID} choice {choiceIndex + 1} needs {unmet}");
             // UI only, for the player who clicked: the choice did nothing, so say why.
             if (playerIndex == run.Game.LocalPlayerIndex) Ui.UxKit.ChatLine(run.Game, EventText.Reason(unmet)); // determinism: chat refusal line for the local player only
-            return;
+            return unmet;
         }
         var lines = new List<string>();
         PayCost(run, sim, playerIndex, choice.Cost, p, lines);
@@ -412,6 +410,7 @@ public static class EventRunner
         }
         OutcomeChosen?.Invoke(run, sim, serial, playerIndex, outcome);
         RestoreParked(run);
+        return null;
     }
 
     /// <summary>

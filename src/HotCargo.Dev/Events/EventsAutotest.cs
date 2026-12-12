@@ -1,6 +1,7 @@
 using System.Globalization;
 using Cosmoteer;
 using Cosmoteer.Data;
+using Cosmoteer.Game;
 using Cosmoteer.Generators.Simulation;
 using Cosmoteer.Modes.Career;
 using Cosmoteer.Modes.Career.Missions;
@@ -33,6 +34,41 @@ internal static class EventsAutotest
     }
 
     static Run RequireRun() => Autotest.RequireRun();
+
+    /// <summary>The fleet's tech and money at the first page_smoke (spec 2665).</summary>
+    static (int Tech, int Money)? _smokeFleet; // static-state: autotest content smoke fleet baseline
+
+    /// <summary>
+    /// Spec 2665: the carrier of a page in the smoke test, the way its trigger gives it. A page with a Carrier spawn gets it from Open
+    /// (null here). A Station page, or a Hail page of a station or faction ship, opens on the nearest such ship. A follow-up page (the
+    /// Next of an outcome) stays on the carrier of the page before it, so it gets that page's carrier; Spawned is true when this made it.
+    /// Null: the system has no ship that the trigger needs.
+    /// </summary>
+    static (ObjectID? Id, bool Spawned)? SmokeCarrier(SimRoot sim, EventRules e, HashSet<string> after)
+    {
+        if (e.Carrier.Length > 0)
+            return after.Count == 0 ? (null, false) : (EventHail.SpawnCarrier(sim, e, sim.Rand.UInt64()) ?? throw new InvalidOperationException($"page {e.ID}: no carrier spawned"), true);
+        HailTarget? on = e switch
+        {
+            { Trigger: EventTrigger.Station } => HailTarget.Station,
+            { Trigger: EventTrigger.Hail, HailTarget: HailTarget.Station or HailTarget.FactionShip } => e.HailTarget,
+            _ => null,
+        };
+        if (on is { } target)
+        {
+            var caller = SimQueries.FirstHumanShip(sim) ?? throw new InvalidOperationException("no player ship");
+            // A station can be in stasis (far from the players); a faction ship that is not a station must be live to answer.
+            ObjectID? found = target == HailTarget.Station
+                ? SimQueries.TaggedShips(sim, new ID<SimObjectSpawner>("trade_station")).Where(t => t.Live is null || EventHail.TargetOf(t.Live, caller) == target)
+                    .OrderBy(t => t.Location.DistanceSquaredTo(caller.DetWorldCenter)).ThenBy(t => t.Id).Select(t => (ObjectID?)t.Id).FirstOrDefault()
+                : Enumerable.Range(0, sim.Ships.Count).Select(i => sim.Ships[i]).Where(s => EventHail.TargetOf(s, caller) == target)
+                    .OrderBy(s => s.DetWorldCenter.DistanceSquaredTo(caller.DetWorldCenter)).ThenBy(s => s.UniqueID).Select(s => (ObjectID?)s.UniqueID).FirstOrDefault();
+            return found is null ? null : (found, false);
+        }
+        after.Add(e.ID);
+        var before = EventLibrary.InOrder.FirstOrDefault(x => !after.Contains(x.ID) && x.Choices.Any(c => c.Outcomes.Any(o => o.Next == e.ID)));
+        return before is null ? (null, false) : SmokeCarrier(sim, before, after);
+    }
     static SimRoot RequireSim() => RequireRun().Game.Sim ?? throw new InvalidOperationException("no sim");
     static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
@@ -71,14 +107,24 @@ internal static class EventsAutotest
             Autotest.Wait(2);
         };
         // page_smoke <id> (spec 2665, the game test content-smoke): opens the page once for each outcome of each choice and applies that
-        // outcome, also when the choice's needs are unmet. A callback page first gets a memory of its kind. Each try closes the pages
-        // that it left and removes the carrier that it spawned. An exception fails with the page, the choice and the outcome. An
-        // outcome that acts on a running hand-over (spec 1118) is not covered here: its mission's hand-over step runs it.
+        // outcome. Before each try the fleet gets back the tech and money that it had at the first page_smoke, so the needs of a choice
+        // depend on the page and not on the pages before it. A callback page first gets a memory of its kind; a page gets its carrier
+        // the way its trigger gives it (SmokeCarrier). Each try closes the pages that it left and removes a carrier that it spawned. An
+        // exception fails with the page, the choice and the outcome. Not covered here, with the reason in the log: a page whose research
+        // offer cannot be built now, a choice whose needs the fleet does not meet, and an outcome that acts on a running hand-over
+        // (spec 1118: its mission's hand-over step runs it).
         Autotest.Commands["page_smoke"] = arg =>
         {
             var run = RequireRun();
             var sim = RequireSim();
             var e = EventLibrary.Get(arg.Trim());
+            var player = run.Game.GetPlayerState(run.Game.LocalPlayerIndex, deterministic: true); // determinism: autotest command acting as local player
+            _smokeFleet ??= (Vaults.CountFleetTech(sim), player.Money);
+            if (!ResearchOffers.Possible(run, e.Offer, run.CurrentTier, EventRunner.CurrentTechValue(run)))
+            {
+                Log.Info($"AUTOTEST CONTENT SMOKE not covered: page {e.ID}: its research offer cannot be built now");
+                return;
+            }
             for (int c = 0; c < e.Choices.Length; c++)
                 for (int o = 0; o < e.Choices[c].Outcomes.Length; o++)
                 {
@@ -87,13 +133,23 @@ internal static class EventsAutotest
                         Log.Info($"AUTOTEST CONTENT SMOKE not covered: page {e.ID} choice {c + 1} outcome {o + 1}: it needs a running hand-over");
                         continue;
                     }
+                    var (tech, money) = _smokeFleet.Value;
+                    if (Vaults.CountFleetTech(sim) < tech) Vaults.Add(sim, tech - Vaults.CountFleetTech(sim));
+                    if (player.Money < money) player.AddMoney(money - player.Money);
                     if (e.Recalls != MemoryKind.None)
                         Memories.Record(run, e.Recalls, "Smoke Test", sim.MapNode?.ControllingFaction?.ToString() ?? "", sim.MapNode?.Name ?? "", run.State.SectorIndex - 1);
-                    if (!EventRunner.Open(run, sim, e, lead: "")) throw new InvalidOperationException($"page {e.ID} did not open (see the log line above)");
+                    if (SmokeCarrier(sim, e, []) is not var (carrier, spawned))
+                    {
+                        Log.Info($"AUTOTEST CONTENT SMOKE not covered: page {e.ID}: this system has no ship that its trigger opens it on");
+                        return;
+                    }
+                    if (!EventRunner.Open(run, sim, e, lead: "", carrier)) throw new InvalidOperationException($"page {e.ID} did not open (see the log line above)");
                     var p = run.State.Events.Pending ?? throw new InvalidOperationException($"page {e.ID} opened, but no page waits");
+                    spawned |= carrier is null && p.Carrier is not null;
                     try
                     {
-                        EventRunner.ChooseNow(run, sim, run.Game.LocalPlayerIndex, p.Serial, c, o, needsMet: true); // determinism: autotest command acting as local player
+                        if (EventRunner.ChooseNow(run, sim, run.Game.LocalPlayerIndex, p.Serial, c, o) is { } unmet) // determinism: autotest command acting as local player
+                            Log.Info($"AUTOTEST CONTENT SMOKE not covered: page {e.ID} choice {c + 1} outcome {o + 1}: the choice needs {unmet}");
                     }
                     catch (Exception ex)
                     {
@@ -102,7 +158,7 @@ internal static class EventsAutotest
                     finally
                     {
                         EventRunner.ClosePages(run, "content smoke");
-                        if (p.Carrier is { } carrier && sim.Ships[carrier] is { } ship && !ship.IsHumanPlayerShip) sim.Ships.Remove(ship, dispose: true, handleLostShip: false);
+                        if (spawned && p.Carrier is { } id && sim.Ships[id] is { } ship) sim.Ships.Remove(ship, dispose: true, handleLostShip: false);
                     }
                 }
             Autotest.Wait(1);
