@@ -100,11 +100,11 @@ static class MissionPositions
         }
         w.WriteEndArray();
         w.WriteStartArray("items");
-        foreach (var h in active.OfType<HandOverObjective>())
-            foreach (var unit in h.LooseUnits(sim))
+        foreach (var item in HandOvers.Open(run).Where(h => h.Job == m).Select(h => h.Item).OfType<Cosmoteer.Data.ID<Cosmoteer.Resources.ResourceRules>>())
+            foreach (var unit in HandOvers.LooseUnits(sim, item))
             {
                 w.WriteStartObject();
-                w.WriteString("item", h.ResourceType?.ToString());
+                w.WriteString("item", item.ToString());
                 Point(w, unit.DetWorldLocation);
                 w.WriteEndObject();
                 LastObjects++;

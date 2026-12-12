@@ -131,6 +131,9 @@ internal abstract class StepRun
     /// <summary>Each sim tick in the mission's system while the step runs. Returns where the step completed, or null while it runs.</summary>
     internal abstract Vector2? Tick(StepContext c);
 
+    /// <summary>Each sim tick while the step runs and the players are in another system (a hand-over's lost check, spec 1103).</summary>
+    internal virtual void Away(StepContext c) { }
+
     /// <summary>The objective lines of the running step. Default: the step line.</summary>
     internal virtual void Lines(StepContext c, List<Objective.DisplayLine> lines) => c.Mission.AddLine(c, lines, c.Def.LineText, CompletionState.InProgress);
 

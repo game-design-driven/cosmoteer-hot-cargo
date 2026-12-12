@@ -344,9 +344,7 @@ internal static class EventsAutotest
         Autotest.Fields["ev_courier_job"] = () =>
         {
             if (_acceptedCourier is not { } m) return -2;
-            var found = new List<HandOverObjective>();
-            m.GetObjectives(found);
-            return found.Single().Completion switch { CompletionState.Completed => 1, CompletionState.Failed => -1, _ => 0 };
+            return HandOverStates(m).Single() switch { CompletionState.Completed => 1, CompletionState.Failed => -1, _ => 0 };
         };
         // The money reward of the latest Courier Job in the log, or -1.
         Autotest.Fields["ev_courier_pay"] = () => RequireRun().Mode.Missions.LastOrDefault(m => m.MetatypeID.Equals(CourierType))?.Rewards
@@ -362,13 +360,11 @@ internal static class EventsAutotest
         {
             var mission = RequireRun().Mode.Missions.LastOrDefault(m => m.MetatypeID.Equals(CourierType));
             if (mission is null) return -2;
-            var found = new List<HandOverObjective>();
-            mission.GetObjectives(found);
-            return found.Single().Completion switch { CompletionState.Completed => 1, CompletionState.Failed => -1, _ => 0 };
+            return HandOverStates(mission).Single() switch { CompletionState.Completed => 1, CompletionState.Failed => -1, _ => 0 };
         };
         // 1: the latest hand-over objective in the log (any mission) is done, 0: open, -1: failed, -2: none.
         // 1 while an open ship delivery arrived but waits for the players' crew to leave the ship (spec 2380).
-        Autotest.Fields["ev_ship_wait"] = () => OpenHandOvers().Any(o => o.ShipWait(RequireSim()) is not null) ? 1 : 0;
+        Autotest.Fields["ev_ship_wait"] = () => Content.HandOverRun.Running(RequireRun()).Any(x => x.Context.Def is Content.HandOverStep { Ship: not null } && x.Run.Block(x.Context) is not null) ? 1 : 0;
         // Spec 2384: ev_res_add <resource> <n>: n units of the resource into the human ships' storage (lowest ship ID first). Test only.
         Autotest.Commands["ev_res_add"] = arg =>
         {
@@ -382,16 +378,16 @@ internal static class EventsAutotest
         // ev_goods_open: the players hail the contact of the latest open goods delivery and open its line (the shared page). Test only.
         Autotest.Commands["ev_goods_open"] = _ =>
         {
-            var h = OpenHandOvers().LastOrDefault(o => o.Goods) ?? throw new InvalidOperationException("no open goods delivery");
-            var contact = h.Contact.TargetShip ?? throw new InvalidOperationException("the goods contact is not live");
-            EventHail.OpenLine(RequireRun(), RequireSim(), RequireRun().Game.LocalPlayerIndex, HandOverObjective.GoodsPage, contact.UniqueID); // determinism: autotest command opens comms for local player
+            var h = OpenGoods().LastOrDefault() ?? throw new InvalidOperationException("no open goods delivery");
+            var contact = h.ContactShip.TargetShip ?? throw new InvalidOperationException("the goods contact is not live");
+            EventHail.OpenLine(RequireRun(), RequireSim(), RequireRun().Game.LocalPlayerIndex, GoodsObjective.GoodsPage, contact.UniqueID); // determinism: autotest command opens comms for local player
             Autotest.Wait(1);
         };
         // ev_goods_supply: MinAmount of the latest open goods delivery's resource into the human ships' storage. Test only.
         Autotest.Commands["ev_goods_supply"] = _ =>
         {
-            var h = OpenHandOvers().LastOrDefault(o => o.Goods) ?? throw new InvalidOperationException("no open goods delivery");
-            var rid = h.ResourceType ?? throw new InvalidOperationException("a goods delivery has no resource");
+            var h = OpenGoods().LastOrDefault() ?? throw new InvalidOperationException("no open goods delivery");
+            var rid = h.ResourceType;
             int left = h.MinAmount;
             foreach (var ship in Tech.Vaults.HumanShips(RequireSim()).OrderBy(sh => sh.UniqueID)) left -= ship.Resources.AddResources(rid, left, excludeConstructionSinks: true);
             if (left > 0) throw new InvalidOperationException($"no storage for {left} {rid}");
@@ -401,9 +397,9 @@ internal static class EventsAutotest
         Autotest.Commands["ev_goods_pick"] = _ =>
         {
             var run = RequireRun();
-            var p = run.State.Events.Pending is { EventId: HandOverObjective.GoodsPage } page ? page : throw new InvalidOperationException("the goods page is not open");
-            var h = OpenHandOvers().LastOrDefault(o => o.Goods) ?? throw new InvalidOperationException("no open goods delivery");
-            int units = Math.Min(h.Remaining, HandOverObjective.FleetUnits(RequireSim(), HandOverObjective.Forms(h.ResourceType!.Value)));
+            var p = run.State.Events.Pending is { EventId: GoodsObjective.GoodsPage } page ? page : throw new InvalidOperationException("the goods page is not open");
+            var h = OpenGoods().LastOrDefault() ?? throw new InvalidOperationException("no open goods delivery");
+            int units = Math.Min(h.Remaining, HandOvers.FleetUnits(RequireSim(), HandOvers.Forms(h.ResourceType)));
             MultiChoice.DraftSender.Toggle(run, EventsMultiDomain.Name, p.Serial, 0, true, units);
             Autotest.Wait(1);
         };
@@ -411,9 +407,9 @@ internal static class EventsAutotest
         // contact, with every placeholder filled (spec 998, 2384; playtest 2026-11-30: "{resource_type} Procurement"). Test only.
         Autotest.Commands["ev_goods_text"] = _ =>
         {
-            var h = OpenHandOvers().LastOrDefault(o => o.Goods) ?? throw new InvalidOperationException("no open goods delivery");
-            var m = h.Mission ?? throw new InvalidOperationException("the goods delivery has no mission");
-            var r = h.ResourceType!.Value.GetResourceRules();
+            var h = OpenGoods().LastOrDefault() ?? throw new InvalidOperationException("no open goods delivery");
+            var m = h.Job;
+            var r = h.ResourceType.GetResourceRules();
             string title = EventView.Plain(m.Name.Text), desc = EventView.Plain(m.Description?.Text ?? "");
             Log.Info($"AUTOTEST goods text: \"{title}\" / \"{desc}\"");
             foreach (var text in new[] { m.Name.Text, m.Description?.Text ?? "" })
@@ -421,23 +417,25 @@ internal static class EventsAutotest
             Autotest.Check(title.Contains(r.NameKey.Text, StringComparison.OrdinalIgnoreCase), $"goods title names {r.NameKey.Text}: {title}");
             Autotest.Check(desc.Contains(r.GetPluralNameKey().Text, StringComparison.OrdinalIgnoreCase), $"goods description names {r.GetPluralNameKey().Text}: {desc}");
             Autotest.Check(desc.Contains($"{h.MinAmount}"), $"goods description names the amount {h.MinAmount}: {desc}");
-            string contact = EventView.Plain(h.Contact.GetXmlTargetName(RequireSim()));
+            string contact = EventView.Plain(h.ContactShip.GetXmlTargetName(RequireSim()));
             Autotest.Check(desc.Contains(contact), $"goods description names the contact {contact}: {desc}");
         };
-        Autotest.Fields["ev_goods_held"] = () => OpenHandOvers().LastOrDefault(o => o.Goods) is { Held: true } ? 1 : 0;
+        Autotest.Fields["ev_goods_held"] = () => OpenGoods().LastOrDefault() is { Held: true } ? 1 : 0;
         // The money reward of the latest goods delivery's mission (after the hand-over: what the amount pays).
         Autotest.Fields["ev_goods_reward"] = () =>
         {
-            var found = new List<HandOverObjective>();
+            var found = new List<GoodsObjective>();
             foreach (Mission m in RequireRun().Mode.Missions) m.GetObjectives(found);
-            return found.LastOrDefault(o => o.Goods)?.Mission?.Rewards.OfType<Cosmoteer.Modes.Career.Missions.Rewards.MoneyReward>().Sum(r => r.Money) ?? -1;
+            return found.LastOrDefault()?.Mission?.Rewards.OfType<Cosmoteer.Modes.Career.Missions.Rewards.MoneyReward>().Sum(r => r.Money) ?? -1;
         };
         Autotest.Fields["ev_handover"] = () =>
-        {
-            var found = new List<HandOverObjective>();
-            foreach (Mission m in RequireRun().Mode.Missions) m.GetObjectives(found);
-            return found.LastOrDefault()?.Completion switch { null => -2, CompletionState.Completed => 1, CompletionState.Failed => -1, _ => 0 };
-        };
+            RequireRun().Mode.Missions.Cast<Mission>().SelectMany(HandOverStates).Select(s => (CompletionState?)s).LastOrDefault() switch
+            {
+                null => -2,
+                CompletionState.Completed => 1,
+                CompletionState.Failed => -1,
+                _ => 0,
+            };
         // ev_crew_remove <n>: takes n crew off the human ships (lowest ship ID first), so bunks are free. Test only.
         Autotest.Commands["ev_crew_remove"] = arg =>
         {
@@ -468,8 +466,8 @@ internal static class EventsAutotest
         // ev_deliver_ship: moves the delivered ship of the first open hand-over next to its contact, and the fleet beside it. Test only.
         Autotest.Commands["ev_deliver_ship"] = _ =>
         {
-            var h = OpenHandOvers().FirstOrDefault(o => o.DeliveredShipId is not null) ?? throw new InvalidOperationException("no open hand-over with a ship to deliver");
-            var ship = RequireSim().Ships[h.DeliveredShipId!.Value] ?? throw new InvalidOperationException("the ship to deliver is not live; run ev_goto on it first");
+            var h = OpenHandOvers().FirstOrDefault(o => o.Ship is not null) ?? throw new InvalidOperationException("no open hand-over with a ship to deliver");
+            var ship = RequireSim().Ships[h.Ship!.Value] ?? throw new InvalidOperationException("the ship to deliver is not live; run ev_goto on it first");
             var at = h.Contact.DetLocation() ?? throw new InvalidOperationException("the hand-over contact is not in this system");
             // The contact can be in stasis (no size known): 900 from its center clears a trade station and stays within DeliveryRadius.
             float offset = h.Contact.TargetShip?.WorldBoundingRadius + 300f ?? 900f;
@@ -486,8 +484,8 @@ internal static class EventsAutotest
         // ev_delivered_crew <n>: n > 0 puts n player crew on the delivered ship (it must be a player ship); 0 takes them all off. Test only.
         Autotest.Commands["ev_delivered_crew"] = arg =>
         {
-            var h = OpenHandOvers().FirstOrDefault(o => o.DeliveredShipId is not null) ?? throw new InvalidOperationException("no open hand-over with a ship to deliver");
-            var ship = RequireSim().Ships[h.DeliveredShipId!.Value] ?? throw new InvalidOperationException("the ship to deliver is not live");
+            var h = OpenHandOvers().FirstOrDefault(o => o.Ship is not null) ?? throw new InvalidOperationException("no open hand-over with a ship to deliver");
+            var ship = RequireSim().Ships[h.Ship!.Value] ?? throw new InvalidOperationException("the ship to deliver is not live");
             int n = Int(arg);
             if (n > 0) { if (ship.Crew.CreateCrewsAtRandomParts(n) != n) throw new InvalidOperationException($"{ship.Metadata.PlainShipName} has no room for {n} crew"); }
             else foreach (var soul in ship.Crew.Assigned.ToList()) soul.Delete(killed: false);
@@ -516,11 +514,15 @@ internal static class EventsAutotest
         }
         // Spec 2381: the recovering hand-over (the latest in the log): what a click on its line shows (the FocusStep value), and how many
         // recover markers show on ships and on loose crates.
-        Autotest.Fields["ev_recover_focus"] = () => (int)MissionFocus.Step(RequireRun().Game, Recovering().RecoverWhere(RequireRun().Game));
-        Autotest.Fields["ev_recover_named"] = () => Recovering().SourceName is null ? 0 : 1;
+        Autotest.Fields["ev_recover_focus"] = () =>
+        {
+            var (run, c) = Recovering();
+            return (int)MissionFocus.Step(RequireRun().Game, run.RecoverWhere(c));
+        };
+        Autotest.Fields["ev_recover_named"] = () => Recovering().Run.SourceName is null ? 0 : 1;
         Autotest.Fields["ev_recover_ship_marks"] = () => RecoverMarks().Count(i => i.Node is Ship);
         Autotest.Fields["ev_recover_crate_marks"] = () => RecoverMarks().Count(i => i.Node is Cosmoteer.Resources.Nugget);
-        Autotest.Fields["ev_recovering"] = () => OpenHandOvers().Count(o => o.Recovering);
+        Autotest.Fields["ev_recovering"] = () => Content.HandOverRun.Running(RequireRun()).Count(x => x.Run.Recovering(x.Context));
         // ev_spill <tag> <resource>: the live tagged ship breaks open: one unit leaves its storage and drifts as a crate beside it. Test only.
         Autotest.Commands["ev_spill"] = arg =>
         {
@@ -570,14 +572,15 @@ internal static class EventsAutotest
             Autotest.Check(FleetHold.Carried(sim, rid) == 1 && FleetHold.Units(sim, rid) == 1, "a carried unit still counts as held");
             var snap = EventRunner.Snap(run, sim, 0, run.CurrentTier, EventRunner.CurrentTechValue(run));
             Autotest.Check(snap.Resources[rid.ToString()] == 1, "event needs count the carried unit");
-            var h = OpenHandOvers().FirstOrDefault(o => o.ResourceType == rid) ?? throw new InvalidOperationException($"no open hand-over of {rid}");
+            var h = OpenHandOvers().FirstOrDefault(o => o.Item == rid) ?? throw new InvalidOperationException($"no open hand-over of {rid}");
             var contact = h.Contact.TargetShip ?? throw new InvalidOperationException("the hand-over contact is not live");
             Autotest.Check(EventHail.Lines(run, sim, ships[0], contact).Any(e => e.ID == h.Page), "the hand-over line shows with the unit carried");
             Autotest.Check(FleetHold.Take(sim, rid, 1) == 1 && FleetHold.Units(sim, rid) == 0, "a cost takes the carried unit");
             if (ship.Resources.AddResources(rid, 1, excludeConstructionSinks: true) != 1) throw new InvalidOperationException($"no storage to put {rid} back");
         };
         // 1 while an open hand-over's line cannot show and its objective line says why (spec 2382).
-        Autotest.Fields["ev_handover_block"] = () => OpenHandOvers().Any(o => o.LineBlock(RequireRun(), RequireSim()) is not null) ? 1 : 0;
+        Autotest.Fields["ev_handover_block"] = () => Content.HandOverRun.Running(RequireRun()).Any(x => x.Run.Block(x.Context) is not null)
+            || OpenGoods().Any(g => g.Held && HandOvers.LineBlock(RequireRun(), RequireSim(), g.Contact) is not null) ? 1 : 0;
         // ev_storage_fill <resource>: fills every human ship's storage with the resource. ev_storage_clear <resource>: takes all of it out. Test only.
         Autotest.Commands["ev_storage_fill"] = arg =>
         {
@@ -1174,24 +1177,57 @@ internal static class EventsAutotest
     {
         var contacts = SimQueries.TaggedShips(sim, CourierContactTag);
         if (contacts.Count == 0) throw new InvalidOperationException("no courier contact in this system");
-        var accepted = HandOverObjective.Open(RequireRun()).Select(o => (Cosmoteer.Game.ObjectID?)o.Contact.ShipID).FirstOrDefault();
+        var accepted = HandOvers.Open(RequireRun()).Select(o => (Cosmoteer.Game.ObjectID?)o.Contact).FirstOrDefault();
         if (accepted is not { } id) return contacts[0];
         int i = contacts.FindIndex(c => c.Id == id);
         return i >= 0 ? contacts[i] : throw new InvalidOperationException($"the accepted job's contact {id} is not in this system");
     }
 
-    static HandOverObjective Recovering() =>
-        OpenHandOvers().LastOrDefault(o => o.Recovering) ?? throw new InvalidOperationException("no hand-over waits for its item to be recovered");
+    static (Content.HandOverRun Run, Content.StepContext Context) Recovering() =>
+        Content.HandOverRun.Running(RequireRun()).Where(x => x.Run.Recovering(x.Context)).Select(x => ((Content.HandOverRun, Content.StepContext)?)x).LastOrDefault()
+            ?? throw new InvalidOperationException("no hand-over waits for its item to be recovered");
 
     /// <summary>Recover markers that show now.</summary>
-    static List<RecoverMarkers.ItemIndicator> RecoverMarks() =>
-        [.. Cosmoteer.Simulation.ObjectIndicatorSource.GetAllInScene(RequireSim()).OfType<RecoverMarkers.ItemIndicator>().Where(i => i.ShouldShowA(out _, out _) == true)];
+    static List<Content.RecoverMarkers.ItemIndicator> RecoverMarks() =>
+        [.. Cosmoteer.Simulation.ObjectIndicatorSource.GetAllInScene(RequireSim()).OfType<Content.RecoverMarkers.ItemIndicator>().Where(i => i.ShouldShowA(out _, out _) == true)];
 
-    static IEnumerable<HandOverObjective> OpenHandOvers()
+    /// <summary>A hand-over in the log that has not ended, its turn or not: its contact, the ship to deliver, the item and the page.</summary>
+    sealed record TestHandOver(Cosmoteer.Modes.Career.Missions.Objectives.ObjectiveTargetShip Contact, Cosmoteer.Game.ObjectID? Ship, ID<Cosmoteer.Resources.ResourceRules>? Item, string? Page);
+
+    /// <summary>The hand-overs in the log that have not ended, in log order: goods deliveries and content hand-over steps whose spawns exist.</summary>
+    static IEnumerable<TestHandOver> OpenHandOvers()
     {
-        var found = new List<HandOverObjective>();
+        foreach (Mission m in RequireRun().Mode.Missions)
+        {
+            if (m.Completion != CompletionState.InProgress) continue;
+            var goods = new List<GoodsObjective>();
+            m.GetObjectives(goods);
+            foreach (var g in goods.Where(g => g.Completion == CompletionState.InProgress)) yield return new(g.ContactShip, null, g.ResourceType, g.Page);
+            if (Content.ContentObjective.Of(m) is not { Completion: CompletionState.InProgress, Plan: { } plan } content) continue;
+            foreach (var step in content.StepsAhead(plan))
+                if (step.Required is Content.HandOverStep h && content.Spawn(h.Contact)?.Ships.FirstOrDefault() is { } contact)
+                    yield return new(contact, h.Ship is { } ship ? content.Spawn(ship)?.Ships.FirstOrDefault()?.ShipID : null,
+                        h.Item is { } item ? new ID<Cosmoteer.Resources.ResourceRules>(item.Value) : null, h.Page is { } page ? plan.PageId(page) : null);
+        }
+    }
+
+    /// <summary>The open goods deliveries in the log, their turn or not, in log order.</summary>
+    static IEnumerable<GoodsObjective> OpenGoods()
+    {
+        var found = new List<GoodsObjective>();
         foreach (Mission m in RequireRun().Mode.Missions) m.GetObjectives(found);
         return found.Where(o => o.Completion == CompletionState.InProgress);
+    }
+
+    /// <summary>The state of each hand-over of the mission, in tree order: its goods deliveries, then the hand-over steps of its content.</summary>
+    static IEnumerable<CompletionState> HandOverStates(Mission m)
+    {
+        var goods = new List<GoodsObjective>();
+        m.GetObjectives(goods);
+        var states = goods.Select(g => g.Completion);
+        return Content.ContentObjective.Of(m) is { Plan: { } plan } content
+            ? states.Concat(plan.Tree.Flatten().Where(x => x.Step.Required is Content.HandOverStep).Select(x => content.TestStepState(x.Step)))
+            : states;
     }
 
     /// <summary>The pending page as either surface shows it (the event window, or a carrier's comms), or the last result.</summary>
