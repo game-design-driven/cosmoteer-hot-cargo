@@ -1206,7 +1206,7 @@ internal static class EventsAutotest
             if (Content.ContentObjective.Of(m) is not { Completion: CompletionState.InProgress, Plan: { } plan } content) continue;
             foreach (var step in content.StepsAhead(plan))
                 if (step.Required is Content.HandOverStep h && content.Spawn(h.Contact)?.Ships.FirstOrDefault() is { } contact)
-                    yield return new(contact, h.Ship is { } ship ? content.Spawn(ship)?.Ships.FirstOrDefault()?.ShipID : null,
+                    yield return new(contact, h.Ship is { } ship ? content.HullOf(ship) : null,
                         h.Item is { } item ? new ID<Cosmoteer.Resources.ResourceRules>(item.Value) : null, h.Page is { } page ? plan.PageId(page) : null);
         }
     }

@@ -494,9 +494,13 @@ public sealed record HandOverStep(Spawn Contact) : StepDef
     internal override IEnumerable<Spawn> Reads => new[] { Contact, Ship, Area, Source }.OfType<Spawn>();
     internal override StepRun NewRun() => new HandOverRun();
 
-    /// <summary>The contact is dead, or the ship to deliver is no longer in the mission's system. Before the step runs too: the offer goes away.</summary>
+    /// <summary>
+    /// The contact is dead, or the ship to deliver is no longer in the mission's system. Only while the step runs: an offer whose contact
+    /// died stays, and the step fails when its turn comes (spec 1103).
+    /// </summary>
     internal override string? Gone(ContentObjective mission, GameRoot game) =>
-        mission.ShipGone(game, Contact, hull: false) ? "contact_lost"
+        mission.RunOf(this) is not HandOverRun ? null
+        : mission.ShipGone(game, Contact, hull: false) ? "contact_lost"
         : Ship is { } ship && mission.ShipGone(game, ship, hull: true) ? "ship_lost" : null;
 
     internal override (Spawn Ship, ResourceId Item)? Seed => Source is { } source && Item is { } item ? (source, item) : null;

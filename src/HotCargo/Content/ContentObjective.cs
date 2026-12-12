@@ -94,7 +94,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     state.Location = found.Location.Center;
                     // A doodad (live or in stasis) is a place of the world; anything else is a ship (a station in stasis has its own spawner type).
                     if (sim.Doodads[id] is not null || sim.Stasis.Any(x => x is Cosmoteer.Simulation.Stasis.StasisDoodadSpawner && x.ReservedObjectID == id)) state.World.Add(id);
-                    else state.Ships.Add(new ObjectiveTargetShip(game, sim.NodeId(), id));
+                    else state.AddShips(game, sim.NodeId(), [id]);
                     objective.Spawns.Add(state);
                     continue;
                 }
@@ -124,7 +124,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                 }
                 state.Location = list[^1].Location.Center;
                 if (spawn.Required is ShipsSpawn or BaseSpawn)
-                    state.Ships.AddRange(list.Select(o => new ObjectiveTargetShip(game, sim.NodeId(), o.UniqueID ?? throw new InvalidOperationException($"{spawn.Name}: a ship without an ID"))));
+                    state.AddShips(game, sim.NodeId(), list.Select(o => o.UniqueID ?? throw new InvalidOperationException($"{spawn.Name}: a ship without an ID")));
                 else
                     foreach (var o in list)
                     {
@@ -163,7 +163,9 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
                     ?? throw new InvalidOperationException($"{spawn.Name}: the field spawn {miner.Field.Name} is not a spawn of the mission");
                 var station = OfferStation(plan, objects, loc) ?? throw new InvalidOperationException($"{spawn.Name}: a miner needs a board offer at a station");
                 var ship = ContentMining.SpawnMiner(sim, rand, miner, station, field);
-                objective.Spawns.Add(new SpawnState { Spawn = spawn.Name, Location = ship.DetWorldCenter, Ships = [new ObjectiveTargetShip(game, ship)] });
+                var minerState = new SpawnState { Spawn = spawn.Name, Location = ship.DetWorldCenter };
+                minerState.AddShips(game, sim.NodeId(), [ship.UniqueID]);
+                objective.Spawns.Add(minerState);
             }
             // Spec 2633: a vanilla defeat shows the area that the offer resolved, so it is the same place as a step that reads that spawn.
             foreach (var (node, defeat) in objective.VanillaDefeats(plan))
@@ -218,6 +220,20 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         [Serialize(Optional = true)]
         [NotInRunHash("ContentObjective.GetIntegrityHash hashes each ship by the vanilla rule (its node and ID): ObjectiveTargetShip also saves name and tier caches that the UI fills on one machine")]
         public List<ObjectiveTargetShip> Ships = [];
+        /// <summary>
+        /// The hull IDs of <see cref="Ships"/>, in the same order. Vanilla clears the ID of an ObjectiveTargetShip when its ship becomes a
+        /// wreck (OnTargetShipChanged), so a step that follows the hull (a wreck that the players claim) reads it here.
+        /// </summary>
+        [Serialize(Optional = true)] public List<ObjectID> Hulls = [];
+
+        internal void AddShips(GameRoot game, ObjectID node, IEnumerable<ObjectID> ids)
+        {
+            foreach (var id in ids)
+            {
+                Ships.Add(new ObjectiveTargetShip(game, node, id));
+                Hulls.Add(id);
+            }
+        }
         /// <summary>Spec 1890: the main danger of a watched route, for the route hint token; null for any other spawn.</summary>
         [Serialize(Optional = true)] public RouteDanger? Danger;
         /// <summary>Spec 2446: how many tiers the largest hull of a wave is above the wave's tier (a near-tier pick can go above).</summary>
@@ -549,8 +565,11 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     {
         if (Spawn(spawn)?.Ships.FirstOrDefault() is not { } ship) return false;
         if (!hull) return !ship.IsAlive;
-        return game.Sim is { } sim && sim.NodeId().Equals(NodeId) && sim.Ships[ship.ShipID] is null && sim.Stasis[ship.ShipID] is null;
+        return HullOf(spawn) is { } id && game.Sim is { } sim && sim.NodeId().Equals(NodeId) && sim.Ships[id] is null && sim.Stasis[id] is null;
     }
+
+    /// <summary>The hull ID of the first ship of the spawn, also after it became a wreck; null when the spawn has no ship yet.</summary>
+    internal ObjectID? HullOf(Spawn spawn) => Spawn(spawn)?.Hulls is [var first, ..] ? first : null;
 
     /// <summary>Spec 2633: an offer goes away when a ship that one of its steps needs is gone.</summary>
     /// <remarks>Only steps that have not ended count: a delivered ship that the contact took is gone, and the pay still waits.</remarks>
@@ -1069,7 +1088,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
         {
             var spawned = ShipIds(sim).Where(id => !before.Contains(id)).Order().ToList();
             count = spawned.Count;
-            state.Ships.AddRange(spawned.Select(id => new ObjectiveTargetShip(sim.RequireGame(), sim.NodeId(), id)));
+            state.AddShips(sim.RequireGame(), sim.NodeId(), spawned);
             Log.Info($"content mission {Content}: spawned {spawn.Name}, {count} ships");
             ContentTelemetry.Spawn(this, spawn.Name, count);
         }

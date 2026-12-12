@@ -44,7 +44,9 @@ internal sealed class HandOverRun : StepRun<HandOverStep>
 
     static ObjectiveTargetShip? Source(StepContext c) => Def(c).Source is { } source ? MeetRun.ShipOf(c, source) : null;
 
-    static ObjectiveTargetShip? Delivered(StepContext c) => Def(c).Ship is { } ship ? MeetRun.ShipOf(c, ship) : null;
+    /// <summary>The hull of the ship to deliver: a wreck that the players claimed keeps it (ObjectiveTargetShip loses it).</summary>
+    static ObjectID? Delivered(StepContext c) =>
+        Def(c).Ship is { } ship ? c.Mission.HullOf(ship) ?? throw new InvalidOperationException($"{c.Step.Name}: the spawn {ship.Name} has no ship") : null;
 
     /// <summary>Spec 2381: the line reads "Recover": the players must still get the item out of the source ship.</summary>
     internal bool Recovering(StepContext c) => !Held && Def(c).Source is not null;
@@ -66,7 +68,7 @@ internal sealed class HandOverRun : StepRun<HandOverStep>
             return null;
         }
         if (Delivered(c) is { } delivered)
-            return c.Sim.Ships[delivered.ShipID] is { } ship ? DeliverShip(c, ship) : null;
+            return c.Sim.Ships[delivered] is { } ship ? DeliverShip(c, ship) : null;
         ItemTick(c);
         if (Recovering(c)) RecoverMarkers.Mark(c, this);
         return null;
@@ -142,7 +144,7 @@ internal sealed class HandOverRun : StepRun<HandOverStep>
 
     /// <summary>Spec 2380: why the ship that arrived still waits (player crew aboard: the contact takes the ship), or null.</summary>
     static string? ShipWait(StepContext c) =>
-        Delivered(c) is { } delivered && c.Sim.Ships[delivered.ShipID] is { } ship && Arrived(c, ship, Contact(c)) && PlayerCrewAboard(c.Sim, ship)
+        Delivered(c) is { } delivered && c.Sim.Ships[delivered] is { } ship && Arrived(c, ship, Contact(c)) && PlayerCrewAboard(c.Sim, ship)
             ? Strings.FormatText("HotCargoEventMissions/DeliverCrewFmt", ship.Metadata.PlainShipName)
             : null;
 
@@ -247,7 +249,7 @@ internal sealed class HandOverRun : StepRun<HandOverStep>
     {
         if (Delivered(c) is { } delivered)
         {
-            var ship = c.Sim.Ships[delivered.ShipID] ?? throw new InvalidOperationException($"{c.Step.Name}: the ship to deliver is not live");
+            var ship = c.Sim.Ships[delivered] ?? throw new InvalidOperationException($"{c.Step.Name}: the ship to deliver is not live");
             c.Sim.Ships.Remove(ship, dispose: true, handleLostShip: false);
             c.Mission.StepDone(c, Contact(c).DetLocation() ?? c.Mission.SpawnOf(Def(c).Contact).Location);
             return;
@@ -281,7 +283,7 @@ internal sealed class HandOverRun : StepRun<HandOverStep>
         var found = new List<ContentObjective>();
         foreach (VanillaMission m in run.Mode.Missions) m.GetObjectives(found);
         return found.Where(o => o.Completion == CompletionState.InProgress && o.Plan is not null).Any(o =>
-            o.StepsAhead(o.Plan!).Any(s => s.Required is HandOverStep { Ship: { } ship } && o.Spawn(ship)?.Ships.FirstOrDefault()?.ShipID == shipId));
+            o.StepsAhead(o.Plan!).Any(s => s.Required is HandOverStep { Ship: { } ship } && o.HullOf(ship) == shipId));
     }
 
     /// <summary>A running hand-over as the comms pages see it.</summary>
