@@ -267,6 +267,7 @@ internal sealed class StayRun : StepRun<StayStep>
             HotCargo.Content.Measure.ToHull => d.Radius(c.T) + point.Radius,
             _ => throw new ArgumentOutOfRangeException(nameof(d.Measure), d.Measure, null),
         };
-        SimQueries.Teleport(player, SimQueries.ClearSpotNear(c.Sim, point.Center, Math.Min(100f + point.Radius, inside / 2f), player.WorldBoundingRadius));
+        // The place can lie in a sun's heat (a sundive wreck), so a spot in the heat zone counts.
+        SimQueries.Teleport(player, SimQueries.ClearSpotNear(c.Sim, point.Center, Math.Min(100f + point.Radius, inside / 2f), player.WorldBoundingRadius, inHeat: true));
     }
 }
