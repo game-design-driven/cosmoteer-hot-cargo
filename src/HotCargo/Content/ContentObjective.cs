@@ -939,6 +939,14 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
             ? target.DetLocation() ?? throw new InvalidOperationException($"{Content}: the ship of the running step has no place")
             : null;
 
+    /// <summary>Tests (content-smoke, spec 2665): the Confirm orders (spec 2637) of this track's running step that a player can give now.</summary>
+    internal List<int> TestConfirms(SimRoot sim, ContentSteps track)
+    {
+        if (RunOf(track, sim, start: false) is not { } run) return [];
+        var c = Context(track, sim.RequireGame());
+        return [.. c.Def.Orders.Select((row, i) => (row.Order, i)).Where(x => x.Order is ConfirmOrder && run.Enabled(c, x.Order)).Select(x => x.i)];
+    }
+
     /// <summary>
     /// Tests (content-smoke, spec 2665): the first leaf of the step tree that runs now and that a player acts on, with its objective. A
     /// Protect leaf runs beside its branch and ends with it, so it is never the leaf to act on. Null: no such leaf runs now.

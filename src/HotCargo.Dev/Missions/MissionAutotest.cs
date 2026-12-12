@@ -286,6 +286,9 @@ internal static class MissionAutotest
         var id = st0.StationID;
         var at = Autotest.ClearSpotNear(sim, st0.DetWorldCenter, 900f, me.WorldBoundingRadius);
         foreach (Ship s in sim.Ships.HumanPlayerSignificantShips.ToList()) Autotest.Teleport(s, at);
+        // Single player: the station leaves stasis now, not at the next stasis update of vanilla (some seconds later). In co-op one
+        // machine alone must not change the stasis, so the wait stays.
+        if (RequireRun() is { IsMultiplayer: false }) sim.Stasis.ForceSpawnsNear(at).Dispose();
         Autotest.WaitFor(() => sim.Ships[id] is not null, 20, "the station to leave stasis", then: () =>
         {
             RequireRun().Game.NetManager.EnqueueInput(new Cosmoteer.Modes.Career.Comms.CommMissionsTab.MPMissionPaymentInput(sim.Ships[id]!, m));

@@ -161,7 +161,6 @@ internal static class EventsAutotest
                         if (spawned && p.Carrier is { } id && sim.Ships[id] is { } ship) sim.Ships.Remove(ship, dispose: true, handleLostShip: false);
                     }
                 }
-            Autotest.Wait(1);
         };
         // answer: answers a page that the test did not pick (a random trigger), as a player does. A plain last choice is taken.
         // A last choice that submits options (spec 811) first gets the first option the player can select, at

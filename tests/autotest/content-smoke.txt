@@ -13,3 +13,4 @@ content_list
 content_smoke
 end
 # tier: smoke
+# timeout: 500

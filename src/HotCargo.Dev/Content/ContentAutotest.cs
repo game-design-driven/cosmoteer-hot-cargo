@@ -73,7 +73,8 @@ internal static class ContentAutotest
                 _use = null;
                 return;
             }
-            Autotest.Wait(2);
+            // A mission that spawns into the log (a Return or Arrival stage) arrives some ticks later.
+            Autotest.WaitFor(() => Objective().TestLeaf() is not null || Objective().Completion != CompletionState.InProgress, 10, $"{plan.Handle.FullId} in the log");
             Autotest.Inject(["ms_smoke_step 0"]);
         };
         // ms_smoke_step <n>: one action on the leaf of the step tree that runs now, the way a player would (ms_step, ms_defeat,
@@ -95,17 +96,24 @@ internal static class ContentAutotest
             int limit = 3 * plan.Tree.Flatten().Count() + 5;
             if (done >= limit) throw new InvalidOperationException($"{o.Content}: no end after {done} smoke actions; it waits at {(leaf is { } l ? LeafName(o, l.Node, l.Objective) : "no step a player acts on")}; lines: {Lines(o)}");
             // The players kill the mission's raiders as they come (a Clear spawn, waves): a step can wait for them.
-            foreach (var raider in LiveRaiders()) Sim().Ships.Remove(raider, dispose: true, handleLostShip: false);
+            var sim = Sim();
+            foreach (var raider in LiveRaiders()) sim.Ships.Remove(raider, dispose: true, handleLostShip: false);
+            var track = leaf?.Objective as ContentSteps;
+            // A step whose ship is in stasis: the players go to it first, and it loads at once, as it would when they arrive.
+            if (track is not null && o.TestShipAway(sim, track) is { } far)
+            {
+                Log.Info($"AUTOTEST CONTENT SMOKE {o.Content}: the players go to the ship of {LeafName(o, leaf!.Value.Node, track)}");
+                SmokeTeleport(far);
+            }
+            var before = SmokeProgress(o);
             switch (leaf?.Node)
             {
-                // A step whose ship is in stasis: the players fly to it first, so it loads, as in play.
-                case TrackNode when o.TestShipAway(Sim(), (ContentSteps)leaf.Value.Objective) is { } far:
-                    Log.Info($"AUTOTEST CONTENT SMOKE {o.Content}: the players fly to the ship of {LeafName(o, leaf.Value.Node, leaf.Value.Objective)}");
-                    Missions.MissionAutotest.TeleportPlayers(far, clear: true);
-                    Autotest.Inject([$"ms_smoke_step {done + 1}"]);
-                    return;
-                case TrackNode: o.TestStep(Sim(), (ContentSteps)leaf.Value.Objective); break;
-                case VanillaDefeatNode d: o.TestDefeat(Sim(), d.Defeat.Target.Name); break;
+                // A step that waits for a Confirm order gets the click (spec 2637).
+                case TrackNode when o.TestConfirms(sim, track!) is [var order, ..]:
+                    ContentOrderInput.Send(Autotest.RequireRun().Game, o.Mission ?? throw new InvalidOperationException($"{o.Content}: the mission is not in the log"), track!, order);
+                    break;
+                case TrackNode: o.TestStep(sim, track!); break;
+                case VanillaDefeatNode d: o.TestDefeat(sim, d.Defeat.Target.Name); break;
                 case CollectPayNode: Missions.MissionAutotest.CollectAt(o.Mission ?? throw new InvalidOperationException($"{o.Content}: the mission is not in the log")); break;
                 case VanillaBringNode b:
                     Log.Info($"AUTOTEST CONTENT SMOKE not covered: {o.Content}: the step {b.Step.Name} is a vanilla resource delivery, which needs real play");
@@ -114,7 +122,9 @@ internal static class ContentAutotest
                 case null: break;
                 default: throw new InvalidOperationException($"{o.Content}: the smoke test has no action for the step node {leaf.Value.Node.GetType().Name}");
             }
-            Autotest.Wait(2);
+            // The fewest ticks: the next action comes when the mission moves on (another step, a new order, its end), else after a short
+            // limit, so a step that needs more time (a wave that spawns) gets one more action.
+            Autotest.WaitFor(() => SmokeProgress(o) != before, 3, $"{o.Content} to move on", onTimeout: () => { });
             Autotest.Inject([$"ms_smoke_step {done + 1}"]);
         };
         Autotest.Commands["content_fixture"] = arg =>
@@ -769,9 +779,10 @@ internal static class ContentAutotest
                 Chains.ChainRunner.Advance(run, chain, c, found.Stage.ID);
                 Chains.ChainRunner.SpawnMission(run, sim, c, found.Stage, found.Stage.Where == Chains.StageWhere.Station ? station.DetWorldCenter : at);
                 if (c.MissionId is not { } id) return $"the stage {found.Stage.ID} of the chain {chain.ID} spawned no mission here";
-                if (run.Mode.Missions[id] is not null) return null;
+                // A Return or Arrival stage mission spawns into the log and arrives some ticks later (ms_smoke waits for it).
+                if (found.Stage.Where != Chains.StageWhere.Station) return null;
                 var list = station.GetProvidedMissions() ?? throw new InvalidOperationException($"the chain station of {chain.ID} offers no missions");
-                accepted = list[id] ?? throw new InvalidOperationException($"the stage mission of {chain.ID} is neither in the log nor offered");
+                accepted = list[id] ?? throw new InvalidOperationException($"the stage mission of {chain.ID} is not offered at its station");
                 list.RemoveMission(accepted);
                 run.Mode.Missions.AddMission(accepted, track: true);
                 break;
@@ -785,6 +796,23 @@ internal static class ContentAutotest
         Events.MissionCargo.Load(sim, accepted, run.Game.LocalPlayerIndex);
         return null;
     }
+
+    /// <summary>
+    /// Spec 2665: the players to a place, and the objects near it out of stasis at once (vanilla loads them at its next stasis update,
+    /// up to some seconds later). Single player.
+    /// </summary>
+    static void SmokeTeleport(Halfling.Geometry.Vector2 at)
+    {
+        var sim = Sim();
+        SimQueries.TeleportPlayers(sim, at, clear: true);
+        sim.Stasis.ForceSpawnsNear(at).Dispose();
+    }
+
+    /// <summary>What changes when a smoke action took effect: the mission's state, the step that runs, and the Confirm orders it offers.</summary>
+    static (CompletionState State, Objective? Leaf, int Step, int Confirms) SmokeProgress(ContentObjective o) =>
+        o.Completion != CompletionState.InProgress ? (o.Completion, null, -1, 0)
+        : o.TestLeaf() is not { } leaf ? (o.Completion, null, -1, 0)
+        : (o.Completion, leaf.Objective, (leaf.Objective as ContentSteps)?.StepIndex ?? -1, leaf.Objective is ContentSteps t ? o.TestConfirms(Sim(), t).Count : 0);
 
     /// <summary>The lines that the mission shows now, for a message.</summary>
     static string Lines(ContentObjective o)
