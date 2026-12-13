@@ -346,14 +346,19 @@ public static class EventRunner
     /// Ignores the input when the page changed (another player chose first) or the chooser cannot pay.
     /// forcedOutcome: test only, picks that outcome instead of rolling.
     /// </summary>
-    public static void Choose(Run run, SimRoot sim, int playerIndex, int serial, int choiceIndex, int forcedOutcome = -1) => Guard(run, "event choice", () =>
+    public static void Choose(Run run, SimRoot sim, int playerIndex, int serial, int choiceIndex, int forcedOutcome = -1) =>
+        Guard(run, "event choice", () => ChooseNow(run, sim, playerIndex, serial, choiceIndex, forcedOutcome));
+
+    /// <summary>Choose without the guard, so a test gets the exception (the content smoke test, spec 2665).</summary>
+    /// <returns>The unmet need when the chooser cannot take the choice now; else null.</returns>
+    internal static Unmet? ChooseNow(Run run, SimRoot sim, int playerIndex, int serial, int choiceIndex, int forcedOutcome)
     {
         var s = State(run);
-        if (run.State.Result != RunResult.Running) return;
+        if (run.State.Result != RunResult.Running) return null;
         if (s.Pending is not { } p || p.Serial != serial)
         {
             Log.Info($"event choice ignored: serial {serial} is not the pending page");
-            return;
+            return null;
         }
         var e = EventLibrary.Get(p.EventId);
         if (choiceIndex < 0 || choiceIndex >= e.Choices.Length) throw new InvalidOperationException($"event {e.ID} has no choice {choiceIndex}");
@@ -366,7 +371,7 @@ public static class EventRunner
             Log.Info($"event choice ignored: {e.ID} choice {choiceIndex + 1} needs {unmet}");
             // UI only, for the player who clicked: the choice did nothing, so say why.
             if (playerIndex == run.Game.LocalPlayerIndex) Ui.UxKit.ChatLine(run.Game, EventText.Reason(unmet)); // determinism: chat refusal line for the local player only
-            return;
+            return unmet;
         }
         var lines = new List<string>();
         PayCost(run, sim, playerIndex, choice.Cost, p, lines);
@@ -405,7 +410,8 @@ public static class EventRunner
         }
         OutcomeChosen?.Invoke(run, sim, serial, playerIndex, outcome);
         RestoreParked(run);
-    });
+        return null;
+    }
 
     /// <summary>
     /// Spec 474: closes the waiting page and the parked page, with no result page. At the run end (the RunEnded hook) and while no

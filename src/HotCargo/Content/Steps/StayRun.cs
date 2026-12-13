@@ -258,6 +258,16 @@ internal sealed class StayRun : StepRun<StayStep>
         Held = [.. points.Select(_ => d.Seconds(c.T))];
         Started = true;
         var player = SimQueries.NearestHumanShip(c.Sim, points[^1].Center) ?? throw new InvalidOperationException("no human ship");
-        SimQueries.Teleport(player, SimQueries.ClearSpotNear(c.Sim, points[^1].Center, 100f + points[^1].Radius, player.WorldBoundingRadius));
+        // A step that gives an item (Gives) gives it to a ship inside the place, so the ship lands within the step's radius by its measure.
+        var point = points[^1];
+        float inside = d.Measure switch
+        {
+            HotCargo.Content.Measure.Center => d.Radius(c.T),
+            HotCargo.Content.Measure.Hull => d.Radius(c.T) + player.WorldBoundingRadius,
+            HotCargo.Content.Measure.ToHull => d.Radius(c.T) + point.Radius,
+            _ => throw new ArgumentOutOfRangeException(nameof(d.Measure), d.Measure, null),
+        };
+        // The place can lie in a sun's heat (a sundive wreck), so a spot in the heat zone counts.
+        SimQueries.Teleport(player, SimQueries.ClearSpotNear(c.Sim, point.Center, Math.Min(100f + point.Radius, inside / 2f), player.WorldBoundingRadius, inHeat: true));
     }
 }

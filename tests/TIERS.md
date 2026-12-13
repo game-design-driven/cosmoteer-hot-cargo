@@ -128,6 +128,7 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | missions-offers | KEEP | Offers and AI sides; kept over the co-op step. | 60 |
 | missions-save | KEEP | Save and load of custom mission objectives. | 82 |
 | content-check | KEEP | The content check in the game (spec 2667): Hot Cargo's content and each bad fixture. Replaces tools/content-check. | 40 |
+| content-smoke | KEEP | Added after the audit: the generated smoke test of all content (spec 2665); a new mission or page is covered with no test change. | - |
 | content-shady | KEEP | Discreet Bounty as content: risk, trap roll, ambush, survival pay, station pay; kept over the co-op step. | 54 |
 | missions-visit | KEEP | Visit mission through the accept patch, the jump hook and the station payment (spec 2251; playtest report of 2026-11-14). | - |
 | onboarding-hints | KEEP | Onboarding smoke test. | Sim |

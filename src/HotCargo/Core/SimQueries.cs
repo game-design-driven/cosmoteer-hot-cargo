@@ -205,8 +205,10 @@ public static class SimQueries
     /// and sun heat zones. Tries 16 directions on rings that grow by 150 from minDistance, and throws when ClearSpotRings
     /// rings have no free point. Human ships are no obstacle by default; set <paramref name="avoidHumanShips"/> to include them.
     /// Reads only sim state, so the result is the same on every machine (co-op inputs and gameplay spawns can use it).
+    /// <paramref name="inHeat"/>: a spot inside a sun heat zone is allowed (only the sun's instant-kill core blocks), for a place that
+    /// lies in the heat itself, such as a sundive wreck.
     /// </summary>
-    public static Vector2 ClearSpotNear(SimRoot sim, Vector2 target, float minDistance, float shipRadius, bool avoidHumanShips = false)
+    public static Vector2 ClearSpotNear(SimRoot sim, Vector2 target, float minDistance, float shipRadius, bool avoidHumanShips = false, bool inHeat = false)
     {
         var solids = new List<(Circle Area, string What)>();
         foreach (Ship s in sim.Ships)
@@ -223,13 +225,13 @@ public static class SimQueries
                     break;
             }
         }
-        if (Run.Current is { } run)
+        if (Run.Current is { } run && !inHeat)
             foreach (var s in run.Test.HeatZoneTestSuns) solids.Add((new(s.Center, s.EdgeRadius), "sun heat zone"));
         foreach (var doodad in sim.Doodads)
         {
             if (doodad is not Cosmoteer.Simulation.Doodads.PlanetDoodad p || p.Rules.ProximityEffects is not { InstantKillRadiusFactor: { } kill, EffectsRadiusFactor: { } edge }) continue;
             if (edge <= kill) continue;
-            solids.Add((new(p._originLoc, edge * p._originScale / 2f), "sun heat zone"));
+            solids.Add(inHeat ? (new(p._originLoc, kill * p._originScale / 2f), "sun core") : (new(p._originLoc, edge * p._originScale / 2f), "sun heat zone"));
         }
         for (int ring = 0; ring < ClearSpotRings; ring++)
         {
