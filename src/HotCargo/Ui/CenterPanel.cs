@@ -15,7 +15,9 @@ namespace HotCargo.Ui;
 /// </summary>
 static class CenterPanel
 {
-    static readonly List<(Cosmoteer.Game.GameRoot Game, LayoutBox Box)> Open = [];
+    static readonly List<(Cosmoteer.Game.GameRoot Game, LayoutBox Box)> Open = []; // static-state: cleared on game start and panel close
+
+    internal static void Reset() => Open.Clear();
 
     /// <summary>Closes every open panel. For autotests.</summary>
     public static void CloseAll()

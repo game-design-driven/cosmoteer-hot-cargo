@@ -6,8 +6,8 @@ Exit code 1 when any checked file has an unmarked finding. Legitimate process-li
 run-reset statics pass with an explicit inline comment "// static-state: <reason>" (with a non-empty reason)
 on the same line or on the line immediately above the declaration.
 
-Scope: src/HotCargo/**/*.cs and mod/content/**/*.cs, excluding Dev/, Ui/, Ux/, Telemetry/, *Autotest.cs, Log.cs,
-StartupHook.cs, Core/TunablesFile.cs, and UI-named files (same UI filter as tools/determinism-lint.py).
+Scope: src/HotCargo/**/*.cs and mod/content/**/*.cs, excluding Dev/, Telemetry/, *Autotest.cs, Log.cs,
+StartupHook.cs and Core/TunablesFile.cs. UI files check collections only. Widget handlers can retain whole games.
 
 Rules:
 - mutable-static: non-readonly static field or static property with a setter (excludes const, event, delegates,
@@ -169,7 +169,7 @@ def extract_field_names(decl_code: str) -> list[str]:
 
 def scan_lines(rel: str, source_lines: list[str]) -> tuple[list[tuple[int, str, str]], int]:
     """Scan one file's lines. Returns (unmarked findings as (line_no, rule, text), inline_mark_count)."""
-    if EXEMPT.search(rel) or UI_PATH.search(rel):
+    if EXEMPT.search(rel):
         return [], 0
     code_lines = [strip_comment(l) for l in source_lines]
     full_code = "\n".join(code_lines)
@@ -198,7 +198,7 @@ def scan_lines(rel: str, source_lines: list[str]) -> tuple[list[tuple[int, str, 
                             if re.search(rf"\b{re.escape(name)}\s*(?:{MUTATION_OPS})", full_code):
                                 rule = "static-collection"
                                 break
-                else:
+                elif not UI_PATH.search(rel):
                     m = STATIC_MODIFIERS.match(s_noattr)
                     if m:
                         rule = classify_non_readonly_static(
@@ -251,6 +251,7 @@ def check_self() -> int:
         ("src/HotCargo/Foo/Bar.cs", ["// static-state: process-lifetime cache", "static int _count;"], []),
         ("src/HotCargo/Foo/Bar.cs", ["static int _count; // static-state:   "], [(1, "mutable-static")]),
         ("src/HotCargo/Ui/Foo.cs", ["static int _count;"], []),
+        ("src/HotCargo/Ui/Hud.cs", ["static readonly HashSet<Widget> Ours = [];", "void F(Widget w) => Ours.Add(w);"], [(1, "static-collection")]),
         ("src/HotCargo/Ux/Foo.cs", ["static int _count;"], []),
         ("src/HotCargo/Events/EventDialog.cs", ["static int _count;"], []),
         ("src/HotCargo/Dev/Autotest.cs", ["static int _count;"], []),

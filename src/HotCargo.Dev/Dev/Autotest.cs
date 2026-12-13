@@ -496,15 +496,18 @@ public static class Autotest
         Commands["systemprint"] = _ => TestGalaxy.PrintSystem();
         // Explicit single-player probe only. Do not force collections in frame profiles or network sessions.
         var samples = new List<WeakReference<GameRoot>>();
-        Commands["reload_sample"] = arg =>
+        Commands["reload_sample"] = _arg =>
         {
             var current = Game ?? throw new InvalidOperationException("no game");
             if (current.NetManager.IsMultiplayer) throw new InvalidOperationException("reload_sample requires single player");
             GC.Collect();
             GC.WaitForPendingFinalizers();
             long managed = GC.GetTotalMemory(forceFullCollection: true);
-            int retained = samples.Count(reference => reference.TryGetTarget(out _));
-            Log.Info($"AUTOTEST RELOAD count={samples.Count} retained={retained} managed={managed} allocated={GC.GetTotalAllocatedBytes()}");
+            var retained = Enumerable.Range(0, samples.Count).Where(i => samples[i].TryGetTarget(out _)).ToArray();
+            Log.Info($"AUTOTEST RELOAD count={samples.Count} retained={retained.Length} managed={managed} allocated={GC.GetTotalAllocatedBytes()} alive=[{string.Join(",", retained)}]");
+            // Outstanding tasks can retain recent games. The HUD leak held every previous game indefinitely.
+            if (samples.Count >= 4 && retained.Length == samples.Count)
+                throw new InvalidOperationException("all previous games are still alive after repeated loads");
             samples.Add(new(current));
         };
         Commands["save"] = arg =>

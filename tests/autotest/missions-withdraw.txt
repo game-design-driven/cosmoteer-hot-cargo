@@ -13,5 +13,6 @@ hc_markers_withdraw
 expect hc_markers_swept >= 2
 wait 2
 expect hc_markers_swept_left == 0
-expect hc_markers_left > 0
+# The specific marker shared with the detached offer must survive.
+expect hc_markers_left == 1
 quit

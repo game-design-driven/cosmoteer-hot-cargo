@@ -24,8 +24,8 @@ static class DamagePings
 
     sealed class State { public Dictionary<Part, int> Health = []; public int Destroyed; public double HitUntil = double.MinValue; public double NextPing = double.MinValue; }
 
-    static readonly Dictionary<Ship, State> Ships = [];
-    static readonly HashSet<Ship> Seen = [];
+    static readonly Dictionary<Ship, State> Ships = []; // static-state: cleared when the sim changes
+    static readonly HashSet<Ship> Seen = []; // static-state: scratch space cleared on each poll
     static SimRoot? _sim;
     static double _nextPoll;
 

@@ -39,6 +39,15 @@ class HistoryTest(unittest.TestCase):
             "c": {"seconds": None, "failure": "missing result"},
         })
         self.assertIn("suite.history.txt ended as dead", self.report())
+        self.assertIn("pc a 1/1 - - 1x script-timeout", self.report())
+
+    def test_incomplete_results_exclude_every_timing(self):
+        (self.root / "a.out").write_text("== timing a total=99\n")
+        self.record("sim-Linux", "suite", "PASS a\n", "a", "b")
+        self.assertEqual(self.report()[1:], [
+            "sim-Linux a 0/1 - - ",
+            "sim-Linux b 1/1 - - 1x missing result",
+        ])
 
     def test_sim_artifacts(self):
         for i in range(1, 4):

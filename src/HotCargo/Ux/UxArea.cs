@@ -12,6 +12,14 @@ public static class UxArea
     {
         TunablesFile.Validators.Add((t, require) =>
             require(t.Ux.CommsMaxScreenShare is >= 0.2f and <= 1, "Ux.CommsMaxScreenShare must be 0.2 to 1"));
+        // A loaded game can reuse ship IDs. Drop old panels, map nodes and local hail choices.
+        Run.Hooks.GameStarted += _ =>
+        {
+            RunEndUi.Reset();
+            CenterPanel.Reset();
+            UxKit.Reset();
+            CommsHail.Reset();
+        };
         Run.Hooks.NewRunStarted += run => RunEndUi.IntroPending = run;
         HeatPanel.ExtraLines.Add(JumpWarnings.StrandedLine);
         Run.Hooks.Frame += run => UxKit.Guard("tech watch", () => TechWatch.OnFrame(run));

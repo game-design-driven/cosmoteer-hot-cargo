@@ -9,11 +9,6 @@ import platform
 import shlex
 import subprocess
 import sys
-
-if __package__:
-    from .reliability import parse
-else:
-    from reliability import parse
 from collections import Counter, defaultdict
 from math import ceil
 from pathlib import Path
@@ -204,25 +199,31 @@ def record(folder, runner, names, target):
 
 
 def report(roots):
+    if __package__:
+        from .reliability import parse
+    else:
+        from reliability import parse
+
     groups = defaultdict(list)
     seen = set()
     for root in roots:
         for path in sorted(root.rglob("*.history.txt")):
             data = json.loads(path.read_text())
             key = data["runner"], data["suite"], data["revision"]
-            if key in seen or parse(data) is None:
+            rows = parse(data)
+            if key in seen or rows is None:
                 continue
             seen.add(key)
             if data["state"] != "done":
                 print(f"{data['suite']} ended as {data['state']}")
-            for name, row in data["tests"].items():
-                groups[data["runner"], name].append(row)
+            for row in rows:
+                groups[row.test[:2]].append(row)
     if not groups:
         raise SystemExit("No test history found")
     print("runner test failures/runs median_s p95_s failure_counts")
     for (runner, name), rows in sorted(groups.items()):
-        times = sorted(r["seconds"] for r in rows if r["seconds"] is not None)
-        causes = Counter(r["failure"] for r in rows if r["failure"])
+        times = sorted(r.seconds for r in rows if r.seconds is not None)
+        causes = Counter(r.failure for r in rows if r.failure)
         durations = (
             (median(times), times[ceil(len(times) * 0.95) - 1]) if times else ("-", "-")
         )

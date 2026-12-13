@@ -115,10 +115,14 @@ result collection 1
         self.write("2", seconds=20)
         self.assertNotIn("Slower", report([self.current], [self.baseline]))
         self.write("3", folder=self.baseline)
+        self.write("4", seconds=20)
+        self.assertNotIn("Slower", report([self.current], [self.baseline]))
+        self.write("5", seconds=20)
         self.assertIn(
-            "10s → 20s (3 vs 1) +100%", report([self.current], [self.baseline])
+            "10s → 20s (3 vs 3) +100%", report([self.current], [self.baseline])
         )
         self.write("2", seconds=11)
+        self.write("4", seconds=11)
         self.assertNotIn("Slower", report([self.current], [self.baseline]))
 
     def test_invalid_and_empty(self):

@@ -14,7 +14,12 @@ namespace HotCargo.Ui;
 public static class RunEndUi
 {
     static Run? _shownFor;
-    static Run? _introFor;
+    internal static void Reset()
+    {
+        IntroPending = null;
+        _shownFor = null;
+        GameOverOwner.Reset();
+    }
 
     /// <summary>Set by the NewRunStarted hook. The intro shows on the next frame, when the HUD exists.</summary>
     internal static Run? IntroPending;
@@ -61,9 +66,8 @@ public static class RunEndUi
 
     static void ShowIntro(Run run)
     {
-        if (IntroPending != run || _introFor == run) return;
+        if (IntroPending != run) return;
         IntroPending = null;
-        _introFor = run;
         if (!run.T.Ux.RunIntro) return;
         var t = run.T;
         string body = UxKit.Format("IntroBodyFmt", run.Steps, t.Heat.Stages.Length,
@@ -83,6 +87,7 @@ public static class RunEndUi
     static class GameOverOwner
     {
         static Run? _builtFor;
+        internal static void Reset() => _builtFor = null;
 
         static bool Prefix(CareerGameModeManager __instance)
         {

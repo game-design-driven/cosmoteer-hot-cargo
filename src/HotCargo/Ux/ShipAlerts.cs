@@ -18,8 +18,8 @@ static class ShipAlerts
     enum Kind { Destroyed, Derelict, NoControl }
 
     /// <summary>Local ships of the last poll and whether they could execute commands. Cleared when the sim changes.</summary>
-    static readonly Dictionary<Ship, bool> Tracked = [];
-    static readonly HashSet<Ship> Seen = [];
+    static readonly Dictionary<Ship, bool> Tracked = []; // static-state: cleared when the sim changes
+    static readonly HashSet<Ship> Seen = []; // static-state: scratch space cleared on each poll
     static SimRoot? _polledSim;
     static double _nextPoll;
 

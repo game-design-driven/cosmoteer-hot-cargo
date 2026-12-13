@@ -60,6 +60,13 @@ class Result:
         return f"[{label}]({self.url})"
 
 
+def incomplete(data):
+    return data["state"] != "done" or any(
+        row["failure"] in {"missing result", "duplicate results", "invalid result"}
+        for row in data["tests"].values()
+    )
+
+
 def parse(data):
     runner, suite, revision, state = (
         data[k] for k in ("runner", "suite", "revision", "state")
@@ -100,6 +107,7 @@ def parse(data):
     # A new jitter seed per scheduled run must not create one comparison group per run.
     if seed and data.get("order"):
         seed = "jitter"
+    exclude_times = incomplete(data)
     rows = []
     for name, row in data["tests"].items():
         reason, seconds = row["failure"], row["seconds"]
@@ -109,7 +117,7 @@ def parse(data):
             type(seconds) not in (int, float) or not isfinite(seconds) or seconds < 0
         ):
             raise ValueError
-        if state != "done":
+        if exclude_times:
             seconds = None
         rows.append(
             Result(
@@ -128,7 +136,7 @@ def parse(data):
 
 def scan(roots):
     results = {}
-    incomplete = set()
+    unfinished = set()
     counts = Counter()
     for path in sorted({p for root in roots for p in root.rglob("*.history.txt")}):
         try:
@@ -147,8 +155,8 @@ def scan(roots):
         if rows is None:
             counts["retry files excluded"] += 1
             continue
-        if data["state"] != "done":
-            incomplete.add((data["runner"], data["suite"], data["revision"]))
+        if incomplete(data):
+            unfinished.add((data["runner"], data["suite"], data["revision"]))
         for row in rows:
             key = row.run, row.test[:2]
             old = results.get(key)
@@ -162,8 +170,8 @@ def scan(roots):
                 ):
                     continue
             results[key] = row
-    if incomplete:
-        counts["incomplete suites"] = len(incomplete)
+    if unfinished:
+        counts["incomplete suites"] = len(unfinished)
     return results, counts
 
 
@@ -175,7 +183,7 @@ def timing(rows, baseline):
         timed.sort(key=lambda r: r.run)
         baseline, timed = timed[:-3], timed[-3:]
     before = [r.seconds for r in baseline if not r.failure and r.seconds is not None]
-    if len(before) < 3 or not timed:
+    if len(before) < 3 or len(timed) < 3:
         return None
     old, new = median(before), median([r.seconds for r in timed])
     if old and new >= old * 1.2 and new - old >= 2:

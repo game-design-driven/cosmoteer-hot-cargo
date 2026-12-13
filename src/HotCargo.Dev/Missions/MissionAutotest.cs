@@ -231,7 +231,14 @@ internal static class MissionAutotest
             foreach (var (copy, list) in offers.Where(o => ReferenceEquals(o.Mission, m))) list.RemoveMission(copy);
         }
         // Change only the detached object. The provider's lookup table must stay intact.
-        ((MissionList.IMissionMembers)choices[0].Mission).SetID(keep.MissionID);
+        var detached = choices[0].Mission;
+        ((MissionList.IMissionMembers)detached).SetID(keep.MissionID);
+        // Borrow the live objectives without reparenting them. Only the detached offer sees both sets.
+        var shared = _markedMarkers.First();
+        if (_swept.Contains(shared)) throw new InvalidOperationException("expected distinct private markers before sharing");
+        detached._objectives.AddRange(keep.Objectives);
+        if (!MissionMarkers.Of(detached).Contains(shared)) throw new InvalidOperationException("expected a shared marker");
+        _markedMarkers = [shared];
         Log.Info($"AUTOTEST withdrew two offers, reused {keep.MissionID}, removed candidates={_swept.Count}, retained={_markedMarkers.Count}");
     }
 
