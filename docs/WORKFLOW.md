@@ -105,12 +105,14 @@ Hot Cargo:
 
 ## Flakes and failures
 
-The PR owner follows `hot-cargo-pr-flow`. The coordinator assigns one owner across PRs for a shared failure. The watch only reports state.
+The PR owner follows `hot-cargo-pr-flow`. The coordinator assigns one owner across PRs for a shared failure. The watch only reports state. Compare first results with `uv run tools/test_history.py`. Pass directories of downloaded CI logs to compare shards. A repeated wait reads the same result.
 
 | Result | Action | Merge |
 |---|---|---|
 | All selected tests pass once and the suite finishes | Keep the result | Require the other checks |
-| Assertion, crash, timeout or desync | Preserve the first logs and compare the same base, seed and load | Block until fixed |
+| PC startup-timeout | Check deployment and the host log for the first script line | Block |
+| PC script-timeout | Check the last command, each peer and the phase times | Block |
+| Assertion, crash or desync | Preserve the first logs and compare the same base, seed and load | Block until fixed |
 | Missing, duplicate or conflicting result | Inspect the runner and recover evidence | Block |
 | PC link lost or refused | Resume the same suite by ID | Wait for the result |
 | PC suite stopped, dead, missing, failed or past its deadline | Inspect the scheduler and workers | Block even if all available logs pass |

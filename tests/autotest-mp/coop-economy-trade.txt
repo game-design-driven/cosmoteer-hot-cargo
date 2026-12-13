@@ -44,6 +44,7 @@ on 1 expect fa_rivalsell == 1.5
 # One unit to the rival's station pays the fence premium (x1.5 of the tech value).
 on 1 tech sell 1
 on 1 waitfor moneygain >= 22000 60
+on 1 expect tech_sale_picked == 1
 mp heat 80
 mp_sync
 expect fa_markup == 1.2

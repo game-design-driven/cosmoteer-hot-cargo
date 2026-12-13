@@ -23,7 +23,7 @@ wait 2
 playerweapons off
 playerweapons off Helioblade
 # Away from the start system's station: its guards fight pirates too.
-kiteplayer 0 away 8000
+kiteplayer last away 8000
 wait 5
 aidamage new 0.9
 waitfor ai_kite_answer == 1 60

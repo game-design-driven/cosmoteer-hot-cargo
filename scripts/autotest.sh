@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run one autotest script in a headless test instance of the game on the PC and print the result.
-# Usage: autotest.sh tests/autotest/<name>.txt [timeout-seconds, default 300]. A "# timeout: N" line in the script raises the timeout to N.
+# Usage: autotest.sh tests/autotest/<name>.txt [timeout-seconds, default 300]. Reserves direct waits plus 60 s and honors a longer "# timeout: N".
 # It is a suite of one test (scripts/pc-suite.sh run): the PC runs it by itself, so it survives the end of the turn and a
 # drop of the link. Slots, logs, and the "== timing" line: see pc-suite.sh.
 # Exit code: as pc-suite.sh run (0 pass, 1 fail, 3 the PC refuses the calls: run "scripts/pc-suite.sh wait" in an

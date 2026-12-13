@@ -1,5 +1,6 @@
 using System.Globalization;
 using Cosmoteer;
+using Cosmoteer.Modes.Career.Missions;
 using Cosmoteer.Game.Multiplayer;
 using Cosmoteer.Game.Multiplayer.MPInputs;
 using Cosmoteer.Ships;
@@ -53,6 +54,7 @@ static class TechAutotest
         Autotest.Fields["sellprice"] = () => Active().Game.Sim.Mode.GetResourceSellRefund(Vaults.TechId, null);
         Autotest.Fields["buyprice"] = () => Active().Game.Sim.Mode.GetResourceBuyCost(Vaults.TechId, null);
         Autotest.Fields["money"] = Money;
+        Autotest.Fields["tech_sale_picked"] = () => _salePicked;
         Autotest.Fields["moneygain"] = () => Money() - _moneyAtSell;
         // Must stay 0: the price a station pays equals the tech value (spec 19, 20).
         Autotest.Fields["pricegap"] = () => Active().Game.Sim.Mode.GetResourceSellRefund(Vaults.TechId, null) - Autotest.Fields["techvalue"]();
@@ -175,7 +177,18 @@ static class TechAutotest
     static TypedResourceGrid? OutsideVault() => _outside is { } at ? Vaults.OnShip(PlayerShip()).FirstOrDefault(g => g.Part!.Location == at) : null;
 
     static double _moneyAtSell;
-    static bool _tradeLogged;
+    static int _salePicked;
+
+    static void TradePickup(object? sender, ResourceTradeEventArgs e)
+    {
+        var game = Active().Game;
+        if (e.TradeType == TradeType.Sell && e.ResourceType == Vaults.TechId && e.Crew.PlayerIndex == game.LocalPlayerIndex)
+            _salePicked += e.Amount;
+        Log.Info($"AUTOTEST trade pickup {e.TradeType} {e.ResourceType} x{e.Amount} by crew of player {e.Crew.PlayerIndex}, fleet count {Vaults.CountFleetTech(game.Sim)}");
+    }
+
+    static void TradeDelivery(object? sender, ResourceTradeEventArgs e) =>
+        Log.Info($"AUTOTEST trade delivery {e.TradeType} {e.ResourceType} x{e.Amount}, money {Money()}");
 
     static double Money() => Active().Game.GetPlayerState(Active().Game.LocalPlayerIndex, deterministic: true).Money;
 
@@ -426,12 +439,11 @@ static class TechAutotest
         var ship = PlayerShip();
         var station = NearestStation();
         _moneyAtSell = Money();
-        if (!_tradeLogged)
-        {
-            _tradeLogged = true;
-            game.EventHub.ResourceTradePickup += (_, e) => Log.Info($"AUTOTEST trade pickup {e.TradeType} {e.ResourceType} x{e.Amount} by crew of player {e.Crew.PlayerIndex}, fleet count {Vaults.CountFleetTech(game.Sim)}");
-            game.EventHub.ResourceTradeDelivery += (_, e) => Log.Info($"AUTOTEST trade delivery {e.TradeType} {e.ResourceType} x{e.Amount}, money {Money()}");
-        }
+        _salePicked = 0;
+        game.EventHub.ResourceTradePickup -= TradePickup;
+        game.EventHub.ResourceTradePickup += TradePickup;
+        game.EventHub.ResourceTradeDelivery -= TradeDelivery;
+        game.EventHub.ResourceTradeDelivery += TradeDelivery;
         var sources = new List<(IResourceSource Source, int AnticipatedResources, float Distance)>();
         ship.Resources.SearchAllAvailableResourceSources(station, Vaults.TechId, MPValueType.Displayed, sources);
         var sinks = new List<(IResourceSink Sink, int AnticipatedCapacity, float Distance)>();

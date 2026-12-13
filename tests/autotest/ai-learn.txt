@@ -13,12 +13,12 @@ aiset FleeOnVanilla false
 aiset CallOnVanilla false
 # A long read for a group without a report, so the prepared read (PreparedKiteReadSeconds 8) shows the difference.
 aiset KiteReadSeconds 40
-aispawn pirates 1 1
+aispawn pirates 1 1 combat hull=Byte
 aiplayership hull=Helioblade
 wait 2
 playerweapons off
 playerweapons off Helioblade
-kiteplayer 0 away 8000
+kiteplayer last away 8000
 wait 5
 aidamage new 0.9
 wait 15
@@ -30,7 +30,7 @@ aigroup pirates
 expect ai_report_kite == 1
 kiteplayer off
 # A new pirate of the group comes prepared (spec 1924): it reads the kite after 8 s, not 40 s.
-aispawn pirates 1 1
+aispawn pirates 1 1 combat hull=Byte
 kiteplayer last away 12000
 wait 3
 aidamage new 0.9

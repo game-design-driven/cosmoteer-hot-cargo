@@ -38,7 +38,8 @@ if [[ "$stdin" == yes ]]; then cat > "$out.in"; else : > "$out.in"; fi
 case "$script" in
   ECHO_STDIN) cp "$out.in" "$out" ;;
   FAIL_7) printf partial > "$out"; echo boom >&2; rc=7 ;;
-  *SUITE_STARTED*) echo start >> "$STUB/calls"; echo "SUITE_STARTED cached build testhash" > "$out" ;;
+  *SUITE_STARTED*) gzip -t "$out.in" && tar -tf "$out.in" | grep -qx './suite.txt' || exit 1
+    echo start >> "$STUB/calls"; echo "SUITE_STARTED cached build testhash" > "$out" ;;
   *'"<<<FILE "'*) tag="$(sed -n 's/.*StartsWith("\([^"]*\)\.").*/\1/p' <<<"$script")"; echo "fetch $tag" >> "$STUB/calls"; cat "$STUB/fetch-$tag" > "$out" ;;
   *'"job "'*) cat "$STUB/status" > "$out" ;;
   *suite=ended*) cat "$STUB/lock-answer" > "$out" ;;
@@ -57,6 +58,13 @@ set +e
 FAILED=0
 check() { if eval "$2"; then echo "  ok   $1"; else echo "  FAIL $1"; FAILED=1; fi; }
 locks() { ls -d "$T"/locks/hot_cargo_slot_[0-9]*.lock 2>/dev/null | wc -l | tr -d ' '; }
+
+echo "single-player limits"
+printf 'wait 1.5\nwaitfor field == 1000\nwaitforreal other > 0 400\n' > "$T/waits"
+check "reserve all waits and command time, including the default field timeout" '[[ "$(single_timeout "$T/waits" 400)" == 522 ]]'
+check "a longer caller limit wins" '[[ "$(single_timeout "$T/waits" 700)" == 700 ]]'
+echo "# timeout: 800" >> "$T/waits"
+check "a longer script limit wins" '[[ "$(single_timeout "$T/waits" 700)" == 800 ]]'
 
 echo "sim slot recovery"
 stale="$T/locks/hot_cargo_sim_slot_1.lock"
@@ -144,6 +152,22 @@ for state in done stopped deadline dead missing failed; do
   if [[ "$state" == done ]]; then check "completed suite records a pass" '[[ $RC == 0 && -f "$T/state/autotest_pass_$state" ]]'
   else check "$state blocks a pass even with clean logs" '[[ $RC == 1 && ! -f "$T/state/autotest_pass_$state" ]]'; fi
 done
+
+echo "deadline wins over a late completion"
+for reason in startup-timeout script-timeout; do
+  ID="$(scripts/pc-suite.sh start 100 core 2> "$T/start.err")"
+  printf 'suite=done\njob core\n' > "$T/status"
+  printf '<<<FILE core.1.host.log>>>\ntelename core\nAUTOTEST DONE\n<<<FILE core.done>>>\nattempts=1 slots=t1 reason=%s\n' "$reason" > "$T/fetch-core"
+  OUT="$(scripts/pc-suite.sh wait "$ID" 10 2>&1)"; RC=$?
+  check "$reason suppresses success" '[[ "$OUT" != *"AUTOTEST OK"* ]]'
+  check "$reason prevents a pass and appears in the report" '[[ $RC == 1 && "$OUT" == *"$reason"* ]]'
+done
+
+ID="$(scripts/pc-suite.sh start 100 mp:coop-core 2> "$T/start.err")"
+printf 'suite=done\njob mp-coop-core\n' > "$T/status"
+printf '<<<FILE mp-coop-core.done>>>\nattempts=1 slots=t2-t3 reason=startup-timeout\n' > "$T/fetch-mp-coop-core"
+OUT="$(scripts/pc-suite.sh wait "$ID" 10 2>&1)"; RC=$?
+check "session report names the expired phase" '[[ $RC == 1 && "$OUT" == *"== result: FAIL: startup-timeout"* ]]'
 
 echo "a suite that nobody collects"
 ID="$(scripts/pc-suite.sh start 100 core 2> "$T/start.err")"

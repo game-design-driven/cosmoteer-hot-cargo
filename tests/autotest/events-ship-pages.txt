@@ -7,6 +7,9 @@ ev_set ArrivalEventChance 0
 ev_set CourierChance 0
 ev_set CooldownSeconds 0
 godmode on
+# Carriers spawn near the fleet. Start clear of station patrols and keep the player from firing during hails.
+playerweapons off
+openspace 6000 3000 1500
 event distress_beacon
 expect ev_carrier == 1
 ev_carrier_goto
@@ -15,6 +18,7 @@ waitfor ev_hailing == 1 20
 expectcomms carrier Answer the call 1
 ev_comms carrier Ignore it
 expect ev_pending == 0
+openspace 6000 3000 1500
 event research_shakedown
 expect ev_carrier == 1
 ev_carrier_goto
@@ -57,6 +61,7 @@ expect ev_carrier == 1
 choose last
 expect ev_pending == 0
 # The checkpoint cutter hails; the caught follow-up stays on it, and it leaves when the matter is settled.
+openspace 6000 3000 1500
 event corporate_checkpoint
 expect ev_carrier == 1
 ev_carrier_goto
@@ -76,6 +81,8 @@ expect dip_leaving >= 1
 debt_kill_enemies
 expecttagged hc_ev_corp == 0
 # Rook's gunship hails; telling him to take it spawns the Magpies, and the gunship leaves.
+# The previous carrier can drift toward a sun. Pick a fresh location for each hostile encounter.
+openspace 6000 3000 1500
 event rival_crew
 expect ev_carrier == 1
 ev_carrier_goto
@@ -85,6 +92,7 @@ ev_comms carrier Tell Rook to come and take it
 expect ev_pending == 0
 expecttagged hc_ev_magpie >= 1
 # The toll gunship's page has its option rows in comms.
+openspace 6000 3000 1500
 event toll_gate
 expect ev_carrier == 1
 ev_carrier_goto

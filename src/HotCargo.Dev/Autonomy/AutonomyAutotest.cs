@@ -42,6 +42,7 @@ internal static class AutonomyAutotest
 
     static int _moneyMark, _homeMark;
     static ObjectID? _rock, _enemy;
+    static (ObjectID Id, int Parts)? _wreck;
     /// <summary>The ship that auto_mark ran for, so a test can wait until a co-op mark reached the sim.</summary>
     static ObjectID? _marked;
 
@@ -323,7 +324,15 @@ internal static class AutonomyAutotest
             var wreck = Ship.Load(stream.ToArray(), "Test wreck", -3, spawnWithCrew: false, randSeed: 4242UL);
             wreck.WorldCenter = TestShip().DetWorldCenter + Offset(arg);
             sim.Ships.Add(wreck);
+            _wreck = (wreck.UniqueID, wreck.Parts.Count);
             Log.Info($"AUTOTEST auto_wreck id={wreck.UniqueID} junk={wreck.IsJunk} parts={wreck.Parts.Count}");
+        };
+        // Count parts lost from this hull. Loose cargo alone cannot prove that salvage ran.
+        Autotest.Fields["auto_wreck_removed"] = () =>
+        {
+            var (id, parts) = _wreck ?? throw new InvalidOperationException("run auto_wreck first");
+            var wreck = Sim().Ships[id] ?? throw new InvalidOperationException($"test wreck {id} disappeared before the salvage check");
+            return parts - wreck.Parts.Count;
         };
         // auto_rock <doodad> <distance> [spin]: a live asteroid doodad (for example cosmoteer.asteroid_iron_l) at a clear spot at least this
         // far from the test ship, turning at spin radians per second. Sim change: use "mp" in co-op.

@@ -240,9 +240,17 @@ slot_log() {
   )
 }
 
-# The two scripts of a co-op session (any runner: PC slots or the headless sim). Args: <session file> <port> [players, default 2].
-# Host: the session file without its "client:" lines. Client: those lines (settings before the join), then client.txt.
-# "{PORT}" becomes the port and "{PLAYERS}" the player count. A line that starts with "@<n>p " runs only with n players.
+# At normal speed, the outer watchdog must leave time for all declared waits plus game commands.
+# Generated steps have no static duration. Use # timeout for those, and revisit if runs at slower speeds need scaling.
+single_timeout() {
+  local limit waits
+  limit="$(test_timeout "$1" "$2")" || return 1
+  waits="$(LC_ALL=C awk '$1 == "wait" || $1 == "waitreal" { sum += $2 }
+    $1 == "waitfor" || $1 == "waitforreal" { sum += (NF == 4 ? 60 : $5) }
+    END { print int(sum) + (sum > int(sum)) + 60 }' "$1")" || return 1
+  echo "$((waits > limit ? waits : limit))"
+}
+
 # The timeout of a test run: the runner's timeout ($2), or the script's "# timeout: <seconds>" line ($1) when that is
 # larger (long playthroughs). Every runner uses it: scripts/autotest.sh (PC), scripts/autotest-sim.sh (Mac, CI shards).
 test_timeout() {
@@ -260,6 +268,9 @@ speed_line() {
   local x; x="$(sed -n 's/^# speed: *\([0-9.]*\)$/\1/p' "$1" | head -1)"; x="${x:-${HOT_CARGO_TEST_SPEED:-$HOT_CARGO_DEFAULT_TEST_SPEED}}"
   if [[ "$x" != 1 ]]; then echo "defaultspeed $x"; fi
 }
+# The two scripts of a co-op session (any runner: PC slots or the headless sim). Args: <session file> <port> [players, default 2].
+# Host: the session file without its "client:" lines. Client: those lines (settings before the join), then client.txt.
+# "{PORT}" becomes the port and "{PLAYERS}" the player count. A line that starts with "@<n>p " runs only with n players.
 # Every client runs the same client script. The first line names the run (telename <session>.host / .client); a pass needs it in the log.
 coop_lines() { awk -v p="${2:-2}" '/^@[0-9]+p / { if (substr($1, 2) + 0 != p) next; sub(/^@[0-9]+p /, "") } { print }' "$1"; }
 coop_host_script() { echo "telename $(basename "$1" .txt).host"; speed_line "$1"; coop_lines "$1" "${3:-2}" | grep -v '^client:' | sed "s/{PORT}/$2/g; s/{PLAYERS}/${3:-2}/g"; }
@@ -286,6 +297,25 @@ failure_lines() {
 # The lines of a co-op runner's output (a file) that explain a failure, for the suite summaries: the step lines, the crash lines
 # of the processes, the report's detail lines and the result. The cap fits two machines' tails from coop-report.sh.
 coop_failure_lines() { grep -E "^FAIL |^STOPPED |^== crash|^== result|^   |log /" "$1" | head -120 || true; }
+
+# Capture the source before staging. Collection can happen on a different revision.
+test_revision() {
+  git describe --always --dirty --abbrev=40 --match="" > "$1/revision.txt"
+}
+
+record_history() {
+  local dir="$1" runner="$2" target
+  shift 2
+  target="$STATE_DIR/test-history/$(basename "$REPO_ROOT")/${dir##*/}.history.txt"
+  if [[ -n "${CI_SHARD:-}" && -n "${GITHUB_ACTIONS:-}" ]]; then
+    target="$dir/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_JOB}-$CI_SHARD-${dir##*/}.history.txt"
+  fi
+  [[ -f "$target" ]] && return 0
+  "$REPO_ROOT/tools/test_history.py" --record "$dir" --runner "$runner" --target "$target" "$@" || {
+    echo "== could not record test history for $dir" >&2
+    return 1
+  }
+}
 
 # A worker can exit before it writes a result. Check every selected test.
 suite_passed() {

@@ -121,6 +121,9 @@ function Get-SlotProcess { $all = @(Get-CimInstance Win32_Process -Filter ("Name
 '
 PS_PATHS='$slot="'"$SLOT"'"; $windowed = "'"${SLOT_WINDOWED:-}"'" -eq "1";'"$PS_PATHS_BODY"
 
+# The Windows tar reader detects gzip. Keep the suite and standalone deploy on the same wire format.
+pc_archive() { COPYFILE_DISABLE=1 tar -cf - -C "$1" . "${@:2}" | gzip -1; }
+
 # PowerShell snippet that reads a tar from stdin into the new folder $unpackDir and makes sure that the build $hash is in the
 # build cache (%USERPROFILE%\HotCargoSlots\_builds\<hash>, the 30 newest stay). Set $hash and $unpackDir before it. It sets
 # $cache and $cacheState. When the cache has no such build and the tar has no "build" folder, it removes $unpackDir, prints
