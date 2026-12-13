@@ -21,6 +21,7 @@
 param([Parameter(Mandatory = $true)][string]$Suite, [string]$Job = "", [string]$Slots = "")
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $Suite "pc-deadline.ps1")
 $settings = @{}; $jobs = @()
 foreach ($line in Get-Content (Join-Path $Suite "suite.txt")) {
   $f = $line.Split(" ")
@@ -105,20 +106,27 @@ function Invoke-Test($job, [string[]]$slots, [int]$queuedSeconds) {
   $tDeployed = Get-Date; $tFirstLine = $null; $log = ""
   # A single-player test has no client to wait for.
   $clientsStarted = $slots.Count -eq 1
-  $phase = [Diagnostics.Stopwatch]::StartNew()
-  $limit = [int](Need "startup")
+  $deadline = $tDeployed.AddSeconds([int](Need "startup"))
   while ($started.Count -gt 0) {
     Start-Sleep -Seconds 3
+    $pollStart = Get-Date
     $log = Read-SlotLog $slots[0]; $hostRuns = Test-SlotRuns $slots[0]
-    $now = Get-Date
-    if ($phase.Elapsed.TotalSeconds -ge $limit) {
-      $job.Reason = if ($tFirstLine) { "script-timeout" } else { "startup-timeout" }
-      break
+    # Polls can straddle a deadline. Judge the log event itself, including each client at the script deadline.
+    if (-not $tFirstLine) {
+      $tFirstLine = Get-ScriptTime $log "line" $tDeployed
+      if ($tFirstLine -and $tFirstLine -le $deadline) {
+        $deadline = $tFirstLine.AddSeconds($job.Timeout)
+      } elseif ($tFirstLine -or $pollStart -ge $deadline) {
+        $job.Reason = "startup-timeout"
+        break
+      }
     }
-    if (-not $tFirstLine -and $log.Contains("AUTOTEST line")) {
-      $tFirstLine = $now
-      $phase.Restart()
-      $limit = $job.Timeout
+    if ($tFirstLine -and (Get-Date) -ge $deadline) {
+      foreach ($slot in $slots) {
+        $done = Get-ScriptTime (Read-SlotLog $slot) "DONE" $tFirstLine
+        if (-not $done -or $done -gt $deadline) { $job.Reason = "script-timeout"; break }
+      }
+      break
     }
     if (-not $clientsStarted) {
       # The clients join when the host log shows "AUTOTEST hosting".
@@ -132,7 +140,7 @@ function Invoke-Test($job, [string[]]$slots, [int]$queuedSeconds) {
     $anyRuns = $hostRuns
     for ($i = 1; $i -lt $slots.Count; $i++) { if (Test-SlotRuns $slots[$i]) { $anyRuns = $true } }
     if (-not $anyRuns) { break }
-    # A single-player game that logged AUTOTEST DONE gets one more poll to exit by itself.
+    # A single-player game that logged AUTOTEST DONE gets three seconds to exit by itself.
     if ($slots.Count -eq 1 -and $log.Contains("AUTOTEST DONE")) { Start-Sleep -Seconds 3; break }
   }
   $tEnd = Get-Date

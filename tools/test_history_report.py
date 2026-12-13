@@ -47,6 +47,12 @@ class HistoryTest(unittest.TestCase):
         shutil.copy(self.root / "2.history.txt", self.root / "copy.history.txt")
         self.assertEqual(self.report()[1:], ["sim-Linux mp:x 2/3 2 3 2x FAIL sale"])
 
+    def test_worker_failures(self):
+        prefix = "== AUTOTEST FAILED mp:name: "
+        self.assertEqual(test_history.failure([prefix + "it did not run (worker-crashed; slots t1)"]), "worker-crashed")
+        self.assertEqual(test_history.failure([prefix + "invalid result (2 attempts, t1 for 2 players)"]), "invalid result")
+        self.assertEqual(test_history.failure([prefix + "no result on the PC (suite dead)"]), "missing result")
+
     def test_timeouts(self):
         self.assertEqual(test_history.failure(["== timeout after 120 s"]), "== timeout after 120 s")
         self.assertEqual(test_history.failure(["STOPPED trade", "== result: FAIL: startup-timeout"]), "startup-timeout")

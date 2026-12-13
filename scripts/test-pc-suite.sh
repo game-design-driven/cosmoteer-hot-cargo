@@ -60,7 +60,7 @@ check() { if eval "$2"; then echo "  ok   $1"; else echo "  FAIL $1"; FAILED=1; 
 locks() { ls -d "$T"/locks/hot_cargo_slot_[0-9]*.lock 2>/dev/null | wc -l | tr -d ' '; }
 
 echo "single-player limits"
-printf 'wait 1.5\nwaitfor field == 1000\nwaitforreal other > 0 400\n' > "$T/waits"
+printf 'wait 1.5\nWaItFor field == 1000 # default\nwaitforreal other > 0 400\n' > "$T/waits"
 check "reserve all waits and command time, including the default field timeout" '[[ "$(single_timeout "$T/waits" 400)" == 522 ]]'
 check "a longer caller limit wins" '[[ "$(single_timeout "$T/waits" 700)" == 700 ]]'
 echo "# timeout: 800" >> "$T/waits"

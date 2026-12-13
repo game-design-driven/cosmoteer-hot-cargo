@@ -245,7 +245,8 @@ slot_log() {
 single_timeout() {
   local limit waits
   limit="$(test_timeout "$1" "$2")" || return 1
-  waits="$(LC_ALL=C awk '$1 == "wait" || $1 == "waitreal" { sum += $2 }
+  waits="$(LC_ALL=C awk '{ sub(/#.*/, ""); $1 = tolower($1) }
+    $1 == "wait" || $1 == "waitreal" { sum += $2 }
     $1 == "waitfor" || $1 == "waitforreal" { sum += (NF == 4 ? 60 : $5) }
     END { print int(sum) + (sum > int(sum)) + 60 }' "$1")" || return 1
   echo "$((waits > limit ? waits : limit))"

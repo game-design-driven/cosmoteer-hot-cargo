@@ -140,7 +140,7 @@ start() {
     while read -r tag players t _; do echo "job $tag $players $t"; done < "$run_dir/jobs.txt"
   } > "$send/suite.txt"
   { echo "$PS_PATHS_BODY"; echo '$startGame = {'"$PS_START"'}'; } > "$send/paths.ps1"
-  cp scripts/pc-suite.ps1 "$send/"
+  cp scripts/pc-suite.ps1 scripts/pc-deadline.ps1 "$send/" || exit 1
 
   # One PC call: unpack the suite folder, put the build into the cache, start the runner. A second call with the same id
   # only confirms the start, so a call whose answer got lost is safe to repeat.

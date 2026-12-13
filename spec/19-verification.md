@@ -8,7 +8,7 @@
 
 - **Suite results**. Each selected test runs once. A suite needs one pass per test and a normal finish. The co-op report checks step results, totals and paired start worlds. A session needs a common state hash tick. Short sessions log the state on tick 1, before the regular 150-tick samples. Both sim processes must exit cleanly.
 
-- **Deadlines**. A PC job has 150 seconds to reach the first host script line after deployment. The script then gets its own budget. A timeout in either phase fails the job even if a later log shows completion. On both runners a single-player budget covers at least the sum of direct waits at normal speed plus 60 seconds for commands. A longer caller or script budget wins. Individual waits keep their own limits.
+- **Deadlines**. A PC job has 150 seconds to reach the first host script line after deployment. The script then gets its own budget. The timestamps of the first host command and each peer’s completion decide boundary cases when polling crosses the deadline. A late completion fails the job. On both runners a single-player budget covers at least the sum of direct waits at normal speed plus 60 seconds for commands. A longer caller or script budget wins. Individual waits keep their own limits.
 - **History**. Each collected suite records its revision, runner, terminal state and first results. Durations exclude the slot queue. Reading the same suite twice counts it once. History never changes a verdict.
 
 ### Test worlds

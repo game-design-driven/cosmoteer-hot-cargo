@@ -14,6 +14,13 @@ def failure(lines):
         if line.endswith((": startup-timeout", ": script-timeout")):
             return line.rsplit(": ", 1)[1]
     for line in lines:
+        if line.startswith("== AUTOTEST FAILED "):
+            if ": it did not run (" in line:
+                return line.split(": it did not run (", 1)[1].partition(";")[0]
+            if ": invalid result (" in line:
+                return "invalid result"
+            if ": no result on the PC" in line:
+                return "missing result"
         if line.startswith(("FAIL ", "STOPPED ")):
             return line.partition(":")[0]
         if "timed out waiting for " in line:
