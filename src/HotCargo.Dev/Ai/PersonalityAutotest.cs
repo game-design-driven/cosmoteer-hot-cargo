@@ -39,10 +39,13 @@ internal static class PersonalityAutotest
     static void KiteTick(Run run, SimRoot sim)
     {
         if (!_kiting || sim != run.Game.Sim || Kiter(sim) is not { } player || sim.Ships[_kitee] is not { IsJunk: false } enemy) return;
-        float edge = (HunterOrders.MaxWeaponRange(enemy, onlyActive: true) + CounterKiteStrategy.Reach(player)) * 0.5f;
-        float center = edge + enemy.WorldBoundingRadius + player.WorldBoundingRadius;
+        float center = KiteDistance(enemy, player);
         Autotest.Teleport(player, enemy.DetWorldCenter + Vector2.FromAngle(enemy.DetWorldCenter.DirectionTo(player.DetWorldCenter)) * center);
     }
+
+    static float KiteDistance(Ship enemy, Ship player) =>
+        (HunterOrders.MaxWeaponRange(enemy, onlyActive: true) + CounterKiteStrategy.Reach(player)) * 0.5f
+        + enemy.WorldBoundingRadius + player.WorldBoundingRadius;
 
     public static void Register()
     {
@@ -70,7 +73,9 @@ internal static class PersonalityAutotest
             {
                 var first = SimQueries.FirstHumanShip(Sim()) ?? throw new InvalidOperationException("no human ship");
                 float away = float.Parse(words[2], CultureInfo.InvariantCulture);
-                Autotest.Teleport(enemy, Autotest.ClearSpotNear(Sim(), first.DetWorldCenter + new Vector2(away, 0f), enemy.WorldBoundingRadius, enemy.WorldBoundingRadius));
+                // Reserve the full circle the player can occupy. A clear enemy hull alone can put the kiter inside a sun.
+                float radius = KiteDistance(enemy, player) + player.WorldBoundingRadius;
+                Autotest.Teleport(enemy, Autotest.ClearSpotNear(Sim(), first.DetWorldCenter + new Vector2(away, 0f), 0f, radius));
             }
             float own = HunterOrders.MaxWeaponRange(enemy, onlyActive: true), theirs = CounterKiteStrategy.Reach(player);
             Log.Info($"AUTOTEST kiteplayer: {player.Metadata.PlainShipName} (range {theirs:0}) kites {enemy.Metadata.PlainShipName} id={enemy.UniqueID} (range {own:0})");

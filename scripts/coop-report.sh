@@ -3,7 +3,7 @@
 # Usage: coop-report.sh <host log> <client log>
 # Prints one line per step, then "== result: PASS" or "== result: FAIL: <reasons>". Exit code 0 only on PASS.
 # Reasons: join failed, no steps ran, steps failed: <names>, host did not finish, client did not finish, desync, start world differs,
-# state differs, state hash gap, errors.
+# state differs, integrity hash trail differs, state hash gap, errors.
 set -euo pipefail
 export LC_ALL=C
 HOST="$(tr -d '\r' < "${1:?usage: coop-report.sh <host log> <client log>}")"
@@ -52,7 +52,7 @@ DESYNCS="$( { grep -hE 'MP DESYNC|MP OUT OF SYNC' <<<"$HOST"; grep -hE 'MP DESYN
 if [[ -n "$DESYNCS" ]]; then
   REASONS+=("desync")
   while read -r line; do
-    game="$(sed -n 's/.*game=\([0-9]*\).*/\1/p' <<<"$line")" tick="$(sed -n 's/.*sim tick=\([0-9]*\).*/\1/p' <<<"$line")"
+    game="$(sed -n 's/.*game=\([0-9]*\).*/\1/p' <<<"$line")" tick="$(sed -n 's/.*sim tick[= ]\([0-9]*\).*/\1/p' <<<"$line")"
     echo "   desync in game ${game:-?} at sim tick ${tick:-?}, step $( [[ -n "$game" && -n "$tick" ]] && step_at "$game" "$tick" || echo '?')"
   done <<<"$DESYNCS"
 fi
@@ -107,6 +107,7 @@ trail() { sed -n "s/.*$1 \(game=[0-9]* input=[0-9]* .*\)/\1/p" <<<"$2" | sed 's/
 SPLIT="$(comm -3 <(trail MPHASHTRAIL "$HOST") <(trail MPHASHTRAIL "$CLIENT") | sed 's/^\t//' | cut -d' ' -f1,2 | sort | uniq -d \
   | sed 's/game=\([0-9]*\) input=\([0-9]*\)/\1 \2/' | sort -n -k1,1 -k2,2 | sed -n '1p')"
 if [[ -n "$SPLIT" ]]; then
+  REASONS+=("integrity hash trail differs")
   read -r GAME INPUT <<<"$SPLIT"
   key="game=$GAME input=$INPUT"
   words() { trail "$1" "$2" | grep "^$key " | cut -d' ' -f3- | tr ' ' '\n' | sort; }
@@ -114,8 +115,16 @@ if [[ -n "$SPLIT" ]]; then
   ships="$(comm -3 <(words MPHASHSHIPS "$HOST") <(words MPHASHSHIPS "$CLIENT") | sed 's/^\t//; s/:.*//' | sort -u)"
   if [[ -n "$ships" ]]; then
     echo "   ships that differ: $(tr '\n' ' ' <<<"$ships")"
-    # The name of each ship, from any log line that prints "id=<ship>".
-    while read -r id; do grep -h -m1 -o "[A-Za-z][^:]\{0,40\} id=$id\b" <<<"$HOST$CLIENT" | sed 's/^INFO //; s/^/      /' || true; done <<<"$ships"
+    # IDs can recur after a restart. Compare the actual births on both machines in this game.
+    for side in host client; do
+      if [[ "$side" == host ]]; then log="$HOST"; else log="$CLIENT"; fi
+      awk -v ids="$ships" -v game="$GAME" -v tick="$INPUT" -v side="$side" '
+        BEGIN { n=split(ids, a, "\n"); for (i=1; i<=n; i++) wanted["id=" a[i]]=1 }
+        /MP ship / {
+          for (i=1; i<=NF; i++) if (($i in wanted) && $(i+1) == "game=" game && substr($(i+2),7)+0 <= tick)
+            print "   " side " birth: " $0
+        }' <<<"$log"
+    done
   fi
 fi
 
@@ -132,6 +141,9 @@ if [[ -n "$ERRORS" ]]; then REASONS+=("errors"); head -5 <<<"$ERRORS" | sed 's/^
 # (the sim's "== crash:" lines, the vanilla game log on the PC).
 for side in host client; do
   log="$([[ "$side" == host ]] && echo "$HOST" || echo "$CLIENT")"
+  if (( ${#REASONS[@]} )); then
+    grep 'MP STALL' <<<"$log" | tail -3 | cut -c1-300 | sed "s/^/   $side stall: /" || true
+  fi
   grep -q 'AUTOTEST DONE' <<<"$log" && continue
   if [[ -z "${log//[[:space:]]/}" ]]; then echo "   $side: the log is empty"; continue; fi
   echo "   $side: did not finish; last script line: $(grep 'AUTOTEST line [0-9]*:' <<<"$log" | tail -1 | sed 's/.*AUTOTEST line/line/' || true)"

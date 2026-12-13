@@ -29,7 +29,7 @@ SEND_DIR="$(mktemp -d)"
 trap 'rm -rf "$SEND_DIR"; if [[ -n "$OWN_STAGE" ]]; then rm -rf "$OWN_STAGE"; fi' EXIT
 # stdin of the PC call: a tar with autotest.txt (autotest mode only) and, on the second call, the build.
 if [[ -n "${AUTOTEST_SCRIPT:-}" ]]; then cp "$AUTOTEST_SCRIPT" "$SEND_DIR/autotest.txt"; else touch "$SEND_DIR/none"; fi
-send() { COPYFILE_DISABLE=1 tar -cf - -C "$SEND_DIR" . "$@"; }
+send() { pc_archive "$SEND_DIR" "$@"; }
 
 # The PC side: unpack stdin and put a new build into the cache (PS_RECEIVE_BUILD in pc.sh), then run the build's
 # slot-install.ps1. Kept short: pc takes a script of at most about 12,000 characters (pc.sh).

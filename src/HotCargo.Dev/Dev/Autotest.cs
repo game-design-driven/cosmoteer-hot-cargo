@@ -550,16 +550,18 @@ public static class Autotest
         // The timeout counts game seconds while a run is active. waitforreal: the same with a timeout in real seconds.
         Commands["waitfor"] = arg => WaitForField(arg, real: false);
         Commands["waitforreal"] = arg => WaitForField(arg, real: true);
-        // openspace <station distance> [ship distance]: moves the fleet to the nearest point at least that far from every station and,
+        // openspace <station distance> [ship distance] [clear radius]: moves the fleet to the nearest point at least that far from every station and,
         // when given, from every other ship (live or in stasis, wrecks left out), clear of suns, on rings around the fleet. For tests
         // that must not depend on the start world: which faction owns a nearby station, or which patrols and raiders wait near it.
         Commands["openspace"] = arg =>
         {
             var sim = Game?.Sim ?? throw new InvalidOperationException("no game");
             var args = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (args.Length is < 1 or > 2) throw new InvalidOperationException("openspace needs: <station distance> [ship distance]");
+            if (args.Length is < 1 or > 3) throw new InvalidOperationException("openspace needs: <station distance> [ship distance] [clear radius]");
             float clearance = float.Parse(args[0], CultureInfo.InvariantCulture);
-            float shipClearance = args.Length == 2 ? float.Parse(args[1], CultureInfo.InvariantCulture) : 0f;
+            float shipClearance = args.Length >= 2 ? float.Parse(args[1], CultureInfo.InvariantCulture) : 0f;
+            float radius = args.Length == 3 ? float.Parse(args[2], CultureInfo.InvariantCulture) : 0f;
+            if (!float.IsFinite(radius) || radius < 0) throw new InvalidOperationException("openspace needs a nonnegative clear radius");
             var from = SimQueries.FleetCenter(sim) ?? throw new InvalidOperationException("no player ships");
             var stations = SimQueries.TaggedShips(sim, new("station")).Select(t => t.Location).ToList();
             var others = sim.Ships.Where(s => !s.IsHumanPlayerShip && !s.IsJunk).Select(s => s.DetWorldCenter)
@@ -569,8 +571,15 @@ public static class Autotest
                 for (int k = 0; k < 16; k++)
                 {
                     var p = from + Halfling.Geometry.Vector2.FromAngle(k * MathF.Tau / 16f) * (ring * 500f);
-                    if (stations.Any(s => s.DistanceTo(p) < clearance) || others.Any(s => s.DistanceTo(p) < shipClearance)
-                        || sim.ShouldAIAvoidLocation(p, avoid, 1000f)) continue;
+                    bool TooClose() => stations.Any(s => s.DistanceTo(p) < clearance) || others.Any(s => s.DistanceTo(p) < shipClearance)
+                        || sim.ShouldAIAvoidLocation(p, avoid, 1000f);
+                    if (TooClose()) continue;
+                    if (radius > 0)
+                    {
+                        // Reserve room for nearby spawns. The clear point can move toward a station or patrol.
+                        p = ClearSpotNear(sim, p, 0f, radius);
+                        if (TooClose()) continue;
+                    }
                     float offset = 0f;
                     foreach (var ship in sim.Ships.HumanPlayerSignificantShips.ToList())
                     {

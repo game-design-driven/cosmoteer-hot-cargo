@@ -21,6 +21,7 @@ cat > "$T/client-start" <<'EOF'
 10:00:00.000 INFO AUTOTEST MP game 1: start
 10:00:00.001 INFO MPHASH game=1 tick=1 all=abc
 10:00:01.100 INFO AUTOTEST line 0: follow
+10:00:01.200 INFO MP STALL 10.1 s
 EOF
 
 # A crash in step s2: neither machine logs AUTOTEST DONE.
@@ -32,6 +33,8 @@ has "$out" "== result: FAIL: missing step result: s2; host did not finish; clien
 has "$out" "   host: did not finish; last script line: line 7: waitfor x == 1 60" crash
 has "$out" "   host exception: 10:00:02.000 INFO System.ArgumentOutOfRangeException: quantity" crash
 has "$out" "   client: did not finish; last script line: line 0: follow" crash
+
+has "$out" "   client stall: 10:00:01.200 INFO MP STALL 10.1 s" crash
 
 # Both machines finish.
 { cat "$T/host-start"; printf '%s\n' "10:00:03.000 INFO AUTOTEST STEP RESULT s2 PASS" "10:00:03.100 INFO AUTOTEST STEPS passed=2 failed=0" "10:00:03.200 INFO AUTOTEST DONE"; } > "$T/host"
@@ -57,10 +60,23 @@ sed 's/ships=abc/ships=def/' "$T/client" > "$T/bad"
 reject "$T/host" "$T/bad" "start world differs"
 { cat "$T/client"; echo "10:00:03.350 ERROR MP OUT OF SYNC at sim tick 42, input tick 42, game=1"; } > "$T/bad"
 reject "$T/host" "$T/bad" "desync"
+reject "$T/host" "$T/bad" "desync in game 1 at sim tick 42, step s2"
 sed '/MPHASH/d' "$T/client" > "$T/bad"
 reject "$T/host" "$T/bad" "no common state hash"
 sed 's/all=abc/all=def/' "$T/client" > "$T/bad"
 reject "$T/host" "$T/bad" "state differs"
+for side in host client; do
+  { cat "$T/$side"
+    echo "INFO MP ship Old id=abc game=1 input=2 junk=True"
+    echo "INFO MP ship Courier id=abc game=2 input=4 junk=False"
+    echo "INFO MPHASHTRAIL game=2 input=4 sim=4 ships=$side"
+    echo "INFO MPHASHSHIPS game=2 input=4 abc:$side"
+  } > "$T/$side-split"
+done
+out="$(scripts/coop-report.sh "$T/host-split" "$T/client-split")" && fail "a split with clean step totals passed"
+has "$out" "integrity hash trail differs" split
+for side in host client; do has "$out" "$side birth: INFO MP ship Courier id=abc game=2 input=4 junk=False" split; done
+[[ "$out" != *"MP ship Old"* ]] || fail "reported birth from another game"
 echo "test-coop-report: ok"
 
 # A clean report cannot override a failed process. Run the real pair launcher with stand-in games.

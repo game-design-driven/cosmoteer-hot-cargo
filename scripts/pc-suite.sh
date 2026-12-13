@@ -11,7 +11,7 @@
 # Without a suite id, wait and stop take the newest suite of this worktree.
 # A test is a name ("tech-start"), a co-op session ("mp:coop-core"; "mp3:coop-core" with 3 players, mp<N>: with N), or the
 # path of a script file with the same prefixes ("mp:some/dir/session.txt"). <timeout> is the seconds for one test: a
-# single-player test also reads its "# timeout: N" line, and a co-op session gets twice the seconds plus 200 (its waits count
+# single-player test reserves all direct waits plus 60 s and honors a longer "# timeout: N", and a co-op session gets twice the seconds plus 200 (its waits count
 # game seconds, and a loaded PC runs the sim slower); PC_SUITE_COOP_TIMEOUT sets the seconds of a session.
 # - start takes the suite's test slots on this Mac (the slot locks of autotest-lib.sh): the slots that are free now, at least
 #   as many as its largest test needs. The suite keeps them until it ends. The locks then name the suite, not a process
@@ -88,6 +88,7 @@ start() {
   run_dir="$LOG_DIR/run-$stamp-$$"
   send="$run_dir/send"
   mkdir -p "$send/jobs"
+  test_revision "$run_dir"
 
   # The jobs: co-op sessions first. Two slots free up together when a session ends, so the next session fits at once, and
   # single-player tests that take every freed slot cannot starve the sessions.
@@ -97,7 +98,7 @@ start() {
     [[ -n "${file:-}" ]] || { rm -rf "$run_dir"; exit 2; }
     [[ " ${jobs[*]:-} " != *" $tag "* ]] || { echo "pc-suite: test $item is in the list twice" >&2; rm -rf "$run_dir"; exit 2; }
     if [[ "$players" -eq 1 ]]; then
-      t="$(test_timeout "$file" "$timeout")" || exit 2
+      t="$(single_timeout "$file" "$timeout")" || exit 2
       { echo "telename $name"; speed_line "$file"; cat "$file"; } > "$send/jobs/$tag.host.txt"
     else
       t="$(test_timeout "$file" "$timeout")" || exit 2
@@ -128,17 +129,18 @@ start() {
   read -r -a pool <<<"$(take_slots "$need")"
   while (( ${#pool[@]} < total )) && s="$(take_one_slot "$(( $(date +%s) + 2 ))")"; do pool+=("$s"); done
 
-  # The longest time that the suite can take: every job at its timeout, plus 150 s for each start and end.
-  local work=0 deadline min_free="${HOT_CARGO_MIN_FREE_GB:-3}"
-  while read -r tag players t _; do work=$((work + t + 150 * players)); done < "$run_dir/jobs.txt"
+  # The longest time that the suite can take: every job at its timeout, plus the startup budget and deployment and teardown per slot.
+  local startup=150 work=0 deadline min_free="${HOT_CARGO_MIN_FREE_GB:-3}"
+  while read -r tag players t _; do work=$((work + t + startup + 150 * players)); done < "$run_dir/jobs.txt"
   deadline=$((work + 600))
   {
+    echo "set startup $startup"
     echo "set hash $hash"; echo "set slots $(IFS=,; echo "${pool[*]}")"; echo "set deadline $deadline"
     echo "set whilePlaying ${HOT_CARGO_SLOTS_WHILE_PLAYING:-4}"; echo "set minFreeGB $min_free"
     while read -r tag players t _; do echo "job $tag $players $t"; done < "$run_dir/jobs.txt"
   } > "$send/suite.txt"
   { echo "$PS_PATHS_BODY"; echo '$startGame = {'"$PS_START"'}'; } > "$send/paths.ps1"
-  cp scripts/pc-suite.ps1 "$send/"
+  cp scripts/pc-suite.ps1 scripts/pc-deadline.ps1 "$send/" || exit 1
 
   # One PC call: unpack the suite folder, put the build into the cache, start the runner. A second call with the same id
   # only confirms the start, so a call whose answer got lost is safe to repeat.
@@ -151,7 +153,7 @@ Get-ChildItem (Split-Path $suite) -Directory | Where-Object { $_.LastWriteTime -
 Start-Process powershell -WindowStyle Hidden -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ([char]34 + (Join-Path $suite "pc-suite.ps1") + [char]34), "-Suite", ([char]34 + $suite + [char]34))
 for ($i = 0; $i -lt 30 -and -not (Test-Path (Join-Path $suite "started")); $i++) { Start-Sleep -Milliseconds 500 }
 if (Test-Path (Join-Path $suite "started")) { "SUITE_STARTED " + $cacheState } else { throw "the suite runner did not start" }'
-  send_tar() { COPYFILE_DISABLE=1 tar -cf - -C "$send" . "$@"; }
+  send_tar() { pc_archive "$send" "$@"; }
   for try in 1 2 3; do
     rc=0
     out="$(send_tar | suite_call "$ps")" || rc=$?
@@ -189,23 +191,23 @@ if (Test-Path (Join-Path $suite "started")) { "SUITE_STARTED " + $cacheState } e
 
 # The lines of a single-player job for <run dir>/<name>.out, and its verdict in VERDICT. Ported from the old autotest.sh.
 collect_single() {
-  local tag="$1" name="$2" slots="$3" raw="$4" log
+  local tag="$1" name="$2" slots="$3" raw="$4" reason="$5" log
   VERDICT=FAIL
   log="$LOG_DIR/$name.$(date +%Y%m%d-%H%M%S).$slots.log"
   cat "$raw/$tag.1.deploy.log" "$raw/$tag.1.host.log" > "$log" 2>/dev/null
   echo "== $name: slot $slots, log $log"
   echo "== timing $name $(cat "$raw/$tag.1.timing" 2>/dev/null)" | tee -a "$log"
-  if log_passed < "$log" && grep -qF "telename $name" "$log"; then
+  if [[ -z "$reason" ]] && log_passed < "$log" && grep -qF "telename $name" "$log"; then
     echo "== AUTOTEST OK $name (slot $slots)"; VERDICT=PASS; return
   fi
-  echo "== AUTOTEST FAILED $name (log $log)"
+  echo "== AUTOTEST FAILED $name (log $log)${reason:+: $reason}"
   if [[ -f "$raw/$tag.1.host.vanilla.log" ]]; then { echo; echo "=== vanilla game log"; cat "$raw/$tag.1.host.vanilla.log"; } >> "$log"; fi
   failure_lines "$log"
 }
 
 # The same for a co-op session: the verdict comes from scripts/coop-report.sh. Ported from the old autotest-mp.sh.
 collect_coop() {
-  local tag="$1" name="$2" slots="$3" raw="$4" i log host client report_rc=0 roles=()
+  local tag="$1" name="$2" slots="$3" raw="$4" reason="$5" i log host client report_rc=0 roles=()
   VERDICT=FAIL
   IFS=- read -r -a roles <<<"$slots"
   host="$raw/$tag.1.host.log"
@@ -214,6 +216,7 @@ collect_coop() {
     for ((i = 1; i < ${#roles[@]}; i++)); do echo "=== client (${roles[i]})"; cat "$raw/$tag.1.client$i.log" 2>/dev/null; done; } > "$log"
   echo "== timing $tag $(cat "$raw/$tag.1.timing" 2>/dev/null)" | tee -a "$log"
   echo "== $tag: log $log"
+  if [[ -n "$reason" ]]; then echo "== result: FAIL: $reason"; report_rc=1; fi
   # Each log must be this run's own (first script line "telename <session>.<side>").
   if ! grep -qF "telename $name.host" "$host" 2>/dev/null; then
     echo "== result: FAIL: no host log of this run (the start failed)"; report_rc=1
@@ -262,8 +265,8 @@ Get-ChildItem $r | Where-Object { $_.Name.StartsWith("'"$tag"'.") } | Sort-Objec
     elif [[ "$attempts" != 1 || ${#assigned[@]} -ne "$players" ]]; then
       VERDICT=FAIL
       echo "== AUTOTEST FAILED $item: invalid result ($attempts attempts, $slots for $players players)"
-    elif [[ "$players" -eq 1 ]]; then collect_single "$tag" "$name" "$slots" "$raw"
-    else collect_coop "$tag" "$name" "$slots" "$raw"; fi
+    elif [[ "$players" -eq 1 ]]; then collect_single "$tag" "$name" "$slots" "$raw" "$reason"
+    else collect_coop "$tag" "$name" "$slots" "$raw" "$reason"; fi
     echo "$VERDICT" > "$run_dir/verdict-$tag"
   } > "$run_dir/$item.out" 2>&1
   rm -rf "$raw"
@@ -351,6 +354,9 @@ Get-ChildItem (Join-Path $s "results") -Filter "*.done" -ErrorAction SilentlyCon
 
   local failed t expected=()
   while read -r tag _ _ item _; do expected+=("$item"); done < "$run_dir/jobs.txt"
+  if [[ -f "$run_dir/revision.txt" ]]; then
+    record_history "$run_dir" pc "${expected[@]}"
+  fi
   failed="$(grep '^FAIL ' "$run_dir/summary.txt" | cut -d' ' -f2- | tr '\n' ' ')"
   if [[ "$(cat "$run_dir/ended")" == "done" ]] && suite_passed "$run_dir/summary.txt" "${expected[@]}"; then
     echo "== all $(grep -c . "$run_dir/summary.txt") autotests passed ($run_dir)"

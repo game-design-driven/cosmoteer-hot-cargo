@@ -97,9 +97,10 @@ jobs:
       - run: python3 tools/coop-script-lint.py --check-self
       - run: python3 tools/coop-script-lint.py
       - run: python3 tools/area-deps.py
-      - run: python3 -m unittest tools/test_gen_catalog_docs.py
+      - run: python3 -m unittest tools/test_gen_catalog_docs.py tools/test_history_report.py
       - run: python3 tools/gen-catalog-docs.py --check
       - run: scripts/test-pc-suite.sh
+      - run: pwsh -NoProfile -File scripts/test-pc-deadline.ps1
       - run: scripts/test-ci-shards.sh
       - uses: actions/checkout@v7.0.1
         with:

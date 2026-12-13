@@ -26,10 +26,17 @@ mp_sync
 waitfor scav_wreck_parts > 0 60
 waitfor scav_wreck_seen == 1 60
 on 1 waitfor scav_wreck_seen == 1 60
+# Both peers must start without an eligible target. Old cargo used to bypass this cooldown.
+expect auto_wreck_removed == 0
+expect scav_target == 0
+on 1 expect scav_target == 0
 waitfor scav_target > 0 300
 expect scav_idle == 1
 waitfor scav_cargo > 0 400
 on 1 waitfor scav_cargo > 0 60
+# The first cargo can be loose steel. Keep scavenging until both peers see the wreck change.
+waitfor auto_wreck_removed > 0 120
+on 1 waitfor auto_wreck_removed > 0 60
 mp scav_set FullFraction 0.01
 waitfor scav_sold > 0 300
 on 1 waitfor scav_sold > 0 60

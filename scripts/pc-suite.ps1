@@ -7,25 +7,26 @@
 # - a worker (-Suite <folder> -Job <tag> -Slots t1,t2): runs one job: installs the build and the script in its slots, starts
 #   the games, waits for the end, stops the games and copies the logs.
 # The suite folder (written by pc-suite.sh start):
-#   suite.txt      "set <key> <value>" lines (hash, slots, deadline, whilePlaying, minFreeGB) and one
+#   suite.txt      "set <key> <value>" lines (hash, slots, startup, deadline, whilePlaying, minFreeGB) and one
 #                  "job <tag> <players> <timeout seconds>" line for each job, in the order that they start
 #   jobs\<tag>.host.txt, jobs\<tag>.client.txt   the game scripts; "{PORT}" becomes 35870 + the host slot number
 #   paths.ps1      PS_PATHS_BODY and PS_START of scripts/pc.sh: the variables and functions of one slot
 # It writes:
 #   started        the scheduler's process id
 #   results\<tag>.<attempt>.<role>.log, .vanilla.log, .deploy.log, .timing   role: host, client1, client2, ...
-#   results\<tag>.done   "attempts=<n> slots=<t1-t2>", written last: the job's files are complete
+#   results\<tag>.done   "attempts=<n> slots=<t1-t2> reason=<timeout or empty>", written last: the job's files are complete
 #   done           the end state: done, stopped or deadline
 #   runner.log     what the scheduler did
 # The verdict (pass, fail, co-op report) is made on the Mac from the logs.
 param([Parameter(Mandatory = $true)][string]$Suite, [string]$Job = "", [string]$Slots = "")
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $Suite "pc-deadline.ps1")
 $settings = @{}; $jobs = @()
 foreach ($line in Get-Content (Join-Path $Suite "suite.txt")) {
   $f = $line.Split(" ")
   if ($f[0] -eq "set" -and $f.Count -eq 3) { $settings[$f[1]] = $f[2] }
-  elseif ($f[0] -eq "job" -and $f.Count -eq 4) { $jobs += [pscustomobject]@{ Tag = $f[1]; Players = [int]$f[2]; Timeout = [int]$f[3] } }
+  elseif ($f[0] -eq "job" -and $f.Count -eq 4) { $jobs += [pscustomobject]@{ Tag = $f[1]; Players = [int]$f[2]; Timeout = [int]$f[3]; Reason = "" } }
   elseif ($line.Trim()) { throw "bad line in suite.txt: $line" }
 }
 function Need([string]$key) { if (-not $settings.ContainsKey($key)) { throw "suite.txt has no '$key'" }; $settings[$key] }
@@ -104,12 +105,29 @@ function Invoke-Test($job, [string[]]$slots, [int]$queuedSeconds) {
   if (Start-Slot $slots[0] (& $scriptOf 0) $deployLog) { $started += 0 }
   $tDeployed = Get-Date; $tFirstLine = $null; $log = ""
   # A single-player test has no client to wait for.
-  $clientsStarted = $slots.Count -eq 1; $dones = 0
-  $deadline = $tDeployed.AddSeconds($job.Timeout)
-  while ($started.Count -gt 0 -and (Get-Date) -lt $deadline) {
+  $clientsStarted = $slots.Count -eq 1
+  $deadline = $tDeployed.AddSeconds([int](Need "startup"))
+  while ($started.Count -gt 0) {
     Start-Sleep -Seconds 3
+    $pollStart = Get-Date
     $log = Read-SlotLog $slots[0]; $hostRuns = Test-SlotRuns $slots[0]
-    if (-not $tFirstLine -and $log.Contains("AUTOTEST line")) { $tFirstLine = Get-Date }
+    # Polls can straddle a deadline. Judge the log event itself, including each client at the script deadline.
+    if (-not $tFirstLine) {
+      $tFirstLine = Get-ScriptTime $log "line" $tDeployed
+      if ($tFirstLine -and $tFirstLine -le $deadline) {
+        $deadline = $tFirstLine.AddSeconds($job.Timeout)
+      } elseif ($tFirstLine -or $pollStart -ge $deadline) {
+        $job.Reason = "startup-timeout"
+        break
+      }
+    }
+    if ($tFirstLine -and (Get-Date) -ge $deadline) {
+      foreach ($slot in $slots) {
+        $done = Get-ScriptTime (Read-SlotLog $slot) "DONE" $tFirstLine
+        if (-not $done -or $done -gt $deadline) { $job.Reason = "script-timeout"; break }
+      }
+      break
+    }
     if (-not $clientsStarted) {
       # The clients join when the host log shows "AUTOTEST hosting".
       if ($log.Contains("AUTOTEST hosting")) {
@@ -122,8 +140,8 @@ function Invoke-Test($job, [string[]]$slots, [int]$queuedSeconds) {
     $anyRuns = $hostRuns
     for ($i = 1; $i -lt $slots.Count; $i++) { if (Test-SlotRuns $slots[$i]) { $anyRuns = $true } }
     if (-not $anyRuns) { break }
-    # A single-player game that logged AUTOTEST DONE gets one more poll to exit by itself.
-    if ($slots.Count -eq 1 -and $log.Contains("AUTOTEST DONE")) { $dones++; if ($dones -ge 2) { break } }
+    # A single-player game that logged AUTOTEST DONE gets three seconds to exit by itself.
+    if ($slots.Count -eq 1 -and $log.Contains("AUTOTEST DONE")) { Start-Sleep -Seconds 3; break }
   }
   $tEnd = Get-Date
   foreach ($slot in $slots) { Stop-Slot $slot }
@@ -149,7 +167,7 @@ function Invoke-Job([string]$tag, [string[]]$slots) {
   try {
     Invoke-Test $job $slots $queued
   } finally { foreach ($slot in $slots) { Stop-Slot $slot } }
-  Write-JobDone $tag ("attempts=1 slots=" + ($slots -join "-"))
+  Write-JobDone $tag ("attempts=1 slots=" + ($slots -join "-") + " reason=" + $job.Reason)
 }
 
 function Invoke-Suite {

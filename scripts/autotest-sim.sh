@@ -2,6 +2,7 @@
 # Run autotests in the headless sim host (tools/headless-sim) on this machine (macOS or Linux, also in CI), in parallel,
 # and print a summary.
 # Usage: autotest-sim.sh [--mp] [timeout-per-test] [test ...]   (the first non-flag argument is the timeout only when it is a number)
+# - Single-player runs reserve direct waits plus 60 s and honor a longer "# timeout: N".
 # - --mp: every non-PC co-op session (mp:<session>).
 # - No test names: every tests/autotest/*.txt. Co-op sessions run with their names (mp:<session>, scripts/autotest-sim-mp.sh):
 #   two processes on 127.0.0.1 with the real-time clock. A session takes 2 slots and has no retry (its steps report on their own).
@@ -44,6 +45,7 @@ fi
 prune_all_test_output
 RUN_DIR="$LOG_DIR/run-sim-$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -p "$RUN_DIR"
+test_revision "$RUN_DIR"
 SUITE_START=$SECONDS
 STAGE="$RUN_DIR/stage"
 # The stage is a copy of the mod (about 7 MB); the logs stay.
@@ -64,18 +66,19 @@ run_mp() {
 
 # One run. Prints the log path; returns 0 on a pass.
 run_once() {
-  local name="$1" log save lock rc=0 t0=$SECONDS me=$BASHPID t
-  t="$(test_timeout "tests/autotest/$name.txt" "$TIMEOUT")" || return 1
+  local name="$1" log save lock rc=0 t0 me=$BASHPID t
+  t="$(single_timeout "tests/autotest/$name.txt" "$TIMEOUT")" || return 1
   # $me: this run's process. Inside "$(...)" $BASHPID is the short-lived substitution subshell (see run_mp).
   lock="$(take_sim_slots "$me" 1)" || { echo "FAIL $1 (no Mac sim slot)"; return 1; }
+  t0=$SECONDS
   log="$LOG_DIR/$name.$(date +%Y%m%d-%H%M%S).$$.sim.log"
   save="$(mktemp -d)"
   { echo "telename $name"; speed_line "tests/autotest/$name.txt"; cat "tests/autotest/$name.txt"; } > "$save/script.txt"
   SIM_STAGE="$STAGE" SIM_SAVE="$save" timeout "$t" tools/headless-sim/run.sh autotest "$save/script.txt" > "$log" 2>&1 || rc=$?
   rm -rf "$lock"
   { echo; echo "=== hot_cargo_log.txt"; cat "$save/Mods/hot_cargo/csharp/hot_cargo_log.txt" 2>/dev/null; } >> "$log"
-  [[ $rc -eq 124 ]] && echo "== timeout after $t s" >> "$log"
-  echo "== timing $name total=$((SECONDS - t0))" >> "$log"
+  [[ $rc -eq 124 ]] && echo "== timeout after $t s" | tee -a "$RUN_DIR/$name.out" >> "$log"
+  echo "== timing $name total=$((SECONDS - t0))" | tee -a "$RUN_DIR/$name.out" >> "$log"
   rm -rf "$save"
   echo "$log"
   [[ $rc -eq 0 ]] && log_passed < "$log" && grep -qF "telename $name" "$log"
@@ -88,7 +91,7 @@ run_test() {
     return
   fi
   if log="$(run_once "$name")"; then echo "PASS $name"; return; fi
-  { echo "== AUTOTEST FAILED $name (log $log)"; failure_lines "$log"; } > "$RUN_DIR/$name.out"
+  { echo "== AUTOTEST FAILED $name (log $log)"; failure_lines "$log"; } >> "$RUN_DIR/$name.out"
   echo "FAIL $name"
 }
 
@@ -101,6 +104,7 @@ run_test() {
   wait
 } | tee "$RUN_DIR/summary.txt" || exit 1
 
+record_history "$RUN_DIR" "sim-$(uname -s)" "${TESTS[@]}"
 FAILED="$(grep '^FAIL ' "$RUN_DIR/summary.txt" | cut -d' ' -f2- | tr '\n' ' ')"
 echo "== $(grep -c . "$RUN_DIR/summary.txt") tests, $JOBS parallel, wall $((SECONDS - SUITE_START)) s ($RUN_DIR)"
 if suite_passed "$RUN_DIR/summary.txt" "${TESTS[@]}"; then echo "== all passed in the sim"; exit 0; fi
