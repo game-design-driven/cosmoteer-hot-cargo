@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 sessions=(coop-scavenge coop-tech-left coop-economy-trade coop-telemetry)
-singles=(missions-withdraw core-reload events-ship-pages ai-learn shipai-formation ui-rows-fit)
+singles=(missions-withdraw core-reload onboarding-hints events-ship-pages ai-learn shipai-formation ui-rows-fit)
 tests=()
 for session in "${sessions[@]}"; do tests+=("mp:$session"); done
 tests+=("${singles[@]}")
