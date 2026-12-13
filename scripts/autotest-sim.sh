@@ -45,7 +45,7 @@ fi
 prune_all_test_output
 RUN_DIR="$LOG_DIR/run-sim-$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -p "$RUN_DIR"
-test_revision "$RUN_DIR"
+test_revision "$RUN_DIR" "$TIMEOUT" "${TESTS[@]}" || exit 1
 SUITE_START=$SECONDS
 STAGE="$RUN_DIR/stage"
 # The stage is a copy of the mod (about 7 MB); the logs stay.

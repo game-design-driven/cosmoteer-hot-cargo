@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Cosmoteer.Game.Gui;
 using Halfling.Gui;
 
@@ -13,7 +14,8 @@ static class HudStack
 {
     // The spacing of the vanilla tool button row (ShipGui: WidgetPadding and BorderPadding 10), so a widget lines up with its buttons.
     const float Gap = 10f;
-    static readonly HashSet<Widget> Ours = [];
+    // Button handlers capture their game. Membership must not keep a closed game alive.
+    static readonly ConditionalWeakTable<Widget, object> Ours = new();
 
     /// <summary>
     /// Adds a Hot Cargo widget to the vanilla indicator blockers, so ship markers move off it as they do off vanilla panels. The stack
@@ -22,7 +24,7 @@ static class HudStack
     internal static void Register(GameGui gui, Widget widget)
     {
         gui.IndicatorBlockers.Add(widget);
-        Ours.Add(widget);
+        Ours.GetOrCreateValue(widget);
     }
 
     /// <summary>Widgets anchored bottom-left: X and Y count from the bottom-left corner of the root, Y up is negative.</summary>
@@ -59,11 +61,11 @@ static class HudStack
     internal static string Report(GameGui gui, Widget widget)
     {
         var me = Box(widget);
-        var covers = gui.IndicatorBlockers.Concat(gui.FloatingWindows.Children).Where(w => !Ours.Contains(w) && Shown(w) && Box(w).Overlaps(me)).Select(w => $"{w.GetType().Name} {Box(w)}");
+        var covers = gui.IndicatorBlockers.Concat(gui.FloatingWindows.Children).Where(w => !Ours.TryGetValue(w, out _) && Shown(w) && Box(w).Overlaps(me)).Select(w => $"{w.GetType().Name} {Box(w)}");
         return $"{me} on screen {Box(gui.RootWidget)}: active {widget.IsActive}, covered by [{string.Join(", ", covers)}]";
     }
 
-    static IEnumerable<HudBox> Panels(GameGui gui) => gui.IndicatorBlockers.Where(w => !Ours.Contains(w) && Shown(w)).Select(Box);
+    static IEnumerable<HudBox> Panels(GameGui gui) => gui.IndicatorBlockers.Where(w => !Ours.TryGetValue(w, out _) && Shown(w)).Select(Box);
 
     static IEnumerable<HudBox> Windows(GameGui gui) => gui.FloatingWindows.Children.Where(Shown).Select(Box);
 

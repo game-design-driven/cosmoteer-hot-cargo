@@ -206,10 +206,11 @@ internal static class MissionMarkers
     static void SweepWithdrawn(Run run, SimRoot sim)
     {
         if (Withdrawn.Count == 0) return;
-        var gone = Withdrawn.Distinct().ToList();
+        // Mission IDs are unique only within one MissionList. A different offer can reuse a withdrawn ID.
+        var gone = Withdrawn.Distinct<Mission>(ReferenceEqualityComparer.Instance).ToList();
         Withdrawn.Clear();
-        var offered = Contracts.ContractBook.Offers(sim).Select(o => o.Mission.MissionID).ToHashSet();
-        foreach (var m in gone.Where(m => !run.Mode.Missions.ContainsMission(m) && !offered.Contains(m.MissionID)).OrderBy(m => m.MissionID))
+        var offered = Contracts.ContractBook.Offers(sim).Select(o => o.Mission).ToHashSet(ReferenceEqualityComparer.Instance);
+        foreach (var m in gone.Where(m => !run.Mode.Missions.ContainsMission(m) && !offered.Contains(m)).OrderBy(m => m.MissionID))
         {
             Log.Info($"mission {m.MetatypeID} {m.MissionID}: offer withdrawn (expired {m.CheckExpired()})");
             RemoveOf(run, sim, m, "offer withdrawn");
@@ -290,8 +291,8 @@ internal static class MissionMarkers
     internal static void RemoveOf(Run run, SimRoot sim, Mission m, string why)
     {
         // Object IDs belong to one system: a marker of a mission in another system is not in this sim, so nothing goes.
-        var others = run.Mode.Missions.Where(o => o.MissionID != m.MissionID && o.Completion == CompletionState.InProgress)
-            .Concat(Contracts.ContractBook.Offers(sim).Select(o => o.Mission).Where(o => o.MissionID != m.MissionID))
+        var others = run.Mode.Missions.Where(o => !ReferenceEquals(o, m) && o.Completion == CompletionState.InProgress)
+            .Concat(Contracts.ContractBook.Offers(sim).Select(o => o.Mission).Where(o => !ReferenceEquals(o, m)))
             .SelectMany(Of).ToHashSet();
         var world = WorldOf(m);
         foreach (var (id, own) in Objectives(m).SelectMany(Named).Concat(RingOf(m).Select(r => (r, false))).OrderByDescending(n => n.Item2).DistinctBy(n => n.Item1))

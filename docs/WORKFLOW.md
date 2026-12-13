@@ -103,6 +103,24 @@ Hot Cargo:
 - `scripts/ci-test-set.sh` (the set), `scripts/ci-change-kind.sh` (the kind of change), `scripts/ci-sim-tests.sh` (one shard), `.github/workflows/full-suite-trigger.yml` (the full suite after merges). The rules: `CONTRIBUTING.md`, Git.
 - Game files for CI come from a private repository through a read-only deploy key. They never go into a cache or an artifact (`check.yml`, header).
 
+## Ownership and evidence
+
+Run `scripts/agent-watch.sh` from the checkout you plan to edit. The ownership report compares each local worktree with the local upstream tip. Refresh the tip before assigning work. It counts committed and local paths, including renames. A shared path needs review. Identical upstream changes are ignored. The slot count comes from the same reservations as the test runners. Only a runner can acquire a slot.
+
+| State | Start or resume | Effect on results |
+|---|---|---|
+| Worktree overlap | Identify the writer and queue any overlapping edits | No test starts from the report |
+| PC suite active or disconnected | Resume the existing wait by ID | The original inputs stay with the suite |
+| Suite collected | Read the saved results | A second wait does not add a sample |
+| Abnormal stop or incomplete set | Inspect the original evidence | Block the merge and exclude timings |
+| Replay of a clean tracked suite | Verify revision and script hashes before execution | Keep separate from first attempts |
+| Dirty, external, pre-staged or old inputs | Inspect logs and recover the exact source manually | Automatic replay refuses mismatched inputs |
+| Scheduled stress | Run the selected cases once with a fresh jitter seed | Never satisfy or suppress a full suite |
+
+CI runs the stress set twice daily at 02:43 and 14:43 UTC. The Linux runner varies single-player frame timing. Co-op keeps real time. The stress set runs in one shard under the normal slot limit. The full suite and merge queue retain their existing test sets.
+
+CI keeps compact first results for 90 days and raw logs for seven. The reliability job compares up to 30 first-attempt shard archives from the latest 100 repository artifacts. The report groups jittered single-player samples together. The record keeps the actual seed. A slowdown needs three earlier passes and three recent passes, a median increase of at least 20 percent and at least two seconds. A mix of passes and failures can also mean that a bug was fixed between revisions. Check the linked evidence before diagnosing a flake.
+
 ## Flakes and failures
 
 The PR owner follows `hot-cargo-pr-flow`. The coordinator assigns one owner across PRs for a shared failure. The watch only reports state. Compare first results with `uv run tools/test_history.py`. Pass directories of downloaded CI logs to compare shards. A repeated wait reads the same result.

@@ -29,6 +29,8 @@ echo "== shard $SHARD of $SHARDS: ${MINE[*]:-none}"
 (( ${#MINE[@]} > 0 )) || { echo "empty CI shard" >&2; exit 1; }
 OUT="$(mktemp)" || exit 1
 trap 'rm -f "$OUT"' EXIT
+# Merge queue refs end in pr-N-<sha>. Keep the source run link even when the ref is not a PR.
+if [[ "${GITHUB_REF_NAME:-}" =~ /pr-([0-9]+)- ]]; then export CI_PR="${BASH_REMATCH[1]}"; fi
 CI_SHARD="$SHARD" scripts/autotest-sim.sh "$TIMEOUT" "${MINE[@]}" 2>&1 | tee "$OUT"
 RC=$?
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then

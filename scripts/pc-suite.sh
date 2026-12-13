@@ -88,7 +88,7 @@ start() {
   run_dir="$LOG_DIR/run-$stamp-$$"
   send="$run_dir/send"
   mkdir -p "$send/jobs"
-  test_revision "$run_dir"
+  test_revision "$run_dir" "$timeout" "$@" || exit 1
 
   # The jobs: co-op sessions first. Two slots free up together when a session ends, so the next session fits at once, and
   # single-player tests that take every freed slot cannot starve the sessions.

@@ -10,7 +10,7 @@ The whole workflow and which parts are generic: `docs/WORKFLOW.md`. Each rule be
 ## Watch the agents
 
 - For the whole state (main, the queue, open PRs, releases, installs, the player hold, disk), run `scripts/status.sh` (`hot-cargo-status`).
-- Run `scripts/agent-watch.sh` from the `main` worktree, by hand or from a scheduled check. It prints one line for each agent worktree, and the count of held test slots and the main-slot lock. Its header names the columns.
+- Run `scripts/agent-watch.sh` from the working checkout, by hand or from a scheduled check. It prints one line for each agent worktree, and the count of held test slots and the main-slot lock. The report marks paths shared with this checkout and shows the free slot count. For a machine-readable exit code, use `uv run tools/ownership.py --fail-on-overlap`. Exit 1 means this checkout overlaps. Exit 2 means the report failed.
 - Signs that an agent needs a message:
   - No commit for a long time, with no running tests.
   - Commits that are not pushed (ahead).

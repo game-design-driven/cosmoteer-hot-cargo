@@ -31,7 +31,7 @@ namespace HotCargo.Ux;
 static class LowSupplies
 {
     /// <summary>Supply state per ship and resource: true after an alert, until the supply is above the low fraction again.</summary>
-    static readonly Dictionary<(Ship Ship, ID<ResourceRules> Resource), bool> Alerted = [];
+    static readonly Dictionary<(Ship Ship, ID<ResourceRules> Resource), bool> Alerted = []; // static-state: cleared when the sim changes
     static SimRoot? _sim;
     static double _nextPoll;
 

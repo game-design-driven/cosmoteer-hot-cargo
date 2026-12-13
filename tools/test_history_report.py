@@ -39,6 +39,22 @@ class HistoryTest(unittest.TestCase):
             "c": {"seconds": None, "failure": "missing result"},
         })
         self.assertIn("suite.history.txt ended as dead", self.report())
+        self.assertIn("pc a 1/1 - - 1x script-timeout", self.report())
+
+    def test_incomplete_results_exclude_every_timing(self):
+        (self.root / "a.out").write_text("== timing a total=99\n")
+        self.record("sim-Linux", "suite", "PASS a\n", "a", "b")
+        self.assertEqual(self.report()[1:], [
+            "sim-Linux a 0/1 - - ",
+            "sim-Linux b 1/1 - - 1x missing result",
+        ])
+
+    def test_zero_attempt_worker_invalidates_suite_timings(self):
+        (self.root / "ended").write_text("done\n")
+        (self.root / "a.out").write_text("== timing a total=99\n")
+        (self.root / "b.out").write_text("== AUTOTEST FAILED b: it did not run (worker-crashed; slots t1)\n")
+        self.record("pc", "suite", "PASS a\nFAIL b\n", "a", "b")
+        self.assertEqual(self.report()[1:], ["pc a 0/1 - - ", "pc b 1/1 - - 1x worker-crashed"])
 
     def test_sim_artifacts(self):
         for i in range(1, 4):
@@ -46,6 +62,13 @@ class HistoryTest(unittest.TestCase):
             self.record("sim-Linux", str(i), ("PASS" if i == 1 else "FAIL") + " mp:x\n", "mp:x")
         shutil.copy(self.root / "2.history.txt", self.root / "copy.history.txt")
         self.assertEqual(self.report()[1:], ["sim-Linux mp:x 2/3 2 3 2x FAIL sale"])
+
+    def test_first_results(self):
+        self.record("sim-Linux", "22-1-shard", "FAIL a\n", "a")
+        self.record("sim-Linux", "22-2-shard", "PASS a\n", "a")
+        (self.root / "inputs.txt").write_text(json.dumps({"replay_of": "22-1-shard"}))
+        self.record("sim-Linux", "manual", "PASS a\n", "a")
+        self.assertEqual(self.report()[1:], ["sim-Linux a 1/1 - - 1x no failure detail"])
 
     def test_worker_failures(self):
         prefix = "== AUTOTEST FAILED mp:name: "

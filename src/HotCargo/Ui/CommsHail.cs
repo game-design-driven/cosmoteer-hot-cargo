@@ -122,7 +122,7 @@ public static class CommsHail
     public static Func<Run, string, string?, ICommsSharedPanel>? CreateSharedPanel;
 
     /// <summary>Slider values by callee and slider key. Local UI state, never saved and never sent except inside an input.</summary>
-    static readonly Dictionary<(ObjectID, string), int> Values = new();
+    static readonly Dictionary<(ObjectID, string), int> Values = new(); // static-state: local choices cleared on game start
     static readonly ConditionalWeakTable<CommDialogueTab, OptionRows> Rows = new();
 
     /// <summary>Layout check (autotests): option rows of open comms pages whose text spills out of its box (OptionRows.Overflowing).</summary>
@@ -150,7 +150,13 @@ public static class CommsHail
     /// never saved and never sent: the page's choices still go through the shared choice input.
     /// Limit: a player who listens in on a hail (section 47) sees the speaker's normal page, not the opened one.
     /// </summary>
-    static readonly Dictionary<ObjectID, IHailProvider> Opened = new();
+    static readonly Dictionary<ObjectID, IHailProvider> Opened = new(); // static-state: local choices cleared on game start
+
+    internal static void Reset()
+    {
+        Values.Clear();
+        Opened.Clear();
+    }
 
     /// <summary>Shows only this provider's part on the callee's page, until <see cref="CloseOwnPage"/> or until it has no options.</summary>
     public static void OpenOwnPage(Ship callee, IHailProvider provider) => Opened[callee.UniqueID] = provider;

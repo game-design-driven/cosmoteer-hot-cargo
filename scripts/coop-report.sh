@@ -142,6 +142,7 @@ if [[ -n "$ERRORS" ]]; then REASONS+=("errors"); head -5 <<<"$ERRORS" | sed 's/^
 for side in host client; do
   log="$([[ "$side" == host ]] && echo "$HOST" || echo "$CLIENT")"
   if (( ${#REASONS[@]} )); then
+    grep 'AUTOTEST tech_leave' <<<"$log" | tail -4 | cut -c1-300 | sed "s/^/   $side switch: /" || true
     grep 'MP STALL' <<<"$log" | tail -3 | cut -c1-300 | sed "s/^/   $side stall: /" || true
   fi
   grep -q 'AUTOTEST DONE' <<<"$log" && continue

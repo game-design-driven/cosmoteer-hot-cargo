@@ -79,7 +79,7 @@ public static class UxKit
     }
 
     /// <summary>Center texts on screen now. A new one goes below them, so two alerts at once do not draw over each other.</summary>
-    static readonly List<Label> CenterTexts = [];
+    static readonly List<Label> CenterTexts = []; // static-state: cleared on game start
     static int _bannerCount;
 
     /// <summary>A colored banner under the area name position. Banners that come together stack instead of overlapping.</summary>
@@ -185,7 +185,13 @@ public static class UxKit
         }
     }
 
-    static readonly Dictionary<(Cosmoteer.GalaxyMap.MapNode From, Cosmoteer.GalaxyMap.MapNode To), int> JumpCache = new();
+    static readonly Dictionary<(Cosmoteer.GalaxyMap.MapNode From, Cosmoteer.GalaxyMap.MapNode To), int> JumpCache = new(); // static-state: cleared on game start
+
+    internal static void Reset()
+    {
+        CenterTexts.Clear();
+        JumpCache.Clear();
+    }
 
     /// <summary>
     /// Jumps on the shortest known jumpable route from the current system, or -1 without a route. Cached per route: the map

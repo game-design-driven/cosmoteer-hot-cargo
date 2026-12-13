@@ -31,7 +31,7 @@ static class DialogueKeys
 {
     static readonly ViKey[] Keys = [ViKey.D1, ViKey.D2, ViKey.D3, ViKey.D4, ViKey.D5, ViKey.D6, ViKey.D7, ViKey.D8, ViKey.D9];
     static readonly ConditionalWeakTable<ImageButton, WidgetTextRenderer> Badges = new();
-    static readonly List<WeakReference<CommDialogueTab>> CommTabs = [];
+    static readonly List<WeakReference<CommDialogueTab>> CommTabs = []; // static-state: pruned weak tab references
 
     static readonly AccessTools.FieldRef<EventDialog?> OpenEvent = AccessTools.StaticFieldRefAccess<EventDialog?>(AccessTools.Field(typeof(EventDialog), "_open"));
     static readonly AccessTools.FieldRef<EventDialog, LayoutBox<ImageButton, Widget>> EventButtons = AccessTools.FieldRefAccess<EventDialog, LayoutBox<ImageButton, Widget>>("_buttons");

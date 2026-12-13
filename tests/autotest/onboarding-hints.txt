@@ -44,6 +44,8 @@ comms close
 vault damage 0.05
 wait 1
 expect hint_hc_vault == 1
+# Keep the fleet alive through the hunter waves and reload. The vault hint above needs real damage.
+shieldplayers on
 # First heat stage, then the hunters that it sends.
 stage
 wait 2

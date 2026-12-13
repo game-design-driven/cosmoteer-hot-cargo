@@ -21,6 +21,7 @@ cat > "$T/client-start" <<'EOF'
 10:00:00.000 INFO AUTOTEST MP game 1: start
 10:00:00.001 INFO MPHASH game=1 tick=1 all=abc
 10:00:01.100 INFO AUTOTEST line 0: follow
+10:00:01.120 INFO AUTOTEST tech_leave finished in 11000 ms
 10:00:01.200 INFO MP STALL 10.1 s
 EOF
 
@@ -34,6 +35,7 @@ has "$out" "   host: did not finish; last script line: line 7: waitfor x == 1 60
 has "$out" "   host exception: 10:00:02.000 INFO System.ArgumentOutOfRangeException: quantity" crash
 has "$out" "   client: did not finish; last script line: line 0: follow" crash
 
+has "$out" "   client switch: 10:00:01.120 INFO AUTOTEST tech_leave finished in 11000 ms" crash
 has "$out" "   client stall: 10:00:01.200 INFO MP STALL 10.1 s" crash
 
 # Both machines finish.

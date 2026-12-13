@@ -32,9 +32,9 @@ namespace HotCargo.Ux;
 public static class Ping
 {
     static readonly PingBook<MessengerID, ObjectID> Book = new();
-    static readonly Dictionary<MessengerID, PingIndicator> Shown = [];
+    static readonly Dictionary<MessengerID, PingIndicator> Shown = []; // static-state: cleared by Reset when the sim changes
     /// <summary>Pings whose vanilla ping flash and sound are still due (the indicator widget comes a frame after the indicator).</summary>
-    static readonly HashSet<MessengerID> Flash = [];
+    static readonly HashSet<MessengerID> Flash = []; // static-state: cleared by Reset when the sim changes
     static SimRoot? _sim;
 
     /// <summary>Pings received since start, on this machine. For autotests.</summary>
