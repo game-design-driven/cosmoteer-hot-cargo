@@ -47,6 +47,13 @@ class HistoryTest(unittest.TestCase):
         shutil.copy(self.root / "2.history.txt", self.root / "copy.history.txt")
         self.assertEqual(self.report()[1:], ["sim-Linux mp:x 2/3 2 3 2x FAIL sale"])
 
+    def test_first_results(self):
+        self.record("sim-Linux", "22-1-shard", "FAIL a\n", "a")
+        self.record("sim-Linux", "22-2-shard", "PASS a\n", "a")
+        (self.root / "inputs.txt").write_text(json.dumps({"replay_of": "22-1-shard"}))
+        self.record("sim-Linux", "manual", "PASS a\n", "a")
+        self.assertEqual(self.report()[1:], ["sim-Linux a 1/1 - - 1x no failure detail"])
+
     def test_worker_failures(self):
         prefix = "== AUTOTEST FAILED mp:name: "
         self.assertEqual(test_history.failure([prefix + "it did not run (worker-crashed; slots t1)"]), "worker-crashed")

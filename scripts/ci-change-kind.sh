@@ -38,7 +38,7 @@ while IFS= read -r path; do
   count=$((count + 1))
   case "$path" in
     *.md | docs/* | spec/*) continue ;;
-    .github/workflows/check.yml | tools/headless-sim/*) echo "harness ($path)"; exit 0 ;;
+    .github/workflows/check.yml | tools/headless-sim/* | tools/test_history.py) echo "harness ($path)"; exit 0 ;;
     scripts/*) if mentioned "$path"; then echo "harness ($path)"; exit 0; fi; continue ;;
     src/HotCargo/Dev/Invariants* | src/HotCargo/Dev/DesyncLog.cs | src/HotCargo/Dev/WorldHash.cs | \
     src/HotCargo.Dev/Dev/TestWorld* | src/HotCargo.Dev/Dev/TestGalaxy* | src/HotCargo.Dev/Dev/Autotest* | src/HotCargo.Dev/Dev/MpAutotest* | src/HotCargo.Dev/Dev/Invariants* | \

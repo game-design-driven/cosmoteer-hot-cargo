@@ -1,4 +1,4 @@
-# Spec 2520 to 2529, 12: tech that stays in a system when the players leave it is lost. Some of it: the run goes on. All of it: the
+# Spec 2520 to 2527, 12: tech that stays in a system when the players leave it is lost. Some of it: the run goes on. All of it: the
 # question says the run is lost and needs "Lose the run" (spec 2527), and a move that still leaves all of it behind loses the run at
 # once on arrival, not after the loss timer (600 s here).
 newgame

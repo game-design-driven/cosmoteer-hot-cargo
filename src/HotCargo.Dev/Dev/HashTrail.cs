@@ -80,7 +80,15 @@ static class HashTrail
         {
             foreach (var ship in sim.Ships)
                 if (!_previousShips.Contains(ship.UniqueID))
-                    Log.Info($"MP ship {ship.Metadata.PlainShipName} id={ship.UniqueID} game={MpAutotest._mpGames} input={iHash.InputTick} junk={ship.IsJunk} parts={ship.Parts.Count} crew={ship.Crew.OnShip.Count}");
+                {
+                    // A split can diverge on its first tick. Hash each component independently at birth only.
+                    string components = sim.Mode.IncludeInIntegrityHash(ship)
+                        ? $" partsHash={Part(ship.Parts.GetIntegrityHash):X8} physicsHash={Part(ship.Physics.GetIntegrityHash):X8}" +
+                          $" crewHash={Part(ship.Crew.GetIntegrityHash):X8} jobsHash={Part(ship.Jobs.GetIntegrityHash):X8}" +
+                          $" resourcesHash={Part(ship.Resources.GetIntegrityHash):X8} randHash={Part(ship.Rand.GetIntegrityHash):X8}"
+                        : " excluded";
+                    Log.Info($"MP ship {ship.Metadata.PlainShipName} id={ship.UniqueID} game={MpAutotest._mpGames} input={iHash.InputTick} junk={ship.IsJunk} parts={ship.Parts.Count} crew={ship.Crew.OnShip.Count}{components}");
+                }
         }
         _lastGame = MpAutotest._mpGames;
         _previousShips.Clear();

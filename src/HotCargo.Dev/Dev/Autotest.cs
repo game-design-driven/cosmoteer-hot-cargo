@@ -494,6 +494,19 @@ public static class Autotest
         Commands["testworld_dump"] = _ => TestGalaxy.Dump();
         // systemprint: what the current system holds, in a stable order with a hash (spec 1702: proves that two starts match).
         Commands["systemprint"] = _ => TestGalaxy.PrintSystem();
+        // Explicit single-player probe only. Do not force collections in frame profiles or network sessions.
+        var samples = new List<WeakReference<GameRoot>>();
+        Commands["reload_sample"] = arg =>
+        {
+            var current = Game ?? throw new InvalidOperationException("no game");
+            if (current.NetManager.IsMultiplayer) throw new InvalidOperationException("reload_sample requires single player");
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            long managed = GC.GetTotalMemory(forceFullCollection: true);
+            int retained = samples.Count(reference => reference.TryGetTarget(out _));
+            Log.Info($"AUTOTEST RELOAD count={samples.Count} retained={retained} managed={managed} allocated={GC.GetTotalAllocatedBytes()}");
+            samples.Add(new(current));
+        };
         Commands["save"] = arg =>
         {
             var game = Game ?? throw new InvalidOperationException("no game");

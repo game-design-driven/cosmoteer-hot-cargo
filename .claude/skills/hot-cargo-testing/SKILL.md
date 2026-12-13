@@ -44,7 +44,7 @@ description: Build Hot Cargo, run unit tests, game tests and co-op tests (in the
 - A test reads what the game shows, not our own value source. For UI, check the vanilla widget's text or state (for example the tooltip text the game stores), and take a screenshot when the result is visual.
 
 ## Before a merge (CI)
-- CI (`.github/workflows/check.yml`) runs game tests and co-op sessions in the headless sim on Linux, in up to 6 jobs of 3 sims each (`scripts/ci-sim-tests.sh`): the set of the PRs for each merge queue group, every test for each manual and scheduled run. The check `game-tests` passes when every shard passed. The game test set of a PR and the full suite on `main`: CONTRIBUTING.md, Git. Each shard's job summary lists its results; the logs are an artifact (`scripts/ci-check-logs.sh` lets only text logs in).
+- CI (`.github/workflows/check.yml`) runs game tests and co-op sessions in the headless sim on Linux, in up to 6 jobs of 3 sims each (`scripts/ci-sim-tests.sh`): the set of the PRs for each merge queue group, the full set for manual and three-hourly checks, and a separate twice-daily stress set. The check `game-tests` passes when every shard passed. The game test set of a PR and the full suite on `main`: CONTRIBUTING.md, Git. Each shard's job summary lists its results; the logs are an artifact (`scripts/ci-check-logs.sh` lets only text logs in).
 - Not in CI: tests with the line `# runner: pc`. That one marker is the only skip of a test. `LIST_ONLY=1 RUNNER=pc scripts/autotest-affected.sh` lists the affected ones; the `game-tests` job summary of a PR lists them too. The owner runs only those the merge depends on, on the PC, and ticks the box of the PR template.
 - Then `scripts/queue-pr.sh <n>` (CLAUDE.md, Git). The merge queue tests the PR on the newest `main`. When `main` moves, merge it into the branch only for a conflict or a change that the PR must adapt to.
 - Game files for CI: the private repo `cosmoteer-hot-cargo-game-refs` (`Bin/`, `Data/`, `StandardMods/example_mod/`). After a game update: `scripts/pull-game.sh`, then `scripts/refresh-game-refs.sh --push`.
@@ -59,6 +59,12 @@ description: Build Hot Cargo, run unit tests, game tests and co-op tests (in the
 - Share a session only when steps need the same state. Start fresh if an earlier step leaves enemies, cargo, missions or changed settings. Use `mp_sync` for delivered inputs and `waitfor` for their effects on each machine.
 - 3 players: `scripts/autotest-all.sh 400 mp3:<session>` (or `PLAYERS=3 scripts/autotest-mp.sh ...`). It needs 3 slots, so run one at a time. Every client follows; `on 1` and `as 1` address the first client. `mpstart {PLAYERS}` starts with the player count, and a line that starts with `@3p ` or `@2p ` runs only with that count.
 - Frame and tick cost of Hot Cargo code: `selfprof on|reset|report <label>` (test `telemetry-stress`, session `coop-stress`). Headless slots draw nothing, so `frameprof on|report <label>` calls the draw-time hooks once per frame and logs time and bytes per frame.
+
+## Reproduction and coverage
+
+- Read `uv run tools/reliability.py ../.state/test-history` for recurring failures and slowdowns. Save the original history and logs. Check the revision before interpreting a change in pass rate.
+- From a clean matching checkout, use `uv run tools/test_history.py --replay FILE.history.txt` to inspect the original selection. Add `--execute` for a separate diagnostic sample. A replay cannot clear the first result.
+- Use `uv run tools/test_audit.py --json` to find the checks that cite a requirement. Review shared steps for leftover ships, cargo, missions and settings. Use `uv run tools/content-coverage.py LOGS` for observed content paths.
 
 ## Infrastructure failures
 - After a change to the slot locks in `scripts/autotest-lib.sh`, run `scripts/test-slot-locks.sh`: dummy takers on this Mac, in their own lock folder (no PC, no game).

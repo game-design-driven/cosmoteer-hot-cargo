@@ -1,0 +1,17 @@
+# Spec 996. Two withdrawn offers lose their markers even when a live offer reuses an ID.
+newgame
+wait 8
+ev_set Enabled false
+contract_set RivalsEnabled off
+godmode on
+ms_offer joint_strike
+ms_offer repossession
+ms_offer prototype
+ms_offer survey nonebula
+wait 2
+hc_markers_withdraw
+expect hc_markers_swept >= 2
+wait 2
+expect hc_markers_swept_left == 0
+expect hc_markers_left > 0
+quit

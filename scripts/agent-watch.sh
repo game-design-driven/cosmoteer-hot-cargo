@@ -7,20 +7,16 @@
 # This command only reads state.
 # Called by: the coordinator, by hand or from a scheduled check (hot-cargo-coordinate skill).
 set -uo pipefail
-cd "$(dirname "$0")/../.." || exit 1
+cd "$(dirname "$0")/.." || exit 1
+uv run tools/ownership.py || exit 2
+cd .. || exit 1
 now=$(date +%s)
 echo "== $(date +%H:%M)  slots held: $(ls -d /tmp/hot_cargo_slot_[0-9]*.lock 2>/dev/null | wc -l | tr -d ' ')  main-slot lock: $([ -d /tmp/hot_cargo_main_slot.lock ] && basename "$(lsof -a -d cwd -p "$(cat /tmp/hot_cargo_main_slot.lock/pid 2>/dev/null)" -Fn 2>/dev/null | grep '^n' | cut -c2-)" || echo free)"
-# The worktree of a process: its working directory. Only process names and directories are read, never command lines.
-worktree_of() { lsof -a -d cwd -p "$1" -Fn 2>/dev/null | grep '^n' | cut -c2- | xargs basename 2>/dev/null; }
+# Sim and PC slot locks record the owning checkout, including detached suites.
 declare -A tests=()
-# A sim game runs as "timeout <s> tools/headless-sim/run.sh autotest" from the worktree root (scripts/autotest-sim.sh,
-# scripts/autotest-sim-mp.sh). The game process itself runs in ../.game, so the timeout process stands for it.
-sims=()
-for p in $(pgrep -f 'headless-sim/run.sh autotest' 2>/dev/null); do
-  [[ "$(basename "$(ps -o comm= -p "$p" 2>/dev/null)")" == timeout ]] && sims+=("$p")
-done
-for p in "${sims[@]}"; do
-  w=$(worktree_of "$p")
+for l in /tmp/hot_cargo_sim_slot_[0-9]*.lock; do
+  [[ -f "$l/owner" ]] || continue
+  w=$(basename "$(cat "$l/owner")")
   [[ -n "$w" ]] && tests[$w]=$(( ${tests[$w]:-0} + 1 ))
 done
 declare -A held=()

@@ -134,7 +134,7 @@ take_sim_slots() {
     for ((i = 1; i <= jobs && ${#got[@]} < $2; i++)); do
       lock="$LOCK_DIR/hot_cargo_sim_slot_$i.lock"
       # A slot counts only when its pid landed: another taker's stale cleanup can remove a lock between mkdir and the write.
-      if mkdir "$lock" 2>/dev/null && echo "$1" > "$lock/pid.tmp" 2>/dev/null && mv -f "$lock/pid.tmp" "$lock/pid" 2>/dev/null; then got+=("$lock"); fi
+      if mkdir "$lock" 2>/dev/null && echo "$REPO_ROOT" > "$lock/owner" 2>/dev/null && echo "$1" > "$lock/pid.tmp" 2>/dev/null && mv -f "$lock/pid.tmp" "$lock/pid" 2>/dev/null; then got+=("$lock"); fi
     done
     if [[ ${#got[@]} -eq $2 ]]; then echo "${got[*]}"; return; fi
     rm -rf "${got[@]}"
@@ -301,7 +301,12 @@ coop_failure_lines() { grep -E "^FAIL |^STOPPED |^== crash|^== result|^   |log /
 
 # Capture the source before staging. Collection can happen on a different revision.
 test_revision() {
-  git describe --always --dirty --abbrev=40 --match="" > "$1/revision.txt"
+  local revision changes
+  revision="$(git rev-parse HEAD)" || return 1
+  changes="$(git status --porcelain)" || return 1
+  [[ -z "$changes" ]] || revision="$revision-dirty"
+  echo "$revision" > "$1/revision.txt" || return 1
+  "$REPO_ROOT/tools/test_history.py" --capture "$@"
 }
 
 record_history() {

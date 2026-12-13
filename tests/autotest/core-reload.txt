@@ -1,0 +1,32 @@
+# Spec 57. Reload the same save repeatedly. Check the original state after mutating the current game.
+# The memory samples are observations. Caches and outstanding tasks can keep a previous game alive.
+newgame
+wait 8
+ev_set Enabled false
+heat 12
+expect heat >= 12
+save reload
+reload_sample
+heat 30
+load reload
+expect heat < 20
+expect tech == 8
+expect sector == 1
+reload_sample
+heat 30
+load reload
+expect heat < 20
+expect vaulttech == 8
+reload_sample
+heat 30
+load reload
+expect heat < 20
+expect lost == 0
+reload_sample
+heat 30
+load reload
+expect heat < 20
+expect tech == 8
+expect invariants_broken == 0
+reload_sample
+quit

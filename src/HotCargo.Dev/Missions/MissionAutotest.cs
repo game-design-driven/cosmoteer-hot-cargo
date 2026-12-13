@@ -35,6 +35,7 @@ internal static class MissionAutotest
             if (_markedMarkers.Count == 0) throw new InvalidOperationException($"the latest {arg.Trim()} mission owns no marker");
         };
         Autotest.Fields["hc_markers_left"] = () => _markedMarkers.Count(id => RequireSim().Doodads[id] is not null);
+        Autotest.Commands["hc_markers_withdraw"] = _ => WithdrawTogether();
         // Spec 996: hc_markers_sweep <complete|fail>: every offer in this system that owns a live target area marker (vanilla, Hot Cargo and
         // chain missions: the offers decide, not a list) goes to the log, and each of its objectives that owns a marker completes or fails.
         // The fields then count the markers and those still in the sim. Test only.
@@ -190,7 +191,7 @@ internal static class MissionAutotest
             accepted.Add(m.MetatypeID.ToString());
         }
         // Coverage: Hot Cargo mission types (metatype IDs from the rules) that had no offer here.
-        var ours = Cosmoteer.GameApp.Rules.CareerMode.MissionMetatypes.Keys.Select(k => k.ToString()).Where(k => k.StartsWith("HotCargo", StringComparison.Ordinal));
+        var ours = Cosmoteer.GameApp.Rules.CareerMode.MissionMetatypes.Keys.Select(k => k.ToString()).Where(k => k.StartsWith("hc_c_", StringComparison.Ordinal));
         Log.Info($"AUTOTEST ACCEPT ALL: {accepted.Count} offers [{string.Join(" ", accepted.Order())}]; no offer here: [{string.Join(" ", ours.Except(accepted).Order())}]");
         Autotest.Wait(3);
     }
@@ -210,6 +211,28 @@ internal static class MissionAutotest
             Log.Info($"AUTOTEST off the map: {m.MetatypeID} {m.MissionID}");
         }
         return (seen, missing);
+    }
+
+    // List-local IDs can collide. Model two withdrawals while a different offer keeps the first ID.
+    static void WithdrawTogether()
+    {
+        var sim = RequireSim();
+        var offers = Contracts.ContractBook.Offers(sim);
+        var choices = offers.Where(o => o.Mission.MetatypeID.ToString().StartsWith("hc_c_", StringComparison.Ordinal))
+            .Where(o => MissionMarkers.Of(o.Mission).Any(id => sim.Doodads[id] is not null))
+            .DistinctBy(o => o.Mission).Take(3).ToList();
+        if (choices.Count != 3) throw new InvalidOperationException($"need three marked offers, found {choices.Count}");
+        var keep = choices[2].Mission;
+        _markedMarkers = MissionMarkers.Of(keep).Where(id => sim.Doodads[id] is not null).ToList();
+        _swept.Clear();
+        foreach (var (m, _) in choices.Take(2))
+        {
+            _swept.UnionWith(MissionMarkers.Of(m).Where(id => sim.Doodads[id] is not null));
+            foreach (var (copy, list) in offers.Where(o => ReferenceEquals(o.Mission, m))) list.RemoveMission(copy);
+        }
+        // Change only the detached object. The provider's lookup table must stay intact.
+        ((MissionList.IMissionMembers)choices[0].Mission).SetID(keep.MissionID);
+        Log.Info($"AUTOTEST withdrew two offers, reused {keep.MissionID}, removed candidates={_swept.Count}, retained={_markedMarkers.Count}");
     }
 
     static void TestMarkerSweep(string mode)

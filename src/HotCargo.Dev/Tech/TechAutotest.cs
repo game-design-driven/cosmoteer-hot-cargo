@@ -39,8 +39,13 @@ static class TechAutotest
             var next = run.Game.CurrentMapNode.Connections.FirstOrDefault(n => !run.State.VisitedNodes.Contains(n.UniqueID))
                 ?? throw new InvalidOperationException("tech_leave: no unvisited neighbor system");
             Log.Info($"AUTOTEST tech_leave: {jumpers.Count} ships of player {player} jump to {next.Name}");
-            run.Game.JumpToNode(next, doFtlAnimation: false, jumpers)
-                .ContinueWith(t => Log.Error("AUTOTEST tech_leave failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            run.Game.JumpToNode(next, doFtlAnimation: false, jumpers).ContinueWith(t =>
+            {
+                if (t.IsFaulted) Log.Error("AUTOTEST tech_leave failed", t.Exception);
+                else if (t.IsCanceled) Log.Error("AUTOTEST tech_leave canceled");
+                else Log.Info($"AUTOTEST tech_leave finished in {timer.ElapsedMilliseconds} ms");
+            }, TaskScheduler.Default);
         };
         Autotest.Fields["losstimer"] = () => LossTimer.IsRunning(Active()) ? 1 : 0;
         Autotest.Fields["losstimerleft"] = () => LossTimer.SecondsLeft(Active()) ?? -1;

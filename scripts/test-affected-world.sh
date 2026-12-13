@@ -42,7 +42,7 @@ check_kind() {
   got="$(printf '%s\n' "$path" | scripts/ci-change-kind.sh)"
   [[ "${got%% *}" == "$want" ]] || fail "ci-change-kind($path): expected '$want', got '$got'"
 }
-for f in src/HotCargo.Dev/Dev/TestWorld.cs src/HotCargo.Dev/Dev/TestGalaxy.cs src/HotCargo.Dev/Dev/Autotest.cs \
+for f in tools/test_history.py src/HotCargo.Dev/Dev/TestWorld.cs src/HotCargo.Dev/Dev/TestGalaxy.cs src/HotCargo.Dev/Dev/Autotest.cs \
          src/HotCargo.Dev/Dev/MpAutotest.cs src/HotCargo.Dev/DevBootstrap.cs src/HotCargo/Dev/Invariants.cs \
          src/HotCargo/Core/Run.cs src/HotCargo/Content/ContentRuntime.cs src/HotCargo/Mod.cs mod/tunables.rules; do
   check_kind "$f" harness
