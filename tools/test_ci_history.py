@@ -43,9 +43,11 @@ class HistoryInputs(unittest.TestCase):
             self.assertEqual(run.call_args.args[0], ["scripts/autotest-all.sh", "500", "core", "mp:coop-core"])
             self.assertEqual(run.call_args.kwargs["env"]["HOT_CARGO_REPLAY"], "sample")
             run.reset_mock()
-            with patch("subprocess.check_output", side_effect=["abc", b"?? new.txt"]):
-                with self.assertRaisesRegex(SystemExit, "clean revision"):
-                    test_history.replay(data, True)
+            with (
+                patch("subprocess.check_output", side_effect=["abc", b"?? new.txt"]),
+                self.assertRaisesRegex(SystemExit, "clean revision"),
+            ):
+                test_history.replay(data, True)
             run.assert_not_called()
         data["inputs"]["tests/autotest/core.txt"] = "changed"
         with self.assertRaisesRegex(SystemExit, "matching tracked scripts"):

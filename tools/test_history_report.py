@@ -49,6 +49,13 @@ class HistoryTest(unittest.TestCase):
             "sim-Linux b 1/1 - - 1x missing result",
         ])
 
+    def test_zero_attempt_worker_invalidates_suite_timings(self):
+        (self.root / "ended").write_text("done\n")
+        (self.root / "a.out").write_text("== timing a total=99\n")
+        (self.root / "b.out").write_text("== AUTOTEST FAILED b: it did not run (worker-crashed; slots t1)\n")
+        self.record("pc", "suite", "PASS a\nFAIL b\n", "a", "b")
+        self.assertEqual(self.report()[1:], ["pc a 0/1 - - ", "pc b 1/1 - - 1x worker-crashed"])
+
     def test_sim_artifacts(self):
         for i in range(1, 4):
             (self.root / "mp:x.out").write_text(f"== timing mp-x (sim) total={i}\nFAIL sale: tick {i}\n")

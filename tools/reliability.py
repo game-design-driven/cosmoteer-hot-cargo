@@ -62,7 +62,7 @@ class Result:
 
 def incomplete(data):
     return data["state"] != "done" or any(
-        row["failure"] in {"missing result", "duplicate results", "invalid result"}
+        row["failure"] in {"missing result", "duplicate results", "invalid result", "worker-crashed", "no reason"}
         for row in data["tests"].values()
     )
 
