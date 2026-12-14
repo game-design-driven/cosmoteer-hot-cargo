@@ -10,6 +10,10 @@ cat > "$tmp/repo/scripts/autotest-sim.sh" <<'STUB'
 #!/usr/bin/env bash
 shift
 printf '%s\n' "$@" >> "$selected"
+if [[ -n "${worker_exit:-}" ]]; then
+  echo "scripts/autotest-lib.sh: line 98: File: unbound variable" >&2
+  for ((n=0;n<50;n++)); do echo "more output"; done
+fi
 exit "${worker_exit:-0}"
 STUB
 chmod +x "$tmp/repo/scripts/autotest-sim.sh"
@@ -30,7 +34,8 @@ for file in tests/autotest{,-mp}/*.txt; do
   echo "${name%.txt}"
 done | sort > "$tmp/expected"
 diff -u "$tmp/expected" <(sort "$selected")
-if worker_exit=1 "$runner" 1 1 >/dev/null; then echo "lost worker failure"; exit 1; fi
+if GITHUB_STEP_SUMMARY="$tmp/summary" worker_exit=1 "$runner" 1 1 >/dev/null; then echo "lost worker failure"; exit 1; fi
+grep -qF "File: unbound variable" "$tmp/summary"
 if CI_TESTS="" "$runner" 1 1 >/dev/null 2>&1; then echo "accepted an empty shard"; exit 1; fi
 if "$runner" 2 1 >/dev/null 2>&1; then echo "accepted an invalid shard"; exit 1; fi
 echo "test-ci-shards: every sim test exactly once across $shards shards"

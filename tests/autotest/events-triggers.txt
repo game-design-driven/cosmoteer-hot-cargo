@@ -1,3 +1,4 @@
+# Requirements 69.
 # Event triggers: Arrival (without a jump), Signal POI and Station.
 newgame
 wait 8

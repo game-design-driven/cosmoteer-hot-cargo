@@ -18,6 +18,12 @@ from statistics import median
 def failure(lines):
     detail = "no failure detail"
     for line in lines:
+        if line.startswith("== runner error:"):
+            return line[3:160]
+        if ".sh: line " in line:
+            script, _, message = line.partition(".sh: line ")
+            return f"runner error: {Path(script).name}.sh: line {message}"[:160]
+    for line in lines:
         if line.endswith((": startup-timeout", ": script-timeout")):
             return line.rsplit(": ", 1)[1]
     # The connection or integrity error can precede a later generic step timeout.

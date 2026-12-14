@@ -56,6 +56,23 @@ class HistoryTest(unittest.TestCase):
         self.record("pc", "suite", "PASS a\nFAIL b\n", "a", "b")
         self.assertEqual(self.report()[1:], ["pc a 0/1 - - ", "pc b 1/1 - - 1x worker-crashed"])
 
+    def test_shell_error_preserves_path_and_excludes_timings(self):
+        (self.root / "a.out").write_text("== timing a total=99\n")
+        (self.root / "mp:x.out").write_text(
+            "/runner/scripts/worker.sh: line 98: /tmp/lock: missing\n== result: FAIL\n"
+        )
+        self.record("sim-Linux", "suite", "PASS a\nFAIL mp:x\n", "a", "mp:x")
+        self.assertEqual(self.report()[1:], [
+            "sim-Linux a 0/1 - - ",
+            "sim-Linux mp:x 1/1 - - 1x runner error: worker.sh: line 98: /tmp/lock: missing",
+        ])
+
+    def test_worker_without_verdict(self):
+        self.assertEqual(
+            test_history.failure(["launcher stopped", "== runner error: no verdict"]),
+            "runner error: no verdict",
+        )
+
     def test_sim_artifacts(self):
         for i in range(1, 4):
             (self.root / "mp:x.out").write_text(f"== timing mp-x (sim) total={i}\nFAIL sale: tick {i}\n")

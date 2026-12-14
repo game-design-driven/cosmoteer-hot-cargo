@@ -87,7 +87,9 @@ static class HashTrail
                           $" crewHash={Part(ship.Crew.GetIntegrityHash):X8} jobsHash={Part(ship.Jobs.GetIntegrityHash):X8}" +
                           $" resourcesHash={Part(ship.Resources.GetIntegrityHash):X8} randHash={Part(ship.Rand.GetIntegrityHash):X8}"
                         : " excluded";
-                    Log.Info($"MP ship {ship.Metadata.PlainShipName} id={ship.UniqueID} game={MpAutotest._mpGames} input={iHash.InputTick} junk={ship.IsJunk} parts={ship.Parts.Count} crew={ship.Crew.OnShip.Count}{components}");
+                    var faction = Cosmoteer.Factions.FactionRules.GetFaction(ship.Metadata.PlayerIndex)?.ID.ToString() ?? "-";
+                    var tags = ship.Tags is null ? "-" : string.Join(",", ship.Tags.Select(tag => tag.ToString()).Order(StringComparer.Ordinal));
+                    Log.Info($"MP ship {ship.Metadata.PlainShipName} id={ship.UniqueID} game={MpAutotest._mpGames} input={iHash.InputTick} junk={ship.IsJunk} parts={ship.Parts.Count} crew={ship.Crew.OnShip.Count}{components} player={ship.Metadata.PlayerIndex} faction={faction} tags={tags}");
                 }
         }
         _lastGame = MpAutotest._mpGames;

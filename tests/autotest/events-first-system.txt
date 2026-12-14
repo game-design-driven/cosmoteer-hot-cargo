@@ -1,4 +1,4 @@
-# The run's first system (spec 69, 70): it has no jump in, so its Arrival roll comes when the start cooldown ends, at the chance
+# The run's first system (requirements 69, 70): it has no jump in, so its Arrival roll comes when the start cooldown ends, at the chance
 # × FirstSystemChanceFactor. Its Station roll waits for that cooldown, so a station next to the start does not use it up.
 newgame
 wait 8

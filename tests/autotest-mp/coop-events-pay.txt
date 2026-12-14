@@ -29,6 +29,7 @@ mp ev_set ListenCombatSeconds 5
 mp ev_set ListenCombatRadius 800
 
 step events.client-pays
+# Requirements 72, 74. Check who pays and reject a stale pick.
 # The client pays the toll (choice 1, costs the chooser money).
 mp event toll_gate
 waitfor ev_pending == 1 10
@@ -49,6 +50,7 @@ expect ev_pending == 0
 expect ev_money_gain == 0
 
 step events.split
+# Requirements 72, 74. Check that both players receive money.
 mp ev_set Enabled false
 # The host sells one crate through the fence: a tech cost, and the money splits between the players.
 mp event the_fence

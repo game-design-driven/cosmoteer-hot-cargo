@@ -115,11 +115,30 @@ Run `scripts/agent-watch.sh` from the checkout you plan to edit. The ownership r
 | Abnormal stop or incomplete set | Inspect the original evidence | Block the merge and exclude timings |
 | Replay of a clean tracked suite | Verify revision and script hashes before execution | Keep separate from first attempts |
 | Dirty, external, pre-staged or old inputs | Inspect logs and recover the exact source manually | Automatic replay refuses mismatched inputs |
+| Lock disappeared or timestamp unavailable | Leave it alone and check again on the next acquisition | No timestamp enters arithmetic |
+| Owner appeared during the age check | Keep the reservation | No second owner |
+| Ownerless lock older than 60 seconds | Reclaim under the cleanup lock | A new job can reserve the slot |
+| Worker exits before launch | Keep its shell error and fail the shard | Exclude suite timings |
+| Latest non-skipped full suite passed | Skip the scheduled full suite | Release still requires each other check to pass |
+| Latest full suite failed, cancelled, pending or absent | Plan the full suite even after an older pass | Block release of this revision |
+| Check lookup failed | Stop the planner and report the error | Do not select a release |
 | Scheduled stress | Run the selected cases once with a fresh jitter seed | Never satisfy or suppress a full suite |
 
 CI runs the stress set twice daily at 02:43 and 14:43 UTC. The Linux runner varies single-player frame timing. Co-op keeps real time. The stress set runs in one shard under the normal slot limit. The full suite and merge queue retain their existing test sets.
 
 CI keeps compact first results for 90 days and raw logs for seven. The reliability job compares up to 30 first-attempt shard archives from the latest 100 repository artifacts. The report groups jittered single-player samples together. The record keeps the actual seed. A slowdown needs three earlier passes and three recent passes, a median increase of at least 20 percent and at least two seconds. A mix of passes and failures can also mean that a bug was fixed between revisions. Check the linked evidence before diagnosing a flake.
+
+### Gaps in game tests
+
+The citation audit checks references. A reference alone does not prove that a test exercises every branch. Review these gaps in order.
+
+| Priority | Requirements | Missing assertion |
+|---|---|---|
+| First | 74, 606 | Drain the first voter's funds before resolution. Check one charge to the next eligible payer. With no payer, check zero charges, cleared votes, an open page and a successful retry. |
+| First | 607 | End the run or remove the crew with a vote outstanding. Check that the next page has no votes on either peer. Normal save and timeout use `coop-sharedchoice-restore`. |
+| Next | 760–763, 766 | Restore a research offer. Verify exact vault debit, unlocks, buyer payout split, retained research and both tracker outcomes. |
+| Next | 165, 172, 175 | Restore a pending page and remaining stage delay without resetting the timer as `chains-fail` does. Force a placement failure and check one retry on revisit. |
+| Next | 1364–1366 | Check resource deltas after repeated trades and decline. Check heat, memory and eligibility for correct, wrong and skipped riddles. Screenshots only show appearance. |
 
 ## Flakes and failures
 

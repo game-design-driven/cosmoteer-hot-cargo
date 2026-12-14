@@ -23,6 +23,7 @@ expect ev_tech_gain == -2
 on 1 expect ev_tech_gain == -2
 
 step events.callback
+# Requirement 2510. Both peers record and consume the memory.
 # Spec 2503, 2506: a memory and its callback page. Both machines record the same memory, the page opens on it under the memory's
 # ship name, and the client's shared choice (the ship joins) uses the memory up on both machines.
 mp ev_remember Spared

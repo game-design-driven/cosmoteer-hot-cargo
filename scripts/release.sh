@@ -20,17 +20,18 @@ while [[ $# -gt 0 ]]; do
 done
 TAG="v$VERSION"
 git fetch -q origin main
-# True when every required check of main has a successful check run on the commit.
+# True when every required check of main last passed on the commit.
 REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
-mapfile -t REQUIRED < <(gh api "repos/$REPO/branches/main/protection/required_status_checks" -q '.contexts[]')
-[[ ${#REQUIRED[@]} -gt 0 ]] || { echo "release: main has no required checks to go by"; exit 1; }
+required="$(gh api "repos/$REPO/branches/main/protection/required_status_checks" -q '.contexts[]')"
+[[ -n "$required" ]] || { echo "release: main has no required checks to go by"; exit 1; }
+mapfile -t REQUIRED <<<"$required"
 # A release also needs every game test: the merge queue runs only the tests of its pull requests, so the commit must have
 # a green full-suite check (a manual run, gh workflow run check.yml --ref main, or the scheduled run of check.yml).
 REQUIRED+=("full-suite")
 tested() {
   local passed c
-  passed="$(gh api "repos/$REPO/commits/$1/check-runs?per_page=100" -q '.check_runs[] | select(.conclusion == "success") | .name')"
-  for c in "${REQUIRED[@]}"; do grep -qx "$c" <<<"$passed" || return 1; done
+  passed="$(scripts/ci-latest-checks.sh "$REPO" "$1" | jq -r 'to_entries[] | select(.value.conclusion == "success") | .key')" || exit 1
+  for c in "${REQUIRED[@]}"; do grep -Fqx -- "$c" <<<"$passed" || return 1; done
 }
 if [[ -n "$WANT" ]]; then
   SHA="$(git rev-parse "$WANT^{commit}")"

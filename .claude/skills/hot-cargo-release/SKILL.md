@@ -5,7 +5,7 @@ description: Publish a Hot Cargo GitHub release with the player zip (mod, loader
 
 # Release
 
-1. Check that a recent `main` commit has a green `full-suite` check: `gh run list --workflow check.yml --branch main --event workflow_dispatch --limit 5`. For a run on the newest commit: `gh workflow run check.yml --ref main`.
+1. Use `scripts/ci-latest-checks.sh <owner/repo> <sha>` to inspect the latest non-skipped result of each check. A failed, cancelled or pending check supersedes an earlier pass. To test the newest commit, use `gh workflow run check.yml --ref main`.
 2. `scripts/release.sh <version>`. It picks the newest commit on `main` whose required CI checks and `full-suite` check passed (for a full suite on the newest commit: `gh workflow run check.yml --ref main`), builds `hot-cargo-<version>.zip` with `scripts/package.sh`, tags the commit, pushes the tag and publishes the release with a change list.
 3. Install the release into the player's game (`hot-cargo-install`).
 

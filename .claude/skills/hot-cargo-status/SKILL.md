@@ -8,7 +8,7 @@ description: See the whole Hot Cargo state in one run - main and its full suite,
 Run `scripts/status.sh` from any worktree. It only reads, and it takes about 30 s (the PC answer is the slowest part).
 
 It prints:
-- `main`: the last commit, and the newest full-suite result on `main` (a skipped check does not count).
+- `main`: the last commit, and the newest full-suite result on `main` (the newest non-skipped check supersedes any earlier pass).
 - The merge queue: each entry with its position and state.
 - Each open PR: branch, age, time since its last commit, check state, queue state (draft, queued, auto-merge), and "LEFT the queue" with the time and reason when the queue removed it last.
 - The newest dev release and the newest release.

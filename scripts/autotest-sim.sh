@@ -61,7 +61,12 @@ run_mp() {
   # The real-time budget of a session: its timeout (the "# timeout:" line or the runner's), doubled. Its waits count game
   # seconds (requirement 1007), so a sim that runs at half speed on a loaded machine needs twice the wall time. Revisit if
   # sessions often run near this budget.
-  SIM_STAGE="$STAGE" scripts/autotest-sim-mp.sh "tests/autotest-mp/$name.txt" "$((t * 2 + 200))" > "$RUN_DIR/$1.out" 2>&1
+  SIM_STAGE="$STAGE" scripts/autotest-sim-mp.sh "tests/autotest-mp/$name.txt" "$((t * 2 + 200))" >> "$RUN_DIR/$1.out" 2>&1 || {
+    if ! grep -qE "^== (result|crash):|: line [0-9]+:" "$RUN_DIR/$1.out"; then
+      echo "== runner error: co-op worker exited without a verdict for $name" >> "$RUN_DIR/$1.out"
+    fi
+    return 1
+  }
 }
 
 # One run. Prints the log path; returns 0 on a pass.
@@ -69,7 +74,7 @@ run_once() {
   local name="$1" log save lock rc=0 t0 me=$BASHPID t
   t="$(single_timeout "tests/autotest/$name.txt" "$TIMEOUT")" || return 1
   # $me: this run's process. Inside "$(...)" $BASHPID is the short-lived substitution subshell (see run_mp).
-  lock="$(take_sim_slots "$me" 1)" || { echo "FAIL $1 (no Mac sim slot)"; return 1; }
+  lock="$(take_sim_slots "$me" 1)" || { echo "== runner error: no sim slot for $name" >&2; return 1; }
   t0=$SECONDS
   log="$LOG_DIR/$name.$(date +%Y%m%d-%H%M%S).$$.sim.log"
   save="$(mktemp -d)"
@@ -91,7 +96,11 @@ run_test() {
     return
   fi
   if log="$(run_once "$name")"; then echo "PASS $name"; return; fi
-  { echo "== AUTOTEST FAILED $name (log $log)"; failure_lines "$log"; } >> "$RUN_DIR/$name.out"
+  if [[ -f "$log" ]]; then
+    { echo "== AUTOTEST FAILED $name (log $log)"; failure_lines "$log"; } >> "$RUN_DIR/$name.out"
+  else
+    echo "== runner error: $name ended before the game log was available" >> "$RUN_DIR/$name.out"
+  fi
   echo "FAIL $name"
 }
 
@@ -99,7 +108,7 @@ run_test() {
   for t in "${TESTS[@]}"; do
     # A co-op session counts as one job here; the session runner reserves both slots.
     while [[ $(jobs -rp | wc -l) -ge $JOBS ]]; do sleep 1; done
-    run_test "$t" &
+    run_test "$t" 2>> "$RUN_DIR/$t.out" &
   done
   wait
 } | tee "$RUN_DIR/summary.txt" || exit 1
@@ -108,7 +117,11 @@ record_history "$RUN_DIR" "sim-$(uname -s)" "${TESTS[@]}"
 FAILED="$(grep '^FAIL ' "$RUN_DIR/summary.txt" | cut -d' ' -f2- | tr '\n' ' ')"
 echo "== $(grep -c . "$RUN_DIR/summary.txt") tests, $JOBS parallel, wall $((SECONDS - SUITE_START)) s ($RUN_DIR)"
 if suite_passed "$RUN_DIR/summary.txt" "${TESTS[@]}"; then echo "== all passed in the sim"; exit 0; fi
-for t in $FAILED; do
+for t in "${TESTS[@]}"; do
+  if ! grep -qFx "FAIL $t" "$RUN_DIR/summary.txt"; then
+    grep -qFx "PASS $t" "$RUN_DIR/summary.txt" && continue
+    echo "== missing result: $t"
+  fi
   echo "--- $t"
   # A co-op session: its step lines and one result line with the reason.
   if [[ "$t" == mp:* ]]; then coop_failure_lines "$RUN_DIR/$t.out"; else head -40 "$RUN_DIR/$t.out"; fi
