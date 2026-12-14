@@ -70,15 +70,21 @@ reject "$T/host" "$T/bad" "state differs"
 for side in host client; do
   { cat "$T/$side"
     echo "INFO MP ship Old id=abc game=1 input=2 junk=True"
+    echo "INFO MP ship Courier id=abc game=2 input=1 junk=False"
     echo "INFO MP ship Courier id=abc game=2 input=4 junk=False"
+    echo "INFO MP ship Later id=abc game=2 input=5 junk=False"
     echo "INFO MPHASHTRAIL game=2 input=4 sim=4 ships=$side"
     echo "INFO MPHASHSHIPS game=2 input=4 abc:$side"
   } > "$T/$side-split"
 done
 out="$(scripts/coop-report.sh "$T/host-split" "$T/client-split")" && fail "a split with clean step totals passed"
 has "$out" "integrity hash trail differs" split
-for side in host client; do has "$out" "$side birth: INFO MP ship Courier id=abc game=2 input=4 junk=False" split; done
-[[ "$out" != *"MP ship Old"* ]] || fail "reported birth from another game"
+for side in host client; do
+  has "$out" "$side entry 1: INFO MP ship Courier id=abc game=2 input=1 junk=False" split
+  has "$out" "$side entry 2: INFO MP ship Courier id=abc game=2 input=4 junk=False" split
+done
+[[ "$out" != *"MP ship Later"* ]] || fail "reported entry after the split"
+[[ "$out" != *"MP ship Old"* ]] || fail "reported entry from another game"
 echo "test-coop-report: ok"
 
 # A clean report cannot override a failed process. Run the real pair launcher with stand-in games.
