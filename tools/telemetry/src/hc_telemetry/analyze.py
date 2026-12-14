@@ -101,6 +101,7 @@ def analyze(run: Run) -> RunReport:
     story_section(rep)
     combat_section(rep)
     fight_section(rep)
+    build_after_fight_section(rep)
     fleet_section(rep)
     diplomacy_section(rep)
     ai_section(rep)
@@ -612,6 +613,48 @@ def fight_section(rep: RunReport) -> None:
                             "A fight joins damage windows and wrecks with no quiet gap of Telemetry.FightGapSeconds (combat.fight)."))
     rep.findings.append(f"Fights: {len(fights)}, {sum(f.get('kills', 0) for f in fights)} kills, {sum(f.get('losses', 0) for f in fights)} player ships lost, "
                         f"longest {mmss(max(f['duration_s'] for f in fights))}.")
+
+
+BUILD_AFTER_FIGHT_S = 300
+
+
+def session_build_times(events: list[dict]) -> list[float]:
+    """Game seconds with a sign of building: a design apply, or more build time (spec 1761) in a snapshot than in the one before."""
+    times = [e["gs"] for e in events if e["e"] == "design.apply"]
+    last_build = None
+    for e in events:
+        if e["e"] == "snap" and "time_any" in e:
+            build = e["time_any"].get("build", 0)
+            if last_build is not None and build > last_build:
+                times.append(e["gs"])
+            last_build = build
+        elif e["e"] == "system.enter":
+            last_build = None
+    return sorted(times)
+
+
+def build_after_fight_section(rep: RunReport) -> None:
+    """docs/loot-volume-study.md: do the players build after every fight? Each session on its own, because a load replays game time.
+    Only sessions with combat.fight and a build signal count: before them, building from storage left no trace."""
+    by_sector: dict[int, Counter] = defaultdict(Counter)
+    for s in rep.run.sessions:
+        fights = sorted((e["start_gs"], e["end_gs"], e.get("fight_sec", e["sec"])) for e in s.events if e["e"] == "combat.fight")
+        if not any(e["e"] == "design.apply" or "time_any" in e for e in s.events):
+            continue
+        builds = session_build_times(s.events)
+        for i, (_, end, sec) in enumerate(fights):
+            until = min(end + BUILD_AFTER_FIGHT_S, fights[i + 1][0]) if i + 1 < len(fights) else end + BUILD_AFTER_FIGHT_S
+            by_sector[sec]["fights"] += 1
+            by_sector[sec]["built"] += any(end < t <= until for t in builds)
+    if not by_sector:
+        return
+    rows = [[sec, c["fights"], c["built"], f"{100 * c['built'] / c['fights']:.0f}"] for sec, c in sorted(by_sector.items())]
+    rep.tables.append(Table("Building after fights", ["sector", "fights", "followed by building", "%"], rows,
+                            f"Building: a design apply or more build time in a snapshot, within {BUILD_AFTER_FIGHT_S // 60} game minutes after a fight "
+                            "and before the next one. The build time also counts an open build tool."))
+    fights = sum(c["fights"] for c in by_sector.values())
+    built = sum(c["built"] for c in by_sector.values())
+    rep.findings.append(f"Building after fights: {built} of {fights} fights ({100 * built / fights:.0f} %) had building within {BUILD_AFTER_FIGHT_S // 60} game minutes.")
 
 
 def fleet_section(rep: RunReport) -> None:

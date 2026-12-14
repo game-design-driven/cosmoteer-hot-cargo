@@ -253,11 +253,11 @@ Playtest 2026-11-30: missions of past sectors stayed in the log, and pay that wa
 
 - **Run modes (spec 680 to 683):** the difficulty table multiplies these defaults at each read (heat rate, hunter ships and tiers, fees, tech value). The vanilla defaults (Easy, Fast, Standard) are 1, so the numbers here hold for them. On the Normal economy, missions pay half of Fast, fees cost 1.2 × and the tech value is 0.9 ×: income is then about 1.1 × TVM(T) per sector, close to the need.
 - **Vault (Tech Vault of 1 tile, 4 units per vault, 2 vaults at start; spec 1540):** the start stays at 8 units, so the heat multiplier (1.2) and the budget above hold. If the start changes, check `Heat.HeatMultiplierByUnits[start units]`: the budget scales with it.
-- **Scaling (enemy count multiplier for co-op):** more hunters per wave means more salvage and fuel, and more danger. The heat budget is per sector, not per player, so co-op income per player drops (rewards split). Revisit `RewardScale` for co-op with telemetry.
+- **Scaling (enemy count multiplier for co-op):** more hunters per wave means more salvage and fuel, and more danger. The heat budget is per sector, not per player, so co-op income per player drops (rewards split). Revisit `RewardScale` for co-op with telemetry (open question 2).
 - **AI2:** the salvage numbers assume destroyed hunters. Hunters that flee (requirement 195) take their fuel and drop nothing.
 
 ## Open questions
 
 1. Resolved: hunters use a floor of the main route tier (requirement 305). The fame title prototype of run modes is removed.
-2. Co-op: rewards split between players, but heat and hunter counts do not. Telemetry should show if co-op needs a higher `RewardScale`.
-3. The model assumes 6 missions in 17.5 minutes. Telemetry should give the real mission time and the real share of base attacks (the biggest fame and heat).
+2. Co-op: rewards split between players, but heat and hunter counts do not. Telemetry should show if co-op needs a higher `RewardScale`. First answer (`docs/telemetry-study.md`, section 2): not now. In two co-op runs each player got half of the mission money or less, and both fleets still stayed at 1.6 to 8 × TVM of the sector tier. Both runs predate finding 11; check again after a co-op run on the current build.
+3. The model assumes 6 missions in 17.5 minutes. Telemetry should give the real mission time and the real share of base attacks (the biggest fame and heat). First answer (`docs/telemetry-study.md`, section 3): players finished 4 to 7 missions per sector, about the model's count, but a sector took 58 to 111 game minutes: 10 to 22 minutes of stay per done mission (median 12 minutes from accept to end). Base attacks were 11 % of the offers and 1 of 20 done missions. The fleets held 1 to 6 tech units, not 8, so time heat ran at 0.4 to 1 × the model's rate and gave 50 % to 76 % of the heat.

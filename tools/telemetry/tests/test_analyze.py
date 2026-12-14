@@ -148,3 +148,21 @@ def test_notes_list_in_play_order_with_nearby_events(tmp_path: Path) -> None:
     around = [r for r in rep.tables[1].rows if r[0] == 1]
     assert [r[3] for r in around] == ["heat.stage", "combat.destroyed"]
     assert rep.findings[0] == "3 playtest notes (see 'Playtest notes')."
+
+
+def test_building_after_fights_counts_each_fight_once(tmp_path: Path) -> None:
+    fight = {"duration_s": 60, "sides": ["player", "hunter"], "damage": {"player": 1}, "kills": 0, "losses": 0, "crew_lost": 0, "windows": 2}
+    snap = {"why": "timer", "money": {"0": 0}, "fleet_value": 1, "tech_value": 1, "fleet_firepower": 1, "fleet_parts": 1, "crew": 1, "notoriety": 0}
+    write(tmp_path / "r__s1.jsonl", [
+        ev("session.start", 0, run="r", session="s1", wall_utc="1"),
+        ev("snap", 30, **snap, time_any={"build": 0}),
+        ev("combat.fight", 100, start_gs=40, end_gs=100, fight_sec=1, **fight),
+        ev("design.apply", 200, ship="1", name="Mother", player=0, parts_added=4, parts_removed=0, edits=4, blueprint_parts=4, iteration_real_s=60),
+        # The next fight starts before any building, so it ends the window of the first one.
+        ev("combat.fight", 400, start_gs=300, end_gs=400, fight_sec=1, **fight),
+        ev("combat.fight", 1000, start_gs=410, end_gs=1000, fight_sec=1, **fight),
+        ev("snap", 1100, **snap, time_any={"build": 20}),
+    ])
+    rep = analyze(load(tmp_path)[0])
+    table = next(t for t in rep.tables if t.title == "Building after fights")
+    assert table.rows == [[1, 3, 2, "67"]]
