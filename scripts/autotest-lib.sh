@@ -298,6 +298,13 @@ log_passed() {
   grep -q 'AUTOTEST DONE' <<<"$log" && ! grep -qE 'AUTOTEST FAIL| ERROR ' <<<"$log"
 }
 
+# Preserve process stderr when startup fails before the mod opens its log.
+startup_failure() {
+  local peer="$1" output="$2" rc="$3"
+  echo "== runner error: $peer exited without a game log (exit $rc)"
+  if [[ -s "$output" ]]; then tail -10 "$output" | sed 's/^/   /'; fi
+}
+
 # Prints the lines of a log file that explain a failure, with a little context.
 failure_lines() {
   grep -n -B2 -A4 -E 'AUTOTEST FAIL| ERROR |Exception|MP DESYNC|MPSTATE MISMATCH' "$1" | head -60 || true
@@ -309,7 +316,7 @@ failure_lines() {
 coop_failure_lines() {
   if [[ ! -s "$1" ]]; then echo "== no co-op runner output for ${1##*/}"; return; fi
   # The launcher can die before either game writes a report. Preserve shell errors even with a later verdict.
-  if grep -q "^== runner error:" "$1"; then tail -20 "$1"; return; fi
+  if grep -q "^== runner error:" "$1"; then grep -m2 -B10 -A10 "^== runner error:" "$1"; return; fi
   grep -m120 -E "^FAIL |^STOPPED |^== crash|^== result|^   |log /|: line [0-9]+:" "$1" || tail -20 "$1"
 }
 

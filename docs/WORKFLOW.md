@@ -120,7 +120,7 @@ Run `scripts/agent-watch.sh` from the checkout you plan to edit. The ownership r
 | Ownerless lock older than 60 seconds | Reclaim under the cleanup lock | A new job can reserve the slot |
 | Worker exits before launch | Keep its shell error and fail the shard | Exclude suite timings |
 | Latest non-skipped full suite passed | Skip the scheduled full suite | Release still requires each other check to pass |
-| Latest full suite failed, cancelled, pending or absent | Plan the full suite even after an older pass | Block release of this revision |
+| Latest full suite failed, cancelled, pending or absent | Plan the full suite even after an older pass | Block normal release of this revision. The existing `FORCE=1` override applies only with an explicit `--commit` and a successful lookup |
 | Check lookup failed | Stop the planner and report the error | Do not select a release |
 | Scheduled stress | Run the selected cases once with a fresh jitter seed | Never satisfy or suppress a full suite |
 

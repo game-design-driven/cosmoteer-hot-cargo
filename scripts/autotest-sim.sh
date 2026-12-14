@@ -62,7 +62,7 @@ run_mp() {
   # seconds (requirement 1007), so a sim that runs at half speed on a loaded machine needs twice the wall time. Revisit if
   # sessions often run near this budget.
   SIM_STAGE="$STAGE" scripts/autotest-sim-mp.sh "tests/autotest-mp/$name.txt" "$((t * 2 + 200))" >> "$RUN_DIR/$1.out" 2>&1 || {
-    if ! grep -qE "^== (result|crash):|: line [0-9]+:" "$RUN_DIR/$1.out"; then
+    if ! grep -qE "^== (result|crash|runner error):|: line [0-9]+:" "$RUN_DIR/$1.out"; then
       echo "== runner error: co-op worker exited without a verdict for $name" >> "$RUN_DIR/$1.out"
     fi
     return 1
@@ -81,6 +81,10 @@ run_once() {
   { echo "telename $name"; speed_line "tests/autotest/$name.txt"; cat "tests/autotest/$name.txt"; } > "$save/script.txt"
   SIM_STAGE="$STAGE" SIM_SAVE="$save" timeout "$t" tools/headless-sim/run.sh autotest "$save/script.txt" > "$log" 2>&1 || rc=$?
   rm -rf "$lock"
+  if [[ ! -s "$save/Mods/hot_cargo/csharp/hot_cargo_log.txt" ]]; then
+    startup_failure "$name" "$log" "$rc" >> "$RUN_DIR/$name.out"
+    if (( rc == 0 )); then rc=1; fi
+  fi
   { echo; echo "=== hot_cargo_log.txt"; cat "$save/Mods/hot_cargo/csharp/hot_cargo_log.txt" 2>/dev/null; } >> "$log"
   [[ $rc -eq 124 ]] && echo "== timeout after $t s" | tee -a "$RUN_DIR/$name.out" >> "$log"
   echo "== timing $name total=$((SECONDS - t0))" | tee -a "$RUN_DIR/$name.out" >> "$log"

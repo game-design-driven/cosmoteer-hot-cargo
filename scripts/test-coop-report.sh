@@ -114,3 +114,20 @@ for exits in '0 0' '1 0' '0 1'; do
   [[ -z "$(ls -A "$T/locks")" ]] || fail "pair did not free its slots"
 done
 echo "test-coop-report: both process exits checked"
+
+# A failed stage copy only reaches process stderr. The game never opens a log.
+cat > "$T/repo/tools/headless-sim/run.sh" <<'STUB'
+#!/usr/bin/env bash
+echo "cp: stage unavailable" >&2
+exit 1
+STUB
+if HOT_CARGO_SIM_JOBS=2 HOT_CARGO_LOCK_DIR="$T/locks" SIM_STAGE="$T" \
+    "$T/repo/scripts/autotest-sim-mp.sh" "$T/session.txt" 10 > "$T/report"; then
+  fail "accepted a failed launch"
+fi
+source "$T/repo/scripts/autotest-lib.sh"
+out="$(coop_failure_lines "$T/report")"
+has "$out" "== runner error: host exited without a game log (exit 1)" launch
+has "$out" "cp: stage unavailable" launch
+[[ "$out" != *"runner error: client"* ]] || fail "reported a client that never started"
+echo "test-coop-report: early launcher failure checked"
