@@ -27,6 +27,12 @@ class ReliabilityTest(unittest.TestCase):
         record.update(metadata)
         path.write_text(json.dumps(record))
 
+    def test_launcher_failure(self):
+        self.write("a", "runner error: worker.sh: line 98: File: unbound variable")
+        result = report([self.current])
+        self.assertIn("incomplete suites 1", result)
+        self.assertIn("runner error 1", result)
+
     def test_local_copy_and_overlapping_roots(self):
         self.write("a", "missing result", None, state="dead")
         self.write(

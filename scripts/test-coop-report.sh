@@ -70,15 +70,21 @@ reject "$T/host" "$T/bad" "state differs"
 for side in host client; do
   { cat "$T/$side"
     echo "INFO MP ship Old id=abc game=1 input=2 junk=True"
+    echo "INFO MP ship Courier id=abc game=2 input=1 junk=False"
     echo "INFO MP ship Courier id=abc game=2 input=4 junk=False"
+    echo "INFO MP ship Later id=abc game=2 input=5 junk=False"
     echo "INFO MPHASHTRAIL game=2 input=4 sim=4 ships=$side"
     echo "INFO MPHASHSHIPS game=2 input=4 abc:$side"
   } > "$T/$side-split"
 done
 out="$(scripts/coop-report.sh "$T/host-split" "$T/client-split")" && fail "a split with clean step totals passed"
 has "$out" "integrity hash trail differs" split
-for side in host client; do has "$out" "$side birth: INFO MP ship Courier id=abc game=2 input=4 junk=False" split; done
-[[ "$out" != *"MP ship Old"* ]] || fail "reported birth from another game"
+for side in host client; do
+  has "$out" "$side entry 1: INFO MP ship Courier id=abc game=2 input=1 junk=False" split
+  has "$out" "$side entry 2: INFO MP ship Courier id=abc game=2 input=4 junk=False" split
+done
+[[ "$out" != *"MP ship Later"* ]] || fail "reported entry after the split"
+[[ "$out" != *"MP ship Old"* ]] || fail "reported entry from another game"
 echo "test-coop-report: ok"
 
 # A clean report cannot override a failed process. Run the real pair launcher with stand-in games.
@@ -114,3 +120,20 @@ for exits in '0 0' '1 0' '0 1'; do
   [[ -z "$(ls -A "$T/locks")" ]] || fail "pair did not free its slots"
 done
 echo "test-coop-report: both process exits checked"
+
+# A failed stage copy only reaches process stderr. The game never opens a log.
+cat > "$T/repo/tools/headless-sim/run.sh" <<'STUB'
+#!/usr/bin/env bash
+echo "cp: stage unavailable" >&2
+exit 1
+STUB
+if HOT_CARGO_SIM_JOBS=2 HOT_CARGO_LOCK_DIR="$T/locks" SIM_STAGE="$T" \
+    "$T/repo/scripts/autotest-sim-mp.sh" "$T/session.txt" 10 > "$T/report"; then
+  fail "accepted a failed launch"
+fi
+source "$T/repo/scripts/autotest-lib.sh"
+out="$(coop_failure_lines "$T/report")"
+has "$out" "== runner error: host exited without a game log (exit 1)" launch
+has "$out" "cp: stage unavailable" launch
+[[ "$out" != *"runner error: client"* ]] || fail "reported a client that never started"
+echo "test-coop-report: early launcher failure checked"

@@ -1,3 +1,4 @@
+# Requirements 166, 168, 169, 172.
 # Chains (CHAINS.md): a real abandon takes the failure branch, a refusal costs reputation and schedules a later (Arrival) stage,
 # the chain survives save and load mid-chain, and the later mission completes through its real objective.
 newgame

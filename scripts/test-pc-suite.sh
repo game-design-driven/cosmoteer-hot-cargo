@@ -59,6 +59,27 @@ FAILED=0
 check() { if eval "$2"; then echo "  ok   $1"; else echo "  FAIL $1"; FAILED=1; fi; }
 locks() { ls -d "$T"/locks/hot_cargo_slot_[0-9]*.lock 2>/dev/null | wc -l | tr -d ' '; }
 
+echo "lock timestamps and worker exits"
+mkdir "$T/probe"
+check "real stat returns seconds" '[[ "$(mtime "$T/probe")" =~ ^[0-9]+$ ]]'
+check "a missing path has no timestamp" '! mtime "$T/missing"'
+check "a new ownerless lock stays" '! lock_is_stale "$T/probe"'
+touch -t 202001010000 "$T/probe"
+check "an abandoned lock expires" 'lock_is_stale "$T/probe"'
+(
+  stat() { echo "File: probe"; }
+  ! lock_is_stale "$T/probe" || exit 1
+  stat() { echo 1; return 1; }
+  ! lock_is_stale "$T/probe" || exit 1
+  stat() { touch "$T/probe/pid"; echo 1; }
+  ! lock_is_stale "$T/probe"
+) || { echo "FAIL unsafe lock cleanup"; FAILED=1; }
+echo "scripts/autotest-lib.sh: line 98: File: unbound variable" > "$T/crash"
+echo "== result: FAIL" >> "$T/crash"
+check "shell error survives a later verdict" '[[ "$(coop_failure_lines "$T/crash")" == "$(cat "$T/crash")" ]]'
+echo "launcher broke" > "$T/crash"
+check "unrecognized early exit" '[[ "$(coop_failure_lines "$T/crash")" == "launcher broke" ]]'
+
 echo "single-player limits"
 printf 'wait 1.5\nWaItFor field == 1000 # default\nwaitforreal other > 0 400\n' > "$T/waits"
 check "reserve all waits and command time, including the default field timeout" '[[ "$(single_timeout "$T/waits" 400)" == 522 ]]'

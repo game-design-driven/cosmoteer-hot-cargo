@@ -59,7 +59,10 @@ static class TechAutotest
         Autotest.Fields["sellprice"] = () => Active().Game.Sim.Mode.GetResourceSellRefund(Vaults.TechId, null);
         Autotest.Fields["buyprice"] = () => Active().Game.Sim.Mode.GetResourceBuyCost(Vaults.TechId, null);
         Autotest.Fields["money"] = Money;
+        Autotest.Fields["tech_sale_queued"] = () => _saleQueued;
         Autotest.Fields["tech_sale_picked"] = () => _salePicked;
+        Autotest.Fields["tech_sale_delivered"] = () => _saleDelivered;
+        Autotest.WaitContext["moneygain"] = () => $"tech sale queued={_saleQueued} picked={_salePicked} delivered={_saleDelivered}";
         Autotest.Fields["moneygain"] = () => Money() - _moneyAtSell;
         // Must stay 0: the price a station pays equals the tech value (spec 19, 20).
         Autotest.Fields["pricegap"] = () => Active().Game.Sim.Mode.GetResourceSellRefund(Vaults.TechId, null) - Autotest.Fields["techvalue"]();
@@ -182,7 +185,7 @@ static class TechAutotest
     static TypedResourceGrid? OutsideVault() => _outside is { } at ? Vaults.OnShip(PlayerShip()).FirstOrDefault(g => g.Part!.Location == at) : null;
 
     static double _moneyAtSell;
-    static int _salePicked;
+    static int _saleQueued, _salePicked, _saleDelivered;
 
     static void TradePickup(object? sender, ResourceTradeEventArgs e)
     {
@@ -192,8 +195,12 @@ static class TechAutotest
         Log.Info($"AUTOTEST trade pickup {e.TradeType} {e.ResourceType} x{e.Amount} by crew of player {e.Crew.PlayerIndex}, fleet count {Vaults.CountFleetTech(game.Sim)}");
     }
 
-    static void TradeDelivery(object? sender, ResourceTradeEventArgs e) =>
+    static void TradeDelivery(object? sender, ResourceTradeEventArgs e)
+    {
+        if (e.TradeType == TradeType.Sell && e.ResourceType == Vaults.TechId && e.Crew.PlayerIndex == Active().Game.LocalPlayerIndex)
+            _saleDelivered += e.Amount;
         Log.Info($"AUTOTEST trade delivery {e.TradeType} {e.ResourceType} x{e.Amount}, money {Money()}");
+    }
 
     static double Money() => Active().Game.GetPlayerState(Active().Game.LocalPlayerIndex, deterministic: true).Money;
 
@@ -444,7 +451,7 @@ static class TechAutotest
         var ship = PlayerShip();
         var station = NearestStation();
         _moneyAtSell = Money();
-        _salePicked = 0;
+        _saleQueued = _salePicked = _saleDelivered = 0;
         game.EventHub.ResourceTradePickup -= TradePickup;
         game.EventHub.ResourceTradePickup += TradePickup;
         game.EventHub.ResourceTradeDelivery -= TradeDelivery;
@@ -471,7 +478,8 @@ static class TechAutotest
                 fromSource -= n;
             }
         }
-        Log.Info($"AUTOTEST sell: queued {units - left} of {units}");
+        _saleQueued = units - left;
+        Log.Info($"AUTOTEST sell: queued {_saleQueued} of {units}");
     }
 
     /// <summary>Logs the blueprint as a text map: one letter per part type (V = Tech Vault, upper case = walled), '.' = empty.</summary>

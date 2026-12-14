@@ -1,0 +1,51 @@
+# Save an outstanding vote and resolve a tie after reload.
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+closepanel
+on 1 closepanel
+
+# Requirements 605, 607, 608. Save a vote before the second player votes.
+step sharedchoice.restore
+mp tech add 4
+votemode on
+waitfor sc_votemode == 1 10
+mp sc_set VoteTimeoutSeconds 0
+mp_sync
+mp sc_reset
+mp event the_fence
+waitfor ev_pending == 1 10
+pick 1
+expectoption 1 selected
+vote 2
+waitfor sc_votes == 1 30
+on 1 waitfor sc_votes == 1 30
+save votes
+mplobby
+mpload votes
+mpstart {PLAYERS}
+pause off
+waitfor paused == 0 10
+on 1 waitfor active == 1 60
+expect sc_votemode == 1
+on 1 expect sc_votemode == 1
+expect sc_votes == 1
+on 1 expect sc_votes == 1
+# Requirements 605, 607, 608. A tie stays open until timeout. The lower option wins on both peers.
+mp sc_reset
+as 1 vote 1
+waitfor sc_votes == 2 30
+on 1 waitfor sc_votes == 2 30
+mp sc_set VoteTimeoutSeconds 8
+waitfor sc_decided_reason == 3 30
+expect sc_decided_choice == 1
+expect ev_pending == 0
+on 1 waitfor sc_decided_reason == 3 30
+on 1 expect sc_decided_choice == 1
+on 1 expect ev_pending == 0
+votemode off
+waitfor sc_votemode == 0 10
+
+end

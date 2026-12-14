@@ -55,8 +55,15 @@ prune_all_test_output() {
   done
 }
 
-# Modification time of a file in seconds: GNU stat (Linux, CI) first, then BSD stat (macOS).
-mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null; }
+# Choose the stat dialect once, on a stable path. A vanished lock is not a dialect probe.
+# GNU stat -f prints filesystem text if the path reappears. Never pass that text to arithmetic.
+if stat -c %Y . >/dev/null 2>&1; then MTIME_ARGS=(-c %Y); else MTIME_ARGS=(-f %m); fi
+mtime() {
+  local value
+  value="$(stat "${MTIME_ARGS[@]}" "$1" 2>/dev/null)" || return 1
+  [[ "$value" =~ ^[0-9]+$ ]] || return 1
+  echo "$value"
+}
 
 # True when a lock folder's owner process is gone. A lock with no pid yet is being created, so it is stale only when it
 # is older than 60 s (its owner died between mkdir and the pid write; otherwise it would block a slot forever).
@@ -64,7 +71,9 @@ lock_is_stale() {
   if [[ -f "$1/suite" ]]; then suite_lock_ended "$1"; return; fi
   local pid; pid="$(cat "$1/pid" 2>/dev/null)"
   if [[ -n "$pid" ]]; then ! kill -0 "$pid" 2>/dev/null; return; fi
-  [[ -d "$1" ]] && (( $(date +%s) - $(mtime "$1" || echo 0) > 60 ))
+  local stamp
+  stamp="$(mtime "$1")" || return 1
+  [[ -d "$1" && ! -f "$1/pid" && ! -f "$1/suite" ]] && (( $(date +%s) - stamp > 60 ))
 }
 # A slot lock of a PC suite (scripts/pc-suite.sh start) names the suite in the file "suite": the suite runs on the PC, with no
 # process on this Mac. Such a lock ends when its suite ended on the PC (one PC call for each suite, at most once in 60 s), or at
@@ -289,6 +298,13 @@ log_passed() {
   grep -q 'AUTOTEST DONE' <<<"$log" && ! grep -qE 'AUTOTEST FAIL| ERROR ' <<<"$log"
 }
 
+# Preserve process stderr when startup fails before the mod opens its log.
+startup_failure() {
+  local peer="$1" output="$2" rc="$3"
+  echo "== runner error: $peer exited without a game log (exit $rc)"
+  if [[ -s "$output" ]]; then tail -10 "$output" | sed 's/^/   /'; fi
+}
+
 # Prints the lines of a log file that explain a failure, with a little context.
 failure_lines() {
   grep -n -B2 -A4 -E 'AUTOTEST FAIL| ERROR |Exception|MP DESYNC|MPSTATE MISMATCH' "$1" | head -60 || true
@@ -297,7 +313,12 @@ failure_lines() {
 
 # The lines of a co-op runner's output (a file) that explain a failure, for the suite summaries: the step lines, the crash lines
 # of the processes, the report's detail lines and the result. The cap fits two machines' tails from coop-report.sh.
-coop_failure_lines() { grep -E "^FAIL |^STOPPED |^== crash|^== result|^   |log /" "$1" | head -120 || true; }
+coop_failure_lines() {
+  if [[ ! -s "$1" ]]; then echo "== no co-op runner output for ${1##*/}"; return; fi
+  # The launcher can die before either game writes a report. Preserve shell errors even with a later verdict.
+  if grep -q "^== runner error:" "$1"; then grep -m2 -B10 -A10 "^== runner error:" "$1"; return; fi
+  grep -m120 -E "^FAIL |^STOPPED |^== crash|^== result|^   |log /|: line [0-9]+:" "$1" || tail -20 "$1"
+}
 
 # Capture the source before staging. Collection can happen on a different revision.
 test_revision() {

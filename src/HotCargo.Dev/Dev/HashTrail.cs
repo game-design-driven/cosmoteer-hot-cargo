@@ -75,19 +75,21 @@ static class HashTrail
             })),
         }.Select(p => $"{p.Name}={p.Hash:X8}"));
         // A ship can differ on its first tick and disappear before the game reports a desync.
-        // Log its identity at birth so the report can distinguish wrecks from unrelated spawns.
+        // Log each entry into the sim. The same ship can return after it leaves the active area.
         if (_lastGame == MpAutotest._mpGames)
         {
             foreach (var ship in sim.Ships)
                 if (!_previousShips.Contains(ship.UniqueID))
                 {
-                    // A split can diverge on its first tick. Hash each component independently at birth only.
+                    // Hash components independently on entry so a first-tick mismatch has evidence.
                     string components = sim.Mode.IncludeInIntegrityHash(ship)
                         ? $" partsHash={Part(ship.Parts.GetIntegrityHash):X8} physicsHash={Part(ship.Physics.GetIntegrityHash):X8}" +
                           $" crewHash={Part(ship.Crew.GetIntegrityHash):X8} jobsHash={Part(ship.Jobs.GetIntegrityHash):X8}" +
                           $" resourcesHash={Part(ship.Resources.GetIntegrityHash):X8} randHash={Part(ship.Rand.GetIntegrityHash):X8}"
                         : " excluded";
-                    Log.Info($"MP ship {ship.Metadata.PlainShipName} id={ship.UniqueID} game={MpAutotest._mpGames} input={iHash.InputTick} junk={ship.IsJunk} parts={ship.Parts.Count} crew={ship.Crew.OnShip.Count}{components}");
+                    var faction = Cosmoteer.Factions.FactionRules.GetFaction(ship.Metadata.PlayerIndex)?.ID.ToString() ?? "-";
+                    var tags = ship.Tags is null ? "-" : string.Join(",", ship.Tags.Select(tag => tag.ToString()).Order(StringComparer.Ordinal));
+                    Log.Info($"MP ship {ship.Metadata.PlainShipName} id={ship.UniqueID} game={MpAutotest._mpGames} input={iHash.InputTick} junk={ship.IsJunk} parts={ship.Parts.Count} crew={ship.Crew.OnShip.Count}{components} player={ship.Metadata.PlayerIndex} faction={faction} tags={tags}");
                 }
         }
         _lastGame = MpAutotest._mpGames;

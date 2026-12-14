@@ -37,6 +37,13 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   { echo "### Game tests, shard $SHARD of $SHARDS"; echo
     echo "Frame jitter seed: ${SIM_JITTER:-off}. Speed: ${HOT_CARGO_TEST_SPEED:-$HOT_CARGO_DEFAULT_TEST_SPEED}. Logs: game-test-logs-$SHARD."
     echo; grep -E '^(PASS|FAIL) ' "$OUT" | sed 's/^/- /'
-    grep -E '^== failed|^== result: FAIL' "$OUT" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+    grep -E '^== failed|^== result: FAIL' "$OUT" | sed 's/^/- /'
+    if (( RC != 0 )); then
+      # Include early worker failures even when no scenario produced a verdict.
+      echo
+      awk '/: line [0-9]+:|^== (crash|runner error|missing result):/ && ++errors <= 20 { print "    " substr($0,1,300) }' "$OUT"
+      tail -40 "$OUT" | cut -c1-300 | sed 's/^/    /'
+    fi
+  } >> "$GITHUB_STEP_SUMMARY"
 fi
 exit "$RC"

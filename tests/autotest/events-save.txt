@@ -1,4 +1,4 @@
-# Save and load with a pending event: the page, its serial and the flags come back.
+# Requirements 68, 72, 76. Restore the page and flag, then check affordability and effects.
 newgame
 wait 8
 # The Fence's Ledger page gives the forged codes (fake_codes).

@@ -115,14 +115,14 @@ if [[ -n "$SPLIT" ]]; then
   ships="$(comm -3 <(words MPHASHSHIPS "$HOST") <(words MPHASHSHIPS "$CLIENT") | sed 's/^\t//; s/:.*//' | sort -u)"
   if [[ -n "$ships" ]]; then
     echo "   ships that differ: $(tr '\n' ' ' <<<"$ships")"
-    # IDs can recur after a restart. Compare the actual births on both machines in this game.
+    # A live ship can leave the sim and return with the same ID. Count entries per game and peer.
     for side in host client; do
       if [[ "$side" == host ]]; then log="$HOST"; else log="$CLIENT"; fi
       awk -v ids="$ships" -v game="$GAME" -v tick="$INPUT" -v side="$side" '
         BEGIN { n=split(ids, a, "\n"); for (i=1; i<=n; i++) wanted["id=" a[i]]=1 }
         /MP ship / {
           for (i=1; i<=NF; i++) if (($i in wanted) && $(i+1) == "game=" game && substr($(i+2),7)+0 <= tick)
-            print "   " side " birth: " $0
+            print "   " side " entry " (++entries[$i]) ": " $0
         }' <<<"$log"
     done
   fi

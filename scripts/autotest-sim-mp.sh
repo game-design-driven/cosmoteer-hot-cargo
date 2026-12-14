@@ -59,10 +59,12 @@ grep -h "^crash: " "$HOST_SAVE/out.txt" "$CLIENT_SAVE/out.txt" 2>/dev/null | sed
 echo "== timing mp-$NAME (sim) total=$((SECONDS - T0)) port=$PORT" | tee -a "$RUN_LOG"
 echo "== $NAME: log $RUN_LOG"
 RC=0
+if [[ ! -s "$HOST_LOG" ]]; then startup_failure host "$HOST_SAVE/out.txt" "$host_rc"; RC=1; fi
+if [[ -n "$CLIENT_PID" && ! -s "$CLIENT_LOG" ]]; then startup_failure client "$CLIENT_SAVE/out.txt" "$client_rc"; RC=1; fi
 if (( host_rc || client_rc )); then
   echo "== crash: host exit $host_rc, client exit $client_rc" | tee -a "$RUN_LOG"
   RC=1
 fi
-scripts/coop-report.sh "$HOST_LOG" <(cat "$CLIENT_LOG" 2>/dev/null) | tee -a "$RUN_LOG" || RC=1
+scripts/coop-report.sh <(cat "$HOST_LOG" 2>/dev/null) <(cat "$CLIENT_LOG" 2>/dev/null) | tee -a "$RUN_LOG" || RC=1
 if [[ $RC -eq 0 ]]; then echo "== MP AUTOTEST OK $NAME (sim)"; else echo "== MP AUTOTEST FAILED $NAME (sim, log $RUN_LOG)"; fi
 exit $RC

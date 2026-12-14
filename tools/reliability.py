@@ -21,6 +21,8 @@ def category(reason):
         return "game invariant"
     if reason in {"missing result", "duplicate results", "invalid result"}:
         return "result collection"
+    if reason.startswith("runner error:"):
+        return "runner error"
     if reason.startswith(("startup-timeout", "worker-", "== crash:")):
         return "startup or crash"
     if reason.startswith(("script-timeout", "== timeout", "wait for ")):
@@ -62,7 +64,7 @@ class Result:
 
 def incomplete(data):
     return data["state"] != "done" or any(
-        row["failure"] in {"missing result", "duplicate results", "invalid result", "worker-crashed", "no reason"}
+        str(row["failure"]).startswith("runner error:") or row["failure"] in {"missing result", "duplicate results", "invalid result", "worker-crashed", "no reason"}
         for row in data["tests"].values()
     )
 

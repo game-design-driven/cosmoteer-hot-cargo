@@ -14,7 +14,8 @@ git fetch -q origin main 2>/dev/null || echo "(fetch failed; showing the last kn
 git log -1 --format='%h %s (%cr)' origin/main
 # The newest main commit with a full-suite check: the scheduled run skips a commit that already has a green one.
 for sha in $(git rev-list --first-parent -20 origin/main); do
-  fs="$(gh api "repos/$R/commits/$sha/check-runs?check_name=full-suite" --jq '[.check_runs[] | select(.conclusion != "skipped")][0] | select(.) | "\(.status) \(.conclusion // "-") \(.completed_at // .started_at)"' 2>/dev/null)"
+  checks="$(scripts/ci-latest-checks.sh "$R" "$sha")" || { echo "full suite: lookup failed"; fs=unknown; break; }
+  fs="$(jq -r '."full-suite" | select(.) | "\(.status) \(.conclusion // "-") \(.at)"' <<<"$checks")"
   [[ -n "$fs" ]] && { echo "full suite: ${sha:0:9} $fs"; break; }
 done
 [[ -n "${fs:-}" ]] || echo "full suite: none on the last 20 main commits"
