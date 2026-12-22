@@ -64,8 +64,8 @@ public sealed class EventsState
     /// <summary>The event page that waits for a choice, or null.</summary>
     [Serialize(Optional = true)] public PendingEvent? Pending;
     /// <summary>
-    /// Spec 2383: the page that waited when a player opened a hand-over line. It waits on, hidden, and comes back when the hand-over page
-    /// closes (EventRunner.RestoreParked). Null: no page parked.
+    /// Spec 2383, S22-1: the page that waited when a hand-over page, a chain page, a signal page, a relic page or a Wanted page opened. It
+    /// waits on, hidden, and comes back when that page closes (EventRunner.RestoreParked). Null: no page parked.
     /// </summary>
     [Serialize(Optional = true)] public PendingEvent? Parked;
     /// <summary>The result of the last choice that did not lead to a follow-up page. The dialog shows it once.</summary>
@@ -90,6 +90,8 @@ public sealed class PendingEvent
     [Serialize(Optional = true)] public ObjectID? CarrierNode;
     /// <summary>True until the carrier hails: it waits until a player ship is in comms range, like a vanilla AI hail.</summary>
     [Serialize(Optional = true)] public bool HailDue;
+    /// <summary>True when the carrier hails the players for this page. After a park it hails again (spec S22-2).</summary>
+    [Serialize(Optional = true)] public bool Hails;
     /// <summary>The page's computed offer (spec 760-762): tech IDs, the tech units it asks for, its research value, the sale price.</summary>
     [Serialize(Optional = true)] public string[] OfferTechs = [];
     [Serialize(Optional = true)] public int OfferUnits;

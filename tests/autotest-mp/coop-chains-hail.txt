@@ -1,0 +1,56 @@
+# Co-op session: a chain page and a hail that waits (spec S22-1, S22-2).
+mphost {PORT}
+mpstart {PLAYERS}
+mp godmode on
+mp shieldplayers on
+mp ev_set Enabled false
+closepanel
+on 1 closepanel
+
+step chains.hail
+# The client has the hail open in comms, so a chain page that is due waits on both machines. When the client closes the comms, the page
+# opens over the hail. A resync keeps both. The client's answer brings the hail back on both machines, and the client answers it.
+mp chain_force black_box
+mp chain_jump routes
+mp event broken_down
+waitfor ev_carrier == 1 20
+on 1 waitfor ev_carrier == 1 20
+mp ev_carrier_goto
+on 1 listen_target carrier
+on 1 waitfor listen_reach == 1 30
+on 1 listen_speak
+waitfor ev_on_screen == 1 30
+on 1 waitfor ev_on_screen == 1 30
+mp chain_due
+mp_sync
+# lint: game time for the chain checks (twice a second), which must not open the page
+wait 3
+expectevent broken_down
+expect ev_parked == 0
+on 1 expectevent broken_down
+on 1 expect ev_parked == 0
+on 1 dip_close
+waitfor ev_parked == 1 30
+on 1 waitfor ev_parked == 1 30
+expectevent blackbox_routes
+on 1 expectevent blackbox_routes
+mpresync
+waitfor mpgames >= 2 120
+waitfor active == 1 60
+on 1 waitfor active == 1 60
+expectevent blackbox_routes
+expect ev_parked == 1
+on 1 expectevent blackbox_routes
+on 1 expect ev_parked == 1
+on 1 choose 2
+waitfor ev_parked == 0 30
+on 1 waitfor ev_parked == 0 30
+expectevent broken_down
+on 1 expectevent broken_down
+mp ev_carrier_goto
+mp_sync
+on 1 ev_comms carrier Strip their cargo
+waitfor ev_pending == 0 30
+on 1 waitfor ev_pending == 0 30
+
+end

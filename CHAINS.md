@@ -16,7 +16,7 @@ The content is the source of truth: each chain is a C# story file in `mod/conten
 
 ### Assignment
 
-- When the players first enter a system, each trade or military station of a faction gets one chain (chance `Chains.StationChance`, default 0.6), until `Chains.MaxNewChainsPerSystem` (default 2) stations of the system have one. In sector 1 the station nearest to the fleet always gets one first, so the first station of a run offers a story chain. The Buyer and hostile stations get none.
+- When the players first enter a system, each trade or military station of a faction gets one chain (chance `Chains.StationChance`, default 0.6), until `Chains.MaxNewChainsPerSystem` (default 2) stations of the system have one. In sector 1 the station nearest to the fleet always gets one first, so the first station of a run offers a story chain. The Buyer and hostile stations get none, and no chain starts in the Buyer's system (spec S25-1).
 - The pick is weighted (`Weight` in the chain content) among chains whose `MinSector`, `MaxSector` and `Stations` fit. Only the chains that the run used least often take part, so no chain repeats while an unused one fits.
 - The first stage of every chain is a mission offer in the station's comms. The players choose to start the chain.
 
@@ -55,7 +55,7 @@ The content is the source of truth: each chain is a C# story file in `mod/conten
 
 - Comms: a chain stage offer is named "[Chain] <chain title>: <stage title>" with "[Chain]" in gold. Its description is the stage brief: what to do, then the catch. Its reward list has a gold "Story chain, part N" line; its tooltip shows "So far:" and the last story lines.
 - The comms mission list and the mission log group chain stages in their own category, "Story Chains".
-- Chain pages and results use the event window. A result that leads to a page at the station shows above that page, so the window goes straight on.
+- Chain pages and results use the event window. A result that leads to a page at the station shows above that page, so the window goes straight on. An unanswered ship hail does not hold them back (spec S22-1).
 
 ## 3. Catalog
 

@@ -78,9 +78,9 @@ public static class Abandoned
                 s.RelicMessaged = true;
                 EventText.ShowRelicMessage(run.Game);
             }
-            // The event opens on the way in. While another page waits, it waits too. Leaving and coming back opens it again.
+            // The event opens on the way in. While another page waits, it waits too; a hail that nobody has open does not hold it (spec S22-1). Leaving and coming back opens it again.
             if (d > t.RelicBoardDistance) s.RelicInside = false;
-            else if (!s.RelicInside && s.Pending is null)
+            else if (!s.RelicInside && EventRunner.PageFits(run, sim))
             {
                 s.RelicInside = true;
                 EventRunner.TriggerUnlimited(run, sim, EventTrigger.Relic, 1f);
