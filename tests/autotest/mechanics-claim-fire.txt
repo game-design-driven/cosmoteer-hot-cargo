@@ -2,6 +2,7 @@
 # down. Vanilla crew fight a fire with foam from a fire extinguisher part (statuses/fire/fire.rules, ResourceSink). The Ore Tender
 # has one: its crew put out the fire on every cell of four parts with foam, and the barge and its crew stay sound.
 # missions: random
+tunablesfile Autonomy { SalvageJobs = 0 }
 newgame
 wait 8
 ev_set Enabled false
@@ -13,6 +14,15 @@ ms_accept claim_jumpers
 ms_goto
 pause off
 waitfor ms_m_guarded == 1 20
+# Spec 1864: ore that a player drops next to the barge counts. The barge gets no salvage orders in this test, so it mines nothing itself.
+ms_ship_goto field
+pause off
+waitfor ms_m_guarded == 1 20
+wait 5
+ms_mark ore
+ms_drop field 6
+pause off
+waitfor ms_gain_ore >= 6 60
 wait 2
 ms_ship_fire 4
 wait 1

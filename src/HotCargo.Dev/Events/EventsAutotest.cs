@@ -1079,11 +1079,15 @@ internal static class EventsAutotest
         Autotest.Commands["ev_carrier_goto"] = _ =>
         {
             var sim = RequireSim();
-            var carrier = CommsTarget("carrier");
-            float offset = carrier.WorldBoundingRadius + 100f;
+            // A carrier far from the players is in stasis. The first call then only brings the players close, and the carrier comes back live.
+            var asleep = RequireRun().State.Events.Pending?.Carrier is { } id && sim.Ships[id] is null ? sim.Stasis[id] : null;
+            var carrier = asleep is null ? CommsTarget("carrier") : null;
+            var center = asleep?.Location ?? carrier!.DetWorldCenter;
+            float radius = carrier?.WorldBoundingRadius ?? 800f;
+            float offset = radius + 100f;
             foreach (var s in sim.Ships.HumanPlayerSignificantShips.ToList())
             {
-                Autotest.Teleport(s, Autotest.ClearSpotNear(sim, carrier.DetWorldCenter, offset + s.WorldBoundingRadius, s.WorldBoundingRadius));
+                Autotest.Teleport(s, Autotest.ClearSpotNear(sim, center, offset + s.WorldBoundingRadius, s.WorldBoundingRadius));
                 offset += 2 * s.WorldBoundingRadius + 100f;
             }
             Autotest.Wait(2);

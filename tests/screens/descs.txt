@@ -32,7 +32,7 @@ wait 1
 logselect Convoy
 wait 1
 screenshot desc-02-convoy
-logselect Drone Siege
+logselect Outpost Siege
 wait 1
 screenshot desc-03-siege
 logselect Discreet

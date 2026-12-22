@@ -64,7 +64,7 @@ internal static class ContentMining
         };
     }
 
-    /// <summary>The start draws before the facing, as the Mining Escort spawner did.</summary>
+    /// <summary>The start draws before the facing.</summary>
     static Func<float, Vector2> StartNear(Rand rand, Vector2 home, float min, float max)
     {
         Vector2 at = home + Vector2.FromAngle(rand.Direction()) * rand.Single(new Range<float>(min, max));

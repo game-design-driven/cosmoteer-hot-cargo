@@ -11,6 +11,7 @@ content_fixture Undefined | has no definition
 content_fixture ThenTwice | the step is in the step list and an outcome starts it
 content_fixture ThenCycle | a step runs once
 content_fixture Gamble | needs Gamble = true
+content_fixture HiddenChance | has a hidden chance
 content_fixture Binding | the binding failed
 content_fixture Typo | is not in the loaded rules
 content_fixture PageTokenInMission | the page token MemShip cannot show in a mission
@@ -18,6 +19,10 @@ content_fixture MissionTokenOnPage | the mission token MissionSystem cannot show
 content_fixture TokenSubjectKind | needs a subject of the kind Stay
 content_fixture OutcomeStartsBoardMission | which has no Offers.FromOutcome
 content_fixture OutcomeSpawnNoFleet | places from the fleet
+# Spec 2661: content that a default run (three sectors) never reaches.
+content_fixture FlagTooLate | which is set in sector 2 at the earliest
+content_fixture SectorsLeftTooFew | no sector fits MaxSector 2 and MaxSectorsLeft 0
+content_fixture StageTooLate | it comes 3 sectors after
 # The content list (tools/balance/missions.py reads it from this log).
 content_list
 quit

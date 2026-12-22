@@ -13,7 +13,7 @@ using HotCargo.Core;
 
 namespace HotCargo.Missions.Mechanics;
 
-/// <summary>Spec 141: an objective that the players can end early for a share of the pay (Drone Siege, Claim Jumpers, Listening Post).</summary>
+/// <summary>Spec 141: an objective that the players can end early for a share of the pay (Outpost Siege, Claim Jumpers, Listening Post).</summary>
 internal interface ILeaveEarly
 {
     Mission? Mission { get; }

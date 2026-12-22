@@ -1,4 +1,4 @@
-# Drone Siege (spec 132, 140, 141): the clock runs only with a human ship on station, waves spawn while guarded, completion and failure.
+# Outpost Siege (spec 132, 140, 141): the clock runs only with a human ship on station, waves spawn while guarded, completion and failure.
 # missions: random
 newgame
 wait 8

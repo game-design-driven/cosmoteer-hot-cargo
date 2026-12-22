@@ -1,7 +1,7 @@
 using HotCargo.Content;
 
 /// <summary>
-/// Spec 132: a faction listening post in open space. Tiny drones attack it in waves for five minutes of guarded time: the clock runs only
+/// Spec 132: a faction listening post in open space. Small raiders attack it in waves for five minutes of guarded time: the clock runs only
 /// while a ship of the players (a built platform too) is near the post, so the players stay or build a gun platform there and fly on.
 /// The players can leave early for the share of the wave intervals that they held (spec 141).
 /// </summary>
@@ -26,7 +26,7 @@ sealed class DroneSiege : Story
             Criteria = new() { Tiers = (1, 4), Tags = [Game.ShipTag("defense")] },
             Ai = new(Game.ShipAi("DefensePlatform")),
         });
-        // Spec 132, 137: the drones come from a random side and want the post, not its guards.
+        // Spec 132, 137: the raiders come from a random side and want the post, not its guards.
         drones.Is(Spawns.Wave(t => Wave.HoldOut(t.Mechanics.Siege)) with
         {
             Tags = [Game.Tag("hc_siege_drone")],
@@ -46,13 +46,13 @@ sealed class DroneSiege : Story
         siege.Is(new()
         {
             Offer = Offers.Board(Board.Stations, at: Station.Trade, chance: t => t.Mechanics.DroneSiegeChance),
-            Title = "Drone Siege",
-            Text = $"Hold the listening post <b>{Token.Ship(outpost)}</b> against drones for {Token.NeedMinutes(hold)} min.\nAny ship of yours near the post keeps the clock running: build a gun platform there and fly on. Leave early to keep partial pay.",
+            Title = "Outpost Siege",
+            Text = $"Hold the listening post <b>{Token.Ship(outpost)}</b> against small raiders for {Token.NeedMinutes(hold)} min.\nAny ship of yours near the post keeps the clock running: build a gun platform there and fly on. Leave early to keep partial pay.",
             Faction = Faction.OwnerOf(outpost),
             Terms = new() { AcceptFee = 0, FlatHeat = 0, TrailWeight = 1, InformantChance = 0 },
             Spawns = [outpost],
             Steps = [hold, Steps.CollectPay],
-            // Drones pay no kill fame, so the contract carries it all: 2x money like a vanilla station rescue, and 3x fame (its 2x plus
+            // The raiders pay no kill fame, so the contract carries it all: 2x money like a vanilla station rescue, and 3x fame (its 2x plus
             // the kill fame) (BALANCE.md, finding 10).
             Pay = [Pay.StandardMoney(_ => 2), Pay.StandardFame(3), Pay.StandardReputation(2)],
         });

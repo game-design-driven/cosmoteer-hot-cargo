@@ -1,5 +1,8 @@
 // Spec 2667: bad content for the game test content-check. Each story here has one mistake, and the check must name it. The stories
 // compile with the mod in the namespace HotCargo.Content.Fixtures, which the content load skips; content_fixture loads one at a time.
+using HotCargo.Chains;
+using HotCargo.Events;
+
 namespace HotCargo.Content.Fixtures;
 
 /// <summary>A handle with no definition.</summary>
@@ -51,6 +54,23 @@ sealed class Gamble : Story
         Choices =
         [
             new("Answer it.") { Outcomes = [new() { Text = "Pay.", Money = 1f }, new() { Text = "Trap.", Heat = 10f }] },
+            new("Leave.") { Outcomes = [new() { Text = "You leave." }] },
+        ],
+    });
+}
+
+/// <summary>An option with a chance that its row does not show (pillar 2206).</summary>
+sealed class HiddenChance : Story
+{
+    readonly Page leak = new();
+    public override void Define() => leak.Is(new()
+    {
+        Title = "Leak",
+        Text = "A leak.",
+        Options = [new("Send the crew.") { Pay = PayKind.CrewWork, RiskChance = 0.2f, Risk = new() { Text = "Fire.", Crew = -1 } }],
+        Choices =
+        [
+            new("Stop it.") { NeedPoints = 1f, Outcomes = [new() { Text = "It holds." }] },
             new("Leave.") { Outcomes = [new() { Text = "You leave." }] },
         ],
     });
@@ -144,5 +164,62 @@ sealed class OutcomeSpawnNoFleet : Story
         site.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 100, MarkerVisibility.Shown));
         go.Is(Steps.Reach(Fleet.Any, site, radius: 500).Line("Go"));
         job.Is(new() { Offer = Offers.FromOutcome(Board.Encounter), Title = "Job", Text = "Job.", Spawns = [site], Steps = [go] });
+    }
+}
+
+/// <summary>Spec 2661: a page that wants a flag two sectors after the flag can first come in sector 2. A default run has three sectors.</summary>
+sealed class FlagTooLate : Story
+{
+    [Id("fixture_paid")] readonly Flag paid = new();
+    readonly Page first = new(), back = new();
+    public override void Define()
+    {
+        first.Is(new()
+        {
+            Trigger = EventTrigger.Arrival,
+            Need = new() { MinSector = 2 },
+            Title = "First",
+            Text = "First.",
+            Choices = [new("Pay.") { Outcomes = [new() { Text = "Paid.", SetFlags = [paid] }] }],
+        });
+        back.Is(new()
+        {
+            Trigger = EventTrigger.Arrival,
+            Need = new() { FlagAges = [(paid, 2)] },
+            Title = "Back",
+            Text = "Back.",
+            Choices = [new("Leave.") { Outcomes = [new() { Text = "You leave." }] }],
+        });
+    }
+}
+
+/// <summary>Spec 2661: a page for the last sector that also ends before it.</summary>
+sealed class SectorsLeftTooFew : Story
+{
+    readonly Page page = new();
+    public override void Define() => page.Is(new()
+    {
+        Trigger = EventTrigger.Arrival,
+        Need = new() { MaxSector = 2, MaxSectorsLeft = 0 },
+        Title = "Late",
+        Text = "Late.",
+        Choices = [new("Leave.") { Outcomes = [new() { Text = "You leave." }] }],
+    });
+}
+
+/// <summary>Spec 2661: a chain whose last stage waits for a sector behind the Buyer's.</summary>
+sealed class StageTooLate : Story
+{
+    readonly Chain chain = new();
+    readonly Stage talk = new(), later = new();
+    readonly Page talkPage = new(), laterPage = new();
+    readonly PageResult yes = new(), done = new();
+    public override void Define()
+    {
+        talkPage.Is(new() { Title = "Talk", Text = "Talk.", Choices = [new("Yes.") { Outcomes = [new() { Text = "Yes.", Result = yes }] }] });
+        laterPage.Is(new() { Title = "Later", Text = "Later.", Choices = [new("Done.") { Outcomes = [new() { Text = "Done.", Result = done }] }] });
+        talk.Is(new() { Page = talkPage, Rows = [new() { OnPage = yes, Next = later }] });
+        later.Is(new() { Page = laterPage, Where = StageWhere.Arrival, AfterSectors = 3, Rows = [new() { OnPage = done }] });
+        chain.Is(new() { Title = "Chain", Stages = [talk, later] });
     }
 }

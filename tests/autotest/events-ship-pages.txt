@@ -10,13 +10,13 @@ godmode on
 # Carriers spawn near the fleet. Start clear of station patrols and keep the player from firing during hails.
 playerweapons off
 openspace 6000 3000 1500
-event distress_beacon
+event broken_down
 expect ev_carrier == 1
 ev_carrier_goto
 pause off
 waitfor ev_hailing == 1 20
-expectcomms carrier Answer the call 1
-ev_comms carrier Ignore it
+expectcomms carrier Strip their cargo 1
+ev_comms carrier Leave them for someone else
 expect ev_pending == 0
 openspace 6000 3000 1500
 event research_shakedown
@@ -39,17 +39,6 @@ expect ev_carrier == 1
 # Spec 2605: the pod is the mod's Escape Pod design, spawned from content (EventSpawns.EscapePod).
 design_track hc_escape_pod
 expect design_live == 1
-choose last
-expect ev_pending == 0
-event odd_merchant
-expect ev_carrier == 1
-# Spec 2606: the merchant flies the mod's Three Hulls design.
-design_track hc_odd_merchant
-expect design_live == 1
-choose last
-expect ev_pending == 0
-event magpies_return
-expect ev_carrier == 1
 choose last
 expect ev_pending == 0
 event refugee_convoy

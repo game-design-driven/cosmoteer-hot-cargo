@@ -18,7 +18,7 @@ using HotCargo.Missions;
 namespace HotCargo.Content.Escorts;
 
 /// <summary>
-/// Spec 1881 to 1886: the guard rule of every escort under way (Convoy Duty, Quiet Freight, Navy Tender, the Mining Escort).
+/// Spec 1881 to 1886: the guard rule of every escort under way (Convoy Duty, Quiet Freight, Navy Tender).
 /// The escort moves only while a player ship is near. Alone, a clock runs: it draws raiders, and when the clock runs out, raiders take it.
 /// Reason: the game freezes every ship far from all player ships (stasis), and raiders that spawn there too. The escort is not a player
 /// ship, so it cannot wake them. Before this rule an escort flew alone past frozen raiders and arrived.

@@ -1,0 +1,15 @@
+# Requirement S25-1.
+# No chain starts in the Buyer's system, by the length of the run map: a longer RunSectorCount set in mid-run does not move the end.
+# missions: random
+newgame run
+wait 8
+expect mapsteps == 3
+tunablesfile Chains { StationChance = 1 }; Journey { RunSectorCount = 6 }
+sectorindex 3
+chain_reassign
+expect chain_here == 0
+# One sector earlier the same stations get their chains.
+sectorindex 2
+chain_reassign
+expect chain_here >= 1
+quit

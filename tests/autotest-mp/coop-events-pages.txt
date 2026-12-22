@@ -8,10 +8,9 @@ closepanel
 on 1 closepanel
 
 step events.options-draft
-# Spec 810, 592: the client selects two crates on the Fence page, the host sees the same shared draft and submits it,
-# and both machines sell the same two crates.
-mp tech add 2
-mp event the_fence
+# Spec 810, 592: the client selects two refugees on the Refugee Convoy page, the host sees the same shared draft and submits it,
+# and both machines take the same two aboard (heat +5 each).
+mp event refugee_convoy
 waitfor ev_pending == 1 10
 ev_mark
 on 1 ev_mark
@@ -19,8 +18,8 @@ on 1 pick 1 2
 expectoption 1 selected
 choose 1
 waitfor ev_answered == 1 30
-expect ev_tech_gain == -2
-on 1 expect ev_tech_gain == -2
+expect ev_heat_gain >= 9
+on 1 expect ev_heat_gain >= 9
 
 step events.callback
 # Requirement 2510. Both peers record and consume the memory.

@@ -14,7 +14,7 @@ sealed class BuyersAgent : Story
 			Carrier = EventSpawns.BuyerCourier,
 			Trigger = EventTrigger.Arrival,
 			Weight = 40f,
-			Need = new() { MinSectorsLeft = 1, MaxSectorsLeft = 2, Tech = 1 },
+			Need = new() { MinSectorsLeft = 1, MaxSectorsLeft = 1, Tech = 1 },
 			Title = "The Buyer's Agent",
 			Text = "A sleek courier matches your course. \"I represent the Buyer. My client offers an advance: credits now, against a lower price at delivery.\" The terms are already on your screen.",
 			Choices =

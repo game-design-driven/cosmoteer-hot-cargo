@@ -2,9 +2,8 @@ using HotCargo.Chains;
 using HotCargo.Content;
 using HotCargo.Events;
 
-sealed class DistressBeacon : Story
+sealed class DeadInSpace : Story
 {
-	[Id("distress_beacon")] readonly Page distressBeacon = new();
 	[Id("broken_down")] readonly Page brokenDown = new();
 	[Id("tow_job")] readonly Mission tow = new();
 	readonly Spawn towed = new(), station = new();
@@ -31,46 +30,6 @@ sealed class DistressBeacon : Story
 			Pay = [Pay.StandardMoney(_ => 1), Pay.StandardFame(1), Pay.StandardReputation(2)],
 		});
 
-		// Spec 1815: the tender itself sends the call and carries the page; Dead in Space (Next) stays on it.
-		distressBeacon.Is(new()
-		{
-			Trigger = EventTrigger.Arrival,
-			Carrier = EventSpawns.BrokenFreighter,
-			Title = "Distress Beacon",
-			Text = "A looped distress call cuts through the static: a mining tender with a failing reactor and six crew still aboard. The voice sounds tired. The beacon is close.",
-			Choices =
-			[
-				new("Answer the call.")
-				{
-					Gamble = true,
-					Outcomes =
-					[
-						new() { Weight = 40f, Text = "The crew is real and very grateful. They pay you from the ore money and promise to forget your hull number.", Money = 0.4f, Fame = 0.3f },
-						new() { Weight = 20f, Text = "You get them off before the reactor goes. One of their engineers asks to stay. \"You run fast. I like fast.\"", Crew = 1, Fame = 0.3f },
-						new() { Weight = 20f, Text = "The tender is an empty hull with a transmitter bolted to it. Pirate ships drop out of the dark.", Spawn = EventSpawns.Raiders },
-						new() { Weight = 20f, Text = "The reactor story was a panic. The real trouble is a dead drive.", Next = brokenDown },
-					],
-				},
-				new("Scan the tender before you go in.")
-				{
-					Gamble = true,
-					Need = new() { Parts = [Game.Part("cosmoteer.sensor_array")] },
-					Outcomes =
-					[
-						new() { Weight = 55f, Text = "Six heat signatures and a real reactor leak. You pull them out with minutes to spare. The captain pays from the ore money.", Money = 0.5f, Fame = 0.3f },
-						new() { Weight = 25f, Text = "Your scan shows an empty hull and ships running dark behind an asteroid. You leave them waiting." },
-						new() { Weight = 20f, Text = "Your scan shows a cold reactor and a dead drive. Not a trap, just bad luck.", Next = brokenDown },
-					],
-				},
-				new("Ignore it. You have your own problems.")
-				{
-					Outcomes =
-					[
-						new() { Text = "You leave the beacon looping behind you." },
-					],
-				},
-			],
-		});
 		// Spec 767: the freighter carries the page. It hails you; its comms show the choices.
 		// Spec 811: half the points from steel, half from coil, or any mix. One share of each is the old cost.
 		brokenDown.Is(new()

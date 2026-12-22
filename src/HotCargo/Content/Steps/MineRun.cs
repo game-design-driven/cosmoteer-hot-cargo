@@ -14,7 +14,7 @@ using HotCargo.Missions.Mechanics;
 namespace HotCargo.Content;
 
 /// <summary>
-/// Spec 137, 1862 to 1865: the runtime of <see cref="MineStep"/> (Claim Jumpers, Mining Escort). The miner works with vanilla systems:
+/// Spec 137, 1862 to 1865: the runtime of <see cref="MineStep"/> (Claim Jumpers). The miner works with vanilla systems:
 /// salvage orders for its mining laser and collect orders for loose ore (<see cref="MinerWork"/>). Its AI has no strategy modules, so the
 /// orders stand. The miner spawns with an empty hold, so all ore of the field's ore in its hold counts.
 /// </summary>
@@ -37,7 +37,7 @@ internal sealed class MineRun : StepRun<MineStep>
     /// <summary>Spec 1881 to 1886: the state of the escort guard rule (<see cref="MineGuard.Escort"/> only).</summary>
     [Serialize(Optional = true)] public EscortGuardState GuardState = new();
 
-    /// <summary>The hold-still slack of a miner alone (the old Mining Escort MeetSlack).</summary>
+    /// <summary>The hold-still slack of a miner alone.</summary>
     const float HoldSlack = 150f;
 
     ObjectiveTargetShip Miner(StepContext c) => MeetRun.ShipOf(c, Def(c).Miner);

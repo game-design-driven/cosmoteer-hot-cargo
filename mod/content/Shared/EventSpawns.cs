@@ -7,7 +7,6 @@ using Slots = HotCargo.Core.Slots;
 /// </summary>
 sealed class EventSpawns : Story
 {
-	public static readonly Spawn Raiders = new();
 	public static readonly Spawn CorporatePatrol = new();
 	public static readonly Spawn Drone = new();
 	public static readonly Spawn TollGuards = new();
@@ -31,7 +30,6 @@ sealed class EventSpawns : Story
 	public static readonly Spawn CustomsCutter = new();
 	public static readonly Spawn EscapePod = new();
 	public static readonly Spawn RookShip = new();
-	public static readonly Spawn OddMerchant = new();
 	public static readonly Spawn ConvoyLead = new();
 	public static readonly Spawn TollGunship = new();
 	public static readonly Spawn BuyerCourier = new();
@@ -39,18 +37,6 @@ sealed class EventSpawns : Story
 
 	public override void Define()
 	{
-		// Two pirates, one tier below the system. A lure or a robbery that goes wrong.
-		Raiders.Is(Spawns.Ships(Allegiance.Unique) with
-		{
-			Distance = 1500,
-			DistanceMax = 2000,
-			Count = 2,
-			Tags = [Game.Tag("hc_ev_raider")],
-			SameAllegiance = true,
-			StandardFame = true,
-			Criteria = new() { TierOffset = -1, Tags = [Game.ShipTag("combat")] },
-			Ai = new(Game.ShipAi("Normal")) { PatrolRadius = 800, AcquireRange = 4000, UnacquireRange = 6000 },
-		});
 		// Two corporate ships at the system tier, with the hunter AI and its tactics. They prefer ships with Tech Vaults.
 		// They are not tagged hc_hunter, so they do not count toward MaxLiveHunters and keep their own player index.
 		CorporatePatrol.Is(Spawns.Ships(Allegiance.Unique) with
@@ -282,7 +268,7 @@ sealed class EventSpawns : Story
 			Criteria = new() { AnyTier = true, AllowTierRangeExpansion = false, Tags = [Game.ShipTag("hc_escape_pod")] },
 			Ai = new(Game.ShipAi("Normal")) { PatrolRadius = 50, AcquireRange = 100, UnacquireRange = 100 },
 		});
-		// Spec 2420: Captain Rook's gunship (The Magpies, The Magpies Return). Neutral while they talk; the fight spawns the Magpies.
+		// Spec 2420: Captain Rook's gunship (The Magpies). Neutral while they talk; the fight spawns the Magpies.
 		RookShip.Is(Spawns.Ships(Allegiance.Neutral) with
 		{
 			Distance = 700,
@@ -290,16 +276,6 @@ sealed class EventSpawns : Story
 			Tags = [Game.Tag("hc_ev_carrier")],
 			Names = ["Rook's Gunship"],
 			Criteria = new() { Tags = [Game.ShipTag("combat")] },
-			Ai = new(Game.ShipAi("Normal")) { PatrolRadius = 50, AcquireRange = 100, UnacquireRange = 100 },
-		});
-		// Spec 2420, 2606: the merchant's ship of three welded hulls (The Odd Merchant): the mod's Three Hulls design (Events/EventShips.cs) of the local faction.
-		OddMerchant.Is(Spawns.Ships(Allegiance.FactionCivilian) with
-		{
-			Distance = 700,
-			DistanceMax = 900,
-			Tags = [Game.Tag("hc_ev_carrier")],
-			Names = ["Three Hulls", "No Refunds", "Mystery Box"],
-			Criteria = new() { AnyTier = true, AllowTierRangeExpansion = false, Tags = [Game.ShipTag("hc_odd_merchant")] },
 			Ai = new(Game.ShipAi("Normal")) { PatrolRadius = 50, AcquireRange = 100, UnacquireRange = 100 },
 		});
 		// Spec 2420: the crew transport of the refugees (Refugee Convoy): a vanilla crew transport, because it carries people.

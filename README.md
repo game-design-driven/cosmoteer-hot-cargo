@@ -273,7 +273,7 @@ Spec: [AI upkeep](spec/53-ai-upkeep.md)
 ### Events and the world
 
 <details>
-<summary><b>FTL-style events</b>: distress beacons, checkpoints, fences and rival thieves</summary>
+<summary><b>FTL-style events</b>: checkpoints, stranded ships, fences and rival thieves</summary>
 
 Choice events pop up on arrival, at stations and from ships you meet. Each choice shows its cost; the outcome can bring money, tech, crew, heat or an ambush. Some events come to you as a ship that hails you, with the page in its comms. The first system almost always has one.
 

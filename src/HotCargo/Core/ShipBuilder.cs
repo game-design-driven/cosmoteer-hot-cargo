@@ -11,7 +11,7 @@ using Halfling.Random;
 namespace HotCargo.Core;
 
 /// <summary>
-/// Ships that Hot Cargo designs from vanilla parts (the scavenger, the thieves, the Mining Escort miner): build a design from a part
+/// Ships that Hot Cargo designs from vanilla parts (the scavenger, the thieves, the Ore Tender): build a design from a part
 /// list, save it, and spawn full ships of it. Rotation 0 faces up (-y); a part's cell is the top left of its rotated footprint.
 /// </summary>
 internal static class ShipBuilder

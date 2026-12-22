@@ -1,6 +1,6 @@
 // Hot Cargo mechanics missions (spec 130 to 139): the parts, resources, asteroids and AI that the content missions use (mod/content/Missions).
-// Issue #364, spec 137: the vanilla ship graveyard POI no longer carries asteroid_field_poi, so no field pick (Claim Jumpers,
-// Mining Escort) sees a graveyard, which can lie past the relays. The pick also skips other POI types (spec 1860). The tag
+// Issue #364, spec 137: the vanilla ship graveyard POI no longer carries asteroid_field_poi, so no field pick (Claim Jumpers)
+// sees a graveyard, which can lie past the relays. The pick also skips other POI types (spec 1860). The tag
 // change draws no random number, so the rest of system generation does not shift.
 {
 	Action = Overrides
@@ -16,7 +16,7 @@
 		&<missions/mechanics/prototype_core.rules>/Part
 	]
 }
-// Mining Escort (spec 1862): the miner's AI. The miner itself is built from vanilla parts in C# (Missions/Mechanics/MinerShip.cs).
+// The Ore Tender (spec 1868): the miner's AI. The miner itself is built from vanilla parts in C# (Missions/Mechanics/MinerShip.cs).
 {
 	Action = Add
 	AddTo = "<ai/ai.rules>"

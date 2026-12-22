@@ -24,14 +24,12 @@ sealed class Informant : Story
 						new() { Text = "The routes check out. You plot a course around the ambush.", Heat = -15f },
 					],
 				},
-				new("Lean on him until he talks.")
+				new("Lean on him until he talks. The dock will remember: standing down here.")
 				{
-					Gamble = true,
 					Need = new() { Crew = 3 },
 					Outcomes =
 					[
-						new() { Weight = 55f, Text = "He talks fast, and for free.", Heat = -15f },
-						new() { Weight = 45f, Text = "He talks. Then he goes and talks to the corporation.", Heat = 15f },
+						new() { Text = "He talks fast, and for free. Then he tells the whole dock how you asked.", Heat = -15f, Reputation = -0.5f },
 					],
 				},
 				new("Tell him to get lost.")

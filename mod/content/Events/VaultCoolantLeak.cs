@@ -9,9 +9,9 @@ sealed class VaultCoolantLeak : Story
 	public override void Define()
 	{
 		// The category cap (Events.MaxUnavoidablePerRun) limits it, not a per-event limit.
-		// Spec 811: one crate, two crew (each 20 % to lose one, hull damage) or 0.5 money units, as before, or a mix.
-		// Spec 476: the way out when the players can pay nothing. Twice the hull damage of two crew on the line, and no tech: the
-		// crate option keeps the last unit, so this one must not take it either.
+		// Spec 811, 2622: one crate, one crew member or 0.5 money units, each for sure, or a mix.
+		// Spec 476: the way out when the players can pay nothing. Hull damage and no tech: the crate option keeps the last unit, so this
+		// one must not take it either.
 		vaultCoolantLeak.Is(new()
 		{
 			Trigger = EventTrigger.Arrival,
@@ -28,15 +28,10 @@ sealed class VaultCoolantLeak : Story
 					Need = new() { Tech = 1 },
 					Effect = new() { Text = "The crate goes out the airlock in a cloud of frozen coolant." },
 				},
-				new("Crew with extinguishers")
+				new("One crew member seals the line by hand, and does not come back")
 				{
-					Pay = PayKind.CrewWork,
-					MinUnits = 1f,
-					MaxUnits = 2f,
-					Points = 0.5f,
-					Effect = new() { Text = "Your crew seal the line by hand. Burns and scorched panels.", HullDamage = 0.075f },
-					RiskChance = 0.2f,
-					Risk = new() { Text = "The vault flashes over before everyone is out.", Crew = -1 },
+					Pay = PayKind.Crew,
+					Effect = new() { Text = "The line holds. The vault flashed over before your crew member was out." },
 				},
 				new("Emergency coolant from a station tug")
 				{
@@ -58,7 +53,7 @@ sealed class VaultCoolantLeak : Story
 						new() { Text = "The coolant line holds. The vault cools down, slowly." },
 					],
 				},
-				new("Let it run hot.")
+				new("Let it run hot: the heat damages up to six hull parts.")
 				{
 					Outcomes =
 					[

@@ -4,7 +4,7 @@ wait 8
 closepanel
 expect runlog_sector == 1
 # An event choice.
-event the_fence
+event clean_record
 choose 2 1
 expect runlog_event == 1
 ev_set Enabled false

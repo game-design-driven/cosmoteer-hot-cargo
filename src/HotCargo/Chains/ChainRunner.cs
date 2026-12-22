@@ -72,20 +72,21 @@ public static class ChainRunner
         }
     });
 
-    /// <summary>One check of one chain. At most one page opens per check, because the events area holds one pending page.</summary>
+    /// <summary>One check of one chain. At most one page opens per check, because the events area shows one page at a time.</summary>
     static void Step(Run run, SimRoot sim, ChainInstance c)
     {
         var events = run.State.Events;
         if (c.PendingResult.Length > 0)
         {
-            // A result shows in the event window, so it waits until no page is open.
-            if (events.Pending is null) Resolve(run, sim, c, c.PendingResult, resultSerial: 0, MissionPayer(run));
+            // A result shows in the event window, so it waits until no page is open there. A hail that nobody has open does not hold it (spec S22-1).
+            if (EventRunner.Room(run, sim).ForResult) Resolve(run, sim, c, c.PendingResult, resultSerial: 0, MissionPayer(run));
             return;
         }
         if (c.AwaitingSerial > 0)
         {
-            // The page went away without a chain result (a content error dropped it). It opens again later.
-            if (events.Pending?.Serial != c.AwaitingSerial) c.AwaitingSerial = 0;
+            // The page went away without a chain result (a content error dropped it). It opens again later. A page parked behind a
+            // hand-over still waits (spec 2383).
+            if (events.Pending?.Serial != c.AwaitingSerial && events.Parked?.Serial != c.AwaitingSerial) c.AwaitingSerial = 0;
             return;
         }
         var stage = ChainLibrary.Get(c.ChainId).Stage(c.Stage);
@@ -111,10 +112,10 @@ public static class ChainRunner
                 SpawnMission(run, sim, c, stage, at);
                 break;
             case (StageKind.Page, StageWhere.Station):
-                if (here && !c.HoldUntilNextVisit && events.Pending is null && PlayerNear(run, sim, c)) OpenPage(run, sim, c, stage);
+                if (here && !c.HoldUntilNextVisit && PageFits(run, sim, stage) && PlayerNear(run, sim, c)) OpenPage(run, sim, c, stage);
                 break;
             case (StageKind.Page, _):
-                if (!due || events.Pending is not null) break;
+                if (!due || !PageFits(run, sim, stage)) break;
                 c.DueSeconds = -1;
                 OpenPage(run, sim, c, stage);
                 break;
@@ -130,6 +131,8 @@ public static class ChainRunner
         ObjectID node = sim.NodeId();
         if (s.AssignedNodes.Contains(node)) return;
         s.AssignedNodes.Add(node);
+        // Spec S25-1: the run ends in the Buyer's system, so a chain that starts there can never finish.
+        if (run.Step >= run.Steps) return;
         if (TestHarness.MissionsOff(run.Game)) return;
         int started = 0;
         var stations = Stations(sim).OrderBy(st => st.StationID).ToList();
@@ -280,7 +283,7 @@ public static class ChainRunner
         if (stage.Where == StageWhere.Station) HoldShips(run, sim, c, objects);
         Log.Info($"chain {c.ChainId} stage {c.Stage}: mission {stage.Mission} spawned ({m.MissionID})");
         // A Return or Arrival mission skips the comms offer, so the event window tells the players why ships come for them.
-        if (stage.Where != StageWhere.Station && run.State.Events.Pending is null)
+        if (stage.Where != StageWhere.Station && EventRunner.Room(run, sim).ForResult)
         {
             var events = run.State.Events;
             events.LastResult = new EventResult { Serial = ++events.LastSerial, Title = $"{chain.Title}: {stage.Title}", Text = stage.Text };
@@ -394,12 +397,15 @@ public static class ChainRunner
 
     // ---- Pages
 
+    /// <summary>Spec S22-1: the stage's page can open now. A hail that nobody has open waits behind it.</summary>
+    static bool PageFits(Run run, SimRoot sim, StageRules stage) => EventRunner.PageFits(run, sim, EventLibrary.Get(stage.Page));
+
     static void OpenPage(Run run, SimRoot sim, ChainInstance c, StageRules stage)
     {
         string story = ChainModel.StorySoFar(c.Story, run.T.Chains.StoryLines);
         string lead = string.Join("\n\n", new[] { c.Lead, story.Length > 0 ? $"<gray>So far: {story}</gray>" : "" }.Where(t => t.Length > 0));
         // Spec 1813: a page that cannot open now (no working player ship for its carrier) waits for the next check.
-        if (!EventRunner.Open(run, sim, EventLibrary.Get(stage.Page), lead)) return;
+        if (!EventRunner.Open(run, sim, EventLibrary.Get(stage.Page), lead, park: true)) return;
         c.Lead = "";
         c.AwaitingSerial = run.State.Events.Pending?.Serial ?? throw new InvalidOperationException("the chain page did not open");
         Log.Info($"chain {c.ChainId} stage {c.Stage}: page {stage.Page} opened (serial {c.AwaitingSerial})");
@@ -460,8 +466,8 @@ public static class ChainRunner
 
     /// <summary>True when the current stage is a page at the station and a player ship is near it, so it can open now.</summary>
     static bool PageOpensNow(Run run, SimRoot sim, ChainInstance c, ChainRules chain) =>
-        !c.Ended && chain.Stage(c.Stage) is { Kind: StageKind.Page, Where: StageWhere.Station } && !c.HoldUntilNextVisit
-        && run.State.Events.Pending is null && sim.NodeId() == c.NodeId && PlayerNear(run, sim, c);
+        !c.Ended && chain.Stage(c.Stage) is { Kind: StageKind.Page, Where: StageWhere.Station } stage && !c.HoldUntilNextVisit
+        && PageFits(run, sim, stage) && sim.NodeId() == c.NodeId && PlayerNear(run, sim, c);
 
     internal static void Advance(Run run, ChainRules chain, ChainInstance c, string next)
     {

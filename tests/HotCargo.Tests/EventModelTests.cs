@@ -323,4 +323,24 @@ public class EventModelOptionTests
         Assert.Equal(1, EventModel.UnitsWorth(10f, 2500));
         Assert.Throws<ArgumentOutOfRangeException>(() => EventModel.UnitsWorth(1000f, 0));
     }
+
+    // Spec S22-1, 2383: what a waiting page leaves room for.
+    [Theory]
+    // No page waits: everything fits, also in the moment before a parked page comes back.
+    [InlineData(false, false, false, false, true, true, true)]
+    [InlineData(false, false, false, true, true, true, true)]
+    // A page in the event window: only a hand-over, which a player asks for, goes over it.
+    [InlineData(true, false, false, false, false, false, true)]
+    [InlineData(true, false, false, true, false, false, false)]
+    // A hail that nobody has open: a result needs no slot, a page needs the free one.
+    [InlineData(true, true, false, false, true, true, true)]
+    [InlineData(true, true, false, true, true, false, false)]
+    // A hail that a player has open: nothing replaces it.
+    [InlineData(true, true, true, false, false, false, false)]
+    [InlineData(true, true, true, true, false, false, false)]
+    public void A_waiting_page_leaves_room(bool waits, bool carried, bool onScreen, bool parked, bool result, bool page, bool handOver)
+    {
+        var room = new EventModel.PageRoom(waits, carried, onScreen, parked);
+        Assert.Equal((result, page, handOver), (room.ForResult, room.ForPage, room.ForHandOver));
+    }
 }

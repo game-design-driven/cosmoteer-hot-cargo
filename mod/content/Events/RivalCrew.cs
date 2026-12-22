@@ -5,12 +5,11 @@ using HotCargo.Events;
 sealed class RivalCrew : Story
 {
 	[Id("rival_crew")] readonly Page rivalCrew = new();
-	[Id("rival_crew_bluff")] readonly Page rivalCrewBluff = new();
 
 	public override void Define()
 	{
-		// Spec 2420: Rook's gunship hails and carries the page (and the bluff follow-up); it leaves after the answer, and a fight spawns the Magpies.
-		// Spec 811: one crate, or 1.5 money units in credits, as before. A crate still marks you as a payer.
+		// Spec 2420: Rook's gunship hails and carries the page; it leaves after the answer, and a fight spawns the Magpies.
+		// Spec 811: one crate, or 1.5 money units in credits, as before.
 		rivalCrew.Is(new()
 		{
 			Carrier = EventSpawns.RookShip,
@@ -24,7 +23,6 @@ sealed class RivalCrew : Story
 				{
 					Pay = PayKind.Tech,
 					Need = new() { Tech = 1 },
-					Effect = new() { SetFlags = [RunFlags.MagpiesPaid] },
 				},
 				new("Credits")
 				{
@@ -46,45 +44,11 @@ sealed class RivalCrew : Story
 						new() { Text = "Rook's crew takes the payment and salutes. \"Pleasure doing business.\"", Effect = Game.Effect("leave") },
 					],
 				},
-				new("Fake a vault breach on your own transponder.")
-				{
-					Gamble = true,
-					Need = new() { Parts = [Game.Part("cosmoteer.sensor_array")] },
-					Outcomes =
-					[
-						new() { Weight = 60f, Text = "Your sensors broadcast a breached, empty vault. Rook laughs. \"Somebody beat us to it.\" The Magpies peel away.", Effect = Game.Effect("leave") },
-						new() { Weight = 40f, Text = "Rook is quiet for a second too long.", Next = rivalCrewBluff },
-					],
-				},
 				new("Tell Rook to come and take it.")
 				{
 					Outcomes =
 					[
 						new() { Text = "Rook sighs. \"Your funeral.\" The Magpies come in hot. Every station in the system has a bounty on them.", Mission = Rivals.First, Effect = Game.Effect("leave") },
-					],
-				},
-			],
-		});
-		rivalCrewBluff.Is(new()
-		{
-			Title = "The Magpies",
-			Text = "\"Cute trick,\" Rook says. \"My sensors are better than yours.\" Their guns come up.",
-			Choices =
-			[
-				new("Hand over one crate.")
-				{
-					Need = new() { Tech = 1 },
-					Cost = new() { Tech = 1 },
-					Outcomes =
-					[
-						new() { Text = "Rook takes the crate. \"Next time, don't insult me.\"", SetFlags = [RunFlags.MagpiesPaid], Effect = Game.Effect("leave") },
-					],
-				},
-				new("Fight.")
-				{
-					Outcomes =
-					[
-						new() { Text = "So be it. Every station in the system has a bounty on the Magpies.", Mission = Rivals.First, Effect = Game.Effect("leave") },
 					],
 				},
 			],

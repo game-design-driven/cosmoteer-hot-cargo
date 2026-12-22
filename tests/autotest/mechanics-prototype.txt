@@ -5,6 +5,8 @@
 # also on the hardest economy. A ship of the players picks it up, and the broker takes it in comms. A broken core fails; a carrier
 # that surrenders jettisons the core.
 # missions: random
+# No relic ship: in a 3-sector run it is always in sector 2, where this test plays. The cut needs a carrier whose core comes off alone.
+tunablesfile Events { RelicEnabled = false }
 newgame
 wait 8
 ev_set Enabled false

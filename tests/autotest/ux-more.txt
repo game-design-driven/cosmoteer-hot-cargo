@@ -4,7 +4,7 @@ newgame
 wait 8
 expect active == 1
 # An event page waits until the run intro closes. A page with plain choices: on a page with option rows, key 1 picks a row (tested below).
-event ghost_signal
+event informant
 expect ux_event_open == 0
 closepanel
 wait 1
@@ -61,13 +61,14 @@ expect ux_comms_open == 0
 expect paused == 0
 map off
 wait 1
-# Key 1 picks the first option of the event, which is still open.
+# Key 3 picks the third option of the event, which is still open. It is always on offer; the first one sells a heat cut, which is closed
+# at this low heat (spec 2230).
 expect ev_pending == 1
-uxpick 1
+uxpick 3
 wait 2
 expect ev_pending == 0
 expect ux_dialogue_picks == 1
-# Key 1 again closes the result page (its only option).
+# Key 1 closes the result page (its only option).
 uxpick 1
 wait 1
 partsstate

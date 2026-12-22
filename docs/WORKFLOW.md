@@ -136,7 +136,7 @@ The citation audit checks references. A reference alone does not prove that a te
 |---|---|---|
 | First | 74, 606 | Drain the first voter's funds before resolution. Check one charge to the next eligible payer. With no payer, check zero charges, cleared votes, an open page and a successful retry. |
 | First | 607 | End the run or remove the crew with a vote outstanding. Check that the next page has no votes on either peer. Normal save and timeout use `coop-sharedchoice-restore`. |
-| Next | 760–763, 766 | Restore a research offer. Verify exact vault debit, unlocks, buyer payout split, retained research and both tracker outcomes. |
+| Next | 760–763, 766 | Restore a research offer. Verify exact vault debit, unlocks, buyer payout split, and retained research. |
 | Next | 165, 172, 175 | Restore a pending page and remaining stage delay without resetting the timer as `chains-fail` does. Force a placement failure and check one retry on revisit. |
 | Next | 1364–1366 | Check resource deltas after repeated trades and decline. Check heat, memory and eligibility for correct, wrong and skipped riddles. Screenshots only show appearance. |
 

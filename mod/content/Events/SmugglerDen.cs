@@ -18,12 +18,10 @@ sealed class SmugglerDen : Story
 			[
 				new("Pay for a new transponder and a repaint.")
 				{
-					Gamble = true,
 					Cost = new() { Money = 1f },
 					Outcomes =
 					[
-						new() { Weight = 85f, Text = "You leave with a new name and a dull grey hull. The corporate net loses you for a while.", Heat = -35f },
-						new() { Weight = 15f, WeightPerHeat = 0.15f, Text = "The boss takes your money, then sells your new name to the corporation the same day.", Heat = 10f },
+						new() { Text = "You leave with a new name and a dull grey hull. The corporate net loses you for a while.", Heat = -28f },
 					],
 				},
 				new("Trade a crate for the full treatment, no questions.")

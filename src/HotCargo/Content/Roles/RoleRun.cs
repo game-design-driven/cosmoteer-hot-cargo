@@ -113,7 +113,7 @@ internal sealed class EscortRun : GuardedRoleRun
     /// <summary>Spec 1864: the last look found loose ore, so the escort stops for it.</summary>
     [Serialize(Optional = true)] public bool Collecting;
 
-    /// <summary>Game seconds between two looks for loose ore, as the old Mining Escort work step.</summary>
+    /// <summary>Game seconds between two looks for loose ore.</summary>
     const double CollectSeconds = 0.5;
 
     internal override Vector2? Via => ViaPoint;

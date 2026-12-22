@@ -13,7 +13,7 @@ using HotCargo.Core;
 namespace HotCargo.Missions.Mechanics;
 
 /// <summary>
-/// Spec 1860, 137: the asteroid fields where a civilian miner can work (the Mining Escort and Claim Jumpers): an asteroid field POI with
+/// Spec 1860, 137: the asteroid fields where a civilian miner can work (Claim Jumpers): an asteroid field POI with
 /// ore, none of its own hostile ships inside it, and no part in a sun's heat zone.
 /// </summary>
 internal static class MiningFields

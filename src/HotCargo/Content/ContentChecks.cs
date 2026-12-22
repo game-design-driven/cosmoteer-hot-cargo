@@ -177,12 +177,7 @@ internal static class ContentChecks
         problems.AddRange(direct);
         problems.AddRange(GameIdProblems(handles, knownIds));
         problems.AddRange(TokenProblems(handles));
-        // Spec 2661: a sector gate behind the Buyer's sector never opens in a default run.
-        int lastSector = defaults.Journey.RunSectorCount;
-        var gates = handles.OfType<Page>().Select(p => (p.Name, First: p.Definition?.Need?.MinSector ?? 0))
-            .Concat(handles.OfType<Chain>().Select(c => (c.Name, First: c.Definition?.MinSector ?? 0)));
-        foreach (var (name, first) in gates.Where(g => g.First > lastSector))
-            problems.Add(new CheckProblem(CheckSeverity.Error, name, $"MinSector {first} is behind the Buyer's sector ({lastSector}, Journey.RunSectorCount): it never shows in a default run"));
+        problems.AddRange(ContentReach.Check(handles, defaults.Journey.RunSectorCount));
         // Spec 2632: a defeat targets ships, and its area is a marker.
         foreach (var step in handles.OfType<Step>())
             if (step.Definition is DefeatStep d)
@@ -204,8 +199,12 @@ internal static class ContentChecks
                 if (o.Mission!.Definition is { Offer: not FromOutcomeOffer })
                     problems.Add(new CheckProblem(CheckSeverity.Error, page.Name, $"an outcome starts {o.Mission.Name}, which has no Offers.FromOutcome"));
             }
+            // Spec 2622: a chance on an option is a gamble that the option row does not show.
+            foreach (var option in options.Where(o => o.RiskChance > 0f))
+                problems.Add(new CheckProblem(CheckSeverity.Error, page.Name, $"the option '{option.Text.Render(t => t.Key.ToString())}' has a hidden chance (RiskChance): make its price sure (pillar 2206, spec 2622)"));
             foreach (var (choice, i) in (page.Definition?.Choices ?? []).Select((c, i) => (c, i)))
-                if (!choice.Gamble && choice.Outcomes.Select(OutcomeKey).Distinct().Count() > 1)
+                if (!choice.Gamble && choice.Outcomes.Select(OutcomeKey).Distinct().Count() > 1
+                    && !ContentCheckModel.DecidedByTech(choice.Outcomes.Select(o => (o.Weight, o.WeightPerHeat, o.WeightPerTech)).ToList()))
                     problems.Add(new CheckProblem(CheckSeverity.Error, $"{page.Name} choice {i + 1}",
                         "its outcomes differ in more than their text: a gamble in a dialog needs Gamble = true and the user's yes (pillar 2206, spec 2622)"));
         }
