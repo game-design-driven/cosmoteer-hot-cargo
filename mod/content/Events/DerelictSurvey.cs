@@ -12,6 +12,7 @@ sealed class DerelictSurvey : Story
 		{
 			Trigger = EventTrigger.Signal,
 			Wreck = "survey_wreck",
+			MaxPerRun = 0,
 			Title = "Derelict Survey Ship",
 		});
 	}

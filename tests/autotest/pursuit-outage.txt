@@ -25,19 +25,19 @@ pu_gain -4
 wait 1
 expect heat <= 6.05
 expect heat >= 5.5
-# An event heat gain is blocked, and its result says +0 (spec 922). Corporate Checkpoint, "Run the checkpoint" (choice 3): heat +15.
+# An event heat gain is blocked, and its result says +0 (spec 922). The Defector, "Turn her in" (choice 2): heat +15.
 ev_set Enabled true
 ev_set StationEventChance 0
 ev_set ArrivalEventChance 0
-event corporate_checkpoint
-choose 3 1
+event defector
+choose 2 1
 expect heat <= 6.05
 expectresultline 1 Heat +0 (network down)
 ev_set Enabled false
 # It ends on time, then gains count again. The same choice shows its real gain.
 waitfor pu_outage == 0 40
-event corporate_checkpoint
-choose 3 1
+event defector
+choose 2 1
 expectresultline 1 Heat +15
 expectresultline 0 network down
 ev_set Enabled false

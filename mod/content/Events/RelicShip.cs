@@ -14,17 +14,15 @@ sealed class RelicShip : Story
 			MaxPerRun = 0,
 			Need = new() { NotFlags = [RunFlags.RelicTaken] },
 			Title = "Dead Courier",
-			Text = "The hull is cold, but your vault is sure: a crate like yours is aboard. Another crew stole from the corporation and never made it out.",
+			Text = "The hull is cold, but your vault is sure: a crate like yours is aboard. Another crew stole from the corporation and never made it out. A corporate watcher sits on the wreck, asleep.",
 			Choices =
 			[
-				new("Recover the crate.")
+				new("Recover the crate, and wake the patrol that watches the wreck.")
 				{
-					Gamble = true,
 					Need = new() { VaultSpace = 1 },
 					Outcomes =
 					[
-						new() { Weight = 85f, Text = "You carry the crate home. Your vault takes it like it was always yours.", Tech = 1, SetFlags = [RunFlags.RelicTaken] },
-						new() { Weight = 15f, WeightPerHeat = 0.1f, Text = "You get the crate, but the corporation left a watcher on the wreck. It wakes as you leave.", Tech = 1, SetFlags = [RunFlags.RelicTaken], Spawn = EventSpawns.CorporatePatrol },
+						new() { Text = "You get the crate. The watcher wakes as you leave, and it calls its patrol.", Tech = 1, SetFlags = [RunFlags.RelicTaken], Spawn = EventSpawns.CorporatePatrol },
 					],
 				},
 				new("Leave it for now.")

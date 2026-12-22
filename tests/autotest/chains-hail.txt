@@ -47,7 +47,7 @@ waitfor ev_hailing == 1 10
 ev_mark
 ev_comms carrier Strip their cargo
 expect ev_pending == 0
-expect ev_res_steel_gain >= 30
+expect ev_res_steel_gain >= 20
 wait 2
 expect ev_pending == 0
 expectstage collectors

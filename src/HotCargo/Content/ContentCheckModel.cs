@@ -1,3 +1,5 @@
+using HotCargo.Events;
+
 namespace HotCargo.Content;
 
 /// <summary>Spec 2660: an error turns off a mod's content; a warning shows.</summary>
@@ -35,6 +37,17 @@ public sealed record MissionFact(string Id, string Title, int TextLength, IReadO
 public static class ContentCheckModel
 {
     public const int MaxTitle = 40, MaxLine = 70, MaxText = 600;
+
+    /// <summary>The highest tech count that <see cref="DecidedByTech"/> tries: far above the crates that a fleet can hold.</summary>
+    const int MaxTechTried = 100;
+
+    /// <summary>
+    /// Spec 2622: true when the tech aboard alone picks the outcome: at every tech count exactly one outcome has a weight. Such a choice is
+    /// a condition, not a gamble; its button text must say what decides.
+    /// </summary>
+    public static bool DecidedByTech(IReadOnlyList<(float Weight, float PerHeat, float PerTech)> outcomes) =>
+        outcomes.All(o => o.PerHeat == 0f)
+        && Enumerable.Range(0, MaxTechTried + 1).All(tech => outcomes.Count(o => EventModel.EffectiveWeight(o.Weight, 0f, o.PerTech, 0f, tech) > 0f) == 1);
 
     /// <param name="unbound">Handles that content uses but that no story field holds: one line each, naming where.</param>
     public static List<CheckProblem> Check(IReadOnlyList<HandleFact> handles, IReadOnlyList<MissionFact> missions, IReadOnlyList<string> unbound)

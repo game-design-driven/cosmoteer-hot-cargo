@@ -11,13 +11,11 @@ sealed class BlackBox : Story
 	[Id("black_box.routes")] readonly PageResult routesResult = new();
 	[Id("black_box.slip")] readonly PageResult slipResult = new();
 	[Id("black_box.sold")] readonly PageResult soldResult = new();
-	[Id("black_box.trap")] readonly PageResult trapResult = new();
 	[Id("black_box")] readonly Chain chain = new();
 	[Id("black_box.recorder")] readonly Stage recorderStage = new();
 	[Id("black_box.playback")] readonly Stage playbackStage = new();
 	[Id("black_box.routes")] readonly Stage routesStage = new();
 	[Id("black_box.courier")] readonly Stage courierStage = new();
-	[Id("black_box.sting")] readonly Stage stingStage = new();
 
 	public override void Define()
 	{
@@ -45,11 +43,9 @@ sealed class BlackBox : Story
 				},
 				new("Offer the copy to the corporation for a lighter trail.")
 				{
-					Gamble = true,
 					Outcomes =
 					[
-						new() { Weight = 40f, Text = "A corporate clerk takes the deal. Your trail goes cold, for now.", Heat = -30f, Result = dealResult },
-						new() { Weight = 60f, WeightPerHeat = 0.3f, Text = "They agree to meet in the next system. They agree very quickly.", Result = trapResult },
+						new() { Text = "A corporate clerk takes the deal. Your trail goes cold, for now.", Heat = -30f, Result = dealResult },
 					],
 				},
 			],
@@ -96,7 +92,6 @@ sealed class BlackBox : Story
 				new() { OnPage = soldResult, Story = "You sold the recorder to the station's broker." },
 				new() { OnPage = routesResult, Next = routesStage, Story = "You kept the hunter routes from the recorder." },
 				new() { OnPage = dealResult, Story = "The corporation took the recorder back and lost your trail." },
-				new() { OnPage = trapResult, Next = stingStage, Story = "You offered the recorder back to the corporation." },
 			],
 		});
 		routesStage.Is(new()
@@ -124,23 +119,10 @@ sealed class BlackBox : Story
 				new() { On = StageResult.Fail, Story = "The courier got away." },
 			],
 		});
-		stingStage.Is(new()
-		{
-			Mission = StageMissions.Ambush,
-			Title = "The Sting",
-			Text = "Destroy the corporate ships at the meeting point.\nThey came for the recorder, not to talk.",
-			Where = StageWhere.Arrival,
-			AfterSectors = 1,
-			Rows =
-			[
-				new() { On = StageResult.Success, Story = "You fought your way out of the corporation's sting.", Effects = new() { Fame = 0.3f } },
-				new() { On = StageResult.Fail, Story = "The corporation's sting worked.", Effects = new() { Heat = 15f } },
-			],
-		});
 		chain.Is(new()
 		{
 			Title = "The Black Box",
-			Stages = [recorderStage, playbackStage, routesStage, courierStage, stingStage],
+			Stages = [recorderStage, playbackStage, routesStage, courierStage],
 		});
 	}
 }

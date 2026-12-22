@@ -10,7 +10,7 @@ sealed class CorporateCheckpoint : Story
 	public override void Define()
 	{
 		// Spec 2420: the customs cutter hails and carries the page (and the caught follow-up); it leaves when the matter is settled.
-		// Spec 811: the bribe alone rolls like the old fee. A crate or the forged codes make it sure; the codes add heat -10 (old -20).
+		// Spec 811, 2622: the fee, a crate or the forged codes settle it for sure; the codes add heat -10.
 		corporateCheckpoint.Is(new()
 		{
 			Carrier = EventSpawns.CustomsCutter,
@@ -25,19 +25,17 @@ sealed class CorporateCheckpoint : Story
 				new("A private fee for the inspector")
 				{
 					Pay = PayKind.Money,
-					Unit = 0.6f,
+					Unit = 0.7f,
 				},
 				new("One crate as a \"seized sample\"")
 				{
 					Pay = PayKind.Tech,
 					Need = new() { Tech = 1 },
-					Sure = true,
 				},
 				new("Transmit the forged transponder codes")
 				{
 					Need = new() { Flags = [RunFlags.FakeCodes] },
 					HideIfUnmet = true,
-					Sure = true,
 					Effect = new() { Text = "The scanner blinks green. \"Apologies for the delay, Inspector.\" The codes burn out after one use.", Heat = -10f, ClearFlags = [RunFlags.FakeCodes] },
 				},
 			],
@@ -45,30 +43,26 @@ sealed class CorporateCheckpoint : Story
 			[
 				new("Settle it quietly.")
 				{
-					Gamble = true,
 					NeedPoints = 1f,
 					Outcomes =
 					[
-						new() { Weight = 80f, Text = "The inspector waves you through. Your file goes in a drawer, for now.", Heat = -10f, Effect = Game.Effect("leave") },
-						new() { Weight = 20f, Text = "The inspector takes your offer and calls it in anyway.", Heat = 10f, Effect = Game.Effect("leave") },
+						new() { Text = "The inspector waves you through. Your file goes in a drawer, for now.", Heat = -10f, Effect = Game.Effect("leave") },
 					],
 				},
-				new("Submit to the scan and hope.")
+				// The tech aboard decides, not a roll: with none the first outcome has the only weight, with any the second.
+				new("Submit to the scan. An empty vault passes; any tech aboard gets you caught.")
 				{
-					Gamble = true,
 					Outcomes =
 					[
-						new() { Weight = 60f, WeightPerTech = -8f, Text = "The scanner sweeps the vault twice and finds only old shielding. You fly on.", Effect = Game.Effect("leave") },
-						new() { Weight = 20f, WeightPerTech = 8f, Text = "The scanner stops on your vault and stays there.", Next = checkpointCaught },
+						new() { Weight = 1f, WeightPerTech = -1f, Text = "The scanner sweeps the vault twice and finds only old shielding. You fly on.", Effect = Game.Effect("leave") },
+						new() { Weight = 0f, WeightPerTech = 1f, Text = "The scanner stops on your vault and stays there.", Next = checkpointCaught },
 					],
 				},
-				new("Run the checkpoint.")
+				new("Run the checkpoint and fight the patrol behind it.")
 				{
-					Gamble = true,
 					Outcomes =
 					[
-						new() { Weight = 60f, Text = "You punch through before the cutter can lock on. They will report it.", Heat = 15f, Effect = Game.Effect("leave") },
-						new() { Weight = 40f, Text = "The cutter was not alone.", Heat = 10f, Spawn = EventSpawns.CorporatePatrol, Effect = Game.Effect("leave") },
+						new() { Text = "You punch through. The cutter was not alone.", Heat = 10f, Spawn = EventSpawns.CorporatePatrol, Effect = Game.Effect("leave") },
 					],
 				},
 			],

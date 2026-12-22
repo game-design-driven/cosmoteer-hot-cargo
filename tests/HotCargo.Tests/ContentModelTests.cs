@@ -30,6 +30,17 @@ public class ContentModelTests
     }
 
     [Fact]
+    public void The_tech_aboard_can_decide_an_outcome_but_a_roll_or_heat_cannot()
+    {
+        // The checkpoint scan: no tech passes, any tech is caught.
+        Assert.True(ContentCheckModel.DecidedByTech([(1f, 0f, -1f), (0f, 0f, 1f)]));
+        Assert.False(ContentCheckModel.DecidedByTech([(60f, 0f, -8f), (20f, 0f, 8f)]));
+        // Heat moves a weight, and a tech count with no outcome at all.
+        Assert.False(ContentCheckModel.DecidedByTech([(1f, 0f, -1f), (0f, 0.1f, 1f)]));
+        Assert.False(ContentCheckModel.DecidedByTech([(1f, 0f, -1f), (-1f, 0f, 1f)]));
+    }
+
+    [Fact]
     public void A_step_may_not_read_a_spawn_before_the_mission_spawns_it()
     {
         var early = Mission([Step("fight", reads: ["ambush"]), Step("find", reads: ["site"], spawns: ["ambush"])]);

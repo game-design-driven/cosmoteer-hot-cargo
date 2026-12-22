@@ -28,7 +28,7 @@ Priority: P1 = players see it often and the gap breaks the fiction. P2 = less of
 | 12 | Discreet Bounty (`HotCargoShadyBounty`) | The client says to come alone. | Nothing checks it. | P3 |
 | 13 | Event resource gains (`Resources` outcomes) | Cargo drifts to your hull. | Checked: units that do not fit are lost, and a "no storage" result line says so (`EventRunner.ChangeResource`). | P3 |
 
-Checked and true to the text: Convoy Duty, Joint Strike, Drone Siege, Sunside Ore, Salvage Rights, Storm Survey, Claim Jumpers, Listening Post, Raid the Lair, Tow Job, Freighter Under Fire, Rival Crew, bounty hunters, Salvage Race, Reactor Shielding, Clear the Lane, Navy Tender, Quiet Freight, station raids and ambushes, every tech cost (it comes out of a vault), hunter hand-overs (diplomacy moves real tech), the Buyer sale (normal trade), Relic ship.
+Checked and true to the text: Convoy Duty, Joint Strike, Outpost Siege, Sunside Ore, Salvage Rights, Storm Survey, Claim Jumpers, Listening Post, Raid the Lair, Tow Job, Freighter Under Fire, Rival Crew, bounty hunters, Salvage Race, Reactor Shielding, Clear the Lane, Navy Tender, Quiet Freight, station raids and ambushes, every tech cost (it comes out of a vault), hunter hand-overs (diplomacy moves real tech), the Buyer sale (normal trade), Relic ship.
 
 ## Fixes
 

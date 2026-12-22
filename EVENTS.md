@@ -6,7 +6,7 @@ FTL-style choice events for the Hot Cargo run. Spec requirements 67 to 87 (`spec
 
 - Each event asks one question about the core loop: **hold or sell** the tech, **move on or burn** time and heat, **risk the cargo** or pay to keep it safe.
 - Events feel like the game: comms-style window, vanilla ships and missions, vanilla resources, reward lines in the game's colors.
-- Choices matter: a sure cost on the button, a hidden roll behind it, and conditions that unlock better options (FTL's blue options).
+- Choices matter: a sure cost and a sure result on the button, and conditions that unlock better options (FTL's blue options).
 - Text is short and readable at a glance: 2 to 4 sentences, second person, no lore dumps.
 
 ## 2. How events work
@@ -57,8 +57,8 @@ Generated from `mod/content/Events/*.cs` (`python3 tools/gen-catalog-docs.py`). 
 |---|---|---|
 | **A Lab That Won't Take No**<br>`research_shakedown` | w 6+0.1×heat; carrier `LabShip`; ResearchTrade; sector 2+; 2+ tech | **Trade {value} (worth {value}) for research worth {value}** (cost: offer crates; need: 1+ tech): unlocks research<br>**Pay them to forget you** (cost: 0.6 money): nothing<br>**Refuse**: heat +20 |
 | **Apprentice**<br>`apprentice` | w 5; carrier `Recruit` | **Let them follow**: effect `apprentice`<br>**Not now**: nothing |
-| **Corporate Checkpoint**<br>`corporate_checkpoint` | w 8+0.15×heat; carrier `CustomsCutter`; sector 2+; heat 10+; options: A private fee for the inspector (0.6 money), One crate as a "seized sample" (tech, sure), Transmit the forged transponder codes (sure, heat -10, clear `fake_codes`) | **Settle it quietly** (options ≥1; gamble): 80%: heat -10 / 20%: heat +10<br>**Submit to the scan and hope** (gamble): w 60 -8×tech: nothing / w 20 +8×tech: → `checkpoint_caught`<br>**Run the checkpoint** (gamble): 60%: heat +15 / 40%: heat +10, spawn `CorporatePatrol` |
-| **Data Broker**<br>`research_buyer` | w 6; carrier `BrokerShip`; ResearchSale; sector 2+ | **Sell copies for {value}** (gamble): w 80: nothing / w 20 +0.2×heat: heat +15<br>**Keep your data**: nothing |
+| **Corporate Checkpoint**<br>`corporate_checkpoint` | w 8+0.15×heat; carrier `CustomsCutter`; sector 2+; heat 10+; options: A private fee for the inspector (0.7 money), One crate as a "seized sample" (tech), Transmit the forged transponder codes (heat -10, clear `fake_codes`) | **Settle it quietly** (options ≥1): heat -10<br>**Submit to the scan. An empty vault passes; any tech aboard gets you caught**: w 1 -1×tech: nothing / w 0 +1×tech: → `checkpoint_caught`<br>**Run the checkpoint and fight the patrol behind it**: heat +10, spawn `CorporatePatrol` |
+| **Data Broker**<br>`research_buyer` | w 6; carrier `BrokerShip`; ResearchSale; sector 2+ | **Sell copies for {value}**: nothing<br>**Keep your data**: nothing |
 | **Dead in Space**<br>`broken_down` | w 8; carrier `BrokenFreighter`; options: Steel plating (25+5/tier steel), Coils (5+1/tier coil) | **Hand over the selected parts** (options ≥1): 0.5 money, fame +0.3, rep +0.5<br>**Tow them to the nearest station** (need: part: tractor_beam_emitter): mission `tow_job`<br>**Strip their cargo while they cannot run**: heat +10, rep -1, steel<br>**Leave them for someone else**: nothing |
 | **Distress Beacon**<br>`distress_beacon` | carrier `BrokenFreighter` | **Answer the call** (gamble): 40%: 0.4 money, fame +0.3 / 20%: fame +0.3, crew +1 / 20%: spawn `Raiders` / 20%: → `broken_down`<br>**Scan the tender before you go in** (need: part: sensor_array; gamble): 55%: 0.5 money, fame +0.3 / 25%: nothing / 20%: → `broken_down`<br>**Ignore it. You have your own problems**: nothing |
 | **Freighter Under Fire**<br>`siege` | sector 2+ | **Go help them**: mission `freighter_siege`<br>**Stay out of it. A fight means attention**: nothing |
@@ -70,44 +70,44 @@ Generated from `mod/content/Events/*.cs` (`python3 tools/gen-catalog-docs.py`). 
 | **Riddle Ship**<br>`riddle_hole` | w 1; carrier `RiddleShip`; heat 10+; no flag `riddle_met` | **A hole**: set `riddle_met`, effect `halve_heat`<br>**A debt**: heat +3, set `riddle_met`<br>**A shadow**: heat +3, set `riddle_met`<br>**No time for games**: nothing |
 | **Riddle Ship**<br>`riddle_keys` | w 1; carrier `RiddleShip`; heat 10+; no flag `riddle_met` | **A map**: heat +3, set `riddle_met`<br>**A keyboard**: set `riddle_met`, effect `halve_heat`<br>**A prison**: heat +3, set `riddle_met`<br>**No time for games**: nothing |
 | **Riddle Ship**<br>`riddle_stamp` | w 1; carrier `RiddleShip`; heat 10+; no flag `riddle_met` | **A stamp**: set `riddle_met`, effect `halve_heat`<br>**A comet**: heat +3, set `riddle_met`<br>**A ghost**: heat +3, set `riddle_met`<br>**No time for games**: nothing |
-| **Running on Empty**<br>`stranded_freighter` | carrier `DryFreighter`; options: Hyperium (20+5/tier hyperium) | **Give them the fuel** (options ≥1): fame +0.4, heat -10<br>**Sell it to them at three times the price** (options ≥0.25; gamble): 70%: 0.8 money / 30%: 0.8 money, heat +8<br>**Take their cargo instead** (gamble): 60%: heat +15, steel, coil / 40%: heat +10, spawn `Raiders`<br>**Leave them**: nothing |
-| **The Buyer's Agent**<br>`buyers_agent` | w 40; carrier `BuyerCourier`; 1–2 sectors before Buyer; 1+ tech | **Take a small advance: the Buyer pays 80% at delivery**: 1.5× tech value, Buyer ×0.8<br>**Take a large advance: the Buyer pays 60% at delivery**: 3× tech value, Buyer ×0.6<br>**Decline. You will be paid in full or not at all**: nothing |
+| **Running on Empty**<br>`stranded_freighter` | carrier `DryFreighter`; options: Hyperium (20+5/tier hyperium) | **Give them the fuel** (options ≥1): fame +0.4, heat -10<br>**Sell it to them at three times the price** (options ≥0.25): 0.95 money, heat +8<br>**Take their cargo instead**: heat +15, steel, coil<br>**Leave them**: nothing |
+| **The Buyer's Agent**<br>`buyers_agent` | w 40; carrier `BuyerCourier`; 1–1 sectors before Buyer; 1+ tech | **Take a small advance: the Buyer pays 80% at delivery**: 1.5× tech value, Buyer ×0.8<br>**Take a large advance: the Buyer pays 60% at delivery**: 3× tech value, Buyer ×0.6<br>**Decline. You will be paid in full or not at all**: nothing |
 | **The Debtor**<br>`debtor` | w 5; carrier `Recruit` | **Buy their debt** (cost: 1.5 money): effect `debtor`<br>**Not my problem**: nothing |
-| **The Defector**<br>`defector` | carrier `EscapePod`; sector 2+ | **Bring her aboard** (gamble): w 75: heat -20, crew +1, set `defector` / w 25 +0.2×heat: heat +25, spawn `CorporatePatrol`<br>**Turn her in for the reward**: 1 money, heat +15<br>**Leave the pod drifting**: nothing |
-| **The Magpies**<br>`rival_crew` | carrier `RookShip`; sector 2+; 2+ tech; options: One crate (tech, set `magpies_paid`), Credits (1.5 money) | **Pay Rook off** (options ≥1): nothing<br>**Fake a vault breach on your own transponder** (need: part: sensor_array; gamble): 60%: nothing / 40%: → `rival_crew_bluff`<br>**Tell Rook to come and take it**: mission `First` |
+| **The Defector**<br>`defector` | carrier `EscapePod`; sector 2+ | **Bring her aboard**: heat -10, crew +1, set `defector`<br>**Turn her in for the reward**: 1 money, heat +15<br>**Leave the pod drifting**: nothing |
+| **The Magpies**<br>`rival_crew` | carrier `RookShip`; sector 2+; 2+ tech; options: One crate (tech, set `magpies_paid`), Credits (1.5 money) | **Pay Rook off** (options ≥1): nothing<br>**Tell Rook to come and take it**: mission `First` |
 | **The Magpies Return**<br>`magpies_return` | w 30; carrier `RookShip`; 3+ tech; flag `magpies_paid` (2+ sectors); options: Crates (tech), Credits (2 money) | **Pay Rook** (need: 1+ tech; options ≥1): nothing<br>**Hand over a crate that Varga rigged to blow** (cost: 1 tech; need: 1+ tech, flag `defector`): fame +0.5, heat +5, clear `magpies_paid`<br>**Not this time. Come and take them**: mission `Return`, clear `magpies_paid` |
 | **The Odd Merchant**<br>`odd_merchant` | carrier `OddMerchant` | **Buy the crate** (cost: 0.5 money; gamble): 35%: processor / 20%: diamond / 20%: crew +1 / 15%: nothing / 10%: heat +15<br>**Offer him one tech crate for his whole hold** (cost: 1 tech; need: 1+ tech): 0.6 money, processor, steel<br>**No thanks**: nothing |
 | **The Troublemaker**<br>`troublemaker` | w 5; carrier `Recruit` | **Take them aboard**: effect `troublemaker`<br>**Not our problem**: nothing |
 | **Varga's Old Office**<br>`defector_contact` | w 30; sector 3+; 2+ tech; flag `defector` | **Sell one crate through her assistant** (cost: 1 tech; need: 1+ tech; gamble): w 80: 1.6× tech value, heat -10 / w 20 +0.2×heat: heat +25, spawn `CorporatePatrol`<br>**Ask her to clean the tags one more time instead**: heat -20, clear `defector`<br>**Too risky**: nothing |
-| **Vault Coolant Leak**<br>`vault_coolant_leak` | Unavoidable; no run limit; 2+ tech; options: Vent one crate (tech), Crew with extinguishers (crewwork, hull damage 7.5%), Emergency coolant from a station tug (0.5 money) | **Stop the leak** (options ≥1): nothing<br>**Let it run hot**: hull damage 15% |
+| **Vault Coolant Leak**<br>`vault_coolant_leak` | Unavoidable; no run limit; 2+ tech; options: Vent one crate (tech), One crew member seals the line by hand, and does not come back (crew), Emergency coolant from a station tug (0.5 money) | **Stop the leak** (options ≥1): nothing<br>**Let it run hot: the heat damages up to six hull parts**: hull damage 15% |
 | **Wandering Trader**<br>`wandering_trader` | w 5; carrier `Trader`; options: 40 steel for 1 processor (40 steel, processor), 10 coils for 10 tristeel (10 coil, tristeel), 40 hyperium for 1 diamond (40 hyperium, diamond) | **Make the trades** (options ≥1): nothing<br>**Not today**: nothing |
-| **Wanted Broadcast**<br>`wanted_broadcast` | w 6+0.1×heat; sector 2+; heat 60+ | **Pay the broadcaster to pull the bounty notice** (cost: 1 money): heat -10<br>**Jam the nearest buoy and broadcast static** (need: part: sensor_array; gamble): 70%: heat -5 / 30%: mission `bounty_hunters`<br>**Let them come. Bounty hunters have bounties too**: mission `bounty_hunters`<br>**Ignore it and keep moving** (gamble): w 50: nothing / w 50 +0.3×heat: mission `bounty_hunters` |
+| **Wanted Broadcast**<br>`wanted_broadcast` | w 6+0.1×heat; sector 2+; heat 60+ | **Pay the broadcaster to pull the bounty notice** (cost: 1 money): heat -10<br>**Jam the nearest buoy and broadcast static** (need: part: sensor_array): heat -5<br>**Let the bounty hunters come and fight them. They have bounties too**: mission `bounty_hunters` |
 
 ### Station (5)
 
 | Event | Meta & conditions | Choices and outcomes |
 |---|---|---|
-| **Smugglers' Den**<br>`smuggler_den` | sector 2+; heat 20+ | **Pay for a new transponder and a repaint** (cost: 1 money; gamble): w 85: heat -35 / w 15 +0.15×heat: heat +10<br>**Trade a crate for the full treatment, no questions** (cost: 1 tech; need: 1+ tech): heat -50<br>**Leave**: nothing |
+| **Smugglers' Den**<br>`smuggler_den` | sector 2+; heat 20+ | **Pay for a new transponder and a repaint** (cost: 1 money): heat -28<br>**Trade a crate for the full treatment, no questions** (cost: 1 tech; need: 1+ tech): heat -50<br>**Leave**: nothing |
 | **The Archive**<br>`research_trade` | w 8; ResearchTrade; 2+ tech | **Trade {value} (worth {value}) for research worth {value}** (cost: offer crates; need: 1+ tech): unlocks research<br>**Keep the crates**: nothing |
 | **The Fence**<br>`the_fence` | 2+ tech; options: Crates to sell (tech, 0.75× tech value, heat -15) | **Sell through the fence** (need: 1+ tech; options ≥1): nothing<br>**Not today**: nothing |
-| **The Informant**<br>`informant` | sector 2+ | **Pay for the information** (cost: 0.3 money): heat -15<br>**Lean on him until he talks** (need: 3+ crew; gamble): 55%: heat -15 / 45%: heat +15<br>**Tell him to get lost**: nothing |
+| **The Informant**<br>`informant` | sector 2+ | **Pay for the information** (cost: 0.3 money): heat -15<br>**Lean on him until he talks. The dock will remember: standing down here** (need: 3+ crew): heat -15, rep -0.5<br>**Tell him to get lost**: nothing |
 | **The Scientist**<br>`scientist` | w 5 | **Welcome aboard**: effect `scientist`<br>**No passengers**: nothing |
 
 ### Signal (4)
 
 | Event | Meta & conditions | Choices and outcomes |
 |---|---|---|
-| **Derelict Survey Ship**<br>`derelict_survey` | — | — |
+| **Derelict Survey Ship**<br>`derelict_survey` | no run limit | — |
 | **Ghost Signal**<br>`ghost_signal` | w 2; no run limit | **Sweep the debris**: steel<br>**Move on**: nothing |
 | **Hunter Wreck**<br>`hunter_wreck` | sector 2+ | — |
-| **Old Handshake**<br>`old_handshake` | — | **Let the stolen tech answer** (need: 1+ tech; gamble): 35%: tech +1 / 35%: spawn `Drone` / 30%: heat +20<br>**Record it and sell the recording**: 0.3 money<br>**Move on**: nothing |
+| **Old Handshake**<br>`old_handshake` | — | **Let the stolen tech answer: open the cache and wake its guard** (need: 1+ tech): heat +20, tech +1, spawn `Drone`<br>**Record it and sell the recording**: 0.3 money<br>**Move on**: nothing |
 
 ### Wanted (2)
 
 | Event | Meta & conditions | Choices and outcomes |
 |---|---|---|
-| **A Clean Record**<br>`clean_record` | options: Credits (0.4 money), One crate (tech, sure, heat -5) | **Buy the clean record** (options ≥1; gamble): w 80: clears wanted / w 20 +0.2×heat: heat +15<br>**Handle it yourself**: nothing |
-| **Decoy Run**<br>`decoy_run` | — | **Hire the decoy** (cost: 0.5 money; gamble): w 70: heat -10, clears wanted / w 30 +0.3×heat: nothing<br>**Fly the decoy yourself: a sensor ghost on the far side** (need: part: sensor_array; gamble): w 60: clears wanted / w 40 +0.2×heat: heat +5<br>**No thanks**: nothing |
+| **A Clean Record**<br>`clean_record` | options: Credits (0.5 money), One crate (tech, heat -5) | **Buy the clean record: the police stop looking** (options ≥1): clears wanted<br>**Handle it yourself**: nothing |
+| **Decoy Run**<br>`decoy_run` | — | **Hire the decoy: the police lose you** (cost: 0.65 money): heat -10, clears wanted<br>**Fly a sensor ghost yourself: the police lose you, the corporation sees the broadcast** (need: part: sensor_array): heat +5, clears wanted<br>**No thanks**: nothing |
 
 ### Callback (6)
 
@@ -124,7 +124,7 @@ Generated from `mod/content/Events/*.cs` (`python3 tools/gen-catalog-docs.py`). 
 
 | Event | Meta & conditions | Choices and outcomes |
 |---|---|---|
-| **Dead Courier**<br>`relic_ship` | no run limit; no flag `relic_taken` | **Recover the crate** (gamble): w 85: tech +1, set `relic_taken` / w 15 +0.1×heat: tech +1, spawn `CorporatePatrol`, set `relic_taken`<br>**Leave it for now**: nothing |
+| **Dead Courier**<br>`relic_ship` | no run limit; no flag `relic_taken` | **Recover the crate, and wake the patrol that watches the wreck**: tech +1, spawn `CorporatePatrol`, set `relic_taken`<br>**Leave it for now**: nothing |
 
 ### Hail (8)
 
@@ -139,16 +139,15 @@ Generated from `mod/content/Events/*.cs` (`python3 tools/gen-catalog-docs.py`). 
 | **The Hand-Over**<br>`courier_handover` | no run limit; hail contact | **Hand over the sealed case** (cost: yarden_zamir.sealed_case): nothing<br>**Hand over the opened case** (cost: yarden_zamir.opened_case; gamble): w 40: nothing / w 30: nothing / w 15 +0.15×heat: nothing / w 15 +0.1×heat: nothing<br>**Not yet**: nothing |
 | **The Quiet Defector: The Airlock**<br>`okafor_pickup` | no run limit; hail contact | **Bring her aboard**: crew +1<br>**Not yet**: nothing |
 
-### Follow-up and scripted (7)
+### Follow-up and scripted (6)
 
 | Event | Meta & conditions | Choices and outcomes |
 |---|---|---|
 | **A Challenge**<br>`scientist_partner` | no run limit; slot `Scientist.Partner` | **We accept**: effect `partner_accept`<br>**We decline**: effect `partner_decline` |
 | **Corporate Checkpoint**<br>`checkpoint_caught` | — | **Hand over one crate as evidence and take the fine** (cost: 1 tech; need: 1+ tech): heat +5<br>**Break away and fight**: heat +20, spawn `CorporatePatrol` |
 | **I Yield**<br>`scientist_partner_yield` | no run limit; slot `Scientist.PartnerYield` | **Welcome aboard**: effect `partner_join`<br>**Go home**: effect `partner_home` |
-| **Mayday**<br>`station_attack` | no run limit; slot `StationAttack.Hail` | **Understood**: nothing |
 | **Revenge**<br>`scientist_revenge` | no run limit; slot `Scientist.Revenge` | **Bring it on**: nothing |
-| **The Magpies**<br>`rival_crew_bluff` | — | **Hand over one crate** (cost: 1 tech; need: 1+ tech): set `magpies_paid`<br>**Fight**: mission `First` |
+| **Station Under Attack**<br>`station_attack` | no run limit; slot `StationAttack.Hail` | **Understood**: nothing |
 | **The Wayfarers**<br>`pay_it_forward` | no run limit; slot `PayItForward.Hail` | **We will**: effect `wayfarers_leave` |
 <!-- END GENERATED: events-catalog -->
 
@@ -178,6 +177,6 @@ Some events happen in the world without an event page (or pair a world mechanic 
 - Hide story options (`HideIfUnmet = true`) when a flag gates them. Show part and crew options greyed out, so players learn what to build.
 - Give every event a safe "leave" choice as the last choice. The exception is the Unavoidable category (spec 87): put such events in `Category = Unavoidable`, so the per-run cap applies.
 - Use `Need { Tech = 1 }` next to every tech cost.
-- Weights that depend on heat or tech make the core loop visible: more tech held, worse scans; more heat, more traps.
+- Costs, needs and event weights that depend on heat or tech make the core loop visible: a hotter fleet pays more, and a checkpoint scan catches any tech.
 - A change to a page needs a game restart: the game compiles the content at start. Compile errors and content check errors show in the overlay with the file and the line; the event validation runs at the first event.
-- A choice whose outcomes differ in more than their text is a gamble: it needs `Gamble = true` (spec 2622).
+- A choice is a clear deal: one outcome, and the button says what the players give and get. The button shows costs, money, fame, heat, crew and resources by itself. Write a fight, tech, standing, hull damage or cleared wanted into the choice text. A roll belongs in the world, not on a page (spec 2622).

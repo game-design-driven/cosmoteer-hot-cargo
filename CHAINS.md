@@ -6,9 +6,9 @@ The content is the source of truth: each chain is a C# story file in `mod/conten
 
 ## 1. Goals
 
-- A station has a story. You come back to it, and it remembers what you did.
+- A station has a story, and later systems remember what you did.
 - Every stage ends in a result that matters: success, a failure kind, or a choice. The next stage depends on that result.
-- Consequences show up later: a station that sends collectors, a rival who returns, a standing price, a defector's friends.
+- Consequences show up later: a fence who sends collectors, a rival who returns, a defector's friends.
 - Stages use Cosmoteer mechanics: escort, careful targeting, mining, salvage hauling, guarded wrecks, depots, ambushes.
 - Chains use the Hot Cargo world: fences, the corporation, rival thieves, desperate stations, defectors and corrupt officers.
 
@@ -48,7 +48,7 @@ The content is the source of truth: each chain is a C# story file in `mod/conten
 | Open or close branches | Chain flags: `SetFlags` and `ClearFlags` on a row, `IfFlags` and `NotFlags` on later rows of the same chain. |
 | Change what later stages spawn | The graph: each result leads to its own stage, with its own mission. |
 | Later consequences | Return and Arrival stages: collectors at the station, inspectors, a rival fleet, a hit squad. |
-| A better price at the station | A page stage that leads back to itself: a standing offer that opens on every visit. |
+| A better price at the station | An outcome that pays above the tech value, once (Mara in The Fence's Ledger). A page stage can also lead back to itself and open on each visit, but no chain uses it: the run map has no way back. |
 | Effects on random events | Event flags, for example `fake_codes` for the Corporate Checkpoint event. |
 
 ### Presentation
@@ -93,20 +93,16 @@ graph LR
   playback("Playback")
   routes("Arrival +1: Courier Schedule")
   courier["Arrival +0: Courier Run (CourierHit)"]
-  sting["Arrival +1: The Sting (Ambush)"]
   recorder -->|"success"| playback
   recorder -->|"fail"| END1[END]
   playback -->|"sold: 2.5 money"| END2[END]
   playback -->|"routes: heat -15"| routes
   playback -->|"deal: heat -30"| END3[END]
-  playback -->|"trap"| sting
   routes -->|"hit"| courier
   routes -->|"slip: heat -15"| END4[END]
   courier -->|"success: tech +1"| END5[END]
   courier -->|"lost: heat +5"| END6[END]
   courier -->|"fail"| END7[END]
-  sting -->|"success: fame +0.3"| END8[END]
-  sting -->|"fail: heat +15"| END9[END]
 ```
 
 ### The Commander's Price (`commanders_price`)
@@ -139,18 +135,14 @@ Stations: trade stations; terms: free, heat +3, informant 5%. Source: `mod/conte
 graph LR
   courier["Quiet Freight (Escort)"]
   offer("Mara's Offer")
-  standing("Mara's Account")
   debt("Mara's Bill")
   collectors["Arrival +1: Debt Collectors (StationRaid)"]
   courier -->|"success"| offer
   courier -->|"lost: heat +5"| debt
   courier -->|"fail"| debt
-  offer -->|"account"| standing
-  offer -->|"codes: heat -10, set `fake_codes`"| END1[END]
-  offer -->|"paid: 0.8 money"| END2[END]
-  standing -->|"sold: cost 1 tech, 1.33× tech value, heat -5, cost 2 tech, 2.66× tech value, heat -10"| standing
-  standing -->|"later"| standing
-  standing -->|"closed"| END3[END]
+  offer -->|"sold: cost 1 tech, 1.33× tech value, heat -5"| END1[END]
+  offer -->|"codes: heat -10, set `fake_codes`"| END2[END]
+  offer -->|"paid: 0.8 money"| END3[END]
   debt -->|"pay: cost 1 money"| END4[END]
   debt -->|"crate: cost 1 tech, 0.2 money"| END5[END]
   debt -->|"refuse: rep -1"| collectors
@@ -217,7 +209,7 @@ graph LR
 | `Extraction` | `chain_extraction` | 2× money, 2× fame, 1× rep | Destroy the escorts of {value} and keep the transport whole. Then get Okafor off it. |
 | `CourierHit` | `chain_courier_hit` | 1× money, 1× fame | Destroy the escorts of {value} and keep the transport whole. |
 | `Mine` | `chain_mine` | 2× money, 2× fame, 1× rep | Bring iron to the station before the time runs out. |
-| `SalvageRace` | `chain_salvage_race` | 2× money, 2× fame, 1× rep | Haul the processors of the cargo pod to the station before the rival crew gets them. |
+| `SalvageRace` | `chain_salvage_race` | 2× money, 2× fame, 1× rep | The Magpies hold a corporate pod. Bring 3 processors to the station within 8 min. |
 | `ClearRaiders` | `chain_clear_raiders` | 2× money, 2× fame, 1× rep | Destroy the raiders near the station. |
 | `BlackBox` | `chain_black_box` | 2× money, 2× fame, 1× rep | Destroy the drone that guards the wreck. Recover the flight recorder and hand it to the broker at the station. |
 | `StationRaid` | `chain_station_raid` | 1× money, 1× fame | Corporate ships came for the vault. Destroy them. |

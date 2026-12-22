@@ -21,7 +21,7 @@ public sealed class MechanicsTunables
     /// <summary>Spec 1860 to 1867: Mining Escort.</summary>
     [Serialize(Optional = true)] public MiningEscortTunables MiningEscort = new();
 
-    /// <summary>Spec 132: Drone Siege. Tier-1 to tier-3 drones, many of them, for five minutes.</summary>
+    /// <summary>Spec 132: Outpost Siege. Tier-1 to tier-3 raiders, many of them, for five minutes.</summary>
     [Serialize(Optional = true)] public HoldOutTunables Siege = new()
     {
         Seconds = 300f, GuardRadius = 1500f, WaveSeconds = 35f, FirstWaveSeconds = 8f,

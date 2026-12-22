@@ -1,5 +1,7 @@
 // Spec 2667: bad content for the game test content-check. Each story here has one mistake, and the check must name it. The stories
 // compile with the mod in the namespace HotCargo.Content.Fixtures, which the content load skips; content_fixture loads one at a time.
+using HotCargo.Events;
+
 namespace HotCargo.Content.Fixtures;
 
 /// <summary>A handle with no definition.</summary>
@@ -51,6 +53,23 @@ sealed class Gamble : Story
         Choices =
         [
             new("Answer it.") { Outcomes = [new() { Text = "Pay.", Money = 1f }, new() { Text = "Trap.", Heat = 10f }] },
+            new("Leave.") { Outcomes = [new() { Text = "You leave." }] },
+        ],
+    });
+}
+
+/// <summary>An option with a chance that its row does not show (pillar 2206).</summary>
+sealed class HiddenChance : Story
+{
+    readonly Page leak = new();
+    public override void Define() => leak.Is(new()
+    {
+        Title = "Leak",
+        Text = "A leak.",
+        Options = [new("Send the crew.") { Pay = PayKind.CrewWork, RiskChance = 0.2f, Risk = new() { Text = "Fire.", Crew = -1 } }],
+        Choices =
+        [
+            new("Stop it.") { NeedPoints = 1f, Outcomes = [new() { Text = "It holds." }] },
             new("Leave.") { Outcomes = [new() { Text = "You leave." }] },
         ],
     });

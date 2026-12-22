@@ -35,8 +35,8 @@ expectoption 3 hidden
 expectoption 1 enabled
 expectchoice 1 disabled
 expectchoice 2 enabled
-# A caught scan leads to a follow-up page (Next).
-choose 2 2
+# Spec 2622: the tech aboard decides the scan, not a roll. With tech it is caught, which leads to a follow-up page (Next).
+choose 2
 expectevent checkpoint_caught
 eventview
 # Breaking away spawns a corporate patrol with the hunter AI.
@@ -56,6 +56,20 @@ ev_mark
 choose 1
 expectflag fake_codes 0
 expect ev_heat_gain <= -19
+# With no tech aboard, the same scan passes: no follow-up page, no heat, no ships.
+tech remove 99
+wait 1
+expect tech == 0
+event corporate_checkpoint
+ev_mark
+choose 2
+expect ev_pending == 0
+# Time heat goes on, so not exactly 0.
+expect ev_heat_gain < 1
+expect ev_heat_gain > -1
+tech add 4
+wait 1
+expect tech == 4
 # Resources: sweeping the ghost signal's debris adds steel.
 event ghost_signal
 ev_mark
@@ -71,7 +85,7 @@ ev_storage_clear steel
 # Magpies: the fight starts a mission with a bounty. Spec 2626: a page outcome starts a content mission straight into the log, with
 # its own ships.
 event rival_crew
-choose 3 1
+choose 2 1
 expecttagged hc_ev_magpie >= 1
 wait 2
 ms_use rivals

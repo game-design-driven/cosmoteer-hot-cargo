@@ -62,28 +62,17 @@ sealed class WantedBroadcast : Story
 				},
 				new("Jam the nearest buoy and broadcast static.")
 				{
-					Gamble = true,
 					Need = new() { Parts = [Game.Part("cosmoteer.sensor_array")] },
 					Outcomes =
 					[
-						new() { Weight = 70f, Text = "The buoy chokes on your static. Nobody can see the notice, and nobody can trace the jam.", Heat = -5f },
-						new() { Weight = 30f, Text = "Someone triangulates the jam. Hunters turn toward its source: you.", Mission = bounty },
+						new() { Text = "The buoy chokes on your static. Nobody can see the notice, and nobody can trace the jam.", Heat = -5f },
 					],
 				},
-				new("Let them come. Bounty hunters have bounties too.")
+				new("Let the bounty hunters come and fight them. They have bounties too.")
 				{
 					Outcomes =
 					[
 						new() { Text = "Local hunters take the job. Their own warrants are posted on every station in the system.", Mission = bounty },
-					],
-				},
-				new("Ignore it and keep moving.")
-				{
-					Gamble = true,
-					Outcomes =
-					[
-						new() { Weight = 50f, Text = "The hunters in this system are busy elsewhere. For now." },
-						new() { Weight = 50f, WeightPerHeat = 0.3f, Text = "Ships drop out of the dark with their weapons warm. \"Nothing personal. The reward is very personal.\"", Mission = bounty },
 					],
 				},
 			],

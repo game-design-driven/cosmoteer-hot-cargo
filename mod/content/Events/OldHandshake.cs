@@ -15,15 +15,12 @@ sealed class OldHandshake : Story
 			Text = "The signal repeats a corporate authentication request. It is old, very old. In your vault, the stolen tech starts to hum in answer.",
 			Choices =
 			[
-				new("Let the stolen tech answer.")
+				new("Let the stolen tech answer: open the cache and wake its guard.")
 				{
-					Gamble = true,
 					Need = new() { Tech = 1, VaultSpace = 1 },
 					Outcomes =
 					[
-						new() { Weight = 35f, Text = "A hidden cache opens. Inside: a sealed crate, the same make as the ones in your vault.", Tech = 1 },
-						new() { Weight = 35f, Text = "A dormant security drone powers up and turns toward you.", Spawn = EventSpawns.Drone },
-						new() { Weight = 30f, Text = "The answer goes out on every corporate band at once.", Heat = 20f },
+						new() { Text = "A hidden cache opens: a sealed crate, the same make as yours. The answer goes out on every corporate band, and the guard of the cache powers up.", Tech = 1, Heat = 20f, Spawn = EventSpawns.Drone },
 					],
 				},
 				new("Record it and sell the recording.")
