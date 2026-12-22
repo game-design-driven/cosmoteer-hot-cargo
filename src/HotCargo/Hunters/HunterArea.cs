@@ -17,6 +17,7 @@ public static class HunterArea
             require(t.Hunters.SpawnDistanceMin > 0 && t.Hunters.SpawnDistanceMax >= t.Hunters.SpawnDistanceMin, "Hunters.SpawnDistanceMin must be above 0 and at most SpawnDistanceMax");
             t.Hunters.Validate(require);
         });
+        ToolkitHooks.Facts = new RunFacts();
         Run.Hooks.StageStarted += HunterSpawner.OnStageStarted;
         Run.Hooks.StrikeWave += HunterSpawner.OnStrikeWave;
         Run.Hooks.StartHunterResponse = (run, sim, name) => Errors.Guard("hunter spawn", () => HunterSpawner.StartStage(run, sim, name));

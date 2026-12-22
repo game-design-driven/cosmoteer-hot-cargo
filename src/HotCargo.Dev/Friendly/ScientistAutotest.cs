@@ -65,7 +65,7 @@ static class ScientistAutotest
                 .OrderBy(s => s.DetWorldCenter.DistanceSquaredTo(Me().DetWorldCenter)).First();
             Autotest.Teleport(ally, partner.DetWorldCenter + new Halfling.Geometry.Vector2(partner.WorldBoundingRadius + ally.WorldBoundingRadius + 100f, 0));
             R().State.Diplomacy.Hires.Add(new Hire { Ship = ally.UniqueID, Player = R().Game.HumanPlayersIndexes.Min(), Until = R().State.GameSeconds + 600 });
-            Hunters.HunterOrders.Attack(ally, partner);
+            ShipOrders.Attack(ally, partner);
             Log.Info($"AUTOTEST {ally.Metadata.PlainShipName} is hired and attacks the partner");
         };
         Autotest.Fields["sc_scientists"] = () => R().State.Friendly.Scientists.Count;

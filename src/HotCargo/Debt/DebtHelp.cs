@@ -95,7 +95,7 @@ static class DebtHelp
         }
         if (sim.Ships[g.Hailer.Value] is not { } hailer) { s.Help = null; return; }
         if (!g.Hailed && !(g.Hailed = Events.EventHail.TryHail(sim, hailer.UniqueID)) && SimQueries.NearestHumanShip(sim, hailer.DetWorldCenter) is { } target)
-            Hunters.HunterOrders.MoveTo(hailer, target.DetWorldCenter, 150f);
+            ShipOrders.MoveTo(hailer, target.DetWorldCenter, 150f);
         if (now >= g.LeaveAt)
         {
             // Spec 1436: no answer puts the price on the tab of the player whose ship is nearest the helper.

@@ -16,7 +16,6 @@ using Cosmoteer.Simulation;
 using Halfling.Geometry;
 using HarmonyLib;
 using HotCargo.Core;
-using HotCargo.Tech;
 
 namespace HotCargo.Autonomy;
 
@@ -231,9 +230,9 @@ internal static class Autonomous
 /// <summary>Spec 1062, 1063: cargo text with the game's resource list.</summary>
 internal static class Cargo
 {
-    /// <summary>A resource that a cargo list may hold: a stackable resource that is not tech.</summary>
+    /// <summary>A resource that a cargo list may hold: a stackable resource that no area excludes (tech).</summary>
     internal static bool IsCargoResource(string id) =>
-        id.Length > 0 && GameApp.Rules.HasResourceRules(new ID<ResourceRules>(id)) && id != Vaults.TechId.ToString()
+        id.Length > 0 && GameApp.Rules.HasResourceRules(new ID<ResourceRules>(id)) && !ToolkitHooks.ExcludedCargo.Any(x => x.ToString() == id)
         && new ID<ResourceRules>(id).GetResourceRules().IsStackable;
 
     /// <summary>Spec 1063, 1085: the cargo text, with every design slot loaded once (Build.InfoOf throws FormatException for a bad design).</summary>

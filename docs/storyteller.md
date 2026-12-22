@@ -111,7 +111,7 @@ ST31. **Telemetry.** New events `story.profile`, `story.plan`, `story.intel` and
 | Risk taken | heat at arrival, time at the Strike stage, tech held instead of sold, open informants, contract trail | `RunState.Heat`, `SecondsSinceStrikeWave`, `FleetTech`, `DeliveredUnits`, `ContractsState.Informants` and `Terms` (spec 100 to 104), `RunState.Notoriety` | heat (spec 534), missions (spec 536) |
 | Pace (beat weights and section 8 only) | game time per sector, systems visited, jump kinds | `RunState.GameSeconds`, `SectorIndex`, `VisitedNodes`, jump kinds (spec 650) | `run.jump` (spec 1582) |
 | Faction anger | reputation, wanted, debt stage, rival role, per faction | vanilla `GetFactionReputation`, vanilla `WantedManager` (crew-wide in vanilla), `Lenders.StageOf` (spec 1407 and later), `FactionsArea.Roles` (spec 640) | reputation changes (spec 535) |
-| Condition (lowers only) | fleet health share, crew share, ships lost in the sector | `HunterOrders.HealthFraction`, crew counts, fleet changes | `combat.captured` and fleet changes (spec 1581) |
+| Condition (lowers only) | fleet health share, crew share, ships lost in the sector | `ShipOrders.HealthFraction`, crew counts, fleet changes | `combat.captured` and fleet changes (spec 1581) |
 
 The last-column values exist only on each machine. The storyteller reads the middle column; telemetry stays a tuning tool. Leaving ships in another system lowers the fleet value that the Pursuit reads (spec 902). RimWorld has the same gap with caravans (section 7); the narrow band keeps it small.
 

@@ -235,7 +235,7 @@ internal static class Thieves
                 }
                 float reach = GameApp.Rules.Crew.LoseHomeShipWarningDistance;
                 var nearest = loot[0];
-                if (AutonomyWorld.EdgeDistance(ship, nearest.DetWorldLocation) > reach * 0.5f) HunterOrders.MoveTo(ship, nearest.DetWorldLocation, reach * 0.25f);
+                if (AutonomyWorld.EdgeDistance(ship, nearest.DetWorldLocation) > reach * 0.5f) ShipOrders.MoveTo(ship, nearest.DetWorldLocation, reach * 0.25f);
                 AutonomyWorld.OrderCollect(ship, loot);
                 return true;
             }
@@ -245,7 +245,7 @@ internal static class Thieves
                 if (threat is not null)
                 {
                     var away = Vector2.FromAngle(threat.DetWorldCenter.DirectionTo(ship.DetWorldCenter));
-                    HunterOrders.MoveTo(ship, ship.DetWorldCenter + away * 3000f, 1000f);
+                    ShipOrders.MoveTo(ship, ship.DetWorldCenter + away * 3000f, 1000f);
                 }
                 if (now - th.Since >= t.FleeSeconds && !run.State.Diplomacy.Leaving.Any(l => l.Ship == ship.UniqueID))
                     run.State.Diplomacy.Leaving.Add(new Leaving { Ship = ship.UniqueID, Due = now });

@@ -124,8 +124,8 @@ static class Scientist
             case ScientistPhase.Defecting:
                 if (soul?.HomeShip is not { IsHumanPlayerShip: true } home) { S(run).Scientists.Remove(st); return; }
                 var target = sim.Ships.Where(s => !s.IsHumanPlayerShip && !s.IsJunk && s.IsSignificant && s.Crew.Assigned.Count > 0
-                        && s.Metadata.PlayerIndex != Allegiance && HunterOrders.EdgeDistance(s, home) <= t.ScientistDefectRange)
-                    .OrderBy(s => HunterOrders.EdgeDistance(s, home)).ThenBy(s => s.UniqueID).FirstOrDefault();
+                        && s.Metadata.PlayerIndex != Allegiance && ShipOrders.EdgeDistance(s, home) <= t.ScientistDefectRange)
+                    .OrderBy(s => ShipOrders.EdgeDistance(s, home)).ThenBy(s => s.UniqueID).FirstOrDefault();
                 if (target is null) return;
                 // Spec 489: they take the processors and go over, out through an airlock, like any crew member with a new home ship.
                 st.Stolen = home.Resources.RemoveResources(Processor, t.ScientistStealProcessors);
@@ -239,7 +239,7 @@ static class Scientist
         var p = P(run);
         if (p.Ship is not { } id || sim.Ships[id] is not { } ship) { End(run, sim, leave: false); return; }
         var champion = sim.Ships.HumanPlayerSignificantShips.Where(s => s.Commands.CanExecuteCrewCommandsFrom(player))
-            .OrderBy(s => HunterOrders.EdgeDistance(s, ship)).ThenBy(s => s.UniqueID).FirstOrDefault();
+            .OrderBy(s => ShipOrders.EdgeDistance(s, ship)).ThenBy(s => s.UniqueID).FirstOrDefault();
         if (champion is null) { End(run, sim, leave: true); return; }
         p.Champion = champion.UniqueID;
         p.Phase = PartnerPhase.Duel;
@@ -269,7 +269,7 @@ static class Scientist
             Revenge(run, sim, Text("PartnerCursesFmt", ship.Metadata.XmlShipName));
             return;
         }
-        if (HunterOrders.HealthFraction(ship) < t.PartnerYieldHealth)
+        if (ShipOrders.HealthFraction(ship) < t.PartnerYieldHealth)
         {
             p.Phase = PartnerPhase.Yield;
             Log.Info("friendly: the partner yields");
@@ -285,7 +285,7 @@ static class Scientist
         float r = run.T.Friendly.PartnerInterferenceRange;
         var hired = run.State.Diplomacy.Hires.Select(h => sim.Ships[h.Ship]).OfType<Ship>();
         return sim.Ships.HumanPlayerSignificantShips.Concat(hired)
-            .Where(s => s != champion && !s.IsJunk && HunterOrders.EdgeDistance(s, partner) <= r
+            .Where(s => s != champion && !s.IsJunk && ShipOrders.EdgeDistance(s, partner) <= r
                 && PatrolListenModel.FiredRecently(sim.LogicalTime, s.Weapons.LastWeaponFireTime, 2f))
             .OrderBy(s => s.UniqueID).FirstOrDefault();
     }
@@ -348,12 +348,12 @@ static class Scientist
         ship.Weapons.SuppressAllWeapons = p.Phase is PartnerPhase.Challenge or PartnerPhase.Yield;
         if (p.Phase == PartnerPhase.Duel && p.Champion is { } c && sim.Ships[c] is { } champion)
         {
-            HunterOrders.Attack(ship, champion);
+            ShipOrders.Attack(ship, champion);
             return true;
         }
         if (p.Phase is PartnerPhase.Challenge or PartnerPhase.Yield)
         {
-            HunterOrders.MoveTo(ship, ship.DetWorldCenter, 200f);
+            ShipOrders.MoveTo(ship, ship.DetWorldCenter, 200f);
             return true;
         }
         return false;

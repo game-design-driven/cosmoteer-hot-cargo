@@ -6,7 +6,7 @@ using Cosmoteer.Ships.Commands;
 using Halfling.PortableHashing;
 using Halfling.Serialization;
 using HotCargo.Ai;
-using HotCargo.Hunters;
+using HotCargo.Core;
 
 namespace HotCargo.Tactics;
 
@@ -64,7 +64,7 @@ internal sealed class TeamStrategy(TeamStrategyRules rules) : AIStrategyModule
         if (role != Role || target != _target || members.Count != _size)
             TacticsLog.Event(ship, Tactic.Team, $"{role} in a team of {members.Count} led by {leader.Metadata.PlainShipName} on {target.Metadata.PlainShipName}");
         (_role, _tank, _target, _leader, _size) = ((int)role, tank, target, leader, members.Count);
-        HunterOrders.Attack(ship, target);
+        ShipOrders.Attack(ship, target);
         return true;
     }
 

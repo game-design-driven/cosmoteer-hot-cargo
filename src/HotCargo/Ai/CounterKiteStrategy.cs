@@ -12,7 +12,6 @@ using Halfling.PortableHashing;
 using Halfling.Serialization;
 using Halfling.Timing;
 using HotCargo.Core;
-using HotCargo.Hunters;
 using HotCargo.Tactics;
 
 namespace HotCargo.Ai;
@@ -104,7 +103,7 @@ internal sealed class CounterKiteStrategy(CounterKiteStrategyRules rules) : AISt
             _windowHealth = -1f;
             return End(ship, null);
         }
-        Time now = HunterOrders.Sim(ship).LogicalTime;
+        Time now = ShipOrders.Sim(ship).LogicalTime;
         // Spec 1920, 1925: watching the players does not need the counter kiting switch.
         if (run.T.Tactics.LearnEnabled) Observe(ship, now, run.T.Tactics);
         if (AiGate.Active(Behavior.CounterKite, rules.ForHunters) is not { } t)
@@ -112,7 +111,7 @@ internal sealed class CounterKiteStrategy(CounterKiteStrategyRules rules) : AISt
             _windowHealth = -1f;
             return End(ship, null);
         }
-        float own = HunterOrders.MaxWeaponRange(ship, onlyActive: true);
+        float own = ShipOrders.MaxWeaponRange(ship, onlyActive: true);
         if (Answer == KiteAnswer.None && AiLearn.Prepared(ship).Cloud && CloudHold(ship, t)) return true;
         _holdLogged = false;
         if (Answer == KiteAnswer.None)
@@ -159,8 +158,8 @@ internal sealed class CounterKiteStrategy(CounterKiteStrategyRules rules) : AISt
         }
         (_lastWeapons, _lastThrusters, _lastCore, _fullHealth, _lastSample) = (weapons, thrusters, core, Math.Max(_fullHealth, full), now);
         if (_sawCloud) return;
-        foreach (var human in HunterOrders.Sim(ship).Ships.HumanPlayerSignificantShips)
-            if (ship.IsEnemiesWith(human) && InNebula(human, t) && HunterOrders.EdgeDistance(ship, human) <= Reach(human))
+        foreach (var human in ShipOrders.Sim(ship).Ships.HumanPlayerSignificantShips)
+            if (ship.IsEnemiesWith(human) && InNebula(human, t) && ShipOrders.EdgeDistance(ship, human) <= Reach(human))
                 _sawCloud = true;
     }
 
@@ -180,7 +179,7 @@ internal sealed class CounterKiteStrategy(CounterKiteStrategyRules rules) : AISt
     {
         var target = (ship.Commands.CurConfirmedCommand as AttackCommand)?.Target ?? AiGate.NearestHumanEnemy(ship);
         if (target is null || !target.IsHumanPlayerShip || !InNebula(target, t) || InNebula(ship, t)) return false;
-        var sim = HunterOrders.Sim(ship);
+        var sim = ShipOrders.Sim(ship);
         var types = new List<ID<NebulaTypeRules>>();
         for (int i = 0; i < target.Nebulas.Count; i++)
             if (target.Nebulas[i].Strength >= t.AnvilNebulaStrength) types.Add(target.Nebulas[i].Type.ID);
@@ -199,7 +198,7 @@ internal sealed class CounterKiteStrategy(CounterKiteStrategyRules rules) : AISt
     /// <summary>Spec 1900, 1901: keeps the read window while a player ship outranges the ship, and starts an answer when it is kited.</summary>
     void Read(Ship ship, Time now, float own, TacticsTunables t)
     {
-        float health = HunterOrders.HealthFraction(ship);
+        float health = ShipOrders.HealthFraction(ship);
         var kiter = Outranging(ship, own);
         if (kiter is null || _windowHealth < 0f)
         {
@@ -219,24 +218,24 @@ internal sealed class CounterKiteStrategy(CounterKiteStrategyRules rules) : AISt
         var answer = CounterKiteModel.Pick(PersonalityStrategy.Traits(ship, t), t.PersonalitiesEnabled, PersonalityStrategy.Scores(ship, t).Agility, t.CloseInAgility);
         // A call needs the call behavior; without it the ship breaks off.
         if (answer == KiteAnswer.Call && AiGate.Active(Behavior.Call, AiGate.IsHunterAi(ship)) is null) answer = KiteAnswer.BreakOff;
-        (_answer, _kiter, _since, _startGap, _readAt, _readKiter) = ((int)answer, kiter.UniqueID, now, HunterOrders.EdgeDistance(ship, kiter), now, kiter.UniqueID);
+        (_answer, _kiter, _since, _startGap, _readAt, _readKiter) = ((int)answer, kiter.UniqueID, now, ShipOrders.EdgeDistance(ship, kiter), now, kiter.UniqueID);
         _sawKite = true;
-        TacticsLog.Event(ship, AiArea.KiteRead, $"kited by {kiter.Metadata.PlainShipName}: {answer} (gap {_startGap:0}, range {HunterOrders.MaxWeaponRange(ship, true):0} vs reach {Reach(kiter):0})");
+        TacticsLog.Event(ship, AiArea.KiteRead, $"kited by {kiter.Metadata.PlainShipName}: {answer} (gap {_startGap:0}, range {ShipOrders.MaxWeaponRange(ship, true):0} vs reach {Reach(kiter):0})");
     }
 
     /// <summary>Spec 1902-1905. True: this module drives the ship.</summary>
     bool Act(Ship ship, Time now, float own, TacticsTunables t)
     {
-        if (HunterOrders.Sim(ship).Ships[_kiter] is not { } kiter || kiter.IsJunk || !ship.IsEnemiesWith(kiter) || !kiter.IsWithinRadarOfTeam(ship.Metadata.Team))
+        if (ShipOrders.Sim(ship).Ships[_kiter] is not { } kiter || kiter.IsJunk || !ship.IsEnemiesWith(kiter) || !kiter.IsWithinRadarOfTeam(ship.Metadata.Team))
             return End(ship, "kiter gone");
-        float gap = HunterOrders.EdgeDistance(ship, kiter);
+        float gap = ShipOrders.EdgeDistance(ship, kiter);
         if (gap <= own) return End(ship, "kiter in reach");
         if (Answer == KiteAnswer.CloseIn)
         {
             if (!CounterKiteModel.CloseInFailed((now - _since).Seconds, _startGap, gap, t.CloseInSeconds, t.CloseInGain))
             {
                 // CounterKiteTactic closes the attack radius to BrawlRangeFraction of the ship's range.
-                HunterOrders.Attack(ship, kiter);
+                ShipOrders.Attack(ship, kiter);
                 return true;
             }
             (_answer, _since) = ((int)KiteAnswer.BreakOff, now);
@@ -273,13 +272,13 @@ internal sealed class CounterKiteStrategy(CounterKiteStrategyRules rules) : AISt
     }
 
     /// <summary>Spec 1900: the kiter's reach. Weapons that are off count: their player can turn them on at any time.</summary>
-    internal static float Reach(Ship kiter) => CounterKiteModel.Reach(HunterOrders.MaxWeaponRange(kiter, onlyActive: false), kiter.Sensors.RadarRadius);
+    internal static float Reach(Ship kiter) => CounterKiteModel.Reach(ShipOrders.MaxWeaponRange(kiter, onlyActive: false), kiter.Sensors.RadarRadius);
 
     /// <summary>Spec 1905: an ally of the ship has the kiter within its own weapon range.</summary>
     static bool AllyEngages(Ship ship, Ship kiter)
     {
         foreach (var ally in AiGate.Allies(ship))
-            if (HunterOrders.EdgeDistance(ally, kiter) <= HunterOrders.MaxWeaponRange(ally, onlyActive: true)) return true;
+            if (ShipOrders.EdgeDistance(ally, kiter) <= ShipOrders.MaxWeaponRange(ally, onlyActive: true)) return true;
         return false;
     }
 
@@ -288,10 +287,10 @@ internal sealed class CounterKiteStrategy(CounterKiteStrategyRules rules) : AISt
     {
         Ship? best = null;
         float bestGap = float.MaxValue;
-        foreach (var human in HunterOrders.Sim(ship).Ships.HumanPlayerSignificantShips)
+        foreach (var human in ShipOrders.Sim(ship).Ships.HumanPlayerSignificantShips)
         {
             if (!ship.IsEnemiesWith(human) || !human.IsWithinRadarOfTeam(ship.Metadata.Team)) continue;
-            float gap = HunterOrders.EdgeDistance(ship, human);
+            float gap = ShipOrders.EdgeDistance(ship, human);
             if (gap < bestGap && CounterKiteModel.Outranged(gap, own, Reach(human))) (best, bestGap) = (human, gap);
         }
         return best;
@@ -331,14 +330,14 @@ internal sealed class CounterKiteTactic(CounterKiteTacticRules rules) : AITactic
     public override bool UpdateAttackAngle(AttackCommand ac, ShipAI ai)
     {
         if (Gate(ac.Ship) is not { } t) return false;
-        var sim = HunterOrders.Sim(ac.Ship);
+        var sim = ShipOrders.Sim(ac.Ship);
         var group = sim.Ships.GetShipsForPlayer(ac.Ship.Metadata.PlayerIndex)
             .Where(s => s.Commands.CurConfirmedCommand is AttackCommand other && other.Target == ac.Target && other.IsValid())
             .ToList();
         group.Sort((a, b) => a.UniqueID.CompareTo(b.UniqueID));
         int slot = group.IndexOf(ac.Ship);
         // Spec 1924: a group with a kite report takes the anvil on any target that outranges it, from first contact.
-        bool prepared = AiLearn.Prepared(ac.Ship).Kite && CounterKiteStrategy.Reach(ac.Target) > HunterOrders.MaxWeaponRange(ac.Ship, onlyActive: true);
+        bool prepared = AiLearn.Prepared(ac.Ship).Kite && CounterKiteStrategy.Reach(ac.Target) > ShipOrders.MaxWeaponRange(ac.Ship, onlyActive: true);
         if (group.Count < 2 || slot < 0
             || !prepared && !group.Any(s => s.AI?.GetStrategyModule<CounterKiteStrategy>()?.ReadRecently(ac.Target.UniqueID, sim.LogicalTime, t.AnvilMemorySeconds) == true))
         {
@@ -363,7 +362,7 @@ internal sealed class CounterKiteTactic(CounterKiteTacticRules rules) : AITactic
     {
         if (Gate(ac.Ship) is not { } t || ac.Ship.AI?.GetStrategyModule<CounterKiteStrategy>() is not { Answer: KiteAnswer.CloseIn } m || m.Kiter != ac.Target.UniqueID)
             return false;
-        ac.EdgeToEdgeFollowRadius = HunterOrders.MaxWeaponRange(ac.Ship, onlyActive: true) * t.BrawlRangeFraction;
+        ac.EdgeToEdgeFollowRadius = ShipOrders.MaxWeaponRange(ac.Ship, onlyActive: true) * t.BrawlRangeFraction;
         ac.SetBestAttackRotation(useIdealRange: false, onlyWithResources: true, rules.AttackRotationsToCheck, rules.AttackRotationSwitchThresholdFactor);
         return true;
     }

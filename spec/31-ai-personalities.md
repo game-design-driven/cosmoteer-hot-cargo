@@ -26,7 +26,7 @@ Every hostile AI fights with a personality: a weighted mix of tactics, set per f
 
 ### Weak sides
 
-Code: `Ai/PersonalityStrategy.cs` (`MeasureSides`, `MoveGuarded`), `Hunters/HunterOrders.cs` (`MoveFacing`). Pure math: `Ai/PersonalityModel.cs` (`Sides`, `RayCover`).
+Code: `Ai/PersonalityStrategy.cs` (`MeasureSides`, `MoveGuarded`), `Core/ShipOrders.cs` (`MoveFacing`). Pure math: `Ai/PersonalityModel.cs` (`Sides`, `RayCover`).
 
 1030. **Side profile.** With the build profile (requirement 362), `HcPersonality` measures the cover of each protected part in 8 ship-local directions, 45° apart. Protected parts have a part category in `VulnerableParts` (default control rooms `command`, reactors `reactor` and the tech vault), and the part kind of a reported player focus (requirement 1924). The cover of a part in a direction is the sum over the cells on a straight line from the part center to the hull edge: an armor cell gives `ArmorCoverWeight` (default 3), another part cell gives 1, each × the part's health fraction. A direction is weak when a protected part has less cover than `WeakSideCover` (default 4) toward it. A ship without protected parts has no weak side.
 1031. **Strong side.** The strong side is the direction with the best score: its lowest protected-part cover, capped at 2 × `WeakSideCover`, + `WeaponSideWeight` (default 1) × the operational weapons that can fire toward it (`Weapon.IsInCoverage` at 0.8 × the weapon range). Ties go to the direction nearest the flight direction.

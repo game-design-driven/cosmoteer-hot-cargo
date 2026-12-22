@@ -12,7 +12,6 @@ using Halfling.Geometry;
 using HotCargo.Autonomy;
 using HotCargo.Core;
 using HotCargo.Events;
-using HotCargo.Hunters;
 using HotCargo.Tech;
 
 namespace HotCargo.Scavenge;
@@ -88,7 +87,7 @@ internal static class Scavenger
 
     static float Distance(Ship self, ScavengeTarget t) => t switch
     {
-        WreckTarget w => HunterOrders.EdgeDistance(self, w.Wreck),
+        WreckTarget w => ShipOrders.EdgeDistance(self, w.Wreck),
         LootTarget l => AutonomyWorld.EdgeDistance(self, l.Loot.DetWorldLocation),
         _ => throw new ArgumentOutOfRangeException(nameof(t), t, null),
     };
@@ -100,7 +99,7 @@ internal static class Scavenger
     internal static List<ScavengeTarget> Targets(Run run, Ship self)
     {
         var t = run.T.Scavenge;
-        var sim = HunterOrders.Sim(self);
+        var sim = ShipOrders.Sim(self);
         int team = self.Metadata.Team;
         var found = new List<ScavengeTarget>();
         if (AutonomyWorld.CargoFill(self) is not { } fill || fill >= 1f) return found;
@@ -141,13 +140,13 @@ internal static class Scavenger
                 if (AutonomyWorld.WorkSpot(self, wreck, CargoSettings.Default, t.WorkDistance, run.T.Autonomy.MineReach) is { } work)
                     MoveFacing(self, work.Spot, work.Rotation, Math.Max(t.WorkDistance * 0.25f, 10f));
                 // CargoSettings.Default takes every part with resources and every resource type: the crew fetch all of it.
-                if (HunterOrders.EdgeDistance(self, wreck) <= t.WorkDistance * 3f) AutonomyWorld.OrderSalvage(self, wreck, CargoSettings.Default, t.SalvageJobs);
+                if (ShipOrders.EdgeDistance(self, wreck) <= t.WorkDistance * 3f) AutonomyWorld.OrderSalvage(self, wreck, CargoSettings.Default, t.SalvageJobs);
                 break;
             }
             case LootTarget { Loot: var loot }:
             {
                 float reach = GameApp.Rules.Crew.LoseHomeShipWarningDistance;
-                if (AutonomyWorld.EdgeDistance(self, loot.DetWorldLocation) > reach * 0.5f) HunterOrders.MoveTo(self, loot.DetWorldLocation, reach * 0.25f);
+                if (AutonomyWorld.EdgeDistance(self, loot.DetWorldLocation) > reach * 0.5f) ShipOrders.MoveTo(self, loot.DetWorldLocation, reach * 0.25f);
                 AutonomyWorld.OrderCollect(self, Targets(run, self).OfType<LootTarget>().Select(l => l.Loot));
                 break;
             }
@@ -184,7 +183,7 @@ internal static class Scavenger
         if (AutonomyWorld.PickStation(self, ShipAi.StationPick.Nearest, CargoSettings.Default) is not { } s) return false;
         float dock = run.T.Autonomy.DockDistance;
         Vector2 dir = Vector2.FromAngle(s.Center.DirectionTo(self.DetWorldCenter));
-        HunterOrders.MoveTo(self, s.Center + dir * (s.Radius + self.WorldBoundingRadius + dock), dock * 0.5f);
+        ShipOrders.MoveTo(self, s.Center + dir * (s.Radius + self.WorldBoundingRadius + dock), dock * 0.5f);
         return true;
     }
 
@@ -203,7 +202,7 @@ internal static class Scavenger
         && EnemyInSight(ship) is null;
 
     static bool FollowsLeader(Ship ship, ShipAI ai) =>
-        ai.Parameters?.FleetLeader is { } leader && leader != ship.UniqueID && HunterOrders.Sim(ship).Ships[leader] is not null;
+        ai.Parameters?.FleetLeader is { } leader && leader != ship.UniqueID && ShipOrders.Sim(ship).Ships[leader] is not null;
 
     static bool Searching(Ship ship) =>
         ship.Sim?.Mode is Cosmoteer.Modes.Career.CareerSimModeManager career && career.Wanted.GetClosestWantedSearchArea(ship.Metadata.PlayerIndex, ship.DetWorldCenter) is not null;
@@ -216,7 +215,7 @@ internal static class Scavenger
     internal static Ship? EnemyInSight(Ship ship)
     {
         var sight = ship.Sensors.DetWorldSightCircle;
-        var ships = HunterOrders.Sim(ship).Ships;
+        var ships = ShipOrders.Sim(ship).Ships;
         for (int i = 0; i < ships.Count; i++)
         {
             var other = ships[i];

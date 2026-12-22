@@ -13,8 +13,6 @@ using Cosmoteer.Simulation;
 using Cosmoteer.Simulation.Stasis;
 using Halfling.Geometry;
 using HotCargo.Core;
-using HotCargo.Hunters;
-using HotCargo.Tech;
 
 namespace HotCargo.Autonomy;
 
@@ -99,12 +97,12 @@ internal static class AutonomyWorld
     /// <summary>Spec 1066, 1068: loot in sight of the team that the loot filter takes, in nugget order. Tech crates have their own rows.</summary>
     internal static List<Nugget> AcceptedLoot(Ship ship, CargoSettings c)
     {
-        var sim = HunterOrders.Sim(ship);
+        var sim = ShipOrders.Sim(ship);
         var result = new List<Nugget>();
         for (int i = 0; i < sim.Nuggets.Count; i++)
         {
             var n = sim.Nuggets[i];
-            if (n.ResourceType == Vaults.TechId || !n.IsWithinSightOfTeam(ship.Metadata.Team)) continue;
+            if (ToolkitHooks.ExcludedCargo.Contains(n.ResourceType) || !n.IsWithinSightOfTeam(ship.Metadata.Team)) continue;
             if (c.LootAccepts(n.ResourceType.ToString(), Funnel.UnitValue(sim, n.ResourceType))) result.Add(n);
         }
         return result;
@@ -116,7 +114,7 @@ internal static class AutonomyWorld
     /// </summary>
     internal static bool InsideOtherHull(Ship ship, Vector2 point)
     {
-        var ships = HunterOrders.Sim(ship).Ships;
+        var ships = ShipOrders.Sim(ship).Ships;
         for (int i = 0; i < ships.Count; i++)
         {
             var other = ships[i];
@@ -165,7 +163,7 @@ internal static class AutonomyWorld
     /// <summary>Spec 1069: live ships that trade with this ship, then stations in stasis that are not enemies, by ID.</summary>
     internal static List<StationRef> Stations(Ship ship)
     {
-        var sim = HunterOrders.Sim(ship);
+        var sim = ShipOrders.Sim(ship);
         var result = new List<StationRef>();
         var seen = new HashSet<ObjectID>();
         for (int i = 0; i < sim.Ships.Count; i++)
@@ -188,7 +186,7 @@ internal static class AutonomyWorld
     /// <summary>Spec 1066: the nearest live station within the vanilla trade distance (AllowResourceTrade), or null.</summary>
     internal static Ship? StationInRange(Ship ship)
     {
-        var sim = HunterOrders.Sim(ship);
+        var sim = ShipOrders.Sim(ship);
         return Stations(ship).Where(s => s.Live is { } live && sim.Mode.AllowResourceTrade(ship, live))
             .OrderBy(s => EdgeDistance(ship, s.Center) - s.Radius).ThenBy(s => s.Id).Select(s => s.Live).FirstOrDefault();
     }
@@ -201,13 +199,10 @@ internal static class AutonomyWorld
     /// </summary>
     internal static StationRef? PickStation(Ship ship, ShipAi.StationPick pick, CargoSettings c, Func<StationRef, bool>? allow = null)
     {
-        var sim = HunterOrders.Sim(ship);
+        var sim = ShipOrders.Sim(ship);
         var stations = Stations(ship);
         if (ship.IsHumanPlayerShip)
-        {
-            var run = Run.Current ?? throw new InvalidOperationException("a player ship picks a station without a run");
-            stations = stations.Where(s => s.Known && !(s.Live is { } live && Factions.FactionsArea.Refuses(run, ship, live)) && (allow?.Invoke(s) ?? true)).ToList();
-        }
+            stations = stations.Where(s => s.Known && !(s.Live is { } live && ToolkitHooks.StationRefuses(ship, live)) && (allow?.Invoke(s) ?? true)).ToList();
         else if (allow is not null) stations = stations.Where(allow).ToList();
         var cargo = CargoByType(ship);
         double? Score(StationRef s) => pick switch
@@ -223,7 +218,7 @@ internal static class AutonomyWorld
 
     // ---- Trade (spec 1073, 1074): at once, without crew.
 
-    static PlayerState Owner(Ship ship) => HunterOrders.Sim(ship).RequireGame().GetPlayerState(ship.Metadata.PlayerIndex, deterministic: true);
+    static PlayerState Owner(Ship ship) => ShipOrders.Sim(ship).RequireGame().GetPlayerState(ship.Metadata.PlayerIndex, deterministic: true);
 
     /// <summary>
     /// Sells all cargo of the sell list to the station, but keeps keep(type) units of each type (spec 1350: a faction ship keeps the cargo
@@ -231,7 +226,7 @@ internal static class AutonomyWorld
     /// </summary>
     internal static int Sell(Ship ship, Ship station, CargoSettings c, Func<string, int>? keep = null)
     {
-        var sim = HunterOrders.Sim(ship);
+        var sim = ShipOrders.Sim(ship);
         int sold = 0;
         foreach (var (id, all) in CargoByType(ship))
         {
@@ -254,7 +249,7 @@ internal static class AutonomyWorld
     /// <summary>Buys the buy list from the station's stock until the bays are full, above the money reserve. Returns the units bought.</summary>
     internal static int Buy(Ship ship, Ship station, CargoSettings c, long reserve)
     {
-        var sim = HunterOrders.Sim(ship);
+        var sim = ShipOrders.Sim(ship);
         int bought = 0;
         foreach (string id in c.Buy)
         {
@@ -275,10 +270,10 @@ internal static class AutonomyWorld
     }
 
     /// <summary>The owner's nearest crewed ship within the vanilla trade distance, or null.</summary>
-    internal static Ship? CrewedInRange(Ship ship) => HunterOrders.Sim(ship).Ships.HumanPlayerShips
+    internal static Ship? CrewedInRange(Ship ship) => ShipOrders.Sim(ship).Ships.HumanPlayerShips
         .Where(s => s != ship && s.Metadata.PlayerIndex == ship.Metadata.PlayerIndex && Autonomous.IsCrewed(s)
             && ship.DetWorldBoundingCircle.DistanceTo(s.DetWorldBoundingCircle) <= GameApp.Rules.Crew.LoseHomeShipWarningDistance)
-        .OrderBy(s => HunterOrders.EdgeDistance(ship, s)).ThenBy(s => s.UniqueID).FirstOrDefault();
+        .OrderBy(s => ShipOrders.EdgeDistance(ship, s)).ThenBy(s => s.UniqueID).FirstOrDefault();
 
     /// <summary>Spec 1067: moves all cargo into the crewed ship's storages that accept it (vanilla AddResources). Returns the units moved.</summary>
     internal static int Unload(Ship ship, Ship to)
@@ -307,7 +302,7 @@ internal static class AutonomyWorld
     /// <summary>Spec 1070: live asteroids with ore of the mine list, then asteroids in stasis whose doodad names such an ore, by ID.</summary>
     internal static List<AsteroidRef> Asteroids(Ship ship, CargoSettings c)
     {
-        var sim = HunterOrders.Sim(ship);
+        var sim = ShipOrders.Sim(ship);
         var result = new List<AsteroidRef>();
         for (int i = 0; i < sim.Ships.Count; i++)
         {
@@ -335,14 +330,14 @@ internal static class AutonomyWorld
     /// <summary>Spec 1066, 1072: the nearest wreck on radar: a junk ship with parts that is not an asteroid.</summary>
     internal static Ship? NearestWreck(Ship ship)
     {
-        var sim = HunterOrders.Sim(ship);
+        var sim = ShipOrders.Sim(ship);
         Ship? best = null;
         float bestDistance = float.PositiveInfinity;
         for (int i = 0; i < sim.Ships.Count; i++)
         {
             var s = sim.Ships[i];
             if (!s.IsJunk || s.Rules.IsAsteroid || s.Parts.Count == 0 || !s.IsWithinRadarOfTeam(ship.Metadata.Team)) continue;
-            float d = HunterOrders.EdgeDistance(ship, s);
+            float d = ShipOrders.EdgeDistance(ship, s);
             if (d < bestDistance || (d == bestDistance && best is not null && s.UniqueID.CompareTo(best.UniqueID) < 0)) (best, bestDistance) = (s, d);
         }
         return best;

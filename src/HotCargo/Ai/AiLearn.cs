@@ -3,7 +3,6 @@ using Cosmoteer.Data;
 using Cosmoteer.Factions;
 using Cosmoteer.Ships;
 using HotCargo.Core;
-using HotCargo.Hunters;
 using HotCargo.ShipAi;
 using HotCargo.Tactics;
 
@@ -60,7 +59,7 @@ public static class AiLearn
         if (Gate() is not { } t || Run.Current is not { } run) return;
         string group = PersonalityStrategy.Group(ship);
         if (run.State.AiReports.Noticed.Contains(group) || run.State.AiReports.For(group) is not { } report || !report.Habits.Any) return;
-        if (CallStrategy.PlayerInterceptPart(HunterOrders.Sim(ship), t) is not { } part) return;
+        if (CallStrategy.PlayerInterceptPart(ShipOrders.Sim(ship), t) is not { } part) return;
         run.State.AiReports.Noticed.Add(group);
         TacticsLog.Event(ship, PreparedEvent, $"{group} comes prepared: {report.Habits}");
         AiText.ChatAll(ship, "PreparedFmt", part.Rules.NameKey.Text, GroupName(group), HabitsText(report.Habits));

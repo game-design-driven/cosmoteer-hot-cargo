@@ -119,7 +119,7 @@ internal static class ThievesAutotest
         {
             foreach (var s in Live())
                 Log.Info($"AUTOTEST {s.Metadata.PlainShipName}: cmd {s.Commands.CurConfirmedCommand?.GetType().Name ?? "none"} enemy {s.IsEnemiesWith(Me())} " +
-                         $"dist {Hunters.HunterOrders.EdgeDistance(s, Me()):0} ai {s.AI?.Rules.ID} params {s.AI?.Parameters is not null} modules {string.Join(",", s.AI?.StrategyModules.Select(m => m.GetType().Name) ?? [])} " +
+                         $"dist {ShipOrders.EdgeDistance(s, Me()):0} ai {s.AI?.Rules.ID} params {s.AI?.Parameters is not null} modules {string.Join(",", s.AI?.StrategyModules.Select(m => m.GetType().Name) ?? [])} " +
                          $"crew {s.Crew.Assigned.Count} control {s.Commands.CanExecuteCommands} sight {s.Sensors.DetWorldSightCircle.Radius:0}");
             foreach (var s in Live().Where(x => !x.Commands.CanExecuteCommands))
                 Log.Info($"AUTOTEST {s.Metadata.PlainShipName} crew: " + string.Join(" ", s.Crew.Assigned.Select(c => $"{c.ShipCrew?.CurrentCell.ToString() ?? "space"}:{c.Job?.GetType().Name ?? "idle"}")));
@@ -142,7 +142,7 @@ internal static class ThievesAutotest
             && part.Rules.TypeCategories.Contains(new("storage")))) ? 1 : 0;
         Autotest.Fields["th_cargo_value"] = () => Live().Sum(s => Thieves.CargoValue(Sim(), s));
         Autotest.Fields["th_player_loot"] = () => Live() is { Count: > 0 } l ? Thieves.PlayerLoot(Sim(), l, R().T.Thieves.LootRadius) : 0;
-        Autotest.Fields["th_my_hull"] = () => SimQueries.FirstHumanShip(Sim()) is { } me ? Hunters.HunterOrders.HealthFraction(me) : 0;
+        Autotest.Fields["th_my_hull"] = () => SimQueries.FirstHumanShip(Sim()) is { } me ? ShipOrders.HealthFraction(me) : 0;
         Autotest.Fields["th_loose_mine"] = () => LooseNearMe(true, 3000f);
         Autotest.Fields["th_loose_other"] = () => LooseNearMe(false, 3000f);
         Autotest.Commands["th_mark"] = _ => (_escaped, _died) = (R().State.Thieves.Escaped, R().State.Thieves.Died);

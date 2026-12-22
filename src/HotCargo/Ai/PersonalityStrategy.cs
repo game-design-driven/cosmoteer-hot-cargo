@@ -13,7 +13,6 @@ using Halfling.PortableHashing;
 using Halfling.Serialization;
 using Halfling.Timing;
 using HotCargo.Core;
-using HotCargo.Hunters;
 using HotCargo.Tactics;
 
 namespace HotCargo.Ai;
@@ -74,7 +73,7 @@ internal sealed class PersonalityStrategy(PersonalityStrategyRules rules) : AISt
         var t = run.T.Tactics;
         // This module runs first in every hostile AI and never takes over, so the combat hold (spec 1317) runs on every AI check.
         Resupply.HoldRepairsInCombat(ship, t);
-        Time now = HunterOrders.Sim(ship).LogicalTime;
+        Time now = ShipOrders.Sim(ship).LogicalTime;
         if (!_measured || (now - _measuredAt).Seconds >= t.ProfileRefreshSeconds)
         {
             var p = Measure(ship, t);
@@ -154,7 +153,7 @@ internal sealed class PersonalityStrategy(PersonalityStrategyRules rules) : AISt
         var b = Scores(ship, t);
         if (threat is null || b.Sides.Weak == 0)
         {
-            HunterOrders.MoveTo(ship, location, tolerance);
+            ShipOrders.MoveTo(ship, location, tolerance);
             return;
         }
         float travel = (float)ship.DetWorldCenter.DirectionTo(location);
@@ -162,10 +161,10 @@ internal sealed class PersonalityStrategy(PersonalityStrategyRules rules) : AISt
         int facing = SideProfile.Index(toThreat - travel + (float)ship.FlightDirection);
         if (!b.Sides.IsWeak(facing))
         {
-            HunterOrders.MoveTo(ship, location, tolerance);
+            ShipOrders.MoveTo(ship, location, tolerance);
             return;
         }
-        HunterOrders.MoveFacing(ship, location, tolerance, threat, SideProfile.Angle(b.Sides.Strong));
+        ShipOrders.MoveFacing(ship, location, tolerance, threat, SideProfile.Angle(b.Sides.Strong));
     }
 
     /// <summary>
@@ -176,7 +175,7 @@ internal sealed class PersonalityStrategy(PersonalityStrategyRules rules) : AISt
     public static TraitSet Traits(Ship ship, TacticsTunables t)
     {
         if (ship.AI?.GetStrategyModule<PersonalityStrategy>() is not { _measured: true } m) return ComputeTraits(ship, t);
-        int tick = HunterOrders.Sim(ship).Tick, player = ship.Metadata.PlayerIndex;
+        int tick = ShipOrders.Sim(ship).Tick, player = ship.Metadata.PlayerIndex;
         if (m._traitsTick != tick || m._traitsPlayer != player || !ReferenceEquals(m._traitsTunables, t))
             (m._traits, m._traitsTick, m._traitsPlayer, m._traitsTunables) = (ComputeTraits(ship, t), tick, player, t);
         return m._traits;
@@ -218,7 +217,7 @@ internal sealed class PersonalityStrategy(PersonalityStrategyRules rules) : AISt
         return new(
             Acceleration: mass > 0f ? thrust / mass : 0f,
             Turn: inertia > 0f ? torque / inertia : 0f,
-            Range: HunterOrders.MaxWeaponRange(ship, onlyActive: true),
+            Range: ShipOrders.MaxWeaponRange(ship, onlyActive: true),
             Armor: cells > 0 ? (float)armorCells / cells : 0f,
             Shields: shields,
             Radius: ship.WorldBoundingRadius,

@@ -40,6 +40,8 @@ public static class FactionsArea
         Run.Hooks.JumpHeatKept = run => Lockdown.ArrivalClosed(run) ? 1f : HeatKept(run, Jumps.PendingKind(run));
         Run.Hooks.SystemEntered += OnSystemEntered;
         Run.Hooks.StageStarted += OnStageStarted;
+        ToolkitHooks.StationRefuses = (ship, station) =>
+            Refuses(Run.Current ?? throw new InvalidOperationException("a player ship picks a station without a run"), ship, station);
         Jumps.Register();
         AllyPeace.Register();
     }

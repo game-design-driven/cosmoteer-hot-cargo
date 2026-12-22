@@ -59,7 +59,7 @@ internal sealed class CallStrategy(CallStrategyRules rules) : AIStrategyModule
 
     public float CallSeconds => _callSeconds;
 
-    public float Progress(Ship ship) => AiModel.CallProgress((HunterOrders.Sim(ship).LogicalTime - _callStart).Seconds, _callSeconds);
+    public float Progress(Ship ship) => AiModel.CallProgress((ShipOrders.Sim(ship).LogicalTime - _callStart).Seconds, _callSeconds);
 
     public override void GetIntegrityHash(IntegrityHash iHash)
     {
@@ -88,8 +88,8 @@ internal sealed class CallStrategy(CallStrategyRules rules) : AIStrategyModule
             _assist = null;
             return false;
         }
-        Time now = HunterOrders.Sim(ship).LogicalTime;
-        float health = HunterOrders.HealthFraction(ship);
+        Time now = ShipOrders.Sim(ship).LogicalTime;
+        float health = ShipOrders.HealthFraction(ship);
         bool damaged = _lastHealth >= 0f && AiModel.TookDamage(_lastHealth, health, t.CallDamageTrigger);
         _lastHealth = health;
         var spotted = AiGate.NearestHumanEnemy(ship);
@@ -194,8 +194,8 @@ internal sealed class CallStrategy(CallStrategyRules rules) : AIStrategyModule
             return false;
         }
         if (ship.Commands.CurConfirmedCommand is AttackCommand ac && ac.IsValid() && ac.Target != _assist) return false;
-        if (_assist.IsWithinRadarOfTeam(ship.Metadata.Team)) HunterOrders.Attack(ship, _assist);
-        else HunterOrders.MoveTo(ship, _assist.DetWorldCenter, rules.MoveTolerance);
+        if (_assist.IsWithinRadarOfTeam(ship.Metadata.Team)) ShipOrders.Attack(ship, _assist);
+        else ShipOrders.MoveTo(ship, _assist.DetWorldCenter, rules.MoveTolerance);
         return true;
     }
 
@@ -207,7 +207,7 @@ internal sealed class CallStrategy(CallStrategyRules rules) : AIStrategyModule
     /// </summary>
     internal static (Ship Ship, Part Part)? Interceptor(Ship caller, TacticsTunables t)
     {
-        foreach (var human in HunterOrders.Sim(caller).Ships.HumanPlayerSignificantShips)
+        foreach (var human in ShipOrders.Sim(caller).Ships.HumanPlayerSignificantShips)
         {
             if (!caller.IsEnemiesWith(human)) continue;
             var parts = InterceptParts.Of(t.CallInterceptParts);
@@ -263,7 +263,7 @@ internal sealed class CallStrategy(CallStrategyRules rules) : AIStrategyModule
         if (hitShip?.AI?.GetStrategyModule<CallStrategy>() is not { _calling: true } module) return;
         if (sourceShip is not null && !sourceShip.IsEnemiesWith(hitShip)) return;
         if (Run.Current is not { } run) return;
-        module.Stop(hitShip, HunterOrders.Sim(hitShip).LogicalTime, run.T.Tactics, AiArea.CallInterrupt, what);
+        module.Stop(hitShip, ShipOrders.Sim(hitShip).LogicalTime, run.T.Tactics, AiArea.CallInterrupt, what);
     }
 
     /// <summary>Disruptor bolts and the disruptor drain status drain battery power from the hit part.</summary>

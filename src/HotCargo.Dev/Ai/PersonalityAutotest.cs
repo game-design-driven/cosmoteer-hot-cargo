@@ -15,7 +15,6 @@ using Halfling;
 using Halfling.Geometry;
 using HotCargo.Core;
 using HotCargo.Dev;
-using HotCargo.Hunters;
 using HotCargo.Tactics;
 
 namespace HotCargo.Ai;
@@ -32,7 +31,7 @@ internal static class PersonalityAutotest
     static Ship Kitee() => Sim().Ships[_kitee] ?? throw new InvalidOperationException("kiteplayer: the kited ship is gone");
 
     /// <summary>The human ship with the longest weapon range (ties: the lowest ID): the kiter of kiteplayer.</summary>
-    static Ship? Kiter(SimRoot sim) => sim.Ships.HumanPlayerSignificantShips.OrderByDescending(s => HunterOrders.MaxWeaponRange(s, onlyActive: false))
+    static Ship? Kiter(SimRoot sim) => sim.Ships.HumanPlayerSignificantShips.OrderByDescending(s => ShipOrders.MaxWeaponRange(s, onlyActive: false))
         .ThenBy(s => s.UniqueID).FirstOrDefault();
 
     /// <summary>Each sim tick while the kite runs: the kiter keeps halfway between the two weapon ranges, edge to edge.</summary>
@@ -44,7 +43,7 @@ internal static class PersonalityAutotest
     }
 
     static float KiteDistance(Ship enemy, Ship player) =>
-        (HunterOrders.MaxWeaponRange(enemy, onlyActive: true) + CounterKiteStrategy.Reach(player)) * 0.5f
+        (ShipOrders.MaxWeaponRange(enemy, onlyActive: true) + CounterKiteStrategy.Reach(player)) * 0.5f
         + enemy.WorldBoundingRadius + player.WorldBoundingRadius;
 
     public static void Register()
@@ -77,7 +76,7 @@ internal static class PersonalityAutotest
                 float radius = KiteDistance(enemy, player) + player.WorldBoundingRadius;
                 Autotest.Teleport(enemy, Autotest.ClearSpotNear(Sim(), first.DetWorldCenter + new Vector2(away, 0f), 0f, radius));
             }
-            float own = HunterOrders.MaxWeaponRange(enemy, onlyActive: true), theirs = CounterKiteStrategy.Reach(player);
+            float own = ShipOrders.MaxWeaponRange(enemy, onlyActive: true), theirs = CounterKiteStrategy.Reach(player);
             Log.Info($"AUTOTEST kiteplayer: {player.Metadata.PlainShipName} (range {theirs:0}) kites {enemy.Metadata.PlainShipName} id={enemy.UniqueID} (range {own:0})");
             if (theirs <= own + 200f) throw new InvalidOperationException($"kiteplayer: the player range {theirs:0} must be 200 more than the enemy range {own:0}");
             (_kitee, _kiting) = (enemy.UniqueID, true);
@@ -86,7 +85,7 @@ internal static class PersonalityAutotest
         // player ship's reach.
         Autotest.Fields["ai_kite_answer"] = () => (int)(Kitee().AI?.GetStrategyModule<CounterKiteStrategy>()?.Answer ?? KiteAnswer.None);
         Autotest.Fields["ai_kite_out_of_reach"] = () => Kiter(Sim()) is { } p
-            && HunterOrders.EdgeDistance(Kitee(), p) > CounterKiteStrategy.Reach(p) ? 1 : 0;
+            && ShipOrders.EdgeDistance(Kitee(), p) > CounterKiteStrategy.Reach(p) ? 1 : 0;
         // ai_report_now kitee|<index>: the kited ship (or hostile ship <index>) reports what it saw, as on a completed call (spec 1922).
         // ai_reports_jump: the reports age by one jump, as on a system entry (spec 1923). Test only.
         Autotest.Commands["ai_report_now"] = arg => AiLearn.Report(arg.Trim() == "kitee" ? Kitee() : Hostile()[int.Parse(arg, CultureInfo.InvariantCulture)], "test");
@@ -108,7 +107,7 @@ internal static class PersonalityAutotest
             if (ships.Count == 0) throw new InvalidOperationException("aiaway: no live ship that aispawn spawned");
             for (int i = 0; i < ships.Count; i++)
                 Autotest.Teleport(ships[i], first.DetWorldCenter + new Vector2(d + i * 300f, 0f));
-            Log.Info($"AUTOTEST aiaway {d:0}: {ships.Count} ships, nearest edge {ships.Min(s => HunterOrders.EdgeDistance(first, s)):0}");
+            Log.Info($"AUTOTEST aiaway {d:0}: {ships.Count} ships, nearest edge {ships.Min(s => ShipOrders.EdgeDistance(first, s)):0}");
         };
         Autotest.Fields["ai_hostile"] = () => Hostile().Count;
         foreach (var trait in Enum.GetValues<Trait>())
@@ -147,7 +146,7 @@ internal static class PersonalityAutotest
         Autotest.Fields["ai_flee_off_strong"] = () => FleeingWeak().Count(s =>
         {
             var threat = AiGate.NearestEnemy(s);
-            if (threat is null || HunterOrders.EdgeDistance(s, threat) >= T().FleeDistance) return false;
+            if (threat is null || ShipOrders.EdgeDistance(s, threat) >= T().FleeDistance) return false;
             float bearing = (float)s.DetWorldCenter.DirectionTo(threat.DetWorldCenter) - (float)s.DetRotation;
             float off = MathF.Abs(MathF.IEEERemainder(bearing - SideProfile.Angle(PersonalityStrategy.Profile(s, T()).Sides.Strong), MathF.Tau));
             return off > MathF.PI / 3f;
@@ -157,7 +156,7 @@ internal static class PersonalityAutotest
         Autotest.Fields["ai_flee_weak_to_threat"] = () => FleeingWeak().Count(s =>
         {
             var threat = AiGate.NearestEnemy(s);
-            if (threat is null || HunterOrders.EdgeDistance(s, threat) >= T().FleeDistance) return false;
+            if (threat is null || ShipOrders.EdgeDistance(s, threat) >= T().FleeDistance) return false;
             var sides = PersonalityStrategy.Profile(s, T()).Sides;
             float bearing = (float)s.DetWorldCenter.DirectionTo(threat.DetWorldCenter) - (float)s.DetRotation;
             float off = MathF.Abs(MathF.IEEERemainder(bearing - SideProfile.Angle(sides.Strong), MathF.Tau));

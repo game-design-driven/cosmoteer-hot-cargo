@@ -51,7 +51,7 @@ internal sealed class GrabTech(GrabTechRules rules) : AIStrategyModule
     {
         if (Run.Current is not { } run || ship.Sim is not { } sim || run.Game.Sim != sim) return false;
         if (HunterGrab.Target(run, sim, ship) is not { } crate) return false;
-        HunterOrders.MoveTo(ship, crate.DetWorldLocation, rules.MoveTolerance);
+        ShipOrders.MoveTo(ship, crate.DetWorldLocation, rules.MoveTolerance);
         return true;
     }
 

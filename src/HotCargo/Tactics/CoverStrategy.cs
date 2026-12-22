@@ -9,7 +9,6 @@ using Halfling.Serialization;
 using Halfling.Timing;
 using HotCargo.Ai;
 using HotCargo.Core;
-using HotCargo.Hunters;
 using static HotCargo.Ai.PersonalityModel;
 using NVector2 = System.Numerics.Vector2;
 
@@ -60,12 +59,12 @@ internal sealed class CoverStrategy(CoverStrategyRules rules) : AIStrategyModule
 
     public override bool OnAITick(Ship ship, ShipAI ai)
     {
-        Time now = HunterOrders.Sim(ship).LogicalTime;
+        Time now = ShipOrders.Sim(ship).LogicalTime;
         if (TacticGate.Active(Tactic.Cover, ship) is not { } t) return Reset(now);
         // In the hide phase the ship has a move command, so the target comes from the saved state.
         var target = (ship.Commands.CurConfirmedCommand as AttackCommand)?.Target ?? _target ?? AiGate.NearestHumanEnemy(ship);
         if (target is null || !target.IsLiveWith(ship) || !ship.IsEnemiesWith(target) || !target.IsWithinRadarOfTeam(ship.Metadata.Team)
-            || HunterOrders.EdgeDistance(ship, target) > t.CoverEngageRange)
+            || ShipOrders.EdgeDistance(ship, target) > t.CoverEngageRange)
             return Reset(now);
         _target = target;
         // Spec 1532: a ship that does not attack the target (a Wanderer on patrol) does not hide from it. The fight time starts when it attacks.
@@ -129,7 +128,7 @@ internal sealed class CoverStrategy(CoverStrategyRules rules) : AIStrategyModule
     internal static Ship? FindRock(Ship ship, Ship target, TacticsTunables t)
     {
         var found = new List<Ship>();
-        HunterOrders.Sim(ship).Ships.DetFindIntersectingWith(new Circle(ship.DetWorldCenter, t.CoverSearchRange), found, approximate: true, junk: true,
+        ShipOrders.Sim(ship).Ships.DetFindIntersectingWith(new Circle(ship.DetWorldCenter, t.CoverSearchRange), found, approximate: true, junk: true,
             condition: s => IsRock(s) && Usable(ship, target, s, t));
         found.Sort((a, b) => a.UniqueID.CompareTo(b.UniqueID));
         Ship? best = null;

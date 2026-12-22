@@ -38,7 +38,7 @@ public static class Quotes
     public static Breakdown DemandSurrenderTerms(Run run, SimRoot sim, int player, Ship ai)
     {
         var t = T(run);
-        var inputs = new DiplomacyModel.SurrenderInputs(Situation.Leverage(run, sim, ai), 1f - HunterOrders.HealthFraction(ai), Situation.Fame(run),
+        var inputs = new DiplomacyModel.SurrenderInputs(Situation.Leverage(run, sim, ai), 1f - ShipOrders.HealthFraction(ai), Situation.Fame(run),
             Situation.Reputation(run, ai), Situation.Allies(run, sim, ai), Situation.Wanted(sim, player, ai), Situation.IsHunter(ai), run.State.Heat);
         return DiplomacyModel.SurrenderTerms(inputs, t.SurrenderChanceBase, t.SurrenderPerLeverage, t.SurrenderPerDamage, t.SurrenderPerFame,
             t.SurrenderPerReputation, t.SurrenderPerAlly, t.SurrenderWantedPenalty, t.HunterSurrenderPerHeat);

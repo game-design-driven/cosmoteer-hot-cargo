@@ -190,7 +190,7 @@ internal sealed class DeliverRun : StepRun<DeliverStep>
             "health" => Live(s => 100.0 * s.Parts.Sum(p => (double)p.Health) / Math.Max(1.0, s.Parts.Sum(p => (double)p.Rules.MaxHealth))),
             "gap" => Live(s => c.Sim.Ships.HumanPlayerSignificantShips.Min(h => h.DetWorldCenter.DistanceTo(s.DetWorldCenter) - h.DetWorldBoundingCircle.Radius - s.DetWorldBoundingCircle.Radius)),
             // Spec 2433: the hull share in percent (the Hull token), so a lost part counts, unlike "health".
-            "hull" => Live(s => 100.0 * Hunters.HunterOrders.HealthFraction(s)),
+            "hull" => Live(s => 100.0 * ShipOrders.HealthFraction(s)),
             "crew" => Live(s => s.Crew.Assigned.Count),
             // The cells that burn, and the cells with fire foam: vanilla crew put foam on a burning cell (statuses/fire/fire.rules).
             "fire" => Live(s => s.Statuses.GetStatusCount(Status("cosmoteer.fire"))),

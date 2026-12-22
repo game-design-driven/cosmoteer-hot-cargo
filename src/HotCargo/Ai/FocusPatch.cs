@@ -2,7 +2,6 @@ using Cosmoteer.Modes.Career;
 using Cosmoteer.Ships;
 using HarmonyLib;
 using HotCargo.Core;
-using HotCargo.Hunters;
 
 namespace HotCargo.Ai;
 
@@ -20,7 +19,7 @@ static class FocusPatch
         try
         {
             if (AiGate.Active(Behavior.Focus, AiGate.IsHunterAi(sourceShip)) is { } t)
-                value *= AiModel.FocusFactor(HunterOrders.HealthFraction(targetShip), t.FocusWeakFactor);
+                value *= AiModel.FocusFactor(ShipOrders.HealthFraction(targetShip), t.FocusWeakFactor);
         }
         catch (Exception ex) { Errors.Report("focus fire", ex.Message, ex); }
     }

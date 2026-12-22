@@ -99,7 +99,7 @@ internal static class HunterAutotest
             Vector2 center = FleetCenter(sim);
             foreach (var h in HunterSpawner.Hunters(sim))
                 Log.Info($"AUTOTEST HUNTER {arg}: {h.Metadata.PlainShipName} id={h.UniqueID} tier={career.GetShipTier(h)} player={h.Metadata.PlayerIndex} " +
-                         $"dist={h.DetWorldCenter.DistanceTo(in center):0} health={HunterOrders.HealthFraction(h):0.00} fuel={HunterSpawner.Fuel(Autotest.RequireRun(), h)} ai={h.AI?.Rules.ID} cmd={h.Commands.CurConfirmedCommand?.GetType().Name}");
+                         $"dist={h.DetWorldCenter.DistanceTo(in center):0} health={ShipOrders.HealthFraction(h):0.00} fuel={HunterSpawner.Fuel(Autotest.RequireRun(), h)} ai={h.AI?.Rules.ID} cmd={h.Commands.CurConfirmedCommand?.GetType().Name}");
         };
         Autotest.Commands["damagehunters"] = arg =>
         {

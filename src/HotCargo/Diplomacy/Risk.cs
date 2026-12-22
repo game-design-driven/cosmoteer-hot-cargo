@@ -26,7 +26,7 @@ public static class Risk
         var t = run.T.Diplomacy;
         var hired = run.State.Diplomacy.Hires.Select(h => h.Ship).ToHashSet();
         float own = Situation.Strength(ai), players = 0f;
-        float ownRange = HunterOrders.MaxWeaponRange(ai, onlyActive: true), playersRange = 0f;
+        float ownRange = ShipOrders.MaxWeaponRange(ai, onlyActive: true), playersRange = 0f;
         int allies = 0;
         for (int i = 0; i < sim.Ships.Count; i++)
         {
@@ -37,12 +37,12 @@ public static class Risk
             {
                 if (d > t.AreaRadius) continue;
                 players += Situation.Strength(s);
-                playersRange = Math.Max(playersRange, HunterOrders.MaxWeaponRange(s, onlyActive: false));
+                playersRange = Math.Max(playersRange, ShipOrders.MaxWeaponRange(s, onlyActive: false));
             }
             else if (s.AI is not null && s.Metadata.Team == ai.Metadata.Team && !Situation.IsStation(s) && d <= t.RiskJoinRadius)
             {
                 own += Situation.Strength(s);
-                ownRange = Math.Max(ownRange, HunterOrders.MaxWeaponRange(s, onlyActive: true));
+                ownRange = Math.Max(ownRange, ShipOrders.MaxWeaponRange(s, onlyActive: true));
                 allies++;
             }
         }

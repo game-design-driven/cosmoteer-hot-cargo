@@ -4,7 +4,6 @@ using Halfling.Geometry;
 using Halfling.Timing;
 using HarmonyLib;
 using HotCargo.Core;
-using HotCargo.Hunters;
 
 namespace HotCargo.Ai;
 
@@ -38,7 +37,7 @@ static class TraderFleeHoldPatch
     internal static bool AnyEnemyWithin(Ship ship, float radius)
     {
         var found = new List<Ship>();
-        HunterOrders.Sim(ship).Ships.DetFindIntersectingWith(new Circle(ship.DetWorldCenter, radius), found, approximate: false, false);
+        ShipOrders.Sim(ship).Ships.DetFindIntersectingWith(new Circle(ship.DetWorldCenter, radius), found, approximate: false, false);
         return found.Any(s => s != ship && s.IsSignificant && s.IsEnemiesWith(ship));
     }
 }

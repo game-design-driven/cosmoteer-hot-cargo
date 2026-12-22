@@ -486,7 +486,7 @@ internal sealed class ContentObjective : SequentialObjective, Missions.IMissionM
     }
 
     /// <summary>The hull share of a ship in whole percent: the health of its parts, weighted by their cost (spec 2433).</summary>
-    internal static int HullPercent(Ship ship) => (int)Math.Round(100f * Hunters.HunterOrders.HealthFraction(ship));
+    internal static int HullPercent(Ship ship) => (int)Math.Round(100f * ShipOrders.HealthFraction(ship));
 
     /// <summary>Spec 2618: the value of a token for this mission now. The content check holds the token's place and subject kind.</summary>
     string Fill(Token token, GameRoot game) => token.Key switch

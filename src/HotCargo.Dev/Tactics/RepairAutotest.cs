@@ -9,7 +9,6 @@ using Cosmoteer.Ships;
 using HotCargo.Ai;
 using HotCargo.Dev;
 using HotCargo.Core;
-using HotCargo.Hunters;
 
 namespace HotCargo.Tactics;
 
@@ -38,7 +37,7 @@ static class RepairAutotest
             foreach (var id in PersonalityAutotest.LastSpawned)
             {
                 string state = sim.Ships[id] is { } ship
-                    ? $"{(ship.IsJunk ? "wreck" : "live")} {ship.Metadata.PlainShipName} parts={ship.Parts.Count} crew={ship.Crew.Assigned.Count} health={HunterOrders.HealthFraction(ship):0.00}"
+                    ? $"{(ship.IsJunk ? "wreck" : "live")} {ship.Metadata.PlainShipName} parts={ship.Parts.Count} crew={ship.Crew.Assigned.Count} health={ShipOrders.HealthFraction(ship):0.00}"
                     : sim.Stasis.Any(st => st.ReservedObjectID == id) ? "in stasis" : "gone";
                 Log.Info($"AUTOTEST spawned {id}: {state}");
                 if (sim.Ships[id] is not { } at) continue;
@@ -47,8 +46,8 @@ static class RepairAutotest
                              $"target={(near.Commands.CurConfirmedCommand as Cosmoteer.Ships.Commands.AttackCommand)?.Target?.Metadata.PlainShipName ?? "-"} enemy={near.IsEnemiesWith(at)}");
             }
         };
-        Autotest.Fields["ai_new_min_health"] = () => New().Select(s => (double)HunterOrders.HealthFraction(s)).DefaultIfEmpty(-1).Min();
-        Autotest.Fields["ai_new_first_health"] = () => New().Select(s => (double)HunterOrders.HealthFraction(s)).DefaultIfEmpty(-1).First();
+        Autotest.Fields["ai_new_min_health"] = () => New().Select(s => (double)ShipOrders.HealthFraction(s)).DefaultIfEmpty(-1).Min();
+        Autotest.Fields["ai_new_first_health"] = () => New().Select(s => (double)ShipOrders.HealthFraction(s)).DefaultIfEmpty(-1).First();
         Autotest.Fields["ai_new_first_jobs"] = () => New().Select(s => (double)Resupply.QueuedRepairs(s)).DefaultIfEmpty(-1).First();
         // aimark_jobs: remembers the queued repairs of the first aispawn ship; ai_new_first_jobs_done counts those done since.
         Autotest.Commands["aimark_jobs"] = _ => _markedJobs = Resupply.QueuedRepairs(At("0"));

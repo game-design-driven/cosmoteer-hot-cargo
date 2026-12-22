@@ -353,7 +353,7 @@ public static class Deals
         if (hire is null)
         {
             // Spec 2224: a new paid contract counts against later hires; an extension does not.
-            s.Hires.Add(hire = new Hire { Ship = ship.UniqueID, Player = player, Until = now, Paid = true, LastHealth = Hunters.HunterOrders.HealthFraction(ship) });
+            s.Hires.Add(hire = new Hire { Ship = ship.UniqueID, Player = player, Until = now, Paid = true, LastHealth = ShipOrders.HealthFraction(ship) });
             s.PaidHires++;
             s.EverHired.Add(ship.UniqueID);
         }
