@@ -3,6 +3,8 @@
 # Then a freighter that reaches the exit fails it, and a clock that runs out with nobody near fails it too.
 # The second convoy's hulls are random: its run takes 165 to 429 s, so the script can take 400 s.
 # timeout: 700
+# The longer map holds every system type; the default run of 3 steps has 5 systems (spec 2550).
+tunablesfile Journey { RunSectorCount = 6; FinalSectorTier = 12 }
 newgame run
 wait 8
 # The convoy escorts hunt the players, and their hulls are random: no part of a player ship may break. A ship without control

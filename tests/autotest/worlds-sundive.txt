@@ -1,5 +1,7 @@
 # Sundive recorder (spec 1144): with no free storage the salvage waits; then the recorder goes into the hold; a lost recorder fails
 # the job. worlds-solar covers the escape.
+# The longer map holds every system type; the default run of 3 steps has 5 systems (spec 2550).
+tunablesfile Journey { RunSectorCount = 6; FinalSectorTier = 12 }
 newgame run
 wait 8
 godmode

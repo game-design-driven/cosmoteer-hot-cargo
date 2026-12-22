@@ -79,7 +79,7 @@ ev_hulk_wreck shoot
 wait 2
 expect ev_hulk_stocked == 0
 expect ev_loose_steel_gain > 0
-# Hunter Wreck, wired to a charge (forced; sector 3 and up in a real run): salvage the dead hunter up close, and the blast hits.
+# Hunter Wreck, wired to a charge (forced; sector 2 and up in a real run): salvage the dead hunter up close, and the blast hits.
 ev_signal_next hunter_wreck
 ev_hulk_force hunter_wreck 2
 ev_signal

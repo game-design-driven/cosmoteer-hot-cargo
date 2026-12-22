@@ -20,6 +20,7 @@ public class RunMapModelTests
     public void One_start_and_one_Buyer_and_a_lens_in_between()
     {
         Assert.Equal([1, 4, 5, 5, 4, 1], Enumerable.Range(0, 6).Select(b => RunMapModel.Width(b, 6)));
+        Assert.Equal([1, 3, 1], Enumerable.Range(0, 3).Select(b => RunMapModel.Width(b, 3)));
         foreach (var (steps, map) in Maps())
         {
             int last = RunMapModel.LastBand(steps);
@@ -64,6 +65,7 @@ public class RunMapModelTests
     public void Tier_rises_from_one_to_the_final_tier()
     {
         Assert.Equal([1, 3, 5, 8, 10, 12], Enumerable.Range(0, 6).Select(b => RunMapModel.Tier(b, 6, 12)));
+        Assert.Equal([1, 3, 5], Enumerable.Range(0, 3).Select(b => RunMapModel.Tier(b, 3, 5)));
         Assert.Equal(12, RunMapModel.Tier(9, 10, 12));
     }
 }

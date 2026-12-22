@@ -9,7 +9,7 @@ A balance audit of Hot Cargo against vanilla Cosmoteer 0.30.5a, and the tuning t
 - **Measured.** Two game scripts in `tests/balance/` run headless on the PC:
   - `balance-census.txt` follows the main route for 7 sectors. In each system it loads every station, then logs each offer (money and fame in standard mission units, contract terms), the station fuel stock and the map distances.
   - `balance-hunters.txt` spawns 3 hunters at each tier, logs their mass, value and fuel, destroys them and logs the salvage value.
-- **Model.** The script models one run with the measured mission mix: 6 missions and 17.5 minutes per sector along the bands of the run map (tiers 1, 3, 5, 8, 10, 12 with the default 6 steps; the model reads `RunSectorCount` and `FinalSectorTier` from the code and uses the tier rule of spec 2552), 8 tech units held, 1.5 hunters destroyed per sector (the Warning scouts). The logs are in `tools/balance/logs/`. To refresh:
+- **Model.** The script models one run with the measured mission mix: 6 missions and 17.5 minutes per sector along the bands of the run map (tiers 1, 3, 5 with the default 3 steps; the model reads `RunSectorCount` and `FinalSectorTier` from the code and uses the tier rule of spec 2552), 8 tech units held, 1.5 hunters destroyed per sector (the Warning scouts). The logs are in `tools/balance/logs/`. To refresh:
 
 ```
 HOT_CARGO_SLOTS=8 scripts/autotest.sh tests/balance/balance-census.txt 500 > census.log
@@ -197,6 +197,14 @@ Playtest 2026-11-30: missions of past sectors stayed in the log, and pay that wa
 - **Measured** (`kill_time`, one combat ship of the sector tier against one freighter): 29 to 61 s when the hull fits the tier (median 40 s), 110 to 142 s at tier 3 and 206 to 596 s at tier 1, where the freighters are tier 3 hulls (vanilla has no smaller trade ships). Trade hulls fly 54 to 84.
 - **Change:** the convoy's run time = 1.5 × (29 s to reach it + 2 freighters × 40 s) = `ClosePassRunSeconds` 165 s, × `ClosePassRunFactorPerHullTier` 2.6 per tier the hulls are above the convoy tier (429 s at tier 3). A speed cap, not more health or weaker raiders.
 
+### 16. Three sectors, one evening
+
+- **Why.** No recorded run has reached the Buyer. The three finished sectors of the co-op playtests of 12 to 14 November took 58 to 111 game minutes each, against 17.5 in the model, so six sectors do not fit one evening (`Journey.RunSectorCount`, spec 2204).
+- **Change:** `RunSectorCount` 6 → **3** and `FinalSectorTier` 12 → **5**. The tier still rises by 2 a jump (1, 3, 5), so each sector plays as before and the danger that players meet at the Buyer is what they met in the old third sector. The middle band has 3 systems, so the route stays a choice.
+- **Not changed:** heat, pay, blueprint prices, tech value. The model below keeps 17.5 minutes a sector, so its run totals (income, tech value at the Buyer, score) are low for the real pace. Tune them after a finished run, not before.
+- **Pacing.** The natural outage and the hacker roll in sector 2 only. A relay lockdown never comes: the Buyer's system never locks and the roll starts in sector 2.
+- Co-op uses the shipped defaults for the galaxy (spec 2414), so this change is the only way to play three sectors in co-op.
+
 ## Changes
 
 | Tunable or rule | Before | After | Requirement |
@@ -237,7 +245,8 @@ Playtest 2026-11-30: missions of past sectors stayed in the log, and pay that wa
 | `Debris.SalvageComponentDropFactor`, `SalvageComponentPrice` (new) | 1, — | 0.85, 1000 | 1832 |
 | `Debris.MiningYieldFactor`, `LaserMiningYieldFactor` (new) | 1, 1 | 1.2, 1.3 | 1248 |
 | `Journey.MissionMoneyScale` (new) | 1 | 1.5 | 4 |
-| `Journey.RunSectorCount` | 8 | 6 (the run map, spec section 74) | 2550 |
+| `Journey.RunSectorCount` | 8 | 3 (finding 16; was 6) | 2550 |
+| `Journey.FinalSectorTier` | 12 | 5 (finding 16) | 2552 |
 | `Tech.TechShipFractionPerGameHour`, `TechShipFractionPer100Notoriety` | 0.10, 0.05 | 0.14, 0.07 | 19 |
 | `Factions.AllyHeatFactor` | 1.5 | 1.2 | 641 |
 | `Factions.AllyMoneyFactor` | 1.3 | 1.2 | 642 |

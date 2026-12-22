@@ -575,12 +575,12 @@ Spec 990 to 1009: rules that must always hold. A broken rule writes one ERROR li
 
 | Field | Default | Applies | Description |
 |---|---|---|---|
-| `RunSectorCount` | `6` | New runs only | Spec 2550: steps from the start to the Buyer's system, both counted. It sets the size of the run map, its width, its tier ramp and the speed of the lockdown line. New runs only (the galaxy is made once per run); in co-op the galaxy uses the default. |
+| `RunSectorCount` | `3` | New runs only | Spec 2550: steps from the start to the Buyer's system, both counted. It sets the size of the run map, its width, its tier ramp and the speed of the lockdown line. New runs only (the galaxy is made once per run); in co-op the galaxy uses the default. |
 | `RewardScale` | `1` | Now | Spec 4: mission money and fame × this, on top of the economy difficulty (Fast pays 2× money and 1.5× fame). 1 = vanilla rates. On Fast, six missions a sector pay about twice what a fleet of even power needs to keep up, and about three times with MissionMoneyScale (BALANCE.md, findings 1 and 11). |
 | `MissionMoneyScale` | `1.5` | Now | Spec 4: mission money (not fame) × this, on top of RewardScale. It makes up for the salvage cut (spec 1247): missions pay more, so moving on beats salvaging (BALANCE.md, finding 11). Fees, event money and tech prices do not change. |
 | `BuyerPriceFactor` | `4` | Now | Spec 7: the Buyer pays tech value × this, and the score values unsold units the same way. |
 | `TechCostScale` | `2.5` | Now | Spec 301: blueprint prices × this, so that unlocks stay a choice in a short run. The faction reputation factor applies too. |
-| `FinalSectorTier` | `12` | New runs only | Spec 2552: the low tier of the Buyer's system. The tier rises in even steps from 1 at the start. New runs only (the galaxy is made once per run); in co-op the galaxy uses the default. |
+| `FinalSectorTier` | `5` | New runs only | Spec 2552: the low tier of the Buyer's system. The tier rises in even steps from 1 at the start. New runs only (the galaxy is made once per run); in co-op the galaxy uses the default. |
 | `LineEnabled` | `true` | Now | Spec 2557: the corporate lockdown line on the run map. Off: no system closes. |
 | `LineFirstWarningSeconds` | `300` | Now | Spec 2561: game seconds before a choice closes (at the current heat rate) when the first warning comes. |
 | `LineLastWarningSeconds` | `60` | Now | Spec 2561: game seconds before a choice closes when the last warning comes. A heat jump over the closing heat gives this warning then, and the choice closes this many seconds later. |

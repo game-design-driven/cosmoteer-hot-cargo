@@ -11,7 +11,7 @@ sealed class HunterWreck : Story
 		hunterWreck.Is(new()
 		{
 			Trigger = EventTrigger.Signal,
-			Need = new() { MinSector = 3 },
+			Need = new() { MinSector = 2 },
 			Wreck = "hunter_wreck",
 			Title = "Hunter Wreck",
 		});

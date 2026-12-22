@@ -25,7 +25,7 @@ namespace HotCargo.Journey;
 [ReflectivePortableHashing(Explicit = true)]
 internal sealed class RunMapSpawner : GalaxySpawner
 {
-    [Serialize, PortableHash] public int Steps = 6;
+    [Serialize, PortableHash] public int Steps = 3;
     [Serialize(Optional = true)] public NameGenerator? NameGenerator;
 
     public override void DoSpawn(MapRoot map, Rand rand, Action<MapNode>? onNodeCreated)
@@ -53,7 +53,7 @@ internal sealed class RunMapSpawner : GalaxySpawner
 [ReflectivePortableHashing(Explicit = true)]
 internal sealed class RunMapTiersSpawner : GalaxySpawner
 {
-    [Serialize, PortableHash] public int FinalTier = 12;
+    [Serialize, PortableHash] public int FinalTier = 5;
     [Serialize, PortableHash] public int TierSpread = 2;
     [Serialize, PortableHash] public ID<FactionRules> StartFaction;
     [Serialize, PortableHash] public ID<SectorTypeRules> StartSectorType;

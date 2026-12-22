@@ -1,4 +1,6 @@
 # Solar zone (spec 223): the heat zone hurts more the deeper a ship goes; the sundive completes when the carrier gets out.
+# The longer map holds every system type; the default run of 3 steps has 5 systems (spec 2550).
+tunablesfile Journey { RunSectorCount = 6; FinalSectorTier = 12 }
 newgame run
 wait 8
 worlds jumpto hc_solar_zone

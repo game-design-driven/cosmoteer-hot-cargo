@@ -13,13 +13,13 @@ HotCargoRun
 		[
 			{
 				Type = HotCargoRunMap
-				Steps = 6
+				Steps = 3
 				NameGenerator = &<./Data/name_generators/name_celestial.rules>
 			}
 			&<./Data/galaxy_map/map_generators/base_galaxy.rules>/Factions
 			{
 				Type = HotCargoRunMapTiers
-				FinalTier = 12
+				FinalTier = 5
 				TierSpread = 2
 				StartFaction = fringe
 				StartSectorType = basic
