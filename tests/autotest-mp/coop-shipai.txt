@@ -11,9 +11,12 @@ step shipai.tactics
 # Spec 409, 411: edits by either player go through the tactics input. The client's edits come from its own machine.
 mp aiset FleeEnabled false
 tactics_ship Model-L
+# tacticsauto sends the rows that the ship has now, so the rows input must arrive first.
 tactics Defensive
+mp_sync
 tacticsauto on
 on 1 tactics Sniper
+mp_sync
 on 1 tacticsauto on
 waitfor tactics_any_auto >= 2 30
 expecttacticsany Sniper
