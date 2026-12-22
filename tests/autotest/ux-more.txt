@@ -61,7 +61,9 @@ expect ux_comms_open == 0
 expect paused == 0
 map off
 wait 1
-# Key 1 picks the first option of the event, which is still open.
+# Key 1 picks the first option of the event, which is still open. It costs money.
+contract_money 100000
+wait 1
 expect ev_pending == 1
 uxpick 1
 wait 2
