@@ -10,17 +10,21 @@ chain_force black_box
 chain_jump routes
 # 1. The players fly to a signal while a hail waits: the signal page opens, and the hail comes back after it.
 event broken_down
-ev_signal_next ghost_signal
+ev_signal_next old_handshake
 ev_signal
 ev_signal_goto
 pause off
 waitfor ev_parked == 1 10
-expectevent ghost_signal
+expectevent old_handshake
 answer
 expectevent broken_down
 expect ev_parked == 0
 # 2. The players have the hail open in comms: a chain page that is due waits until they close it.
 ev_set Enabled false
+# Twice: the ship is in stasis far from the players, and the first arrival brings it back live.
+ev_carrier_goto
+pause off
+wait 2
 ev_carrier_goto
 pause off
 ev_open carrier
