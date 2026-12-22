@@ -69,7 +69,9 @@ event corporate_checkpoint
 ev_mark
 choose 2
 expect ev_pending == 0
-expect ev_heat_gain == 0
+# Time heat goes on, so not exactly 0.
+expect ev_heat_gain < 1
+expect ev_heat_gain > -1
 tech add 4
 wait 1
 expect tech == 4

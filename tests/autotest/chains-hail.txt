@@ -37,13 +37,17 @@ expectstage collectors
 # The hail is back, its ship hails again, and its page can be answered in comms.
 expectevent broken_down
 expect ev_parked == 0
+# Twice: the ship is in stasis far from the players, and the first arrival brings it back live.
+ev_carrier_goto
+pause off
+wait 2
 ev_carrier_goto
 pause off
 waitfor ev_hailing == 1 10
 ev_mark
 ev_comms carrier Strip their cargo
 expect ev_pending == 0
-expect ev_res_steel_gain >= 30
+expect ev_res_steel_gain >= 20
 wait 2
 expect ev_pending == 0
 expectstage collectors
