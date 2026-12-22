@@ -81,7 +81,7 @@ internal sealed class FleeStrategy : AIStrategyModule
 
     /// <summary>Seconds until a fleeing hunter jumps out, or null. For the overlay label.</summary>
     public double? SecondsToJump(Ship ship, TacticsTunables t) =>
-        _fleeing && AiGate.IsCorporateHunter(ship) ? Math.Max(0, t.FleeJumpSeconds - (HunterOrders.Sim(ship).LogicalTime - _since).Seconds) : null;
+        _fleeing && AiGate.IsCorporateHunter(ship) ? Math.Max(0, t.FleeJumpSeconds - (ShipOrders.Sim(ship).LogicalTime - _since).Seconds) : null;
 
     public override void GetIntegrityHash(IntegrityHash iHash)
     {
@@ -96,7 +96,7 @@ internal sealed class FleeStrategy : AIStrategyModule
 
     public override bool OnAITick(Ship ship, ShipAI ai)
     {
-        var sim = HunterOrders.Sim(ship);
+        var sim = ShipOrders.Sim(ship);
         Time now = sim.LogicalTime;
         if (_removeAt is { } removeAt)
         {
@@ -109,7 +109,7 @@ internal sealed class FleeStrategy : AIStrategyModule
             _fleeing = false;
             return false;
         }
-        float health = HunterOrders.HealthFraction(ship);
+        float health = ShipOrders.HealthFraction(ship);
         bool hasWeapons = AiGate.HasOffensiveWeapons(ship);
         // Only corporate hunters jump out. Other ships with the hunter AI (shady trap and event ambushers) are mission targets, so they stay like vanilla ships.
         bool corporate = AiGate.IsCorporateHunter(ship);
@@ -118,7 +118,7 @@ internal sealed class FleeStrategy : AIStrategyModule
         // FleeChance roll. The stance is read only when a roll is due, like the roll itself.
         var risk = corporate ? null : Diplomacy.Risk.Active(ship.Sim);
         Func<float> roll = risk is { } riskRun
-            ? () => Diplomacy.Risk.Read(riskRun, HunterOrders.Sim(ship), ship).Stance is Diplomacy.Stance.Flee or Diplomacy.Stance.Surrender ? 0f : 1f
+            ? () => Diplomacy.Risk.Read(riskRun, ShipOrders.Sim(ship), ship).Stance is Diplomacy.Stance.Flee or Diplomacy.Stance.Surrender ? 0f : 1f
             : () => ship.Rand.Single();
         var next = AiModel.NextFlee(new FleeState(_fleeing, _rolled), hasWeapons, health, t.FleeHealthFraction, t.FleeRecoverFraction,
             risk is null ? t.FleeChance : 1f, canStop: !corporate, roll);
@@ -148,7 +148,7 @@ internal sealed class FleeStrategy : AIStrategyModule
             return true;
         }
         var threat = AiGate.NearestEnemy(ship);
-        if (threat is not null && HunterOrders.EdgeDistance(ship, threat) < t.FleeDistance)
+        if (threat is not null && ShipOrders.EdgeDistance(ship, threat) < t.FleeDistance)
         {
             Vector2 away = Vector2.FromAngle(threat.DetWorldCenter.DirectionTo(ship.DetWorldCenter));
             PersonalityStrategy.MoveGuarded(ship, threat.DetWorldCenter + away * (t.FleeDistance * 1.25f + threat.WorldBoundingRadius), t.FleeDistance * 0.25f, threat, t);

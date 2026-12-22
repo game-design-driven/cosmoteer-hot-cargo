@@ -75,6 +75,9 @@ internal sealed class TacticsEditor : WindowBox
 
     static string StateKey(ShipTactics? t) => StateKey(t?.Text ?? "", t?.Auto ?? false, t?.CargoText ?? "", t?.Recall ?? false);
 
+    /// <summary>Spec 2323: the number of heat stages that a stage comparison offers.</summary>
+    static int HeatStages => ToolkitHooks.Facts?.HeatStages ?? 0;
+
     internal static bool IsOpen => _open?.Parent is not null;
 
     /// <summary>Frame hook: the hotkey, and the refresh of the open window.</summary>
@@ -206,7 +209,7 @@ internal sealed class TacticsEditor : WindowBox
             Log.Info("AUTOTEST tactics editor fit: no glyph metrics in this game (headless); the fit is not measured");
             return;
         }
-        int stages = _run.T.Heat.Stages.Length;
+        int stages = HeatStages;
         var names = Enum.GetValues<Cond>().Select(c => Text("Cond_" + c)).Concat(Enum.GetValues<Value>().Select(v => Text("Value_" + v)))
             .Concat(Enum.GetValues<Act>().Select(a => Text("Act_" + a)));
         var values = Enum.GetValues<ParamKind>().Where(k => k != ParamKind.None).SelectMany(k => ShipAiRegistry.Choices(k).Select(v => ParamName(k, v)))
@@ -714,7 +717,7 @@ internal sealed class TacticsEditor : WindowBox
         }
         else
         {
-            var numbers = Choices(ShipAiRegistry.Choices(unit, _run.T.Heat.Stages.Length), c.Number, n => NumberName(unit, n), n => EditBody(i, j, _ => c with { Number = n }));
+            var numbers = Choices(ShipAiRegistry.Choices(unit, HeatStages), c.Number, n => NumberName(unit, n), n => EditBody(i, j, _ => c with { Number = n }));
             _paramLists.Add(numbers);
             Place(line, numbers, ColRight, RightWidth);
         }

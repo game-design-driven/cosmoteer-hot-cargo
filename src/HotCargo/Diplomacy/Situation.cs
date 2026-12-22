@@ -26,7 +26,7 @@ public static class Situation
     {
         int places = ship.Crew.TotalCrewCapacity;
         float crew = places <= 0 ? 1f : ship.Crew.Assigned.Count / (float)places;
-        return RiskModel.Strength(Firepower.Of(ship), HunterOrders.HealthFraction(ship), crew, Run.Current?.T.Diplomacy.RiskCrewWeight ?? 0f);
+        return RiskModel.Strength(Firepower.Of(ship), ShipOrders.HealthFraction(ship), crew, Run.Current?.T.Diplomacy.RiskCrewWeight ?? 0f);
     }
 
     static bool InArea(Ship center, Ship other, float radius) => center.DetWorldCenter.DistanceSquaredTo(other.DetWorldCenter) <= radius * radius;

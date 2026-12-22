@@ -89,14 +89,14 @@ static class StationAttack
     {
         float r = run.T.Events.StationAttackTriggerDistance;
         var players = sim.Ships.HumanPlayerSignificantShips.ToList();
-        return sim.Ships.Where(x => Attackable(run, x) && players.Any(p => HunterOrders.EdgeDistance(p, x) <= r)).OrderBy(x => x.UniqueID).FirstOrDefault();
+        return sim.Ships.Where(x => Attackable(run, x) && players.Any(p => ShipOrders.EdgeDistance(p, x) <= r)).OrderBy(x => x.UniqueID).FirstOrDefault();
     }
 
     /// <summary>The attackable station nearest to the players, or null. For the test command sa_start.</summary>
     internal static Ship? NearestStation(Run run, SimRoot sim)
     {
         if (SimQueries.AnchorShip(sim) is not { } anchor) return null;
-        return sim.Ships.Where(x => Attackable(run, x)).OrderBy(x => HunterOrders.EdgeDistance(x, anchor)).ThenBy(x => x.UniqueID).FirstOrDefault();
+        return sim.Ships.Where(x => Attackable(run, x)).OrderBy(x => ShipOrders.EdgeDistance(x, anchor)).ThenBy(x => x.UniqueID).FirstOrDefault();
     }
 
     /// <summary>Spec 90: the one roll of the visit, at the first station that the players come near. Events on, from StationAttackMinSector, the pacer allows one.</summary>
@@ -117,7 +117,7 @@ static class StationAttack
     /// </summary>
     internal static bool Start(Run run, SimRoot sim, Ship station)
     {
-        var witness = sim.Ships.HumanPlayerSignificantShips.OrderBy(p => HunterOrders.EdgeDistance(p, station)).ThenBy(p => p.UniqueID).FirstOrDefault()
+        var witness = sim.Ships.HumanPlayerSignificantShips.OrderBy(p => ShipOrders.EdgeDistance(p, station)).ThenBy(p => p.UniqueID).FirstOrDefault()
             ?? throw new InvalidOperationException("a station attack with no player ship");
         Vector2 away = witness.DetWorldCenter.DistanceSquaredTo(station.DetWorldCenter) > 1f
             ? Vector2.FromAngle(witness.DetWorldCenter.DirectionTo(station.DetWorldCenter)) : new Vector2(1, 0);
@@ -153,7 +153,7 @@ static class StationAttack
     /// </summary>
     static int GunsDown(SimRoot sim, Ship station, Vector2 raiders, float share)
     {
-        var ships = sim.Ships.Where(x => x == station || x.HasTag(DefenseTag) && !x.IsJunk && HunterOrders.EdgeDistance(x, station) <= DefenseRadius);
+        var ships = sim.Ships.Where(x => x == station || x.HasTag(DefenseTag) && !x.IsJunk && ShipOrders.EdgeDistance(x, station) <= DefenseRadius);
         var guns = ships.SelectMany(x => x.Weapons.Select(w => w.Part)).Distinct().ToList();
         int count = (int)MathF.Ceiling(guns.Count * Math.Clamp(share, 0f, 1f));
         foreach (var part in guns.OrderBy(p => p.DetWorldCenter.DistanceSquaredTo(raiders)).ThenBy(p => p.Ship.UniqueID).ThenBy(p => p.Location.X).ThenBy(p => p.Location.Y)
@@ -180,7 +180,7 @@ static class StationAttack
         foreach (var id in a.Raiders.Where(id => Out(sim, id)))
             Log.Info($"station attack: raider {id} is out ({(sim.Ships[id] is null ? "gone" : "a wreck")})");
         a.Raiders.RemoveAll(id => Out(sim, id));
-        var end = StationAttackModel.End(a.Raiders.Count, station is not null, station is null ? 0f : HunterOrders.HealthFraction(station),
+        var end = StationAttackModel.End(a.Raiders.Count, station is not null, station is null ? 0f : ShipOrders.HealthFraction(station),
             t.StationAttackFallHealth, run.State.GameSeconds - a.Since, t.StationAttackMaxSeconds);
         if (end != AttackEnd.None) Finish(run, sim, a, end, station);
     }
@@ -194,7 +194,7 @@ static class StationAttack
     {
         var t = run.T.Events;
         string name = station?.Metadata.XmlShipName ?? Text("TheStation");
-        Log.Info($"station attack: ends {end} after {run.State.GameSeconds - a.Since:0} s, station health {(station is null ? 0f : HunterOrders.HealthFraction(station)):0.00}, helped {a.Helped}");
+        Log.Info($"station attack: ends {end} after {run.State.GameSeconds - a.Since:0} s, station health {(station is null ? 0f : ShipOrders.HealthFraction(station)):0.00}, helped {a.Helped}");
         switch (end)
         {
             case AttackEnd.Repelled when a.Helped && station is not null:
@@ -265,7 +265,7 @@ static class StationAttack
             return;
         }
         a.DebrisSeen = now;
-        float gap = HunterOrders.EdgeDistance(piece, station);
+        float gap = ShipOrders.EdgeDistance(piece, station);
         if (gap > t.StationRebuildReach)
         {
             piece.Physics.Body.LinearVelocity = Vector2.FromAngle(piece.DetWorldCenter.DirectionTo(station.DetWorldCenter)) * t.StationRebuildPullSpeed;
@@ -288,8 +288,8 @@ static class StationAttack
     internal static Ship? NearestDebris(Run run, SimRoot sim, Ship station, float radius)
     {
         var reach = DebrisArea.TractorReach(sim, run.T.Debris.TractorMargin);
-        return sim.Ships.Where(x => DebrisArea.Unclaimed(run, x, reach) && HunterOrders.EdgeDistance(x, station) <= radius)
-            .OrderBy(x => HunterOrders.EdgeDistance(x, station)).ThenBy(x => x.UniqueID).FirstOrDefault();
+        return sim.Ships.Where(x => DebrisArea.Unclaimed(run, x, reach) && ShipOrders.EdgeDistance(x, station) <= radius)
+            .OrderBy(x => ShipOrders.EdgeDistance(x, station)).ThenBy(x => x.UniqueID).FirstOrDefault();
     }
 
     /// <summary>Removes up to <paramref name="count"/> parts of the piece nearest to the station; an empty piece leaves the sim. Returns the parts taken.</summary>
@@ -337,7 +337,7 @@ static class StationAttack
         return sim.Ships.HumanPlayerSignificantShips
             .Where(p => p.CanBeAttackedBy(raider) && StationAttackModel.InTheWay(N(raider.DetWorldCenter), raider.WorldBoundingRadius, N(station.DetWorldCenter),
                 N(p.DetWorldCenter), p.WorldBoundingRadius, range))
-            .OrderBy(p => HunterOrders.EdgeDistance(raider, p)).ThenBy(p => p.UniqueID).FirstOrDefault() ?? station;
+            .OrderBy(p => ShipOrders.EdgeDistance(raider, p)).ThenBy(p => p.UniqueID).FirstOrDefault() ?? station;
     }
 
     /// <summary>
@@ -349,7 +349,7 @@ static class StationAttack
         if (Run.Current is not { } run || ship.Sim is not { } sim || run.Game.Sim != sim) return false;
         if (run.State.Events.Attack is not { Phase: AttackPhase.Attack } a || !a.Raiders.Contains(ship.UniqueID)) return false;
         if (sim.Ships[a.Station] is not { } station) return false;
-        HunterOrders.Attack(ship, Target(run, sim, ship, station));
+        ShipOrders.Attack(ship, Target(run, sim, ship, station));
         return true;
     }
 

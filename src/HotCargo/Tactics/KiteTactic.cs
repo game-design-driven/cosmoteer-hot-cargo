@@ -2,7 +2,7 @@ using Cosmoteer.Ships.AI;
 using Cosmoteer.Ships.Commands;
 using Halfling.PortableHashing;
 using Halfling.Serialization;
-using HotCargo.Hunters;
+using HotCargo.Core;
 
 namespace HotCargo.Tactics;
 
@@ -36,8 +36,8 @@ internal sealed class KiteTactic(KiteTacticRules rules) : AITacticsModule
         float? hold = null;
         if (TacticGate.Active(Tactic.Kite, ac.Ship) is { } t)
         {
-            ownRange = HunterOrders.MaxWeaponRange(ac.Ship, onlyActive: true);
-            targetRange = HunterOrders.MaxWeaponRange(ac.Target, onlyActive: false);
+            ownRange = ShipOrders.MaxWeaponRange(ac.Ship, onlyActive: true);
+            targetRange = ShipOrders.MaxWeaponRange(ac.Target, onlyActive: false);
             hold = TacticsModel.KiteEdgeDistance(ownRange, targetRange, t.KiteRangeFraction);
         }
         if (hold is not { } edge)

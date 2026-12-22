@@ -6,7 +6,7 @@ using Cosmoteer.Ships.Commands;
 using Halfling.PortableHashing;
 using Halfling.Serialization;
 using Halfling.Timing;
-using HotCargo.Hunters;
+using HotCargo.Core;
 using HotCargo.Tactics;
 
 namespace HotCargo.Ai;
@@ -46,7 +46,7 @@ internal sealed class RegroupStrategy(RegroupStrategyRules rules) : AIStrategyMo
 
     public override bool OnAITick(Ship ship, ShipAI ai)
     {
-        Time now = HunterOrders.Sim(ship).LogicalTime;
+        Time now = ShipOrders.Sim(ship).LogicalTime;
         if (AiGate.Active(Behavior.Regroup, rules.ForHunters) is not { } t || AiGate.Surrendered(ship) || !AiGate.HostileToPlayers(ship)) return End(ship, now, null);
         var target = (ship.Commands.CurConfirmedCommand as AttackCommand)?.Target ?? AiGate.NearestHumanEnemy(ship);
         if (target is null || !ship.IsEnemiesWith(target)) return End(ship, now, t);

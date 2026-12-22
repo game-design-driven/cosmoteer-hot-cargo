@@ -80,8 +80,8 @@ internal static class ShipAiAutotest
             if (Tactics().Target is not { } id) return -1;
             var hunters = HunterSpawner.Hunters(Sim()).ToList();
             if (hunters.Count < 2) return 0;
-            if (hunters.MaxBy(HunterOrders.HealthFraction)!.UniqueID == id) return 1;
-            return hunters.MinBy(HunterOrders.HealthFraction)!.UniqueID == id ? 2 : 0;
+            if (hunters.MaxBy(ShipOrders.HealthFraction)!.UniqueID == id) return 1;
+            return hunters.MinBy(ShipOrders.HealthFraction)!.UniqueID == id ? 2 : 0;
         };
         Autotest.Fields["tactics_editor"] = () => TacticsEditor.IsOpen ? 1 : 0;
         Autotest.Fields["tactics_facing_row"] = () => Tactics().FacingRow;
@@ -164,7 +164,7 @@ internal static class ShipAiAutotest
             var own = OwnShips();
             float min = float.PositiveInfinity;
             for (int i = 0; i < own.Count; i++)
-                for (int j = i + 1; j < own.Count; j++) min = Math.Min(min, HunterOrders.EdgeDistance(own[i], own[j]));
+                for (int j = i + 1; j < own.Count; j++) min = Math.Min(min, ShipOrders.EdgeDistance(own[i], own[j]));
             return float.IsPositiveInfinity(min) ? -1 : min;
         };
         Autotest.Commands["formation_block"] = arg =>
@@ -173,7 +173,7 @@ internal static class ShipAiAutotest
             var own = OwnShips();
             var lead = own[0];
             var enemy = (lead.Commands.CurConfirmedCommand as AttackCommand)?.Target
-                ?? Sim().Ships.AllShips.Where(e => lead.IsEnemiesWith(e) && !e.IsJunk).MinBy(e => HunterOrders.EdgeDistance(lead, e))
+                ?? Sim().Ships.AllShips.Where(e => lead.IsEnemiesWith(e) && !e.IsJunk).MinBy(e => ShipOrders.EdgeDistance(lead, e))
                 ?? throw new InvalidOperationException("no enemy to block");
             var blocker = own[int.Parse(arg, CultureInfo.InvariantCulture)];
             // The target can turn before the next AI tick. A blocker near the leader stays on the line through a wider turn.
@@ -282,7 +282,7 @@ internal static class ShipAiAutotest
             var ship = TestShip();
             var t = ShipTactics.Of(ship);
             Log.Info($"AUTOTEST TACTICS {arg}: ship={ship.Metadata.PlainShipName} auto={t?.Auto} waiting={t?.Waiting} target={t?.TargetRow} move={t?.MoveRow} " +
-                     $"matched={t?.Matched} cmd={ship.Commands.CurConfirmedCommand?.GetType().Name} health={HunterOrders.HealthFraction(ship):0.00} text='{t?.Text}'");
+                     $"matched={t?.Matched} cmd={ship.Commands.CurConfirmedCommand?.GetType().Name} health={ShipOrders.HealthFraction(ship):0.00} text='{t?.Text}'");
         };
     }
 

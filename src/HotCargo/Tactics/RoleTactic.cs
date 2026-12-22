@@ -5,7 +5,7 @@ using Halfling.Geometry;
 using Halfling.PortableHashing;
 using Halfling.Serialization;
 using HotCargo.Ai;
-using HotCargo.Hunters;
+using HotCargo.Core;
 
 namespace HotCargo.Tactics;
 
@@ -44,7 +44,7 @@ internal sealed class RoleTactic(RoleTacticRules rules) : AITacticsModule
         if (Core.Run.Current is not { } run) return false;
         var t = run.T.Tactics;
         var role = Team(ac)?.Role ?? TeamRole.None;
-        float range = HunterOrders.MaxWeaponRange(ac.Ship, onlyActive: true);
+        float range = ShipOrders.MaxWeaponRange(ac.Ship, onlyActive: true);
         float? edge = role switch
         {
             TeamRole.Tank => range * t.BrawlRangeFraction,

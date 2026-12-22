@@ -48,7 +48,7 @@ public static class Scout
     internal static bool Override(Run run, Ship ship)
     {
         if (Of(run, ship.UniqueID) is not { } s) return false;
-        HunterOrders.MoveTo(ship, s.RelayAt, 100f);
+        ShipOrders.MoveTo(ship, s.RelayAt, 100f);
         return true;
     }
 

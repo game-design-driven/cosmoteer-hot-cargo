@@ -83,7 +83,7 @@ internal static class FriendlyAutotest
             var sim = Sim();
             foreach (var p in sim.Ships.HumanPlayerSignificantShips.OrderBy(s => s.UniqueID).ToList())
                 if (sim.Ships.Where(s => !s.IsJunk && s.IsSignificant && s.IsEnemiesWith(p)).MinBy(s => s.DetWorldCenter.DistanceSquaredTo(p.DetWorldCenter)) is { } e)
-                    Hunters.HunterOrders.Attack(p, e);
+                    ShipOrders.Attack(p, e);
         };
         Autotest.Commands["fr_wayfarers_far"] = _ =>
         {

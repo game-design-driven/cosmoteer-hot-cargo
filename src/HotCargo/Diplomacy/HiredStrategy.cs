@@ -34,7 +34,7 @@ internal sealed class HiredStrategy : AIStrategyModule
         var employer = sim.Ships.HumanPlayerSignificantShips.Where(h => h.Commands.CanExecuteCrewCommandsFrom(hire.Player))
             .OrderBy(h => h.DetWorldCenter.DistanceSquaredTo(ship.DetWorldCenter)).ThenBy(h => h.UniqueID).FirstOrDefault();
         if (employer is null) return false;
-        float health = HunterOrders.HealthFraction(ship);
+        float health = ShipOrders.HealthFraction(ship);
         if (!hire.Fleeing && health < (hire.Merc ? t.MercFleeHealth : t.HiredFleeHealth))
         {
             hire.Fleeing = true;
@@ -44,10 +44,10 @@ internal sealed class HiredStrategy : AIStrategyModule
         if (hire.Fleeing)
         {
             var threat = AiGate.NearestEnemy(ship);
-            if (threat is not null && HunterOrders.EdgeDistance(ship, threat) < t.HiredFleeDistance)
+            if (threat is not null && ShipOrders.EdgeDistance(ship, threat) < t.HiredFleeDistance)
             {
                 Vector2 away = Vector2.FromAngle(threat.DetWorldCenter.DirectionTo(ship.DetWorldCenter));
-                HunterOrders.MoveTo(ship, threat.DetWorldCenter + away * (t.HiredFleeDistance * 1.25f + threat.WorldBoundingRadius), t.HiredFleeDistance * 0.25f);
+                ShipOrders.MoveTo(ship, threat.DetWorldCenter + away * (t.HiredFleeDistance * 1.25f + threat.WorldBoundingRadius), t.HiredFleeDistance * 0.25f);
                 return true;
             }
             DiplomacyTick.CountDamage(run, hire, ship);
@@ -57,11 +57,11 @@ internal sealed class HiredStrategy : AIStrategyModule
         }
         if (Target(sim, ship, employer, hire.Player, t.HelpRadius) is { } target)
         {
-            HunterOrders.Attack(ship, target);
+            ShipOrders.Attack(ship, target);
             return true;
         }
         if (ship.DetWorldCenter.DistanceTo(employer.DetWorldCenter) > t.FollowDistance + employer.WorldBoundingRadius + ship.WorldBoundingRadius)
-            HunterOrders.MoveTo(ship, employer.DetWorldCenter, t.FollowDistance * 0.5f);
+            ShipOrders.MoveTo(ship, employer.DetWorldCenter, t.FollowDistance * 0.5f);
         return true;
     }
 

@@ -7,7 +7,7 @@ using Cosmoteer.Resources;
 using Cosmoteer.Ships;
 using Cosmoteer.Ships.Parts;
 using Halfling.Geometry;
-using HotCargo.Hunters;
+using HotCargo.Core;
 using HotCargo.ShipAi;
 
 namespace HotCargo.Autonomy;
@@ -75,14 +75,14 @@ internal static class Build
 
     /// <summary>Spec 1086: the owner's live ships in the ship's system that a build started from the design.</summary>
     internal static int Built(Ship ship, Info info) =>
-        HunterOrders.Sim(ship).Ships.Count(s => !s.IsJunk && s.Metadata.PlayerIndex == ship.Metadata.PlayerIndex && ShipTactics.Of(s)?.BuiltFrom == info.Hash);
+        ShipOrders.Sim(ship).Ships.Count(s => !s.IsJunk && s.Metadata.PlayerIndex == ship.Metadata.PlayerIndex && ShipTactics.Of(s)?.BuiltFrom == info.Hash);
 
     /// <summary>Spec 1087, 1090: the AI builds only in crew construction mode, the mode in which construction takes the resources.</summary>
-    internal static bool CrewMode(Ship ship) => HunterOrders.Sim(ship).Mode.GetConstructionMode(ship) == ConstructionMode.CrewResources;
+    internal static bool CrewMode(Ship ship) => ShipOrders.Sim(ship).Mode.GetConstructionMode(ship) == ConstructionMode.CrewResources;
 
     /// <summary>Spec 1088: the ship that the last build of this ship started still lives and its construction is not done.</summary>
     internal static bool Busy(Ship ship, ShipTactics t) =>
-        t.Building is { } id && HunterOrders.Sim(ship).Ships[id] is { IsJunk: false } started && !started.PhysicalMatchesBlueprints;
+        t.Building is { } id && ShipOrders.Sim(ship).Ships[id] is { IsJunk: false } started && !started.PhysicalMatchesBlueprints;
 
     /// <summary>Spec 1090: the ship's blueprint parts and doors are the design's.</summary>
     internal static bool BlueprintIs(Ship ship, Info info) =>
@@ -95,10 +95,10 @@ internal static class Build
     /// </summary>
     internal static Vector2? Spot(Ship ship, Info info, float gap)
     {
-        var sim = HunterOrders.Sim(ship);
+        var sim = ShipOrders.Sim(ship);
         float distance = ship.WorldBoundingRadius + info.Radius + gap;
         var crewed = sim.Ships.HumanPlayerShips.Where(s => s != ship && s.Metadata.PlayerIndex == ship.Metadata.PlayerIndex && Autonomous.IsCrewed(s))
-            .OrderBy(s => HunterOrders.EdgeDistance(ship, s)).ThenBy(s => s.UniqueID).FirstOrDefault();
+            .OrderBy(s => ShipOrders.EdgeDistance(ship, s)).ThenBy(s => s.UniqueID).FirstOrDefault();
         float start = crewed is null ? 0f : (float)ship.DetWorldCenter.DirectionTo(crewed.DetWorldCenter);
         for (int i = 0; i < 8; i++)
         {
@@ -116,7 +116,7 @@ internal static class Build
     /// </summary>
     static bool CrewReach(Ship builder, Vector2 at, float radius)
     {
-        var sim = HunterOrders.Sim(builder);
+        var sim = ShipOrders.Sim(builder);
         var reach = new Circle(at, radius + GameApp.Rules.Crew.LoseHomeShipWarningDistance);
         return sim.Ships.HumanPlayerShips.Any(s => s.Metadata.PlayerIndex == builder.Metadata.PlayerIndex && Autonomous.IsCrewed(s)
             && s.DetWorldBoundingCircle.IntersectsWith(reach) && sim.Mode.CanShipHelpWithConstruction(s, builder) && s.AllowAutoCrewExit);
@@ -132,7 +132,7 @@ internal static class Build
         var rules = GameApp.Rules.GetShipRules(info.Rules);
         var ship = new Ship(rules, d.Name, builder.Metadata.PlayerIndex);
         ship.Location = spot - info.Center * rules.ShipScale;
-        HunterOrders.Sim(builder).Ships.Add(ship, giveDefaultCommand: true);
+        ShipOrders.Sim(builder).Ships.Add(ship, giveDefaultCommand: true);
         using var proto = Load(d, builder.Metadata.PlayerIndex);
         SetBlueprints(ship, proto);
         var t = ShipTactics.For(ship);

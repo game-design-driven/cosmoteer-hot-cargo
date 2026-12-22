@@ -7,7 +7,6 @@ using Halfling.PortableHashing;
 using Halfling.Serialization;
 using HotCargo.Ai;
 using HotCargo.Core;
-using HotCargo.Hunters;
 
 namespace HotCargo.Scavenge;
 
@@ -49,7 +48,7 @@ internal sealed class ShyStrategy : AIStrategyModule
     {
         var t = run.T.Scavenge;
         threat = null;
-        var ships = HunterOrders.Sim(ship).Ships;
+        var ships = ShipOrders.Sim(ship).Ships;
         Ship? nearest = null;
         float nearestDistance = float.PositiveInfinity, firepower = 0f;
         bool approaching = false;
@@ -57,7 +56,7 @@ internal sealed class ShyStrategy : AIStrategyModule
         {
             var other = ships[i];
             if (other == ship || !other.IsSignificant || other.IsJunk || !ship.IsEnemiesWith(other)) continue;
-            float d = HunterOrders.EdgeDistance(ship, other);
+            float d = ShipOrders.EdgeDistance(ship, other);
             if (d > t.FleeRange) continue;
             firepower += Firepower.Of(other);
             if (d < nearestDistance) (nearest, nearestDistance) = (other, d);
@@ -69,7 +68,7 @@ internal sealed class ShyStrategy : AIStrategyModule
         if (!ScavengeModel.Flees(fleeing, Firepower.Of(ship), firepower, t.StrongerRatio, approaching, nearestDistance, t.SafeDistance)) return false;
         threat = nearest!;
         Vector2 away = Vector2.FromAngle(threat.DetWorldCenter.DirectionTo(ship.DetWorldCenter));
-        HunterOrders.MoveTo(ship, threat.DetWorldCenter + away * (t.SafeDistance * 1.25f + threat.WorldBoundingRadius + ship.WorldBoundingRadius), t.SafeDistance * 0.25f);
+        ShipOrders.MoveTo(ship, threat.DetWorldCenter + away * (t.SafeDistance * 1.25f + threat.WorldBoundingRadius + ship.WorldBoundingRadius), t.SafeDistance * 0.25f);
         return true;
     }
 

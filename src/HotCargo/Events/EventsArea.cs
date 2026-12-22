@@ -39,6 +39,7 @@ public static class EventsArea
         ItemActions.Handlers.Add("rescue", new RescueBeacon.Handler());
         ItemActions.Handlers.Add("read_pattern", new HunterRecorder.Handler());
         Run.Hooks.NewRunStarted += Abandoned.OnNewRun;
+        ToolkitHooks.ProtectedShips.Add(static ship => ship.HasTag(Abandoned.RelicTag));
         Ui.CommsHail.Providers.Add(new EventHailProvider());
         Run.Hooks.SystemEntered += Abandoned.OnSystemEntered;
         SharedChoice.SharedChoices.Register(EventsChoiceDomain.Instance);

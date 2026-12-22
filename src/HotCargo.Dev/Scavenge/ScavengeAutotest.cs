@@ -82,7 +82,7 @@ internal static class ScavengeAutotest
             if (s.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.IAttackCommand) return -2;
             if (ai.GetStrategyModule<Cosmoteer.Ships.AI.StrategyModules.AIExitSectorModule>() is { IsActivated: true }) return -3;
             var enemy = Scavenger.EnemyInSight(s);
-            Log.Info($"AUTOTEST scav_idle: enemy {enemy?.Metadata.PlainShipName} player={enemy?.Metadata.PlayerIndex} at {(enemy is null ? 0 : Hunters.HunterOrders.EdgeDistance(s, enemy)):0}");
+            Log.Info($"AUTOTEST scav_idle: enemy {enemy?.Metadata.PlainShipName} player={enemy?.Metadata.PlayerIndex} at {(enemy is null ? 0 : ShipOrders.EdgeDistance(s, enemy)):0}");
             return -4;
         };
         Autotest.Fields["scav_cargo"] = () => AutonomyWorld.CargoByType(TestShip()).Values.Sum();

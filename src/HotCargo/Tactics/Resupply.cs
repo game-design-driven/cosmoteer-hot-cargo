@@ -10,7 +10,6 @@ using Halfling.Geometry;
 using HotCargo.Autonomy;
 using HotCargo.Core;
 using HotCargo.Diplomacy;
-using HotCargo.Hunters;
 
 namespace HotCargo.Tactics;
 
@@ -78,10 +77,10 @@ internal static class Resupply
         var types = lacking.Keys.Select(k => new ID<ResourceRules>(k)).ToList();
         Ship? best = null;
         float bestDistance = float.MaxValue;
-        foreach (var other in HunterOrders.Sim(ship).Ships)
+        foreach (var other in ShipOrders.Sim(ship).Ships)
         {
             if (other == ship || !other.IsSignificant || !ResourcePool.Pools(ship, other)) continue;
-            float d = HunterOrders.EdgeDistance(ship, other);
+            float d = ShipOrders.EdgeDistance(ship, other);
             if (d > t.FallBackPoolRange || d > bestDistance || (d == bestDistance && best is not null && other.UniqueID.CompareTo(best.UniqueID) > 0)) continue;
             if (!types.Any(type => Stock(other, type) > 0)) continue;
             (best, bestDistance) = (other, d);
@@ -108,7 +107,7 @@ internal static class Resupply
 
     /// <summary>True when the live station allows trade with the ship (vanilla AllowResourceTrade: friendly and within 400).</summary>
     public static bool AtStation(Ship ship, StationRef station) =>
-        station.Live is { } live && HunterOrders.Sim(ship).Mode.AllowResourceTrade(ship, live);
+        station.Live is { } live && ShipOrders.Sim(ship).Mode.AllowResourceTrade(ship, live);
 
     /// <summary>
     /// Spec 1308: the station supplies the ship for free: each resource that its own storage lacks, as far as its storage has room,
@@ -153,7 +152,7 @@ internal static class Resupply
     /// <summary>The first enemy that puts the ship in combat (InCombat), or null.</summary>
     static Ship? CombatEnemy(Ship ship)
     {
-        var sim = HunterOrders.Sim(ship);
+        var sim = ShipOrders.Sim(ship);
         if (sim.Mode is not Cosmoteer.Modes.Career.CareerSimModeManager career) return null;
         var rules = career.CombatDifficulty;
         if (rules.EnemyCombatNoBuildRadius <= 0) return null;

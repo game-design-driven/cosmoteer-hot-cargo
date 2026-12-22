@@ -8,7 +8,7 @@ using Halfling.Geometry;
 using Halfling.PortableHashing;
 using Halfling.Serialization;
 using Halfling.Timing;
-using HotCargo.Hunters;
+using HotCargo.Core;
 
 namespace HotCargo.Tactics;
 
@@ -47,9 +47,9 @@ internal sealed class PincerTactic(PincerTacticRules rules) : AITacticsModule
         Direction angle;
         if (slot == 0)
         {
-            bool keep = ac.UseWorldRelativeFollowAngle && ac.FollowAngle.HasValue && HunterOrders.Sim(ac.Ship).LogicalTime < _nextTurn;
+            bool keep = ac.UseWorldRelativeFollowAngle && ac.FollowAngle.HasValue && ShipOrders.Sim(ac.Ship).LogicalTime < _nextTurn;
             angle = keep ? ac.FollowAngle!.Value : CurrentSide(ac) + (float)ac.Ship.Rand.Angle(rules.TurnDelta);
-            if (!keep) _nextTurn = HunterOrders.Sim(ac.Ship).LogicalTime + ac.Ship.Rand.Time(rules.TurnInterval);
+            if (!keep) _nextTurn = ShipOrders.Sim(ac.Ship).LogicalTime + ac.Ship.Rand.Time(rules.TurnInterval);
         }
         else
         {
@@ -73,7 +73,7 @@ internal sealed class PincerTactic(PincerTacticRules rules) : AITacticsModule
     /// <summary>Allied ships with the pincer on that attack the same target, ordered by ID so that every client agrees on the slots.</summary>
     static List<Ship> Attackers(AttackCommand ac)
     {
-        var group = HunterOrders.Sim(ac.Ship).Ships.GetShipsForPlayer(ac.Ship.Metadata.PlayerIndex)
+        var group = ShipOrders.Sim(ac.Ship).Ships.GetShipsForPlayer(ac.Ship.Metadata.PlayerIndex)
             .Where(s => s.Commands.CurConfirmedCommand is AttackCommand other && other.Target == ac.Target && other.IsValid()
                         && TacticGate.Active(Tactic.Pincer, s) is not null)
             .ToList();

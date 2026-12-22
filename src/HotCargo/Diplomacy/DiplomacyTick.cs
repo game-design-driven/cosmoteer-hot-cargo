@@ -132,7 +132,7 @@ static class DiplomacyTick
     {
         var t = run.T.Diplomacy;
         double? fight = S(run).FightSince.TryGetValue(ai.UniqueID, out double at) ? run.State.GameSeconds - at : null;
-        return DiplomacyModel.SurrenderReady(fight, 1f - HunterOrders.HealthFraction(ai), t.SurrenderMinFightSeconds, t.SurrenderMinDamage);
+        return DiplomacyModel.SurrenderReady(fight, 1f - ShipOrders.HealthFraction(ai), t.SurrenderMinFightSeconds, t.SurrenderMinDamage);
     }
 
     static void TickHires(Run run, SimRoot sim)
@@ -164,7 +164,7 @@ static class DiplomacyTick
     internal static void CountDamage(Run run, Hire h, Ship ship)
     {
         if (!h.Paid) return;
-        float health = HunterOrders.HealthFraction(ship);
+        float health = ShipOrders.HealthFraction(ship);
         if (health >= h.LastHealth) return;
         S(run).HireShipsLost += h.LastHealth - health;
         h.LastHealth = health;
@@ -217,7 +217,7 @@ static class DiplomacyTick
             if (s.Leaving.Any(l => l.Ship == hunter.UniqueID)) continue;
             // Spec 572: a beaten hunter may offer its surrender, once.
             string yield = DiplomacyState.Key(hunter.UniqueID, "yield");
-            if (!s.Rolled.Contains(yield) && HunterOrders.HealthFraction(hunter) < t.HunterYieldHealth)
+            if (!s.Rolled.Contains(yield) && ShipOrders.HealthFraction(hunter) < t.HunterYieldHealth)
             {
                 s.Rolled.Add(yield);
                 if (Roll(hunter, 0x5949_454CUL) < t.HunterYieldChance)

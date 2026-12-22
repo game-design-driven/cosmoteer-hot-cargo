@@ -62,7 +62,7 @@ static class Troublemaker
                 Log.Info($"friendly: troublemaker {tm.Name} is gone before a station visit (dead or left)");
                 continue;
             }
-            var station = sim.Ships.Where(s => s.HasTag(StationTag) && !s.IsJunk && HunterOrders.EdgeDistance(s, home) <= t.TroublemakerStationDistance)
+            var station = sim.Ships.Where(s => s.HasTag(StationTag) && !s.IsJunk && ShipOrders.EdgeDistance(s, home) <= t.TroublemakerStationDistance)
                 .OrderBy(s => s.UniqueID).FirstOrDefault();
             if (station is null) continue;
             S(run).Troublemakers.Remove(tm);

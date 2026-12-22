@@ -7,7 +7,6 @@ using Halfling.PortableHashing;
 using Halfling.Serialization;
 using Halfling.Timing;
 using HotCargo.Core;
-using HotCargo.Hunters;
 
 namespace HotCargo.Tactics;
 
@@ -53,16 +52,16 @@ internal sealed class BaitStrategy(BaitStrategyRules rules) : AIStrategyModule
         if (!isBait || active is not { } t || target is null)
         {
             Phase = BaitPhase.Approach;
-            _phaseStart = HunterOrders.Sim(ship).LogicalTime;
+            _phaseStart = ShipOrders.Sim(ship).LogicalTime;
             return false;
         }
-        double phaseSeconds = (HunterOrders.Sim(ship).LogicalTime - _phaseStart).Seconds;
-        float edge = HunterOrders.EdgeDistance(ship, target);
+        double phaseSeconds = (ShipOrders.Sim(ship).LogicalTime - _phaseStart).Seconds;
+        float edge = ShipOrders.EdgeDistance(ship, target);
         var next = TacticsModel.NextBaitPhase(Phase, phaseSeconds, edge, t.BaitCloseDistance, t.BaitApproachSeconds, t.BaitPullBackSeconds);
         if (next != Phase)
         {
             Phase = next;
-            _phaseStart = HunterOrders.Sim(ship).LogicalTime;
+            _phaseStart = ShipOrders.Sim(ship).LogicalTime;
             TacticsLog.Event(ship, Tactic.Bait, next == BaitPhase.Approach ? "approach" : $"pull back at {edge:0}");
         }
         if (Phase == BaitPhase.Approach)

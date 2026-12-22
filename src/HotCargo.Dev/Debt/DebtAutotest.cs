@@ -200,7 +200,7 @@ internal static class DebtAutotest
             var me = Autotest.ActingShip(Sim()) ?? throw new InvalidOperationException("no acting ship");
             var target = Sim().Ships.Where(sh => DebtHelp.IsEnemyOfPlayers(Sim(), sh)).MinBy(sh => sh.DetWorldCenter.DistanceSquaredTo(me.DetWorldCenter))
                 ?? throw new InvalidOperationException("no enemy of the players");
-            Hunters.HunterOrders.Attack(me, target);
+            ShipOrders.Attack(me, target);
         };
         Autotest.Commands["debt_help_engage"] = _ =>
         {
@@ -213,7 +213,7 @@ internal static class DebtAutotest
                     ?? throw new InvalidOperationException("no enemy of the players");
                 float radius = helper.DetWorldBoundingCircle.Radius;
                 Autotest.Teleport(helper, Autotest.ClearSpotNear(sim, target.DetWorldCenter, target.DetWorldBoundingCircle.Radius + radius + 100f, radius, avoidHumanShips: true));
-                Hunters.HunterOrders.Attack(helper, target);
+                ShipOrders.Attack(helper, target);
             }
         };
         Autotest.Commands["debt_mark_rep"] = _ =>

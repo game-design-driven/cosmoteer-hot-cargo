@@ -4,7 +4,6 @@ using Cosmoteer.Data;
 using Cosmoteer.Game.Multiplayer;
 using Cosmoteer.Ships.Crew.Jobs;
 using Cosmoteer.Ships.Parts.Resources;
-using HotCargo.Ai;
 using Cosmoteer.Resources;
 using Cosmoteer.Ships;
 using Cosmoteer.Ships.Commands;
@@ -18,8 +17,6 @@ using Halfling;
 using Halfling.Geometry;
 using Halfling.Timing;
 using HotCargo.Core;
-using HotCargo.Hunters;
-using HotCargo.Tech;
 
 using V = HotCargo.ShipAi.Value;
 
@@ -34,6 +31,9 @@ internal static class ShipAiController
 {
     /// <summary>Limit: the battery resource is found by its vanilla ID, because no rule names it. Revisit if a game update renames it.</summary>
     static readonly ID<ResourceRules> Battery = new("battery");
+
+    /// <summary>Spec 413: tech, hunters and heat. Null when Hot Cargo gives none: those facts are then false and those values have no number.</summary>
+    static IRunFacts? Facts => ToolkitHooks.Facts;
 
     /// <summary>Evaluations since start. For autotests; not sim state.</summary>
     internal static int Evaluations; // static-state: autotest diagnostic counter
@@ -64,7 +64,7 @@ internal static class ShipAiController
     internal static void Set(Ship ship, string text, bool auto, string cargo, bool recall, SimRoot sim)
     {
         var rows = ShipAiModel.Decode(text);
-        if (Run.Current is { } run && ShipAiModel.StageError(rows, run.T.Heat.Stages.Length) is { } error) throw new FormatException(error);
+        if (Run.Current is not null && Facts is { } facts && ShipAiModel.StageError(rows, facts.HeatStages) is { } error) throw new FormatException(error);
         var settings = Autonomy.Cargo.Decode(cargo);
         if (ShipAiModel.DesignError(rows, slot => settings.Design(slot) is not null) is { } designError) throw new FormatException(designError);
         if (ShipAiModel.ResourceError(rows, Autonomy.Cargo.IsCargoResource) is { } resourceError) throw new FormatException(resourceError);
@@ -107,7 +107,7 @@ internal static class ShipAiController
         t.Waiting = false;
         var rows = t.Rows;
         var view = new View(run, ship, t);
-        var d = ShipAiModel.Evaluate(rows, view, view.CanRun, t.Memory, HunterOrders.Sim(ship).LogicalTime.Seconds,
+        var d = ShipAiModel.Evaluate(rows, view, view.CanRun, t.Memory, ShipOrders.Sim(ship).LogicalTime.Seconds,
             new Hysteresis(tun.HysteresisMargin, tun.MinHoldSeconds));
         Ship? target = d.TargetRow >= 0 ? view.TargetFor(rows[d.TargetRow]) : null;
         // Spec 1064: "return to me" replaces the move rows.
@@ -231,7 +231,7 @@ internal static class ShipAiController
                 return null;
             case null or Act.Kite or Act.CloseIn when target is not null:
                 var ac = Attack(ship, t, target, fresh);
-                if (move == Act.Kite && HunterOrders.MaxWeaponRange(ship, onlyActive: true) is var range and > 0f)
+                if (move == Act.Kite && ShipOrders.MaxWeaponRange(ship, onlyActive: true) is var range and > 0f)
                 {
                     // Same sight cap as the vanilla attack tactics, so the target stays in sight.
                     float sightCap = ship.Sensors.SightRadius - ship.WorldBoundingRadius * 2f - ac.TargetRadius;
@@ -328,7 +328,7 @@ internal static class ShipAiController
             && (Current(ship, t) is not MoveCommand { Location: { } at, Rotation: { } rot }
                 || at.DistanceTo(work.Spot) > tun.MineDistance * 0.25f || (float)rot.AngularDistanceTo(work.Rotation) > 10f * MathF.PI / 180f))
             Issue(ship, t, new MoveCommand(ship, ship.Commands.AllocGlobalCommandID(), work.Spot, work.Rotation, CollisionAvoidanceFlags.All, isTentative: false));
-        if (HunterOrders.EdgeDistance(ship, target) <= tun.MineDistance * 3f) Autonomy.AutonomyWorld.OrderSalvage(ship, target, mine, tun.SalvageJobs);
+        if (ShipOrders.EdgeDistance(ship, target) <= tun.MineDistance * 3f) Autonomy.AutonomyWorld.OrderSalvage(ship, target, mine, tun.SalvageJobs);
     }
 
     /// <summary>Spec 1073, 1074, 1067: the trade row runs at once each AI tick.</summary>
@@ -372,7 +372,7 @@ internal static class ShipAiController
     static void PickUp(Ship ship, Nugget n)
     {
         int left = n.Quantity - ship.Resources.GetAnticipatedPickUp(n, MPValueType.Confirmed);
-        int room = TechRoom(ship);
+        int room = Room(ship, n.ResourceType);
         while (left > 0 && room > 0)
         {
             var sink = ship.Resources.GetBestReceivingSink(n, left, MPValueType.Confirmed, out int capacity);
@@ -386,7 +386,7 @@ internal static class ShipAiController
         }
     }
 
-    static int TechRoom(Ship ship) => ship.Resources.GetRemainingCapacity(Vaults.TechId, includeUntypedStorages: true, includeStored: true,
+    static int Room(Ship ship, ID<ResourceRules> type) => ship.Resources.GetRemainingCapacity(type, includeUntypedStorages: true, includeStored: true,
         includeCarried: true, includeOffShipCarried: false, includeAnticipatedDeliveries: true);
 
     /// <summary>The tactics' own command if it is still in the queue. The game removes a command when it ends or turns invalid.</summary>
@@ -447,7 +447,7 @@ internal static class ShipAiController
     static void KeepSpacing(Ship ship, ShipTactics t, View view, int spacing)
     {
         var ally = view.NearestAllyShip ?? throw new InvalidOperationException("KeepSpacing ran without an ally");
-        float gap = HunterOrders.EdgeDistance(ship, ally);
+        float gap = ShipOrders.EdgeDistance(ship, ally);
         var (x, y) = FormationModel.SpacingTarget(ship.DetWorldCenter.X, ship.DetWorldCenter.Y, ally.DetWorldCenter.X, ally.DetWorldCenter.Y,
             gap, spacing, SpacingMargin);
         MoveTo(ship, t, new Vector2(x, y), SpacingMargin * 0.5f);
@@ -465,7 +465,7 @@ internal static class ShipAiController
     /// <summary>Runs from the nearest enemy until it is distance away, edge to edge, then stops. Player crews repair on their own.</summary>
     static void RunFrom(Ship ship, ShipTactics t, View view, float distance)
     {
-        if (view.NearestEnemy is not { } threat || HunterOrders.EdgeDistance(ship, threat) >= distance)
+        if (view.NearestEnemy is not { } threat || ShipOrders.EdgeDistance(ship, threat) >= distance)
         {
             Stop(ship, t);
             return;
@@ -632,7 +632,7 @@ internal static class ShipAiController
     internal static HashSet<PartKind> KindsOf(PartRules rules) => Kinds.GetOrAdd(rules, r =>
     {
         var set = new HashSet<PartKind>();
-        if (r.ID == Vaults.VaultId) set.Add(PartKind.Vault);
+        if (Facts?.IsVault(r) == true) set.Add(PartKind.Vault);
         AddKinds(r.Components, set);
         return set;
     });
@@ -662,7 +662,7 @@ internal static class ShipAiController
         var set = new HashSet<ID<ResourceRules>>(SimQueries.WatchedSupplies(rules));
         set.Remove(Battery);
         set.Remove(GameApp.Rules.FtlFuelResource);
-        set.Remove(Vaults.TechId);
+        if (Facts is { } facts) set.Remove(facts.TechId);
         (_ammoRules, _ammoFor) = (rules, set);
         return set;
     }
@@ -680,7 +680,7 @@ internal static class ShipAiController
 
     static Ship? AttackTarget(Ship s) => (s.Commands.CurConfirmedCommand as IAttackCommand)?.Target;
 
-    static bool HasVault(Ship s) => Vaults.VaultParts(s).Any();
+    static bool HasVault(Ship s) => Facts?.VaultParts(s).Any() == true;
 
     /// <summary>
     /// Spec 1083: the share of the hull that stands: each part's cost times its health fraction, over the cost of the parts and of the
@@ -720,11 +720,11 @@ internal static class ShipAiController
             _self = self;
             _tactics = t;
             Cargo = t.Cargo;
-            var sim = HunterOrders.Sim(self);
-            for (int i = 0; i < sim.Nuggets.Count; i++)
+            var sim = ShipOrders.Sim(self);
+            for (int i = 0; Facts is { } facts && i < sim.Nuggets.Count; i++)
             {
                 var n = sim.Nuggets[i];
-                if (n.ResourceType == Vaults.TechId && n.IsWithinSightOfTeam(self.Metadata.Team)) Crates.Add(n);
+                if (n.ResourceType == facts.TechId && n.IsWithinSightOfTeam(self.Metadata.Team)) Crates.Add(n);
             }
             var ships = sim.Ships;
             for (int i = 0; i < ships.Count; i++)
@@ -740,7 +740,7 @@ internal static class ShipAiController
             }
         }
 
-        float Distance(Ship other) => HunterOrders.EdgeDistance(_self, other);
+        float Distance(Ship other) => ShipOrders.EdgeDistance(_self, other);
 
         Ship? _anchor;
 
@@ -752,7 +752,7 @@ internal static class ShipAiController
 
         /// <summary>Spec 401, 402: an ally (not this ship) within AllyHelpRadius of the anchor, edge to edge.</summary>
         bool HelpsAlly(Ship ally) =>
-            ally != _self && Allies.Contains(ally) && (ally == Anchor || HunterOrders.EdgeDistance(Anchor, ally) <= _run.T.ShipAi.AllyHelpRadius);
+            ally != _self && Allies.Contains(ally) && (ally == Anchor || ShipOrders.EdgeDistance(Anchor, ally) <= _run.T.ShipAi.AllyHelpRadius);
 
         public Ship? NearestEnemy => _enemies.MinBy(Distance);
 
@@ -762,11 +762,11 @@ internal static class ShipAiController
 
         public Nugget? NearestCrate => Crates.MinBy(CrateDistance);
 
-        /// <summary>Spec 413: an enemy on radar that holds tech it took from a crate (Tech.HunterHeld).</summary>
-        bool HoldsTech(Ship enemy) => _run.State.Tech.HunterHeld.Any(h => h.Ship == enemy.UniqueID && h.Units > 0);
+        /// <summary>Spec 413: an enemy on radar that holds tech it took from a crate.</summary>
+        static bool HoldsTech(Ship enemy) => Facts?.HoldsTech(enemy) == true;
 
-        /// <summary>Spec 413: an enemy on radar whose call for help runs (Ai.CallStrategy).</summary>
-        static bool Calls(Ship enemy) => enemy.AI?.GetStrategyModule<CallStrategy>() is { Calling: true };
+        /// <summary>Spec 413: an enemy on radar whose call for help runs.</summary>
+        static bool Calls(Ship enemy) => Facts?.CallsForHelp(enemy) == true;
 
         public Ship? Caller => _enemies.Where(Calls).MinBy(Distance);
 
@@ -816,10 +816,10 @@ internal static class ShipAiController
             Cond.TargetedByEnemy => _attackers.Any(a => AttackTarget(a) == _self),
             Cond.AllyUnderAttack => _attackers.Any(a => AttackTarget(a) is { } v && HelpsAlly(v)),
             Cond.EnemyClassNear => _enemies.Any(e => ClassOf(e) == (ShipClass)param),
-            Cond.CarryingTech => _self.Resources.GetResourceTotal(Vaults.TechId) > 0,
-            Cond.VaultDamaged => Fact(Cond.PartLost, (int)PartKind.Vault) || Vaults.VaultParts(_self).Any(p => p.Health < p.Rules.MaxHealth),
-            Cond.HuntersInSystem => HunterSpawner.Hunters(HunterOrders.Sim(_self)).Any(),
-            Cond.LossTimerRunning => LossTimer.IsRunning(_run),
+            Cond.CarryingTech => Facts is { } facts && _self.Resources.GetResourceTotal(facts.TechId) > 0,
+            Cond.VaultDamaged => Fact(Cond.PartLost, (int)PartKind.Vault) || Facts?.VaultParts(_self).Any(p => p.Health < p.Rules.MaxHealth) == true,
+            Cond.HuntersInSystem => Facts?.HuntersInSystem(ShipOrders.Sim(_self)) == true,
+            Cond.LossTimerRunning => Facts?.LossTimerRunning == true,
             Cond.EnemyHoldsTech => _enemies.Any(HoldsTech),
             Cond.EnemyCalling => Caller is not null,
             Cond.CargoToSell => HotCargo.Autonomy.AutonomyWorld.HasCargoToSell(_self, Cargo),
@@ -843,7 +843,7 @@ internal static class ShipAiController
             double? P(float? fraction) => fraction is { } f ? f * 100.0 : null;
             return o.Value switch
             {
-                V.Health => P(HunterOrders.HealthFraction(_self)),
+                V.Health => P(ShipOrders.HealthFraction(_self)),
                 V.Shields => P(ShieldFraction()),
                 V.Ammo => P(Fraction(_self, AmmoIds(_self.Rules))),
                 V.Battery => P(Fraction(_self, [Battery])),
@@ -853,15 +853,15 @@ internal static class ShipAiController
                 V.Enemies => _enemies.Count,
                 V.NearestAlly => Far(NearestAlly is { } ally ? Distance(ally) : null),
                 V.NearestFleet => Far(NearestCrewed is { } home ? Distance(home) : null),
-                V.FleetSize => HunterOrders.Sim(_self).Ships.HumanPlayerShips.Count(s => !s.IsJunk && s.Metadata.PlayerIndex == _self.Metadata.PlayerIndex),
+                V.FleetSize => ShipOrders.Sim(_self).Ships.HumanPlayerShips.Count(s => !s.IsJunk && s.Metadata.PlayerIndex == _self.Metadata.PlayerIndex),
                 V.NearestLoot => Far(NearestLoot is { } loot ? LootDistance(loot) : null),
                 V.NearestStation => Far(Station(StationPick.Nearest) is { } st ? EdgeTo(st.Center, st.Radius) : null),
                 V.NearestAsteroid => Far(Asteroid is { } rock ? EdgeTo(rock.Center, rock.Radius) : null),
                 V.NearestWreck => Far(Wreck is { } wreck ? Distance(wreck) : null),
                 V.NearestCrate => Far(NearestCrate is { } crate ? CrateDistance(crate) : null),
-                V.HeatStage => _run.State.StagesStarted,
-                V.StrikeIn => _run.SecondsToStrikeWave,
-                V.Money => HunterOrders.Sim(_self).RequireGame().GetPlayerState(_self.Metadata.PlayerIndex, deterministic: true).Money,
+                V.HeatStage => Facts?.HeatStage,
+                V.StrikeIn => Facts?.SecondsToStrikeWave,
+                V.Money => ShipOrders.Sim(_self).RequireGame().GetPlayerState(_self.Metadata.PlayerIndex, deterministic: true).Money,
                 V.Resource => _self.Resources.GetResourceTotal(new Cosmoteer.Data.ID<ResourceRules>(o.Resource)),
                 V.Cost => Design(o.Slot)?.Cost.GetValueOrDefault(o.Resource),
                 V.RefitCost => Design(o.Slot) is { } info ? HotCargo.Autonomy.Build.RefitCost(_self, info).GetValueOrDefault(o.Resource) : null,
@@ -977,7 +977,7 @@ internal static class ShipAiController
                 Act.RetreatToAlly => NearestAlly is not null,
                 Act.FollowLeader => Leader is not null,
                 Act.Guard => GuardTarget((GuardWho)row.ActParam) is not null,
-                Act.CollectTech => Crates.Count > 0 && TechRoom(_self) > 0,
+                Act.CollectTech => Crates.Count > 0 && Room(_self, Crates[0].ResourceType) > 0,
                 Act.CollectLoot => Loot.Count > 0 && CargoRoom,
                 Act.GoToStation => Station((StationPick)row.ActParam) is not null,
                 Act.Mine => Asteroid is not null && CargoRoom,
@@ -1016,7 +1016,7 @@ internal static class ShipAiController
             Ship? pick = act switch
             {
                 Act.TargetNearest => enemies.MinBy(Distance),
-                Act.TargetWeakest => enemies.OrderBy(HunterOrders.HealthFraction).ThenBy(Distance).FirstOrDefault(),
+                Act.TargetWeakest => enemies.OrderBy(ShipOrders.HealthFraction).ThenBy(Distance).FirstOrDefault(),
                 Act.TargetStrongest => enemies.OrderByDescending(e => e.BaseBlueprintCost).ThenBy(Distance).FirstOrDefault(),
                 Act.TargetAllyAttacker => enemies.Where(e => AttackTarget(e) is { } v && HelpsAlly(v)).MinBy(Distance),
                 Act.TargetVaultAttacker => enemies.Where(e => AttackTarget(e) is { } v && (v == _self || HelpsAlly(v)) && HasVault(v)).MinBy(Distance),
@@ -1033,7 +1033,7 @@ internal static class ShipAiController
         {
             GuardWho.Flagship => Leader,
             GuardWho.VaultShip => Allies.Where(HasVault).MinBy(Distance),
-            GuardWho.WeakestAlly => Allies.OrderBy(HunterOrders.HealthFraction).ThenBy(Distance).FirstOrDefault(),
+            GuardWho.WeakestAlly => Allies.OrderBy(ShipOrders.HealthFraction).ThenBy(Distance).FirstOrDefault(),
             _ => throw new ArgumentOutOfRangeException(nameof(who), who, null),
         };
 

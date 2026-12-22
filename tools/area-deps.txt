@@ -5,10 +5,7 @@ Ai Diplomacy
 Ai Hunters
 Ai ShipAi
 Ai Tactics
-Autonomy Factions
-Autonomy Hunters
 Autonomy ShipAi
-Autonomy Tech
 Balance Journey
 Chains Ai
 Chains Contracts
@@ -28,7 +25,6 @@ Debris Tech
 Debt Diplomacy
 Debt Events
 Debt Factions
-Debt Hunters
 Debt Missions
 Debt Onboarding
 Debt Pursuit
@@ -78,7 +74,6 @@ Journey Tech
 Missions Ai
 Missions Autonomy
 Missions Contracts
-Missions Hunters
 Missions Pursuit
 Missions Scaling
 Missions SharedChoice
@@ -118,16 +113,12 @@ Settle Missions  # spec 2702: the escort and hold-out steps are guard steps
 Settle Onboarding  # run log lines
 Settle Telemetry  # mission.left, mission.left_news, mission.late_pay
 SharedChoice Tactics
-ShipAi Ai
 ShipAi Autonomy
-ShipAi Hunters
-ShipAi Tech
 Storyteller Scaling
 Storyteller Telemetry
 Tactics Ai
 Tactics Autonomy
 Tactics Diplomacy
-Tactics Hunters
 Tactics Scavenge
 Tactics SharedChoice
 Tech Hunters
@@ -167,14 +158,12 @@ Ux SharedChoice
 Ux Tech
 Ux Weld
 Weld Cut
-Weld Events
 Content Missions  # spec 2697 batch 1: the offer, accept and marker helpers of MissionArea; they move to Content as the missions move (batch 11)
 Content Telemetry  # spec 2674: content.step, content.roll, content.spawn, content.order and content.end for every content mission
 Telemetry Content  # spec 2674: the event content.loaded reads the content load summary
 Content Events  # spec 2610: the binding builds the EventRules of content pages; the page API names the event enums; spec 2678: a loot hull is a hulk; spec 2501: the Remember effect records a memory
 Content Contracts  # spec 2628: the binding builds the contract terms of chain stages
 Content Chains  # spec 2628: the binding builds the ChainRules of content chains; the chain API names the stage enums
-Content Hunters  # spec 2433: the Hull token reads HunterOrders.HealthFraction, the hull share that the AI and diplomacy use
 Content Tech  # spec 133: RecoverRun puts a mission part on a hull with Tech.StartingVault.PlaceOutside (the edge was Missions Tech)
 Events Content  # review D3: the rescue beacon uses the arrival rule of Content/Escorts (ShipDelivery); spec 1102: the comms pages find the open content hand-overs (HandOverRun)
 Missions Content  # review D3: the escort and Hold Out objectives and the hc_guard commands use the guard, meeting and move helpers of Content/Escorts; the edge goes when they move (batches 6, 9, 11)

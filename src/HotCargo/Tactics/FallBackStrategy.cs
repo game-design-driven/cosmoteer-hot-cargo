@@ -11,7 +11,6 @@ using Halfling.PortableHashing;
 using Halfling.Serialization;
 using Halfling.Timing;
 using HotCargo.Core;
-using HotCargo.Hunters;
 
 namespace HotCargo.Tactics;
 
@@ -98,8 +97,8 @@ internal sealed class FallBackStrategy : AIStrategyModule
             _active = false;
             return false;
         }
-        Time now = HunterOrders.Sim(ship).LogicalTime;
-        float health = HunterOrders.HealthFraction(ship);
+        Time now = ShipOrders.Sim(ship).LogicalTime;
+        float health = ShipOrders.HealthFraction(ship);
         bool wasActive = _active;
         float limit = RepairModel.TimeLimit((RepairPlan)_plan, t.FallBackMaxSeconds, t.FallBackTripSeconds);
         _active = TacticsModel.FallBackActive(_active, health, t.FallBackHealthFraction, t.FallBackRecoverFraction,
@@ -177,7 +176,7 @@ internal sealed class FallBackStrategy : AIStrategyModule
     /// <summary>Spec 47: fly FallBackDistance away from the nearest enemy, then repair with what the ship has.</summary>
     bool Away(Ship ship, ShipAI ai, Ship? threat, TacticsTunables t)
     {
-        if (threat is null || HunterOrders.EdgeDistance(ship, threat) >= t.FallBackDistance) return RepairHere(ship, ai, t);
+        if (threat is null || ShipOrders.EdgeDistance(ship, threat) >= t.FallBackDistance) return RepairHere(ship, ai, t);
         Vector2 away = Vector2.FromAngle(threat.DetWorldCenter.DirectionTo(ship.DetWorldCenter));
         Ai.PersonalityStrategy.MoveGuarded(ship, threat.DetWorldCenter + away * (t.FallBackDistance * 1.25f + threat.WorldBoundingRadius), t.FallBackDistance * 0.25f, threat, t);
         return true;
@@ -209,7 +208,7 @@ internal sealed class FallBackStrategy : AIStrategyModule
         if (PoolMate(ship) is not { } mate) return Repick(ship, threat, t, "faction mate lost");
         // The ship stops at its docking spot, well inside the pool range: the vanilla repair stops its engines, and a ship that
         // stopped at the edge of the range coasts out of it.
-        if (!Resupply.InPoolRange(ship, mate) || HunterOrders.EdgeDistance(ship, mate) > t.FallBackDockGap * 1.5f)
+        if (!Resupply.InPoolRange(ship, mate) || ShipOrders.EdgeDistance(ship, mate) > t.FallBackDockGap * 1.5f)
         {
             Ai.PersonalityStrategy.MoveGuarded(ship, Resupply.Beside(ship, mate.DetWorldCenter, mate.WorldBoundingRadius, t.FallBackDockGap), t.FallBackDockGap * 0.5f, threat, t);
             return true;
@@ -235,7 +234,7 @@ internal sealed class FallBackStrategy : AIStrategyModule
 
     /// <summary>The faction mate of the pool plan while it is alive and still of the ship's faction, else null.</summary>
     Ship? PoolMate(Ship ship) =>
-        Plan == RepairPlan.Pool && HunterOrders.Sim(ship).Ships[_target] is { } mate && mate.IsLiveWith(ship) && ResourcePool.Pools(ship, mate) ? mate : null;
+        Plan == RepairPlan.Pool && ShipOrders.Sim(ship).Ships[_target] is { } mate && mate.IsLiveWith(ship) && ResourcePool.Pools(ship, mate) ? mate : null;
 
     /// <summary>True when the ship falls back to a faction mate and is within its pool range.</summary>
     public bool AtPoolMate(Ship ship) => PoolMate(ship) is { } mate && Resupply.InPoolRange(ship, mate);

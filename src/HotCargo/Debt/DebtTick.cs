@@ -252,7 +252,7 @@ static class DebtTick
             if (run.State.Debt.Of(c.Faction, c.Player) is null) { Leave(run, sim, c, ship); i--; continue; }
             // Spec 1407: it flies to the debtor's nearest ship until it is in comms range (a small ship's comms reach about 400).
             if (!c.Hailed && !(c.Hailed = HailDebtor(sim, ship, c.Player)) && NearestShipOf(sim, c.Player, ship.DetWorldCenter) is { } target)
-                Hunters.HunterOrders.MoveTo(ship, target.DetWorldCenter, 150f);
+                ShipOrders.MoveTo(ship, target.DetWorldCenter, 150f);
             if (now >= c.LeaveAt) { Leave(run, sim, c, ship); i--; }
         }
     }

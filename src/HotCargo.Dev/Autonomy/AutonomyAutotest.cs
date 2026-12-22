@@ -19,7 +19,6 @@ using Cosmoteer.Simulation.Stasis;
 using Halfling.Geometry;
 using HotCargo.Core;
 using HotCargo.Dev;
-using HotCargo.Hunters;
 using HotCargo.Tech;
 
 namespace HotCargo.Autonomy;
@@ -200,7 +199,7 @@ internal static class AutonomyAutotest
         Autotest.Fields["auto_station_dist"] = () => (int)(AutonomyWorld.PickStation(TestShip(), ShipAi.StationPick.Nearest, CargoSettings.Default) is { } s
             ? Math.Max(0f, AutonomyWorld.EdgeDistance(TestShip(), s.Center) - s.Radius) : -1f);
         Autotest.Fields["auto_home_cargo"] = () => Home().Resources.GetResourceTotal(new ID<ResourceRules>("steel"));
-        Autotest.Fields["auto_home_dist"] = () => (int)HunterOrders.EdgeDistance(TestShip(), Home());
+        Autotest.Fields["auto_home_dist"] = () => (int)ShipOrders.EdgeDistance(TestShip(), Home());
         // auto_mark: remembers the money of the test ship's owner and the steel of the owner's first crewed ship, for auto_money_gain
         // and auto_home_gain. Both read the owner, not the local player, so a co-op client checks the host's autonomous ship correctly.
         // In co-op it runs in the sim ("mp auto_mark") some ticks after the line: wait for auto_marked == 1 before reading the gains.
@@ -252,7 +251,7 @@ internal static class AutonomyAutotest
             sim.Ships.Add(enemy);
             _enemy = enemy.UniqueID;
             Log.Info($"AUTOTEST auto_enemy id={enemy.UniqueID} player={hostile} enemies={home.IsEnemiesWith(enemy)} significant={enemy.IsSignificant} " +
-                     $"edge to home={HunterOrders.EdgeDistance(home, enemy):0}");
+                     $"edge to home={ShipOrders.EdgeDistance(home, enemy):0}");
         };
         Autotest.Commands["auto_enemy_remove"] = _ =>
         {
@@ -349,7 +348,7 @@ internal static class AutonomyAutotest
             var rock = sim.Ships[spawner.ReservedObjectID] ?? throw new InvalidOperationException($"{p[0]} did not spawn a live asteroid");
             if (p.Length == 3 && rock.Physics.Body is { } body) body.AngularVelocity = float.Parse(p[2], CultureInfo.InvariantCulture);
             _rock = rock.UniqueID;
-            Log.Info($"AUTOTEST auto_rock {p[0]} id={rock.UniqueID} parts={rock.Parts.Count} radius={rock.WorldBoundingRadius:0} edge={HunterOrders.EdgeDistance(TestShip(), rock):0}");
+            Log.Info($"AUTOTEST auto_rock {p[0]} id={rock.UniqueID} parts={rock.Parts.Count} radius={rock.WorldBoundingRadius:0} edge={ShipOrders.EdgeDistance(TestShip(), rock):0}");
         };
         // 1 when the asteroid that auto_rock made last is the nearest one with ore for the test ship (the one that Mine picks).
         Autotest.Fields["auto_rock_nearest"] = () => AutonomyWorld.NearestAsteroid(TestShip(), CargoSettings.Default)?.Id == _rock ? 1 : 0;

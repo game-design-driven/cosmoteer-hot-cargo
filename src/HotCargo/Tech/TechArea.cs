@@ -18,6 +18,7 @@ public static class TechArea
             require(t.Tech.BuyBackFactor >= 1, "Tech.BuyBackFactor must be 1 or more, or players can sell and buy back for profit");
         });
         Run.Hooks.CountFleetTech = Vaults.CountFleetTech;
+        ToolkitHooks.ExcludedCargo.Add(Vaults.TechId);
         Ui.Overlay.TechValue = static run => run.TechValue();
         Ui.HeatPanel.TechDisplay = TechPanel.Display;
         // Spec 2623: the content effect TechCrate.

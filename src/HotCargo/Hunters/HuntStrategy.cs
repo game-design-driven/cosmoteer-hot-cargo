@@ -45,8 +45,8 @@ internal sealed class HuntStrategy(HuntStrategyRules rules) : AIStrategyModule
         _target = FindTarget(ship);
         if (_target is null) return false;
         if (_target != previous) TacticsLog.Event(ship, TacticsLog.Hunt, $"target {_target.Metadata.PlainShipName} vault={CarriesVault(_target)}");
-        if (_target.IsWithinRadarOfTeam(ship.Metadata.Team)) HunterOrders.Attack(ship, _target);
-        else HunterOrders.MoveTo(ship, _target.DetWorldCenter, rules.ChaseMoveTolerance);
+        if (_target.IsWithinRadarOfTeam(ship.Metadata.Team)) ShipOrders.Attack(ship, _target);
+        else ShipOrders.MoveTo(ship, _target.DetWorldCenter, rules.ChaseMoveTolerance);
         return true;
     }
 
@@ -58,13 +58,13 @@ internal sealed class HuntStrategy(HuntStrategyRules rules) : AIStrategyModule
         var focus = Ai.AiGate.Active(Ai.Behavior.Focus, hunter: true);
         Ship? best = null;
         float bestScore = 0f;
-        foreach (var candidate in HunterOrders.Sim(ship).Ships.HumanPlayerSignificantShips)
+        foreach (var candidate in ShipOrders.Sim(ship).Ships.HumanPlayerSignificantShips)
         {
             if (!ship.IsEnemiesWith(candidate) || !candidate.CanBeAttackedBy(ship)) continue;
-            float score = 1f / Math.Max(HunterOrders.EdgeDistance(ship, candidate), 1f);
+            float score = 1f / Math.Max(ShipOrders.EdgeDistance(ship, candidate), 1f);
             if (CarriesVault(candidate)) score *= vaultFactor;
             // Spec 200: weakened player ships draw the hunters.
-            if (focus is not null) score *= Ai.AiModel.FocusFactor(HunterOrders.HealthFraction(candidate), focus.FocusWeakFactor);
+            if (focus is not null) score *= Ai.AiModel.FocusFactor(ShipOrders.HealthFraction(candidate), focus.FocusWeakFactor);
             if (candidate == _target) score *= rules.TargetSwitchThresholdFactor;
             if (score > bestScore) { best = candidate; bestScore = score; }
         }

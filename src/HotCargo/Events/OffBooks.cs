@@ -64,7 +64,7 @@ static class OffBooks
     internal static List<Ship> CorporateNear(Run run, SimRoot sim, Ship fence)
     {
         float r = T(run).OffBooksCorporateRadius;
-        return sim.Ships.Where(s => !s.IsJunk && s.IsSignificant && HunterOrders.EdgeDistance(s, fence) <= r
+        return sim.Ships.Where(s => !s.IsJunk && s.IsSignificant && ShipOrders.EdgeDistance(s, fence) <= r
                 && (s.HasTag(HunterSpawner.HunterTag) || Cosmoteer.PlayerIndexes.IsFactionMilitary(s.Metadata.PlayerIndex)
                     && Factions.FactionsArea.IsAlly(run, Situation.Faction(s))))
             .OrderBy(s => s.UniqueID).ToList();

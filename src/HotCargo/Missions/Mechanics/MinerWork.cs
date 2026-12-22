@@ -40,7 +40,7 @@ internal static class MinerWork
     /// the heat check runs for each rock too. A rock in stasis counts with its place only.
     /// </summary>
     internal static AsteroidRef? Rock(Ship ship, ID<ResourceRules> ore, Circle field) =>
-        AutonomyWorld.NearestAsteroid(ship, Mine(ore), Workable(Hunters.HunterOrders.Sim(ship), field));
+        AutonomyWorld.NearestAsteroid(ship, Mine(ore), Workable(ShipOrders.Sim(ship), field));
 
     /// <summary>Spec 1862: true for a rock whose center is in the field and that no sun's heat zone touches.</summary>
     internal static Func<AsteroidRef, bool> Workable(SimRoot sim, Circle field)

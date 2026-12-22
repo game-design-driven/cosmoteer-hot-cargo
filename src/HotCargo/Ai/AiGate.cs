@@ -79,11 +79,11 @@ public static class AiGate
     {
         Ship? best = null;
         float bestDistance = float.MaxValue;
-        foreach (var other in HunterOrders.Sim(ship).Ships)
+        foreach (var other in ShipOrders.Sim(ship).Ships)
         {
             if (other == ship || !other.IsSignificant || other.IsJunk || !ship.IsEnemiesWith(other)) continue;
             if (!other.IsWithinRadarOfTeam(ship.Metadata.Team)) continue;
-            float d = HunterOrders.EdgeDistance(ship, other);
+            float d = ShipOrders.EdgeDistance(ship, other);
             if (d < bestDistance) { best = other; bestDistance = d; }
         }
         return best;
@@ -94,10 +94,10 @@ public static class AiGate
     {
         Ship? best = null;
         float bestDistance = float.MaxValue;
-        foreach (var human in HunterOrders.Sim(ship).Ships.HumanPlayerSignificantShips)
+        foreach (var human in ShipOrders.Sim(ship).Ships.HumanPlayerSignificantShips)
         {
             if (!ship.IsEnemiesWith(human) || !human.IsWithinRadarOfTeam(ship.Metadata.Team)) continue;
-            float d = HunterOrders.EdgeDistance(ship, human);
+            float d = ShipOrders.EdgeDistance(ship, human);
             if (d < bestDistance) { best = human; bestDistance = d; }
         }
         return best;
@@ -112,7 +112,7 @@ public static class AiGate
         if (Run.Current is not { } run) return false;
         foreach (int human in run.Game.HumanPlayersIndexes)
             if (ship.IsWithinSightOfPlayer(human)) return true;
-        foreach (var human in HunterOrders.Sim(ship).Ships.HumanPlayerSignificantShips)
+        foreach (var human in ShipOrders.Sim(ship).Ships.HumanPlayerSignificantShips)
             if (ship.IsEnemiesWith(human)
                 && human.DetWorldCenter.DistanceTo(ship.DetWorldCenter) <= human.Sensors.SightRadius + ship.WorldBoundingRadius + t.CallSightMargin)
                 return true;
@@ -122,7 +122,7 @@ public static class AiGate
     /// <summary>Significant AI ships on the same team, without the ship itself. Same team = same faction, or the same hunter or pirate group.</summary>
     public static IEnumerable<Ship> Allies(Ship ship)
     {
-        foreach (var other in HunterOrders.Sim(ship).Ships)
+        foreach (var other in ShipOrders.Sim(ship).Ships)
             if (other != ship && other.AI is not null && other.IsSignificant && !other.IsJunk && ship.IsAlliesWith(other))
                 yield return other;
     }

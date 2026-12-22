@@ -31,7 +31,7 @@ static class StationAttackAutotest
     {
         var run = R();
         var reach = DebrisArea.TractorReach(Sim(), run.T.Debris.TractorMargin);
-        return Sim().Ships.Where(x => DebrisArea.Unclaimed(run, x, reach) && Hunters.HunterOrders.EdgeDistance(x, station) <= run.T.Events.StationRebuildRadius).ToList();
+        return Sim().Ships.Where(x => DebrisArea.Unclaimed(run, x, reach) && ShipOrders.EdgeDistance(x, station) <= run.T.Events.StationRebuildRadius).ToList();
     }
 
     static int DebrisParts(Ship station) => DebrisPieces(station).Sum(x => x.Parts.Count);
@@ -106,7 +106,7 @@ static class StationAttackAutotest
             var station = Station();
             var raiders = A().Raiders.ToHashSet();
             var others = Sim().Ships.Where(x => x != station && !x.IsHumanPlayerShip && !x.IsJunk && !x.Rules.IsAsteroid && !raiders.Contains(x.UniqueID)
-                && x.SpecialComponents.Count == 0 && Hunters.HunterOrders.EdgeDistance(x, station) <= 3000f).ToList();
+                && x.SpecialComponents.Count == 0 && ShipOrders.EdgeDistance(x, station) <= 3000f).ToList();
             foreach (var x in others) Sim().Ships.Remove(x, dispose: true, handleLostShip: false);
             Log.Info($"AUTOTEST removed {others.Count} AI ships near the station");
         };

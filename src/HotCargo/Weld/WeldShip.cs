@@ -13,6 +13,9 @@ namespace HotCargo.Weld;
 /// <summary>The weld rules (<see cref="WeldModel"/>) applied to game ships: targets, places, the pull and the merge.</summary>
 internal static class WeldShip
 {
+    /// <summary>The vanilla label of abandoned civilian ships (sysgen_misc_discoverables.rules).</summary>
+    const string AbandonedLabel = "abandoned";
+
     /// <summary>
     /// Spec 2481, 2482: whether <paramref name="target"/> is a target for the ship of <paramref name="playerIndex"/>, or why not: within
     /// range, an own ship or a derelict, only parts of the ship's part set, and named by no contract, the relic or an abandoned-ship
@@ -24,7 +27,7 @@ internal static class WeldShip
         if (target.Rules.IsAsteroid || target.Parts.Any(p => !ship.Rules.PartsByID.ContainsKey(p.Rules.ID))) return WeldTargetVerdict.OtherParts;
         bool own = target.IsHumanPlayerShip && target.Commands.IsCommandableBy(playerIndex);
         if (!own && !target.IsJunk) return WeldTargetVerdict.NotYours;
-        if (target.HasTag(Events.Abandoned.RelicTag) || target.HasLabel(Events.Abandoned.Label) || run.Mode.Missions.Any(m => m.IsShipAssociated(target)))
+        if (ToolkitHooks.ProtectedShips.Any(p => p(target)) || target.HasLabel(AbandonedLabel) || run.Mode.Missions.Any(m => m.IsShipAssociated(target)))
             return WeldTargetVerdict.Mission;
         if (ship.DetWorldBoundingCircle.DistanceTo(target.DetWorldBoundingCircle) > run.T.Weld.Range) return WeldTargetVerdict.TooFar;
         return WeldTargetVerdict.Ok;

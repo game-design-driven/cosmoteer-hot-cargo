@@ -40,7 +40,7 @@ static class AllyPeaceAutotest
             var player = Tech.TechAutotest.PlayerShip();
             var hunter = HunterSpawner.Hunters(Autotest.RequireRun().Game.Sim).MinBy(h => h.DetWorldCenter.DistanceTo(player.DetWorldCenter))
                          ?? throw new InvalidOperationException("no hunter to attack");
-            HunterOrders.Attack(player, hunter);
+            ShipOrders.Attack(player, hunter);
             Log.Info($"AUTOTEST factions peace: {player.Metadata.PlainShipName} attacks {hunter.Metadata.PlainShipName}");
         };
         // fa_peace_shield <seconds>: single player. Every hunter takes no damage for this time (vanilla AddInvincibleShip). Weapons and AI
