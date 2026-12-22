@@ -111,13 +111,13 @@ To see more events fast, put `Events { ArrivalEventChance = 1  StationEventChanc
 3. Read the costs on the buttons, for example "(-5,000 credits)". Are they clear? Is the blue "[Sensor Array]" tag readable, and is the grey reason ("Needs a Sensor Array") readable on a disabled button?
 4. After a choice, read the result lines (money, heat, crew, resources). Do the colors match the vanilla mission reward lines? Is "Heat -20" in green and "Heat +15" in red?
 5. Fly to a "?" signal POI. Does the event open when you arrive, and does the "?" go away? Is 900 too close or too far?
-6. Fly to a trade station in a new system. Does a station event (The Fence, Smugglers' Den, The Informant) feel like it belongs to that station?
+6. Fly to a trade station in a new system. Does a station event (A Clean Record, Smugglers' Den, The Informant) feel like it belongs to that station?
 7. Jump to a new system. Does the Arrival event come at a good moment (about 6 seconds after arrival), or does it interrupt a fight?
 8. Text tone: are the texts short enough to read at a glance? Do they sound like one game, like FTL? Note any line that is too long or unclear.
 9. Balance: is a typical event worth less than a vanilla mission, but enough to make the choice interesting? Are the costs at sector 1 affordable with the starting money (about 10,000 credits)?
 10. The Corporate Checkpoint scan catches every fleet with tech aboard, and the button says so. Does that read as fair, or is the choice useless?
-11. Story chains: take the clean transponder codes at the end of the Fence's Ledger, then meet a Corporate Checkpoint. Does the hidden option appear? Take the Defector aboard, then look for "Varga's Old Office" in sector 3 or later.
-12. Fights: "Freighter Under Fire" (4-minute limit), "The Magpies" and corporate patrols. Do the spawned ships appear at a fair distance? Is the siege winnable in time? Do the Magpies go for the vault?
+11. Story chains: take the clean transponder codes at the end of the Fence's Ledger, then meet a Corporate Checkpoint. Does the hidden option appear?
+12. Fights: "The Magpies" and corporate patrols. Do the spawned ships appear at a fair distance? Do the Magpies go for the vault?
 13. Multiplayer (co-op): both players see the window. One player chooses. Does the other player's window switch to the result? Does a second click on an old page do nothing?
 14. Frequency: over a full run, are there too many or too few events? Do two events ever come right after each other?
 
@@ -137,14 +137,13 @@ To see more events fast, put `Events { ArrivalEventChance = 1  StationEventChanc
 ## Events batch 2 (spec 79-86)
 
 1. Wanted Broadcast (heat 60+): do the "Bounty Hunter ..." ships read as local hunters, different from corporate hunters? Does their bounty mission appear in the log?
-2. The Magpies Return: pay Rook a crate in sector 2 or later, then go 2 more sectors. Does Rook come back? With Dr. Varga aboard, does the rigged-crate option show, and does the payoff feel earned?
-3. Refugee Convoy: do the reputation and fame lines read clearly in the result? Is selling the convoy tempting, given the heat drop?
-4. Pirate Toll Gate: compare the toll at low and high heat. Does the button cost make the twist clear ("the hotter you are, the more you pay")?
-5. The Buyer's Agent (1 to 2 sectors before the Buyer): is the advance tempting? After a deal, does the trade window at the Buyer show the lower price?
-6. Courier Job: look for "Courier Job" in a station's mission list. Is the contact easy to find (target area on the map)? Is 7 minutes too short or too long? Does it feel different from a vanilla delivery?
-7. Vault Coolant Leak (at most one per run): does an event with no free choice feel fair, or punishing? Is the choice between a crate, crew and money a real decision?
-8. Dead in Space: with a Tractor Beam Emitter, can you actually pull the freighter to the station? Is the distance fair (the nearest station at least 3,000 away can be much farther)? Does the map show the destination ring?
-9. Do the choice buttons show the gold key numbers from the UX area, with no second "1." in the text?
+2. Refugee Convoy: do the reputation and fame lines read clearly in the result? Is selling the convoy tempting, given the heat drop?
+3. Pirate Toll Gate: compare the toll at low and high heat. Does the button cost make the twist clear ("the hotter you are, the more you pay")?
+4. The Buyer's Agent (1 to 2 sectors before the Buyer): is the advance tempting? After a deal, does the trade window at the Buyer show the lower price?
+5. Courier Job: look for "Courier Job" in a station's mission list. Is the contact easy to find (target area on the map)? Is 7 minutes too short or too long? Does it feel different from a vanilla delivery?
+6. Vault Coolant Leak (at most one per run): does an event with no free choice feel fair, or punishing? Is the choice between a crate, crew and money a real decision?
+7. Dead in Space: with a Tractor Beam Emitter, can you actually pull the freighter to the station? Is the distance fair (the nearest station at least 3,000 away can be much farther)? Does the map show the destination ring?
+8. Do the choice buttons show the gold key numbers from the UX area, with no second "1." in the text?
 
 ## Co-op (two players)
 
@@ -176,7 +175,7 @@ Checks:
 
 ## Mechanics missions (spec 130-141, MISSIONS.md)
 
-The autotests cover offers, completion, failure, leave early, intensive scans and save and load. They do not fight for real, except the Claim Jumpers raiders that go for the barge. To see the missions fast, put `Mechanics { DroneSiegeChance = 1  PrototypeChance = 1  SunMiningChance = 1  TowChance = 1  CaptureChance = 1  SurveyChance = 1  MiningGuardChance = 1  ListeningPostChance = 1  MiningEscortChance = 1 }` in `tunables.rules`, then jump to a new system.
+The autotests cover offers, completion, failure, leave early, intensive scans and save and load. They do not fight for real, except the Claim Jumpers raiders that go for the barge. To see the missions fast, put `Mechanics { DroneSiegeChance = 1  PrototypeChance = 1  SunMiningChance = 1  TowChance = 1  CaptureChance = 1  SurveyChance = 1  MiningGuardChance = 1  ListeningPostChance = 1 }` in `tunables.rules`, then jump to a new system.
 
 1. Outpost Siege: build a platform with **Build New Ship** next to the post. It needs a reactor, a gun and a crew. Fly away. Does the clock keep running? Do the drones kill the platform too fast or too slowly? Are tier-1 to tier-3 drones "small" enough, or should drones be tier 1 only (`Siege { ShipTierMax = 1 }`)?
 2. Outpost Siege: without a platform, is five minutes of waiting too long, or fine? Does "No ship on station: the clock is stopped" make sense?

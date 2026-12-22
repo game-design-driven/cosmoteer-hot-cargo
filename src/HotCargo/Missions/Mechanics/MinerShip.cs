@@ -16,7 +16,7 @@ using PartAt = HotCargo.Core.ShipBuilder.PartAt;
 namespace HotCargo.Missions.Mechanics;
 
 /// <summary>
-/// Spec 1868, 1869: the Mining Escort miner, a civilian ore tender built from vanilla parts (<see cref="ShipBuilder"/>). A two-wide corridor
+/// Spec 1868, 1869: the Ore Tender, a civilian miner built from vanilla parts (<see cref="ShipBuilder"/>). A two-wide corridor
 /// spine runs from the nose to the tail, so the collector beam sits on the center line. Rotation 0 faces the nose (up, -y).
 /// </summary>
 internal static class MinerShip

@@ -601,20 +601,6 @@ Numbers of the mechanics missions (spec 130 to 139). Rules values (part health, 
 | `SurveyChance` | `0.5` | Next new system |  |
 | `MiningGuardChance` | `0.5` | Next new system |  |
 | `ListeningPostChance` | `0.5` | Next new system |  |
-| `MiningEscortChance` | `0.5` | Now | Spec 1867: chance that a system offers a Mining Escort. |
-| `MiningEscort.SpawnDistanceMin` | `500` | Now | The miner waits this far from the station center, in a random direction. |
-| `MiningEscort.SpawnDistanceMax` | `800` | Now | The miner waits this far from the station center, in a random direction. |
-| `MiningEscort.OreGoal` | `35` | Now | The most ore the miner must bring back. A smaller hold sets a smaller goal. About 70 s of hyperium mining without help (spec 1870). |
-| `MiningEscort.CollectRadius` | `1500` | Now | The miner orders loose ore of its type within this distance of its hull to be collected, also ore that players drop. |
-| `MiningEscort.StepSeconds` | `0.5` | Now | Game seconds between two work steps of the miner (move order, salvage and collect orders). |
-| `MiningEscort.WaveShares` | `[0.25, 0.65]` | Now | Shares of the goal at which a wave comes, one wave each. |
-| `MiningEscort.ShipsBase` | `1` | Now | Ships per wave = ShipsBase + ShipsPerTier × mission tier, rounded, capped so that live wave ships stay at MaxLiveShips or below. |
-| `MiningEscort.ShipsPerTier` | `0.15` | Now |  |
-| `MiningEscort.MaxLiveShips` | `5` | Now |  |
-| `MiningEscort.ShipTierBase` | `-1` | Now | Tier of each wave ship = ShipTierBase + ShipTierPerTier × mission tier, rounded, in 1..ShipTierMax. |
-| `MiningEscort.ShipTierPerTier` | `1` | Now |  |
-| `MiningEscort.ShipTierMax` | `99` | Now |  |
-| `MiningEscort.ShipTags` | `["combat"]` | Now | Built-in ship tags of the wave pool. |
 | `Siege.Seconds` | `300` | Now | Guarded seconds needed to complete the mission. |
 | `Siege.GuardRadius` | `1500` | Now | Distance from the target within which a human ship keeps the clock running. |
 | `Siege.WaveSeconds` | `35` | Now | Guarded seconds between waves. |

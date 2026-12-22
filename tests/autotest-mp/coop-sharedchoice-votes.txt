@@ -11,7 +11,7 @@ step sharedchoice.hover
 # Requirement 601. Both the hover and its removal must arrive.
 # Spec 600 and later. Presence: the client hovers choice 2. It reaches the host through the hover RPC, not through the sim.
 mp tech add 4
-mp event the_fence
+mp event clean_record
 waitfor ev_pending == 1 10
 on 1 hover 2
 waitfor sc_hovers >= 1 30
@@ -21,7 +21,7 @@ waitfor sc_hovers == 0 30
 
 step sharedchoice.unanimous
 # Requirements 603, 604, 606.
-# Both vote "Not today".
+# Both vote "Handle it yourself".
 mp sc_reset
 votemode on
 waitfor sc_votemode == 1 10
@@ -37,7 +37,7 @@ step sharedchoice.force
 # A pick in vote mode does nothing; the vote counts. Then the host forces the decision.
 mp sc_reset
 mp sc_set VoteTimeoutSeconds 0
-mp event the_fence
+mp event clean_record
 waitfor ev_pending == 1 10
 on 1 choose 2
 on 1 wait 3  # lint: verify pick in vote mode is ignored over 3s

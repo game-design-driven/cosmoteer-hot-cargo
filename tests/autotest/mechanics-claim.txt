@@ -13,12 +13,22 @@ mech_set ClaimJumpers.OreGoal 12
 mech_set ClaimJumpers.GuardRadius 4000
 ms_offer claim_jumpers
 ms_accept claim_jumpers
+# Spec 1860: ship graveyards carry the field tag too; the offer skips each of them, and only them.
+expect ms_field_skip_gap_cosmoteer.poi_graveyard == 0
 expect ms_active_claim_jumpers == 1
 ms_goto
 pause off
 waitfor ms_m_guarded == 1 20
 waitfor ms_m_goal > 0 10
 expect ms_m_goal <= 12
+# Spec 1862: it mines only inside its field, also when it stands outside of it, never a rock that is closer but outside.
+ms_ship_goto field 4500
+wait 2
+expect ms_m_rock_in_field == 1
+ms_ship_goto field
+pause off
+# Spec 1862: real mining: salvage orders for the laser.
+waitfor ms_m_salvage > 0 60
 # It mines: ore comes into its hold from the field's rocks.
 waitfor ms_m_ore > 0 120
 # The first wave (5 % of the goal) comes, and the raiders go for the barge, not for the players' ship next to it.
@@ -46,4 +56,8 @@ waitfor ms_m_guarded == 1 20
 ms_ship_kill
 wait 2
 expect ms_state == 2
+# Spec 1860: no offer for a field that a sun's heat zone reaches or that one of its own pirates sits in; a passing wanderer does not block it.
+ms_field_block sun
+ms_field_block pirate
+ms_field_block wanderer
 quit

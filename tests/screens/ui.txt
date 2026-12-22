@@ -26,11 +26,11 @@ screenshot ui-02-filter
 missionfilter All
 comms close
 heat 40
-event the_fence
+event clean_record
 wait 2
-pick 1 2
+pick 2
 wait 2
-screenshot ui-03-fence
+screenshot ui-03-options
 choose last
 wait 2
 uxpick 1

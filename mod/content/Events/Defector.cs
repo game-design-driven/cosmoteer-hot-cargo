@@ -22,7 +22,7 @@ sealed class Defector : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "Varga goes straight to your vault with a toolkit. An hour later the tags whisper instead of shout.", Crew = 1, Heat = -10f, SetFlags = [RunFlags.Defector], Effect = Game.Effect("leave") },
+						new() { Text = "Varga goes straight to your vault with a toolkit. An hour later the tags whisper instead of shout.", Crew = 1, Heat = -10f, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Turn her in for the reward.")

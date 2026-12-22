@@ -17,8 +17,8 @@ eventview
 answer
 expect ev_pending == 0
 # Signal: reaching the POI removes it and opens a Signal event. A signal can also spawn a wreck with no page (spec 2353,
-# test events-abandoned), so this step picks the Ghost Signal page.
-ev_signal_next ghost_signal
+# test events-abandoned), so this step picks the Old Handshake page.
+ev_signal_next old_handshake
 ev_signal
 expect ev_signals >= 1
 ev_signal_goto
@@ -33,7 +33,7 @@ ev_arrive
 wait 2
 ev_tostation
 wait 3
-# Some Station event opened (The Fence, The Archive, ...), and the station carries it: its comms show the page (spec 768).
+# Some Station event opened (The Archive, The Scientist, ...), and the station carries it: its comms show the page (spec 768).
 expect ev_pending == 1
 expect ev_carrier == 1
 answer

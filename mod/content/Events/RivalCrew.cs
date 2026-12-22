@@ -9,7 +9,7 @@ sealed class RivalCrew : Story
 	public override void Define()
 	{
 		// Spec 2420: Rook's gunship hails and carries the page; it leaves after the answer, and a fight spawns the Magpies.
-		// Spec 811: one crate, or 1.5 money units in credits, as before. A crate still marks you as a payer.
+		// Spec 811: one crate, or 1.5 money units in credits, as before.
 		rivalCrew.Is(new()
 		{
 			Carrier = EventSpawns.RookShip,
@@ -23,7 +23,6 @@ sealed class RivalCrew : Story
 				{
 					Pay = PayKind.Tech,
 					Need = new() { Tech = 1 },
-					Effect = new() { SetFlags = [RunFlags.MagpiesPaid] },
 				},
 				new("Credits")
 				{

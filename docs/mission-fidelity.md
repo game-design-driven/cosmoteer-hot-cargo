@@ -27,8 +27,9 @@ Priority: P1 = players see it often and the gap breaks the fiction. P2 = less of
 | 11 | Sundive (`HotCargoSundive`) | Salvage the recorder, then get clear. | The objective remembers which ship "holds" it. No item. | P3 |
 | 12 | Discreet Bounty (`HotCargoShadyBounty`) | The client says to come alone. | Nothing checks it. | P3 |
 | 13 | Event resource gains (`Resources` outcomes) | Cargo drifts to your hull. | Checked: units that do not fit are lost, and a "no storage" result line says so (`EventRunner.ChangeResource`). | P3 |
+| 14 | Signal wrecks: Derelict Survey Ship, Hunter Wreck | A dark survey ship; a hunter wreck with a blinking flight recorder. | The signal POI goes when a ship reaches it. No ship is there: the page is the whole event. Found 2026-11-29. | P2 |
 
-Checked and true to the text: Convoy Duty, Joint Strike, Outpost Siege, Sunside Ore, Salvage Rights, Storm Survey, Claim Jumpers, Listening Post, Raid the Lair, Tow Job, Freighter Under Fire, Rival Crew, bounty hunters, Salvage Race, Reactor Shielding, Clear the Lane, Navy Tender, Quiet Freight, station raids and ambushes, every tech cost (it comes out of a vault), hunter hand-overs (diplomacy moves real tech), the Buyer sale (normal trade), Relic ship.
+Checked and true to the text: Convoy Duty, Joint Strike, Outpost Siege, Sunside Ore, Salvage Rights, Storm Survey, Claim Jumpers, Listening Post, Raid the Lair, Tow Job, Rival Crew, bounty hunters, Salvage Race, Reactor Shielding, Clear the Lane, Navy Tender, Quiet Freight, station raids and ambushes, every tech cost (it comes out of a vault), hunter hand-overs (diplomacy moves real tech), the Buyer sale (normal trade), Relic ship.
 
 ## Fixes
 
@@ -92,4 +93,5 @@ Checked and true to the text: Convoy Duty, Joint Strike, Outpost Siege, Sunside 
 | 10 | Kept: crew count as a need; the loot is real |
 | 11 | Fixed: the recorder is a real item (spec 1144), `worlds-sundive`, `worlds-solar` |
 | 12 | Fixed by PR #18 (mission text): the text no longer says "come alone"; the trap it names is real (spec 39, 40) |
-| 13 | Checked, no change |
+| 13 | Fixed: units that do not fit drop loose beside the chooser's ship, and the result line says how many (spec 2385), `events-outcomes` (full-hold step) |
+| 14 | Fixed: the signal spawns a real wreck with cargo, and the pages went (spec 2353 to 2355), `events-abandoned`, co-op step `events.signal-wreck` |

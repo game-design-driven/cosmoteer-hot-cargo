@@ -43,7 +43,6 @@ class GenCatalogDocsTests(unittest.TestCase):
         self.assertEqual(len(world_missions), 4)
         self.assertGreaterEqual(len(missions), 35)
         self.assertIn("rivals", {m.id for m in missions})
-        self.assertIn("rivals_return", {m.id for m in missions})
 
         chains = gen.parse_all_chains(ROOT)
         self.assertEqual(len(chains), 6)

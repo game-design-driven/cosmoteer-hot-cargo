@@ -19,6 +19,10 @@ content_fixture MissionTokenOnPage | the mission token MissionSystem cannot show
 content_fixture TokenSubjectKind | needs a subject of the kind Stay
 content_fixture OutcomeStartsBoardMission | which has no Offers.FromOutcome
 content_fixture OutcomeSpawnNoFleet | places from the fleet
+# Spec 2661: content that a default run (three sectors) never reaches.
+content_fixture FlagTooLate | which is set in sector 2 at the earliest
+content_fixture SectorsLeftTooFew | no sector fits MaxSector 2 and MaxSectorsLeft 0
+content_fixture StageTooLate | it comes 3 sectors after
 # The content list (tools/balance/missions.py reads it from this log).
 content_list
 quit

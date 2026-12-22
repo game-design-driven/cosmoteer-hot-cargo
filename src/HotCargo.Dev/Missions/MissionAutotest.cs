@@ -85,7 +85,7 @@ internal static class MissionAutotest
             Ship? escort = RequireGuarded().Escort?.TargetShip;
             return escort is null ? 0 : TaggedShips(RequireSim(), EscortRaiders.TagName).Count(t => t.Live?.Commands.CurConfirmedCommand is Cosmoteer.Ships.Commands.AttackCommand a && a.Target == escort);
         };
-        // Spec 1881 to 1884, for every escort that meets the players (Convoy Duty, the chain escorts, the Mining Escort): the newest one.
+        // Spec 1881 to 1884, for every escort that meets the players (Convoy Duty, the chain escorts, the Blind Courier): the newest one.
         Autotest.Fields["hc_guard_alone"] = () => RequireGuarded().Guard.Guarded ? 0 : 1;
         Autotest.Fields["hc_guard_exposed"] = () => (float)RequireGuarded().Guard.ExposedSeconds;
         Autotest.Fields["hc_guard_live"] = () => RequireGuarded().Escort.TargetShip is null ? 0 : 1;

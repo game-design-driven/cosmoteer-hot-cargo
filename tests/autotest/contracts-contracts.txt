@@ -44,12 +44,12 @@ expect contract_accepted == 1
 expect contract_rival_offered == 0
 expect contract_rival_notices == 1
 # Spec 997: a new offer and the offers of its rules rival group name each other before the scan saves its terms. The pause stops the
-# scan. Sun Mining and the Mining Escort share the rules group ore_claims.
+# scan. Sun Mining and Claim Jumpers share the rules group ore_claims.
 ms_offer sun_mining
 wait 2
 pause on
 waitreal 1
-ms_offer mining_escort
+ms_offer claim_jumpers
 expect contract_unsaved_rivals >= 1
 invariants_check
 expect invariants_broken == 0
