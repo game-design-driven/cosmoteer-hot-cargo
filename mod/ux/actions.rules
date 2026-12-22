@@ -119,40 +119,6 @@
 		ProportionalSize = true
 	}
 }
-// Rival Crew, the return (content mission rivals_return).
-{
-	Action = Add
-	AddTo = "<gui/text_sprites.rules>"
-	Name = hc_mission_hc_c_rivals_return
-	ToAdd
-	{
-		Texture
-		{
-			File = "./Data/roof_decals/icons/icon_skull_1.png"
-			MipLevels = max
-			SampleMode = Linear
-		}
-		Size = [1, 1]
-		ProportionalSize = true
-	}
-}
-// Freighter Under Fire (content mission freighter_siege).
-{
-	Action = Add
-	AddTo = "<gui/text_sprites.rules>"
-	Name = hc_mission_hc_c_freighter_siege
-	ToAdd
-	{
-		Texture
-		{
-			File = "./Data/roof_decals/icons/icon_hand_stop.png"
-			MipLevels = max
-			SampleMode = Linear
-		}
-		Size = [1, 1]
-		ProportionalSize = true
-	}
-}
 // Bounty Hunters (content mission bounty_hunters).
 {
 	Action = Add
@@ -350,23 +316,6 @@
 		Texture
 		{
 			File = "./Data/roof_decals/icons/icon_arrow_chevrons.png"
-			MipLevels = max
-			SampleMode = Linear
-		}
-		Size = [1, 1]
-		ProportionalSize = true
-	}
-}
-// Mining escort: the vanilla salvage (mining) order icon.
-{
-	Action = Add
-	AddTo = "<gui/text_sprites.rules>"
-	Name = hc_mission_hc_c_mining_escort
-	ToAdd
-	{
-		Texture
-		{
-			File = "./Data/gui/game/cmd_salvage.png"
 			MipLevels = max
 			SampleMode = Linear
 		}

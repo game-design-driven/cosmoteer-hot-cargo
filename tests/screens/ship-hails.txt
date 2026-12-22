@@ -1,4 +1,4 @@
-# Pages from ships (spec 1815, 2420): Distress Beacon comes from the tender that hails, A Lab That Won't Take No from the lab's ship,
+# Pages from ships (spec 1815, 2420): Dead in Space comes from the freighter that hails, A Lab That Won't Take No from the lab's ship,
 # Corporate Checkpoint from the customs cutter, The Magpies from Rook's gunship, Pirate Toll Gate from the toll gunship.
 # Windowed test slot or RUNNER=mac (needs graphics): see the hot-cargo-screenshots skill.
 render on
@@ -11,17 +11,17 @@ ev_set ArrivalEventChance 0
 ev_set CourierChance 0
 ev_set CooldownSeconds 0
 godmode on
-event distress_beacon
+event broken_down
 ev_carrier_goto
 pause off
 waitfor ev_hailing == 1 20
 wait 1
-screenshot shiphail-distress-hail
+screenshot shiphail-dead-in-space-hail
 ev_open carrier
 ev_dialogue carrier
 wait 1
-screenshot shiphail-distress-comms
-ev_comms carrier Ignore it
+screenshot shiphail-dead-in-space-comms
+ev_comms carrier Leave them for someone else
 dip_close
 wait 1
 event research_shakedown

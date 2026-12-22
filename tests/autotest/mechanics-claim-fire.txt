@@ -13,6 +13,15 @@ ms_accept claim_jumpers
 ms_goto
 pause off
 waitfor ms_m_guarded == 1 20
+# Spec 1864: ore that a player drops next to the barge counts. No rock is in reach outside the field, so this ore is not mined ore.
+ms_ship_goto field 4500
+ms_mark ore
+ms_drop field 6
+pause off
+waitfor ms_gain_ore >= 6 60
+ms_ship_goto field
+pause off
+waitfor ms_m_guarded == 1 20
 wait 2
 ms_ship_fire 4
 wait 1

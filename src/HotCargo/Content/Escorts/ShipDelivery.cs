@@ -9,8 +9,8 @@ using HotCargo.Missions;
 namespace HotCargo.Content.Escorts;
 
 /// <summary>
-/// Spec 1877: the one arrival rule of every mission that delivers a ship (the Tow Job, Salvage Rights, Repossession, the escorts, the
-/// Mining Escort miner): the ship has arrived when its hull is within Mechanics.DeliveryRadius of the target's hull. A point target (an
+/// Spec 1877: the one arrival rule of every mission that delivers a ship (the Tow Job, Salvage Rights, Repossession, the
+/// escorts): the ship has arrived when its hull is within Mechanics.DeliveryRadius of the target's hull. A point target (an
 /// escort's jump point) has no hull. Arrival completes the step at once, with no comms step.
 /// </summary>
 internal static class ShipDelivery

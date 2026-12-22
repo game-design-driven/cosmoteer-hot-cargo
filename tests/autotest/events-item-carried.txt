@@ -24,7 +24,7 @@ expect ev_courier_handover == 0
 expectcomms contact Hand over the case. 1
 # Spec 2383: another page waits for an answer, and the hand-over line still shows. Opening it parks the waiting page; the hand-over
 # page opens on the contact, and the parked page comes back when it closes.
-event the_fence
+event clean_record
 wait 1
 expect ev_handover_block == 0
 expectcomms contact Hand over the case. 1
@@ -33,6 +33,6 @@ expectevent courier_handover
 ev_comms carrier Hand over the sealed case.
 expect ev_courier_handover == 1
 wait 1
-expectevent the_fence
+expectevent clean_record
 choose 2 1
 quit

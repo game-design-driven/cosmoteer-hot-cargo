@@ -177,12 +177,7 @@ internal static class ContentChecks
         problems.AddRange(direct);
         problems.AddRange(GameIdProblems(handles, knownIds));
         problems.AddRange(TokenProblems(handles));
-        // Spec 2661: a sector gate behind the Buyer's sector never opens in a default run.
-        int lastSector = defaults.Journey.RunSectorCount;
-        var gates = handles.OfType<Page>().Select(p => (p.Name, First: p.Definition?.Need?.MinSector ?? 0))
-            .Concat(handles.OfType<Chain>().Select(c => (c.Name, First: c.Definition?.MinSector ?? 0)));
-        foreach (var (name, first) in gates.Where(g => g.First > lastSector))
-            problems.Add(new CheckProblem(CheckSeverity.Error, name, $"MinSector {first} is behind the Buyer's sector ({lastSector}, Journey.RunSectorCount): it never shows in a default run"));
+        problems.AddRange(ContentReach.Check(handles, defaults.Journey.RunSectorCount));
         // Spec 2632: a defeat targets ships, and its area is a marker.
         foreach (var step in handles.OfType<Step>())
             if (step.Definition is DefeatStep d)

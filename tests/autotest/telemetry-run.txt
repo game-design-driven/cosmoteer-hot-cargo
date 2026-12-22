@@ -8,7 +8,7 @@ newgame
 wait 8
 shieldplayers on
 # System 1: an event, a contract, a sale, an escort, mission fame and heat up to Warning.
-event the_fence
+event clean_record
 choose 2
 ms_offer joint_strike
 wait 3
@@ -38,8 +38,8 @@ wait 5
 shieldplayers off
 vault destroy
 shieldplayers on
-event distress_beacon
-choose 1
+event broken_down
+choose 3
 heat 75
 wait 15
 # A capture: the players take the live hunters (combat.captured, spec 1581).

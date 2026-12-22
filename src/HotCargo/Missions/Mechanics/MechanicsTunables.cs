@@ -15,11 +15,6 @@ public sealed class MechanicsTunables
     [Serialize(Optional = true)] public float SurveyChance = 0.5f;
     [Serialize(Optional = true)] public float MiningGuardChance = 0.5f;
     [Serialize(Optional = true)] public float ListeningPostChance = 0.5f;
-    /// <summary>Spec 1867: chance that a system offers a Mining Escort.</summary>
-    [Serialize(Optional = true)] public float MiningEscortChance = 0.5f;
-
-    /// <summary>Spec 1860 to 1867: Mining Escort.</summary>
-    [Serialize(Optional = true)] public MiningEscortTunables MiningEscort = new();
 
     /// <summary>Spec 132: Outpost Siege. Tier-1 to tier-3 raiders, many of them, for five minutes.</summary>
     [Serialize(Optional = true)] public HoldOutTunables Siege = new()
@@ -78,12 +73,6 @@ public sealed class MechanicsTunables
         Require(c.ShipsBase >= 0f && c.ShipsPerTier >= 0f && c.MaxLiveShips >= 0 && c.ShipTierMax >= 1 && c.ShipTags.Length > 0 && c.TargetFocus >= 0f,
             "ClaimJumpers: ship counts and TargetFocus must not be negative, ShipTierMax must be 1 or more, ShipTags must not be empty");
         Require(c.SpawnDistanceMin > 0f && c.SpawnDistanceMax >= c.SpawnDistanceMin, "ClaimJumpers: SpawnDistanceMax must be at least SpawnDistanceMin, both above 0");
-        var m = t.MiningEscort;
-        Require(m.SpawnDistanceMin >= 0f && m.SpawnDistanceMax >= m.SpawnDistanceMin, "MiningEscort: SpawnDistanceMax must be at least SpawnDistanceMin");
-        Require(m.OreGoal > 0 && m.CollectRadius > 0f && m.StepSeconds > 0f, "MiningEscort: OreGoal, CollectRadius and StepSeconds must be above 0");
-        Require(m.WaveShares.Length > 0 && m.WaveShares.All(s => s is > 0f and < 1f), "MiningEscort.WaveShares must hold shares between 0 and 1");
-        Require(m.ShipsBase >= 0f && m.ShipsPerTier >= 0f && m.MaxLiveShips >= 0 && m.ShipTierMax >= 1 && m.ShipTags.Length > 0,
-            "MiningEscort: ship counts must not be negative, ShipTierMax must be 1 or more, ShipTags must not be empty");
     }
 }
 
@@ -114,33 +103,6 @@ public sealed class HoldOutTunables
     /// Missions.EscortRaiderFocus). So they go for the target, not for the guards. 0: vanilla targeting.
     /// </summary>
     [Serialize(Optional = true)] public float TargetFocus;
-}
-
-/// <summary>Mining Escort (spec 1860 to 1867): a miner fills its hold in an asteroid field while raiders come in waves.</summary>
-[ReflectiveSerialization(Explicit = true)]
-public sealed class MiningEscortTunables
-{
-    /// <summary>The miner waits this far from the station center, in a random direction.</summary>
-    [Serialize(Optional = true)] public float SpawnDistanceMin = 500f;
-    [Serialize(Optional = true)] public float SpawnDistanceMax = 800f;
-    /// <summary>The most ore the miner must bring back. A smaller hold sets a smaller goal. About 70 s of hyperium mining without help (spec 1870).</summary>
-    [Serialize(Optional = true)] public int OreGoal = 35;
-    /// <summary>The miner orders loose ore of its type within this distance of its hull to be collected, also ore that players drop.</summary>
-    [Serialize(Optional = true)] public float CollectRadius = 1500f;
-    /// <summary>Game seconds between two work steps of the miner (move order, salvage and collect orders).</summary>
-    [Serialize(Optional = true)] public float StepSeconds = 0.5f;
-    /// <summary>Shares of the goal at which a wave comes, one wave each.</summary>
-    [Serialize(Optional = true)] public float[] WaveShares = [0.25f, 0.65f];
-    /// <summary>Ships per wave = ShipsBase + ShipsPerTier × mission tier, rounded, capped so that live wave ships stay at MaxLiveShips or below.</summary>
-    [Serialize(Optional = true)] public float ShipsBase = 1f;
-    [Serialize(Optional = true)] public float ShipsPerTier = 0.15f;
-    [Serialize(Optional = true)] public int MaxLiveShips = 5;
-    /// <summary>Tier of each wave ship = ShipTierBase + ShipTierPerTier × mission tier, rounded, in 1..ShipTierMax.</summary>
-    [Serialize(Optional = true)] public float ShipTierBase = -1f;
-    [Serialize(Optional = true)] public float ShipTierPerTier = 1f;
-    [Serialize(Optional = true)] public int ShipTierMax = 99;
-    /// <summary>Built-in ship tags of the wave pool.</summary>
-    [Serialize(Optional = true)] public string[] ShipTags = ["combat"];
 }
 
 /// <summary>

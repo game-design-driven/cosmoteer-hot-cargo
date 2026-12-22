@@ -10,7 +10,7 @@ using HotCargo.Core;
 namespace HotCargo.Missions.Mechanics;
 
 /// <summary>
-/// Spec 1862, 1864, 137: the work of a civilian miner in its field (the Mining Escort and Claim Jumpers), with vanilla systems: move orders,
+/// Spec 1862, 1864, 137: the work of a civilian miner in its field (Claim Jumpers), with vanilla systems: move orders,
 /// salvage orders for its mining lasers (<see cref="AutonomyWorld.OrderSalvage"/>) and collect orders for loose ore of its type
 /// (<see cref="AutonomyWorld.OrderCollect"/>). Its AI (HotCargoMiner) has no strategy modules, so these orders stand. Sim tick only.
 /// </summary>

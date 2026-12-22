@@ -8,7 +8,7 @@ screenshot hud-01-intro
 closepanel
 wait 2
 ev_set Enabled false
-event the_fence
+event clean_record
 wait 1
 screenshot hud-02-event
 uxpick 1
