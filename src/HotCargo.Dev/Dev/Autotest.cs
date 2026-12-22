@@ -52,8 +52,9 @@ public static class Autotest
     /// <summary>
     /// The end of a wait. Game: the run's game seconds (NaN: real time only). Real: real seconds, used while the sim does not
     /// tick (title, menus, loading, a paused game, a co-op join). Cap: the real-time budget, so a hung game still fails.
+    /// WallEnd: when above 0, only this Stopwatch time counts (WaitForWork).
     /// </summary>
-    readonly record struct Deadline(double Game, double Real, double Cap);
+    readonly record struct Deadline(double Game, double Real, double Cap, long WallEnd = 0);
 
     /// <summary>Real-time budget of a game-time wait: this many times its seconds, plus CapExtraSeconds. A sim that runs at
     /// a tenth of real time or slower on a loaded machine fails its waits; raise the factor if that becomes normal.</summary>
@@ -99,6 +100,7 @@ public static class Autotest
     /// </summary>
     static bool TimedOut(Deadline d)
     {
+        if (d.WallEnd > 0) return System.Diagnostics.Stopwatch.GetTimestamp() >= d.WallEnd;
         double now = App.Clock.Time.Seconds;
         if (now >= d.Cap) return true;
         if (now < d.Real) return false;
@@ -321,6 +323,15 @@ public static class Autotest
     public static void WaitForReal(Func<bool> done, double timeoutSeconds, string what, Action? then = null, Action? onTimeout = null,
         Func<string>? context = null) =>
         _waitFor = new(done, RealAfter(timeoutSeconds), what, then, onTimeout, context);
+
+    /// <summary>
+    /// Like WaitFor, with a timeout on the wall clock: for a background thread or task of this process. The headless game steps
+    /// App.Clock by a fixed time per frame (tools/headless-sim), many times faster than the wall clock, so 10 s there left the
+    /// telemetry writer under 1 s (queue run 51036265487).
+    /// </summary>
+    public static void WaitForWork(Func<bool> done, double timeoutSeconds, string what, Action? then = null) =>
+        _waitFor = new(done, new(double.NaN, 0, 0, System.Diagnostics.Stopwatch.GetTimestamp() + (long)(timeoutSeconds * System.Diagnostics.Stopwatch.Frequency)),
+            what, then, null, null);
 
     /// <summary>The context for a timeout message. A context that throws gives its error, so the timeout still reports.</summary>
     static string ContextOf(WaitCondition w)

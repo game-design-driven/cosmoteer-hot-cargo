@@ -49,7 +49,7 @@ internal static class TelemetryAutotest
         Autotest.Fields["tele_relay_copies"] = () => Relay.CheckCopies().Good;
         Autotest.Fields["tele_relay_bad"] = () => Relay.CheckCopies().Bad;
         Autotest.Commands["telerelaychunk"] = arg => Relay.TestChunkBytes = int.Parse(arg, CultureInfo.InvariantCulture);
-        Autotest.Commands["teleflush"] = _ => Autotest.WaitFor(() => TelemetryWriter.PendingCount == 0, 10, "telemetry flush", () => Autotest.Wait(1.5));
+        Autotest.Commands["teleflush"] = _ => Autotest.WaitForWork(() => TelemetryWriter.PendingCount == 0, 10, "telemetry flush", () => Autotest.Wait(1.5));
         Autotest.Commands["telesnap"] = arg => (Session.Current ?? throw new InvalidOperationException("no telemetry session")).Snapshot(Autotest.Game!.Sim, arg.Length > 0 ? arg : "test");
         Autotest.Commands["telecount"] = arg =>
         {
