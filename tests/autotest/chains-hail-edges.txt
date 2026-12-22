@@ -45,15 +45,18 @@ expect ev_pending == 0
 expectwindow result Courier Schedule
 wait 2
 expectwindow result Courier Schedule
-# 4. A jump while a hail is parked: the hail closes with its ship left behind, and the chain page still waits.
+# 4. A jump while a hail is parked: both pages close (spec 474). The hail is gone with its ship, and the chain page opens again after the
+# arrival (Chains.LaterDelaySeconds).
 event broken_down
 chain_force black_box
 chain_jump routes
 chain_due
 waitfor ev_parked == 1 10
 worlds jumpto hc_trade_hub
-waitfor ev_parked == 0 30
+pause off
+waitfor ev_pending == 1 30
 expectevent blackbox_routes
+expect ev_parked == 0
 choose 2
 expect ev_pending == 0
 quit
