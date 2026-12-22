@@ -12,7 +12,7 @@ sealed class StormSurvey : Story
 
     public override void Define()
     {
-        // Three markers inside clouds or storms (any vanilla nebula type). A system with fewer than two places drops the offer.
+        // Three markers inside electron clouds or ion storms, never in plain gas clouds: the title promises storms. A system with fewer than two places drops the offer.
         markers.Is(Spawns.Marker(Game.Doodad("cosmoteer.poi_target_area"), size: 400, MarkerVisibility.Hidden) with
         {
             Anchor = Anchor.Tag,
@@ -23,7 +23,7 @@ sealed class StormSurvey : Story
             Distance = 2500,
             DistanceMax = Dist.System(18750),
             SiblingGap = Dist.Gap(1500),
-            InNebulas = [Game.Nebula("ion_storm"), Game.Nebula("electron"), Game.Nebula("cloudy")],
+            InNebulas = [Game.Nebula("ion_storm"), Game.Nebula("electron")],
             AwayFrom = [(Game.Tag("sun"), Dist.SunGap(5000)), (Game.Tag("station"), Dist.Gap(2000))],
             NearTo = [(Game.Tag("sun"), Dist.System(18750))],
         });

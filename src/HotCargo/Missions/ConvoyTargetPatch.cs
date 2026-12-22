@@ -12,7 +12,7 @@ namespace HotCargo.Missions;
 /// Spec 36, 137. Vanilla AggroEnemies scores a target by its firepower, and CareerSimModeManager.ModifyAIAttackValue divides
 /// the score of civilian ships by 10,000, so AI never picks an unarmed freighter while a warship is in sight.
 /// Convoy raiders value the convoy freighter like a ship with MissionTunables.EscortRaiderFocus times their own firepower.
-/// Content waves with Wants (Drone Siege, Claim Jumpers) value their target the same way, with the wave's factor (IWaveFocus).
+/// Content waves with Wants (Outpost Siege, Claim Jumpers) value their target the same way, with the wave's factor (IWaveFocus).
 /// Vanilla then keeps the target until another scores TargetSwitchThresholdFactor (6) times higher, with distance to the power 1.5,
 /// so a raider turns on a guard only when the guard is much closer than the target: in its path.
 /// Leftover convoy raiders keep this after the mission ends. That is harmless: the freighter is then a normal civilian ship.

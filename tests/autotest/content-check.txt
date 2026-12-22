@@ -11,6 +11,7 @@ content_fixture Undefined | has no definition
 content_fixture ThenTwice | the step is in the step list and an outcome starts it
 content_fixture ThenCycle | a step runs once
 content_fixture Gamble | needs Gamble = true
+content_fixture HiddenChance | has a hidden chance
 content_fixture Binding | the binding failed
 content_fixture Typo | is not in the loaded rules
 content_fixture PageTokenInMission | the page token MemShip cannot show in a mission

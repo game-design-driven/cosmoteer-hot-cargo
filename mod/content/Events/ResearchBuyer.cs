@@ -22,11 +22,9 @@ sealed class ResearchBuyer : Story
 			[
 				new($"Sell copies for {Token.OfferPrice}.")
 				{
-					Gamble = true,
 					Outcomes =
 					[
-						new() { Weight = 80f, Text = "The transfer takes a minute. The payment takes less.", OfferPrice = true, Effect = Game.Effect("leave") },
-						new() { Weight = 20f, WeightPerHeat = 0.2f, Text = "The broker pays, but the transfer carried a corporate tracker.", OfferPrice = true, Heat = 15f, Effect = Game.Effect("leave") },
+						new() { Text = "The transfer takes a minute. The payment takes less.", OfferPrice = true, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Keep your data.")

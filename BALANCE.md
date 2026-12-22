@@ -149,8 +149,8 @@ The co-op playtest of 14 and 15 November logged 20 Hot Cargo station offers in 1
 `tools/balance/missions.py` reads the content list from a log of the game test `content-check` (each content mission's money and fame factors, its offer chance and its gates, at the default tunables) and the vanilla multipliers from the game data, and prints the table below. The vanilla peer of each type is a design judgment (same risk and time); the script names it in one list.
 
 - **Rule: pay at least the vanilla peer, at the mission's own tier.** Vanilla station rescues and base attacks spawn 1 to 4 tiers above the system, so on the board they show more money in system-tier std (measured: a pirate base 5.3, a rescue 3.3), and their enemies are that much stronger. A Hot Cargo fight at the system tier compares at its own tier.
-- **Kill fame.** Vanilla targets also pay kill fame (a typical mission: 3.4 std fame, about 1.4 of it from kills). Drone Siege, Claim Jumpers, Listening Post and Mining Escort fight C# waves that pay none, so their reward fame is 3 (the peer's 2 plus about 1 for the kill fame).
-- **Changes:** Escort, Fleet Assault, Drone Siege, Repossession, Claim Jumpers, Listening Post and the chains' station stages: 2× money, 2× fame (3× for the three wave missions). Prototype fame 2×. Survey 1.25× money, 1× fame. Courier fame 1× (was 0.5). Stash loot fame 2× (half the stashes are empty, so 1× expected). Event missions: Freighter Under Fire 2× and 2×, the event bounty 1× money, tows 1× fame. Unchanged, already at or above their peer: the Discreet Bounty (2×), Sunside Ore, Salvage Rights, Hold the Pass, Sundive, Raid the Lair, Collect a Debt.
+- **Kill fame.** Vanilla targets also pay kill fame (a typical mission: 3.4 std fame, about 1.4 of it from kills). Outpost Siege, Claim Jumpers, Listening Post and Mining Escort fight C# waves that pay none, so their reward fame is 3 (the peer's 2 plus about 1 for the kill fame).
+- **Changes:** Escort, Fleet Assault, Outpost Siege, Repossession, Claim Jumpers, Listening Post and the chains' station stages: 2× money, 2× fame (3× for the three wave missions). Prototype fame 2×. Survey 1.25× money, 1× fame. Courier fame 1× (was 0.5). Stash loot fame 2× (half the stashes are empty, so 1× expected). Event missions: Freighter Under Fire 2× and 2×, the event bounty 1× money, tows 1× fame. Unchanged, already at or above their peer: the Discreet Bounty (2×), Sunside Ore, Salvage Rights, Hold the Pass, Sundive, Raid the Lair, Collect a Debt.
 - **Claim Jumpers time and pay** (spec 137). Since the playtest of 2026-11-30, the goal is ore, not time: the barge's free room, at most `ClaimJumpers.OreGoal` 60. With the Ore Tender's measured rates (requirement 1870: 35 ore in about 70 s of hyperium, 50 s of sulfur, 25 s of iron) that is about 2 minutes of hyperium, 85 s of sulfur, or 40 iron (a full hold) in 30 s, plus the fight with three waves; the job ends only when the last raider is dead. So a claim takes about 1.5 to 3 minutes on station, near the typical 2.9-minute mission of the model, and the old 4-minute hold-out was longer. The pay stays 2× money and 3× fame; leave early pays the ore share. Iron fields are the short end; revisit the goal for each ore if telemetry shows that iron claims end too soon.
 - **Heat.** Fame is heat (1.425 per std fame × the tech multiplier), so a Hot Cargo mission now adds about the heat of a vanilla mission of its kind. The Survey and the Courier Job lose their low-heat character: one more std fame, about 1.7 heat. The model's typical pick (3.57 std money, 3.42 std fame) does not change, so the Strike still comes after about 6 missions per sector.
 - **Offers. Rule for enough types:** no Hot Cargo type shows in more than half of the systems (spawn chance at most 50 %), so the players meet a type at most every other system on average. No Hot Cargo mission has a tier gate (the only tier-like condition, `IsInitNode`, keeps the Deep Space nebula out of the start system, which is never a Deep Space system), so every tier offers the same types: 12 board types with a plain per-system chance, plus the Courier Job (50 % at the first trade station), the chains, the debt collection and the 3 archetype missions. So every tier has enough types. **Change:** every one of the 12 to 50 % (was 15 % to 60 %; the Discreet Bounty went down from 60 %), and the Stash offer to 50 % (was 35 %). The archetype missions keep 75 to 80 %: each defines its rare system type, so it does not repeat from system to system.
@@ -205,6 +205,35 @@ Playtest 2026-11-30: missions of past sectors stayed in the log, and pay that wa
 - **Pacing.** The natural outage and the hacker roll in sector 2 only. A relay lockdown never comes: the Buyer's system never locks and the roll starts in sector 2.
 - Co-op uses the shipped defaults for the galaxy (spec 2414), so this change is the only way to play three sectors in co-op.
 
+### 17. Dialog gambles become clear deals (requirement 2622)
+
+A page choice no longer rolls. Each deal keeps about the average of its old roll. Where the sure result is better, the price went up; where it is worse, the choice says so. Averages at heat 50 and 4 tech; money in event money units.
+
+| Choice | Old average | New, for sure |
+|---|---|---|
+| Checkpoint: private fee | 0.6 money: heat −6 | 0.7 money: heat −10 |
+| Checkpoint: scan | caught 65 % (no tech: 25 %) | caught with any tech, free with none |
+| Checkpoint: run | heat +13, 0.4 patrols | heat +10, the patrol |
+| Data Broker: sell copies | the price, heat +4 | the price |
+| Running on Empty: overcharge | 0.8 money, heat +2.4 | 0.95 money, heat +8 |
+| Running on Empty: take cargo | 18 steel, 6 coil, heat +13, 0.4 raider groups (tier 1) | 20 steel, 6 coil, heat +15 |
+| The Defector: bring her aboard | 0.7 crew, heat −6, 0.3 patrols | 1 crew, heat −10 |
+| Wanted Broadcast: jam | heat −3.5, 0.3 bounty hunter fights | heat −5 |
+| Wanted Broadcast: ignore it | a fight 57 % of the time | removed: "Let them come" is the same fight |
+| Smugglers' Den: transponder | 1 money: heat −26 | 1 money: heat −28 |
+| The Informant: lean on him | heat −1.5 | heat −15, reputation −0.5 |
+| Old Handshake: answer | 0.35 tech, 0.35 guards, heat +6 | 1 tech, the guard, heat +20 |
+| A Clean Record: credits | 0.9 money: 73 % clear, heat +4 | 1.0 money: clear |
+| Decoy Run: hire | 0.5 money: 61 % clear, heat −6 | 0.65 money: clear, heat −10 |
+| Decoy Run: sensor ghost | 55 % clear, heat +2 | clear, heat +5 |
+| Dead Courier: recover | 1 tech, 0.2 patrols | 1 tech, the patrol |
+| Vault Coolant Leak: crew | 0.4 crew and 15 % hull damage | 1 crew |
+| The Black Box: offer to the corporation | heat −10, 0.65 ambushes one system later | heat −30, the same as the whole hunter route branch (−15 twice) |
+
+- **Not equal on purpose.** The scan, the run and the Dead Courier are harder than before for a fleet with tech: the fight is now the stated price. Old Handshake gives more tech, because all three old results happen at once. The Black Box deal is better than its old average. Check these four in a playtest first.
+- **The Magpies:** the bluff with a sensor array is gone (60 % free, 40 % one crate or a fight). Pay or fight stay.
+- **The Fence's Ledger:** Mara buys one crate at 1.33 × the tech value, once, instead of any number of crates on later visits. The run map has no way back, so the later visits did not happen.
+
 ## Changes
 
 | Tunable or rule | Before | After | Requirement |
@@ -232,7 +261,7 @@ Playtest 2026-11-30: missions of past sectors stayed in the log, and pay that wa
 | `Pursuit.ScoutChance`, `ScoutReportHeat` (new) | none | 0.5, +15 heat | 910, 912 |
 | `Pursuit.OutageChance`, `OutageSeconds` (new) | none | 0.5 per sector, at most 2 a run, 120 s | 920, 921 |
 | `Pursuit.HackerChance`, `HackerOutageSeconds`, `HackerPriceShare` (new) | none | 0.25, 240 s, 0.5 × TVM | 930, 931 |
-| Hot Cargo mission money × std (Escort, Fleet Assault, Drone Siege, Repossession, Claim Jumpers, Listening Post, chain station stages) | 1 to 1.75 | 2 | 139, 160 |
+| Hot Cargo mission money × std (Escort, Fleet Assault, Outpost Siege, Repossession, Claim Jumpers, Listening Post, chain station stages) | 1 to 1.75 | 2 | 139, 160 |
 | Mining Escort money and fame × std (new) | none | 2 and 3 (its waves pay no kill fame), peer: station rescue | 1867 |
 | Hot Cargo mission fame × std (same, Prototype) | 1 to 1.5 | 2; 3 for waves without kill fame | 139 |
 | Survey, Courier Job, Stash loot fame × std | 0.75, 0.5, 1 | 1, 1, 2 | 85, 139, 973 |

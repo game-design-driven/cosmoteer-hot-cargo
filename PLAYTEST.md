@@ -115,7 +115,7 @@ To see more events fast, put `Events { ArrivalEventChance = 1  StationEventChanc
 7. Jump to a new system. Does the Arrival event come at a good moment (about 6 seconds after arrival), or does it interrupt a fight?
 8. Text tone: are the texts short enough to read at a glance? Do they sound like one game, like FTL? Note any line that is too long or unclear.
 9. Balance: is a typical event worth less than a vanilla mission, but enough to make the choice interesting? Are the costs at sector 1 affordable with the starting money (about 10,000 credits)?
-10. The Corporate Checkpoint scan: with 6 tech, the scan almost always fails (85 %). Does that read as fair? Does it make you want to sell tech earlier?
+10. The Corporate Checkpoint scan catches every fleet with tech aboard, and the button says so. Does that read as fair, or is the choice useless?
 11. Story chains: take the clean transponder codes at the end of the Fence's Ledger, then meet a Corporate Checkpoint. Does the hidden option appear? Take the Defector aboard, then look for "Varga's Old Office" in sector 3 or later.
 12. Fights: "Freighter Under Fire" (4-minute limit), "The Magpies" and corporate patrols. Do the spawned ships appear at a fair distance? Is the siege winnable in time? Do the Magpies go for the vault?
 13. Multiplayer (co-op): both players see the window. One player chooses. Does the other player's window switch to the result? Does a second click on an old page do nothing?
@@ -123,7 +123,7 @@ To see more events fast, put `Events { ArrivalEventChance = 1  StationEventChanc
 
 ## Missions left behind (spec 2700 to 2709)
 
-1. Finish a Drone Siege and do not collect the pay. Accept a second mission and leave it. Jump to the next band. Does the ENGAGE dialog count both? After the jump, do the chat lines name them, and is the log empty of them?
+1. Finish a Outpost Siege and do not collect the pay. Accept a second mission and leave it. Jump to the next band. Does the ENGAGE dialog count both? After the jump, do the chat lines name them, and is the log empty of them?
 2. Two minutes later: does the news line of the unfinished job show, with the reputation change?
 3. Fly near a station of the first job's faction. Does it pay (or refuse) with a clear line that shows the chance? Does the money feel fair next to the trip back that you skipped?
 4. Rumoured Stash with a fee: an empty stash ends at the site, and nothing comes back. A found stash is a cache ship: wreck or salvage it and tractor in the processors. Is the haul worth the detour? Does the offer read right ("contents unknown", fame only)?
@@ -178,8 +178,8 @@ Checks:
 
 The autotests cover offers, completion, failure, leave early, intensive scans and save and load. They do not fight for real, except the Claim Jumpers raiders that go for the barge. To see the missions fast, put `Mechanics { DroneSiegeChance = 1  PrototypeChance = 1  SunMiningChance = 1  TowChance = 1  CaptureChance = 1  SurveyChance = 1  MiningGuardChance = 1  ListeningPostChance = 1  MiningEscortChance = 1 }` in `tunables.rules`, then jump to a new system.
 
-1. Drone Siege: build a platform with **Build New Ship** next to the post. It needs a reactor, a gun and a crew. Fly away. Does the clock keep running? Do the drones kill the platform too fast or too slowly? Are tier-1 to tier-3 drones "small" enough, or should drones be tier 1 only (`Siege { ShipTierMax = 1 }`)?
-2. Drone Siege: without a platform, is five minutes of waiting too long, or fine? Does "No ship on station: the clock is stopped" make sense?
+1. Outpost Siege: build a platform with **Build New Ship** next to the post. It needs a reactor, a gun and a crew. Fly away. Does the clock keep running? Do the drones kill the platform too fast or too slowly? Are tier-1 to tier-3 drones "small" enough, or should drones be tier 1 only (`Siege { ShipTierMax = 1 }`)?
+2. Outpost Siege: without a platform, is five minutes of waiting too long, or fine? Does "No ship on station: the clock is stopped" make sense?
 3. Leave early: does "End the job now: get X of Y credits" read as a decision? Does a click open the dialog with the exact pay, and does only "End the job" end the job?
 4. Prototype Retrieval: can you see the core (magenta storage bay) on the carrier's hull? Can you target the reactors and bridge with part targeting without hitting the core? Does the carrier offer surrender when it is beaten? Does a carrier that was damaged before you arrived heal when the core goes on (known limit)? Cut the core off: does it float as debris? Salvage it: does the item drop, and can you pick it up? Is the core absent from your build menu?
 5. Sunside Ore: is the heat zone dangerous but survivable for a small mining ship? Are 30 to 45 units too many or too few for 30 minutes? Can you sell Helion Ore at the station (it needs free untyped storage)?
@@ -201,10 +201,10 @@ The autotests cover assignment, offers, results (success, abandoned, lost, timeo
 3. Finish a stage at the station. Does the choice window open at a good moment (near the station, after the payment)? Does the result text read well above the page?
 4. Escort and careful-targeting stages: do they play well with the default ships? Is seven minutes enough for "Extraction"? Can you keep the transport alive while you kill its escorts, or do your turrets kill it by accident?
 5. "Reactor Shielding": is 40 to 60 iron in 15 minutes fair at sector 1? Is buying the iron at the station too easy a way out?
-6. "Salvage Race": can you find the pod and haul 3 processors in 8 minutes? Do the Magpie ships make it a race?
-7. Return stages: refuse Mara's bill, leave the system and come back. Do the collectors appear about 8 seconds after you arrive? Does the result read as a consequence of your refusal?
+6. "Salvage Race": can you find the pod and haul 3 processors in 8 minutes? Does the text say what to do: fight for the pod, or buy the processors?
+7. Refuse Mara's bill and jump on. Do the collectors appear about 8 seconds after you arrive in the next system? Does the result read as a consequence of your refusal?
 8. Arrival stages: take Okafor aboard or sell her. Do "Old Schedules" or "Okafor's Friends" come at a fair moment in the next system or the one after?
-9. Mara's standing offer: does it show on each visit and stay away inside one visit? Is 1.33 × the tech value worth a detour?
+9. Mara's offer: one crate at 1.33 × the tech value, clean codes, or credits. Do you take each of them sometimes?
 10. Frequency: chains start at 60 % of stations, at most 2 per system. Are there too many or too few chain offers? Tune `Chains.StationChance` and `Chains.MaxNewChainsPerSystem` in `tunables.rules`.
 11. Multiplayer (co-op): both players see the chain offer and the chain pages. One player chooses. Does the chain advance the same for both?
 
@@ -244,7 +244,7 @@ The autotests `shipai-basic`, `shipai-save` and the co-op steps `shipai.*` (`tes
 
 1. Attack a faction ship (or a station) so that police hunt you, and get heat to the first stage (25). Does the top message read clearly? Does the chat line explain the ways out well enough to act on?
 2. Try the vanilla payoff: hail one of the police ships. Does the "pay the bounty" option show, as the hint says?
-3. A Clean Record and Decoy Run: is the price fair against the vanilla bounty? Does the heat risk feel fair?
+3. A Clean Record and Decoy Run: is the price fair against the vanilla bounty? Is a sure clear worth it?
 4. Does the warning come back too often (it shows again each time you become both wanted and hunted)?
 
 ## How to Play and the run log (spec 720-734)

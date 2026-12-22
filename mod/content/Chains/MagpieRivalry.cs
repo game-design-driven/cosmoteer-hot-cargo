@@ -47,7 +47,7 @@ sealed class MagpieRivalry : Story
 		magpiesGloat.Is(new()
 		{
 			Title = "The Magpies' Rivalry: Rook's Offer",
-			Text = "Captain Rook hails you from the pod's wreck. \"Too slow. But I'm in a generous mood: you can buy these processors back. Or you can come and take them.\"",
+			Text = "Captain Rook hails you. \"Time's up. But I'm in a generous mood: I have three processors to sell. Or you can come and take them.\"",
 			Choices =
 			[
 				new("Pay her price.")
@@ -62,7 +62,7 @@ sealed class MagpieRivalry : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "\"I hoped you would say that.\" Her ships turn toward you.", Result = fightResult },
+						new() { Text = "\"I hoped you would say that.\" The Magpies turn toward you.", Result = fightResult },
 					],
 				},
 			],
@@ -94,12 +94,12 @@ sealed class MagpieRivalry : Story
 		{
 			Mission = StageMissions.SalvageRace,
 			Title = "Salvage Race",
-			Text = "Haul 3 processors from the corporate pod to the station.\nRook's Magpies race you for it.",
+			Text = "The Magpies hold a corporate pod. Bring 3 processors to the station within 8 min.",
 			Terms = new() { FlatHeat = 2f, TrailWeight = 1f, RivalGroup = "magpies", InformantChance = 0f },
 			Rows =
 			[
-				new() { On = StageResult.Success, Next = parleyStage, Story = "You beat the Magpies to a corporate pod." },
-				new() { On = StageResult.Fail, Next = gloatStage, Story = "The Magpies got to the pod first." },
+				new() { On = StageResult.Success, Next = parleyStage, Story = "You brought the processors in before the Magpies could stop you." },
+				new() { On = StageResult.Fail, Next = gloatStage, Story = "You ran out of time." },
 			],
 		});
 		parleyStage.Is(new()
@@ -116,8 +116,8 @@ sealed class MagpieRivalry : Story
 			Page = magpiesGloat,
 			Rows =
 			[
-				new() { OnPage = buyResult, Story = "You bought your processors back from Rook." },
-				new() { OnPage = fightResult, Next = ambushStage, Story = "You went after Rook's ships." },
+				new() { OnPage = buyResult, Story = "You bought processors from Rook." },
+				new() { OnPage = fightResult, Next = ambushStage, Story = "You went after Rook for her processors." },
 			],
 		});
 		favorStage.Is(new()
@@ -135,13 +135,13 @@ sealed class MagpieRivalry : Story
 		{
 			Mission = StageMissions.Ambush,
 			Title = "Take It Back",
-			Text = "Destroy Rook's ships.\nYour processors drift out of the wreck: pick them up.",
+			Text = "Destroy the Magpies.\nThe processors drift out of the wreck: pick them up.",
 			Where = StageWhere.Arrival,
 			AfterSectors = 0,
 			Rows =
 			[
-				new() { On = StageResult.Success, Story = "Rook's Magpies are scrap.", Effects = new() { Text = "Rook's last ship spins away, venting air. Your processors drift out of her hold.", Resources = [new(Game.Resource("processor"), 3)], Fame = 0.3f, DropNear = Game.Tag("hc_ch_enemy") } },
-				new() { On = StageResult.Fail, Story = "Rook kept the processors and her ships." },
+				new() { On = StageResult.Success, Story = "Rook's Magpies are scrap.", Effects = new() { Text = "The Magpies' wreck spins away, venting air. The processors drift out of the hold.", Resources = [new(Game.Resource("processor"), 3)], Fame = 0.3f, DropNear = Game.Tag("hc_ch_enemy") } },
+				new() { On = StageResult.Fail, Story = "Rook kept the processors." },
 			],
 		});
 		chain.Is(new()

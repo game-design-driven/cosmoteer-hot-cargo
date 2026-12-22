@@ -207,7 +207,7 @@ sealed class StageMissions : Story
 			Pay = StationPay,
 		});
 
-		// Salvage race: a corporate cargo pod drifts in open space and a rival crew wants it too. Haul its processors to the station first.
+		// Salvage race: a rival crew guards a corporate cargo pod in open space. Any 3 processors count, bought ones too.
 		racePod.Is(Site(Spawns.Ships(Allegiance.Junk) with
 		{
 			KeepsDamage = true,
@@ -223,7 +223,7 @@ sealed class StageMissions : Story
 		{
 			Offer = Offers.Stage,
 			Title = "Salvage Race",
-			Text = "Haul the processors of the cargo pod to the station before the rival crew gets them.",
+			Text = "The Magpies hold a corporate pod. Bring 3 processors to the station within 8 min.",
 			Spawns = [racePod, raceStation],
 			Steps = [raceBring, Steps.CollectPay],
 			Pay = StationPay,

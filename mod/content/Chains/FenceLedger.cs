@@ -5,13 +5,9 @@ using HotCargo.Events;
 sealed class FenceLedger : Story
 {
 	[Id("fence_offer")] readonly Page fenceOffer = new();
-	[Id("fence_standing")] readonly Page fenceStanding = new();
 	[Id("fence_debt")] readonly Page fenceDebt = new();
-	[Id("fence_ledger.account")] readonly PageResult accountResult = new();
-	[Id("fence_ledger.closed")] readonly PageResult closedResult = new();
 	[Id("fence_ledger.codes")] readonly PageResult codesResult = new();
 	[Id("fence_ledger.crate")] readonly PageResult crateResult = new();
-	[Id("fence_ledger.later")] readonly PageResult laterResult = new();
 	[Id("fence_ledger.paid")] readonly PageResult paidResult = new();
 	[Id("fence_ledger.pay")] readonly PageResult payResult = new();
 	[Id("fence_ledger.refuse")] readonly PageResult refuseResult = new();
@@ -19,10 +15,8 @@ sealed class FenceLedger : Story
 	[Id("fence_ledger")] readonly Chain chain = new();
 	[Id("fence_ledger.courier")] readonly Stage courierStage = new();
 	[Id("fence_ledger.offer")] readonly Stage offerStage = new();
-	[Id("fence_ledger.standing")] readonly Stage standingStage = new();
 	[Id("fence_ledger.debt")] readonly Stage debtStage = new();
 	[Id("fence_ledger.collectors")] readonly Stage collectorsStage = new();
-	[Id("fence_ledger.account")] readonly ChainFlag accountFlag = new();
 
 	public override void Define()
 	{
@@ -32,11 +26,13 @@ sealed class FenceLedger : Story
 			Text = "Mara Quell's face fills the screen: older than her voice, with sharp eyes. \"You did right by me. Most people in your line of work don't. So: what do you want?\"",
 			Choices =
 			[
-				new("Open an account. You buy my crates at a fair price whenever I dock.")
+				new("Buy one crate now, a third above street price.")
 				{
+					Need = new() { Tech = 1 },
+					Cost = new() { Tech = 1 },
 					Outcomes =
 					[
-						new() { Text = "\"Done. The street price and a third on top, every visit. Don't make me regret it.\"", Result = accountResult },
+						new() { Text = "\"Done.\" The crate disappears into Mara's hold, and the credits clear at once.", MoneyTech = 1.33f, Heat = -5f, Result = soldResult },
 					],
 				},
 				new("Clean transponder codes.")
@@ -51,46 +47,6 @@ sealed class FenceLedger : Story
 					Outcomes =
 					[
 						new() { Text = "\"Simple. I like simple.\" The credits arrive before the line closes.", Money = 0.8f, Result = paidResult },
-					],
-				},
-			],
-		});
-		fenceStanding.Is(new()
-		{
-			Title = "The Fence's Ledger: Mara's Account",
-			Text = "Mara's dock master waves you in. \"Your account is open. Same deal as always: the street price and a third on top.\"",
-			Choices =
-			[
-				new("Sell one crate.")
-				{
-					Need = new() { Tech = 1 },
-					Cost = new() { Tech = 1 },
-					Outcomes =
-					[
-						new() { Text = "The crate disappears into Mara's hold. The credits clear at once.", MoneyTech = 1.33f, Heat = -5f, Result = soldResult },
-					],
-				},
-				new("Sell two crates.")
-				{
-					Need = new() { Tech = 1 },
-					Cost = new() { Tech = 2 },
-					Outcomes =
-					[
-						new() { Text = "Two crates, no questions. Mara's dock master whistles at the tags.", MoneyTech = 2.66f, Heat = -10f, Result = soldResult },
-					],
-				},
-				new("Close the account.")
-				{
-					Outcomes =
-					[
-						new() { Text = "\"Pity. Fly safe.\"", Result = closedResult },
-					],
-				},
-				new("Not today.")
-				{
-					Outcomes =
-					[
-						new() { Text = "\"The offer stands.\"", Result = laterResult },
 					],
 				},
 			],
@@ -127,7 +83,6 @@ sealed class FenceLedger : Story
 				},
 			],
 		});
-		// A standing offer: the page opens on every visit until the players close the account.
 		courierStage.Is(new()
 		{
 			Mission = StageMissions.Escort,
@@ -146,19 +101,9 @@ sealed class FenceLedger : Story
 			Page = fenceOffer,
 			Rows =
 			[
-				new() { OnPage = accountResult, SetFlags = [accountFlag], Next = standingStage, Story = "Mara opened an account in your name." },
+				new() { OnPage = soldResult, Story = "Mara bought a crate from you, well above street price." },
 				new() { OnPage = codesResult, Story = "Mara paid you in clean transponder codes." },
 				new() { OnPage = paidResult, Story = "Mara paid you and forgot your name." },
-			],
-		});
-		standingStage.Is(new()
-		{
-			Page = fenceStanding,
-			Rows =
-			[
-				new() { OnPage = soldResult, Next = standingStage },
-				new() { OnPage = laterResult, Next = standingStage },
-				new() { OnPage = closedResult, Story = "You closed your account with Mara." },
 			],
 		});
 		debtStage.Is(new()
@@ -188,7 +133,7 @@ sealed class FenceLedger : Story
 		{
 			Title = "The Fence's Ledger",
 			Stations = [StationKind.Trade],
-			Stages = [courierStage, offerStage, standingStage, debtStage, collectorsStage],
+			Stages = [courierStage, offerStage, debtStage, collectorsStage],
 		});
 	}
 }

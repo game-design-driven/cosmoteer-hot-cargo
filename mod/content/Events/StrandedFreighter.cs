@@ -42,22 +42,18 @@ sealed class StrandedFreighter : Story
 				},
 				new("Sell it to them at three times the price.")
 				{
-					Gamble = true,
 					NeedPoints = 0.25f,
 					ScaleByPoints = true,
 					Outcomes =
 					[
-						new() { Weight = 70f, Text = "They pay. They do not thank you.", Money = 0.8f, Effect = Game.Effect("leave") },
-						new() { Weight = 30f, Text = "They pay, and then file a report about you on an open channel.", Money = 0.8f, Heat = 8f, Effect = Game.Effect("leave") },
+						new() { Text = "They pay, and then file a report about you on an open channel.", Money = 0.95f, Heat = 8f, Effect = Game.Effect("leave") },
 					],
 				},
 				new("Take their cargo instead.")
 				{
-					Gamble = true,
 					Outcomes =
 					[
-						new() { Weight = 60f, Text = "Their hold is full of machine parts. Their distress call now has your ship's name in it.", Resources = [new(Game.Resource("steel"), 30, 6f), new(Game.Resource("coil"), 10, 2f)], Heat = 15f },
-						new() { Weight = 40f, Text = "Ships answer their call before you finish. They are not police.", Spawn = EventSpawns.Raiders, Heat = 10f },
+						new() { Text = "Their hold is full of machine parts. Their distress call now has your ship's name in it.", Resources = [new(Game.Resource("steel"), 20, 4f), new(Game.Resource("coil"), 6, 1f)], Heat = 15f },
 					],
 				},
 				new("Leave them.")

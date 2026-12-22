@@ -238,7 +238,7 @@
 		ProportionalSize = true
 	}
 }
-// Drone siege.
+// Outpost Siege (drone_siege).
 {
 	Action = Add
 	AddTo = "<gui/text_sprites.rules>"

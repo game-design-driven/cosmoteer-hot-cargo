@@ -16,7 +16,7 @@ sealed class TollGate : Story
 			Trigger = EventTrigger.Arrival,
 			Need = new() { MinSector = 2 },
 			Title = "Pirate Toll Gate",
-			Text = "Mines across the lane and pirate gunships at the gap. \"Toll gate. We know who you are, and we know the corporation pays for sightings. The hotter you are, the more you pay.\"",
+			Text = "Pirate gunships block the lane. \"Toll gate. We know who you are, and we know the corporation pays for sightings. The hotter you are, the more you pay.\"",
 			Options =
 			[
 				new("Credits")
@@ -69,7 +69,7 @@ sealed class TollGate : Story
 				{
 					Outcomes =
 					[
-						new() { Text = "You punch through the minefield. The gunships open fire, and their sighting goes out anyway.", Heat = 15f, Spawn = EventSpawns.TollGuards, Effect = Game.Effect("leave") },
+						new() { Text = "You run past the gate. The gunships open fire, and their sighting goes out anyway.", Heat = 15f, Spawn = EventSpawns.TollGuards, Effect = Game.Effect("leave") },
 					],
 				},
 			],

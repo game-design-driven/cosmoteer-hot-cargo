@@ -15,12 +15,12 @@ pu_set BlockadeChance 0
 godmode on
 pu_outage 120 natural
 wait 3
-# Corporate Checkpoint, "Run the checkpoint" (choice 3, outcome 1): heat +15, blocked. The result shows in the cutter's comms (spec 2420).
-event corporate_checkpoint
+# The Defector, "Turn her in" (choice 2): heat +15, blocked. The result shows in the pod's comms (spec 2420).
+event defector
 ev_carrier_goto
 ev_open carrier
 ev_dialogue carrier
-choose 3 1
+choose 2 1
 wait 1
 screenshot outage-event-result
 quit

@@ -81,7 +81,7 @@ sealed class QuietDefector : Story
 			[
 				new() { On = StageResult.Success, Next = debriefStage, Story = "You pulled Sabine Okafor off a corporate transport.", Effects = new() { Text = "Okafor watches the empty transport drift away. Her hands have not stopped shaking." } },
 				new() { On = StageResult.Lost, Story = "The transport broke apart with Okafor aboard.", Effects = new() { Text = "The transport's reactor goes, and Okafor with it. The corporation will call it piracy.", Heat = 10f }, Reputation = -0.5f },
-				new() { On = StageResult.Timeout, Story = "Okafor's escorts called it in, and the window closed.", Effects = new() { Text = "The transport jumps out with its escorts. A corporate alert follows you.", Heat = 15f } },
+				new() { On = StageResult.Timeout, Story = "Okafor's escorts called it in, and the window closed.", Effects = new() { Text = "The window closed. A corporate alert follows you.", Heat = 15f } },
 				new() { On = StageResult.Fail, Story = "You never went for Okafor." },
 			],
 		});
@@ -123,12 +123,12 @@ sealed class QuietDefector : Story
 		{
 			Mission = StageMissions.Ambush,
 			Title = "Okafor's Friends",
-			Text = "Destroy Okafor's friends from the fleet.\nThey know who sold her.",
+			Text = "Okafor's friends in the fleet know who sold her.\nDestroy whoever they sent.",
 			Where = StageWhere.Arrival,
 			AfterSectors = 1,
 			Rows =
 			[
-				new() { On = StageResult.Success, Story = "Okafor's friends will not try again.", Effects = new() { Text = "The last of them goes dark. Nobody claims the bodies.", Fame = 0.3f } },
+				new() { On = StageResult.Success, Story = "Okafor's friends will not try again.", Effects = new() { Text = "The wreck goes dark. Nobody claims the bodies.", Fame = 0.3f } },
 				new() { On = StageResult.Fail, Story = "Okafor's friends got their revenge.", Effects = new() { Text = "They leave you a message on every buoy: your hull number and a corporate reward code.", Heat = 10f } },
 			],
 		});
