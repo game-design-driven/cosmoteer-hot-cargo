@@ -249,6 +249,22 @@ public static class EventModel
         return (both && !warnedBefore, both);
     }
 
+    // ---- Room for a page or a result (spec S22-1, 2383)
+
+    /// <summary>
+    /// The page that waits for an answer now. Waits: there is one. Carried: a ship's comms show it, not the event window. OnScreen: a
+    /// player has comms with that ship open. Parked: another page is parked already.
+    /// </summary>
+    public readonly record struct PageRoom(bool Waits, bool Carried, bool OnScreen, bool Parked)
+    {
+        /// <summary>The event window is free for a result: no page waits, or only a hail that nobody has open.</summary>
+        public bool ForResult => !Waits || (Carried && !OnScreen);
+        /// <summary>A page may open in the event window: the window is free, and a waiting hail can be parked behind the page.</summary>
+        public bool ForPage => !Waits || (ForResult && !Parked);
+        /// <summary>A hand-over line may open its page: a player asked for it, so it also parks a page of the event window.</summary>
+        public bool ForHandOver => !Waits || (!OnScreen && !Parked);
+    }
+
     // ---- Page options (spec 810 to 812)
 
     /// <summary>Size of one option unit at a tier and heat: base + perTier × (tier − 1) + perHeat × heat. Never below 0.</summary>

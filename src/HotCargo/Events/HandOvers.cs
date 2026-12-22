@@ -125,12 +125,12 @@ internal static class HandOvers
 
     /// <summary>
     /// Spec 2382, 2383: why the contact's comms do not show the exchange's line now, or null when they show it. The line shows over a
-    /// waiting page (it parks that page), but only one page parks at a time: while another hand-over page is open with a page parked
-    /// behind it, the line waits. A page in the contact's own comms shows there, so it is no block. Sim state only.
+    /// waiting page (it parks that page), but only one page parks at a time: while another page is open with a page parked behind it, the
+    /// line waits. It also waits while a player has the waiting page's ship open in comms (spec S22-1). A page in the contact's own comms shows there, so it is no block. Sim state only.
     /// </summary>
     internal static string? LineBlock(Run run, SimRoot sim, ObjectID contact)
     {
-        if (run.State.Events.Parked is null || run.State.Events.Pending is not { } p || p.Carrier == contact) return null;
+        if (run.State.Events.Pending is not { } p || p.Carrier == contact || EventRunner.Room(run, sim).ForHandOver) return null;
         string title = EventLibrary.Get(p.EventId).Title;
         string? carrier = p.Carrier is { } c ? sim.Ships[c]?.Metadata.PlainShipName ?? sim.Stasis[c]?.ObjectName : null;
         return carrier is null

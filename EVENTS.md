@@ -24,7 +24,7 @@ FTL-style choice events for the Hot Cargo run. Spec requirements 67 to 87 (`spec
 - First system of a run: it has no jump in, so its Arrival roll comes when the start cooldown ends (120 game s). Its Arrival and Station chances are × `FirstSystemChanceFactor` (1.5): 90 % and 75 %. Its Station roll waits for the start cooldown instead of being used up. System 1 then has an event in about 97 % of visits that reach a station (1 − 0.10 × 0.25), 90 % without a station. Before: about 50 % (the Station roll alone, and less when a station sat inside the start cooldown).
 - Per-system cap: `MaxEventsPerSystem` (2) Arrival and Station events per system, all visits together.
 - A trigger picks one eligible event by weight. Eligible means: the trigger matches, the event has not reached `MaxPerRun` (default 1), and its `Need` is met.
-- Only one event page waits at a time. A trigger does nothing while a page waits.
+- Players see one event page at a time. A signal, relic, Wanted or chain page opens over a hail that nobody has open; the hail comes back after it (spec S22-1). Arrival and Station rolls wait while a hail waits.
 
 ### Choices and outcomes
 
