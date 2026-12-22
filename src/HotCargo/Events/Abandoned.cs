@@ -24,7 +24,7 @@ public static class Abandoned
     internal static void OnNewRun(Run run)
     {
         var t = run.T.Events;
-        int last = run.T.Journey.RunSectorCount - 1;
+        int last = run.Steps - 1;
         State(run).RelicSector = t.RelicEnabled && last >= t.RelicMinSector ? run.Game.Sim.Rand.Int32(Math.Max(1, t.RelicMinSector), last) : -1;
         Log.Info($"relic ship sector: {State(run).RelicSector}");
     }
