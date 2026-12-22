@@ -61,16 +61,14 @@ expect ux_comms_open == 0
 expect paused == 0
 map off
 wait 1
-# Key 1 picks the first option of the event, which is still open. It costs money, and the
-# window refreshes its buttons once per real second.
-contract_money 100000
-waitreal 2
+# Key 3 picks the third option of the event, which is still open. It is always on offer; the first one sells a heat cut, which is closed
+# at this low heat (spec 2230).
 expect ev_pending == 1
-uxpick 1
+uxpick 3
 wait 2
 expect ev_pending == 0
 expect ux_dialogue_picks == 1
-# Key 1 again closes the result page (its only option).
+# Key 1 closes the result page (its only option).
 uxpick 1
 wait 1
 partsstate
