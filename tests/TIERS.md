@@ -49,6 +49,9 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 | chains-extraction | KEEP | Crew hand-over in comms; added with fix e857807. | 71 |
 | chains-fail | KEEP | Save and load mid-chain, real abandon input. | 94 |
 | chains-guard | KEEP | Start-world fix elsewhere. | 54 |
+| chains-buyer | KEEP | No chain starts in the Buyer's system. | - |
+| chains-hail | KEEP | A result and a page beside an unanswered hail, save and load. | - |
+| chains-hail-edges | KEEP | Signal, comms on screen, carrier destroyed, jump while parked. | - |
 | chains-later | KEEP | Widest chain flow, shelter after save and load. | 91 |
 | chains-rivals-start | DELETE | Duplicate of chains-guard (offer guards neutral). | 46 |
 | chains-walk | KEEP | Chains smoke test. | 68 |
@@ -198,7 +201,7 @@ The prune of 2026-11-14 classified every game test with evidence: git history (f
 
 ### Co-op
 
-Co-op tests are small, isolated 1–3 step sessions in `tests/autotest-mp/` (enforced by `tools/coop-script-lint.py`, which checks structure/shield, `mp_sync` over bare `wait` after `mp`/`as`/`on`, the 3-step/120-command cap, and valid area prefixes): `coop-core` (the 1 short multi-step `# tier: smoke` session exercising state continuity across tunables, hunters, capture, resync, and save/load), 33 focused sessions covering every area in parallel (`coop-ai`, `coop-autonomy`, `coop-content`, `coop-cut-weld`, `coop-debt`, `coop-diplomacy`, `coop-economy-trade`, `coop-escort`, `coop-events-pages`, `coop-events-pay`, `coop-events-world`, `coop-friendly`, `coop-hunters`, `coop-journey`, `coop-mechanics`, `coop-pursuit`, `coop-restart`, `coop-runmodes`, `coop-scaling`, `coop-settle`, `coop-shared`, `coop-sharedchoice-listen`, `coop-sharedchoice-votes`, `coop-shipai`, `coop-tactics-share`, `coop-tech-left`, `coop-tech-trade`, `coop-tech-vaults`, `coop-telemetry`, `coop-thieves`, `coop-tunables`, `coop-ux`, `coop-worlds`), and `coop-stress` (a cost measure, spec 42, on the PC only). Each session compares a hash of the whole run state on both machines, so a step that adds no client input still finds a desync.
+Co-op tests are small, isolated 1–3 step sessions in `tests/autotest-mp/` (enforced by `tools/coop-script-lint.py`, which checks structure/shield, `mp_sync` over bare `wait` after `mp`/`as`/`on`, the 3-step/120-command cap, and valid area prefixes): `coop-core` (the 1 short multi-step `# tier: smoke` session exercising state continuity across tunables, hunters, capture, resync, and save/load), 34 focused sessions covering every area in parallel (`coop-ai`, `coop-autonomy`, `coop-chains-hail`, `coop-content`, `coop-cut-weld`, `coop-debt`, `coop-diplomacy`, `coop-economy-trade`, `coop-escort`, `coop-events-pages`, `coop-events-pay`, `coop-events-world`, `coop-friendly`, `coop-hunters`, `coop-journey`, `coop-mechanics`, `coop-pursuit`, `coop-restart`, `coop-runmodes`, `coop-scaling`, `coop-settle`, `coop-shared`, `coop-sharedchoice-listen`, `coop-sharedchoice-votes`, `coop-shipai`, `coop-tactics-share`, `coop-tech-left`, `coop-tech-trade`, `coop-tech-vaults`, `coop-telemetry`, `coop-thieves`, `coop-tunables`, `coop-ux`, `coop-worlds`), and `coop-stress` (a cost measure, spec 42, on the PC only). Each session compares a hash of the whole run state on both machines, so a step that adds no client input still finds a desync.
 
 ## Findings
 

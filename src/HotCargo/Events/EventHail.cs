@@ -66,6 +66,13 @@ public static class EventHail
         return true;
     }
 
+    /// <summary>
+    /// Spec S22-1: true while a player has comms with the page's carrier open. Sim state: vanilla fills OpenComms from the open and close
+    /// comms inputs (MPOpenCommsInput, MPCloseCommsInput), so every machine agrees. It is not saved; a load or resync closes the windows too.
+    /// </summary>
+    internal static bool OnScreen(SimRoot sim, PendingEvent p) =>
+        p.Carrier is { } id && sim.Ships[id] is { } ship && ((CareerSimModeManager)sim.Mode).OpenComms.ContainsKey(ship);
+
     /// <summary>True while the carrier exists in this system, live or in stasis.</summary>
     internal static bool CarrierAlive(SimRoot sim, ObjectID id) =>
         sim.Ships[id] is { IsJunk: false } || sim.Stasis.Any(s => s.ReservedObjectID == id);
@@ -90,8 +97,8 @@ public static class EventHail
         // A mission step, so it works with random events turned off.
         var handOver = HandOvers.ForContact(run, callee.UniqueID);
         // Spec 2383: one page waits at a time, but a hand-over line shows anyway: opening it parks the waiting page. Not while a page is
-        // parked already, and not at a contact whose own comms show the waiting page.
-        if (s.Pending is { } waiting && (handOver is null || s.Parked is not null || waiting.Carrier == callee.UniqueID)) return [];
+        // parked already or a player has the waiting page open in comms, and not at a contact whose own comms show the waiting page.
+        if (s.Pending is { } waiting && (handOver is null || waiting.Carrier == callee.UniqueID || !EventRunner.Room(run, sim).ForHandOver)) return [];
         if (handOver is null && !run.T.Events.Enabled) return [];
         // With an item, the line needs a unit in any of its forms: sealed or opened (spec 1117).
         if (handOver?.Item is { } item && HandOvers.FleetUnits(sim, HandOvers.Forms(item)) == 0) return [];
@@ -115,15 +122,8 @@ public static class EventHail
         var e = Lines(run, sim, caller, callee).FirstOrDefault(x => x.ID == eventId);
         if (e is null) { Log.Info($"hail line {eventId} ignored: not offered by {callee.Metadata.PlainShipName} now"); return; }
         if (e.HailTarget != HailTarget.Contact) run.State.Events.HailUsed.Add(UseKey(e.ID, shipId));
-        var s = run.State.Events;
-        if (s.Pending is { } waiting)
-        {
-            // Lines offered this line with a page waiting only for a hand-over (spec 2383).
-            if (e.HailTarget != HailTarget.Contact || s.Parked is not null) throw new InvalidOperationException($"hail line {eventId} opened while page {waiting.EventId} waits");
-            s.Parked = waiting;
-            Log.Info($"hand-over line {eventId}: page {waiting.EventId} serial {waiting.Serial} waits behind it");
-        }
-        EventRunner.Open(run, sim, e, lead: "", carrier: shipId);
+        // Lines offers a line with a page waiting only for a hand-over, which parks that page (spec 2383).
+        EventRunner.Open(run, sim, e, lead: "", carrier: shipId, park: true);
     }
 }
 

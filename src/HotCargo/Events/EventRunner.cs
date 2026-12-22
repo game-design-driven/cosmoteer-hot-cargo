@@ -60,16 +60,17 @@ public static class EventRunner
         var s = State(run);
         if (sim != run.Game.Sim) return;
         if (!run.PagesAllowed(sim)) ClosePages(run, "no player ship with crew is here");
-        // A hand-over page that closed another way (its carrier gone, an error) also brings the parked page back.
+        // A page that closed another way (its carrier gone, an error) also brings the parked page back.
         RestoreParked(run);
         CheckWanted(run, sim);
         CheckCarrier(run, sim);
         double at = run.State.GameSeconds;
         // Hulk loot is world content, not an event page: it runs while events are off or a page waits.
         if (Math.Floor(at / ProximityCheckSeconds) != Math.Floor((at - dt) / ProximityCheckSeconds)) Errors.Guard("hulk loot", () => Hulks.Check(run, sim));
-        if (!t.Enabled || EventLibrary.LoadError is not null || s.Pending is not null) return;
+        // Spec S22-1: a hail that waits for an answer holds back only what would hail too: the Arrival and Station rolls wait for it.
+        if (!t.Enabled || EventLibrary.LoadError is not null || s.Pending is { Carrier: null }) return;
         double now = run.State.GameSeconds;
-        if (s.ArrivalDueSeconds >= 0 && now >= s.ArrivalDueSeconds)
+        if (s.Pending is null && s.ArrivalDueSeconds >= 0 && now >= s.ArrivalDueSeconds)
         {
             s.ArrivalDueSeconds = -1;
             if (!TryCallback(run, sim)) TryTrigger(run, sim, EventTrigger.Arrival, Chance(run, sim, t.ArrivalEventChance), limited: true);
@@ -77,10 +78,26 @@ public static class EventRunner
         }
         // Proximity checks run twice a game second. The step comes from game time, so every client checks on the same tick.
         if (Math.Floor(now / ProximityCheckSeconds) == Math.Floor((now - dt) / ProximityCheckSeconds)) return;
-        CheckSignals(run, sim);
+        if (PageFits(run, sim)) CheckSignals(run, sim);
         Abandoned.Check(run, sim);
-        if (s.Pending is null) CheckStations(run, sim);
+        CheckStations(run, sim);
     });
+
+    /// <summary>Spec S22-1: what the waiting page leaves room for. Sim state only, so every machine gives the same answer.</summary>
+    internal static EventModel.PageRoom Room(Run run, SimRoot sim)
+    {
+        var s = State(run);
+        return s.Pending is { } p
+            ? new(Waits: true, EventHail.IsCarried(p), EventHail.OnScreen(sim, p), s.Parked is not null)
+            : new(Waits: false, Carried: false, OnScreen: false, s.Parked is not null);
+    }
+
+    /// <summary>
+    /// True when a page can open now, with the waiting hail parked behind it. A page that brings its own carrier is a hail itself: it never
+    /// parks another one, because then an unanswered hail would hide the first one.
+    /// </summary>
+    internal static bool PageFits(Run run, SimRoot sim, EventRules? page = null) =>
+        Room(run, sim).ForPage && (State(run).Pending is null || page is null || page.Carrier.Length == 0);
 
     /// <summary>
     /// Spec 470, 471: when the players are wanted (vanilla) and heat reached WantedWarningMinStage, a warning names the ways out,
@@ -97,32 +114,48 @@ public static class EventRunner
         Log.Info($"events: wanted by {string.Join(", ", factions)} at heat stage {run.State.StagesStarted}");
         EventText.ShowWantedWarning(run.Game, string.Join(", ", factions));
         var t = run.T.Events;
-        if (t.Enabled && EventLibrary.LoadError is null && s.Pending is null) TryTrigger(run, sim, EventTrigger.Wanted, t.WantedEventChance, limited: false);
+        if (t.Enabled && EventLibrary.LoadError is null && PageFits(run, sim)) TryTrigger(run, sim, EventTrigger.Wanted, t.WantedEventChance, limited: false);
     }
 
     /// <summary>Spec 770: a carried page closes when its ship is gone (destroyed, or left behind in another system).</summary>
     static void CheckCarrier(Run run, SimRoot sim)
     {
         var s = State(run);
+        // Spec S22-2: a parked page closes with its ship too. The page in front of it keeps the event window, so the chat says why.
+        if (s.Parked is { } parked && CarrierLost(run, sim, parked, out string? parkedText))
+        {
+            s.Parked = null;
+            MultiChoice.MultiChoices.Clear(run, EventsMultiDomain.Name, parked.Serial);
+            if (parkedText is not null) Ui.UxKit.ChatLine(run.Game, parkedText);
+        }
         if (s.Pending is not { Carrier: { } carrier } p) return;
         if (p.HailDue && EventHail.TryHail(sim, carrier)) p.HailDue = false;
+        if (!CarrierLost(run, sim, p, out string? text)) return;
+        s.Pending = null;
+        if (text is not null) s.LastResult = new EventResult { Serial = p.Serial, Title = EventLibrary.Get(p.EventId).Title, Text = text };
+    }
+
+    /// <summary>True when the page's carrier can no longer show it. text: what the players read, or null when they left the carrier behind.</summary>
+    static bool CarrierLost(Run run, SimRoot sim, PendingEvent p, out string? text)
+    {
+        text = null;
+        if (p.Carrier is not { } carrier) return false;
         bool alive = EventHail.CarrierAlive(sim, carrier);
         // A station that starts to refuse calls (factions, spec 657) closes its page too, so the page never waits forever.
         bool refuses = alive && sim.Ships[carrier] is { } ship && Factions.FactionsArea.Refuses(run, null, ship);
-        if (alive && !refuses) return;
-        s.Pending = null;
+        if (alive && !refuses) return false;
         // Left behind in another system (no ship here): the players chose to leave, so the page closes with no result page.
         // A result page on arrival named an offer the players no longer had in mind (playtest 2026-11-13).
         if (p.CarrierNode is { } node && !node.Equals(sim.NodeId()))
         {
             Log.Info($"event {p.EventId}: its carrier stayed in another system, the page closes");
-            return;
+            return true;
         }
-        string text = refuses ? Cosmoteer.Localization.Strings.GetText("HotCargoEvents/CarrierRefuses")
+        text = refuses ? Cosmoteer.Localization.Strings.GetText("HotCargoEvents/CarrierRefuses")
             : sim.Ships[carrier] is { } wreck ? Cosmoteer.Localization.Strings.FormatText("HotCargoEvents/CarrierDestroyedFmt", wreck.Metadata.PlainShipName)
             : Cosmoteer.Localization.Strings.GetText("HotCargoEvents/CarrierGone");
-        s.LastResult = new EventResult { Serial = p.Serial, Title = EventLibrary.Get(p.EventId).Title, Text = text };
         Log.Info($"event {p.EventId}: its carrier is {(refuses ? "refusing calls" : "destroyed")}, the page closes");
+        return true;
     }
 
     /// <summary>A human ship that reaches a signal POI removes it and opens a Signal event.</summary>
@@ -158,6 +191,8 @@ public static class EventRunner
         if (station is null) return;
         if (s.CourierNodes.Add(node) && !TestHarness.MissionsOff(run.Game))
             (ContentOffers.StationVisited ?? throw new InvalidOperationException("the content station-visit offers are not bound"))(run, sim, station, false);
+        // Spec S22-1: a Station event hails, so its roll waits while another hail waits for an answer.
+        if (s.Pending is not null) return;
         // Spec 69: in the run's first system the Station roll waits for the start cooldown, so a station next to the start does not use it up.
         if (node.Equals(s.StartNode) && !s.StationRolled.Contains(node)
             && !EventModel.CooldownOver(run.State.GameSeconds, s.LastEventSeconds, run.T.Events.CooldownSeconds)) return;
@@ -210,7 +245,7 @@ public static class EventRunner
         var snapshot = Snap(run, sim, RichestHumanMoney(run), run.CurrentTier, CurrentTechValue(run));
         // Spec 1813: an event that brings its own carrier waits for a working player ship.
         bool carrierOk = carrier is not null || EventHail.CanSpawnCarrier(sim);
-        var candidates = EventLibrary.InOrder.Where(e => e.Trigger == trigger && (carrierOk || e.Carrier.Length == 0) && Eligible(run, e, snapshot)).ToList();
+        var candidates = EventLibrary.InOrder.Where(e => e.Trigger == trigger && (carrierOk || e.Carrier.Length == 0) && PageFits(run, sim, e) && Eligible(run, e, snapshot)).ToList();
         var weights = candidates.Select(e => EventModel.EffectiveWeight(e.Weight, e.WeightPerHeat, e.WeightPerTech, run.State.Heat, run.State.FleetTech)
             * (e.Offer == OfferKind.None ? 1f : Math.Max(0f, t.ResearchWeightScale))).ToList();
         int pick = EventModel.PickWeighted(weights, sim.Rand.Single());
@@ -233,7 +268,7 @@ public static class EventRunner
         // Every triggered event starts the cooldown, so an Arrival or Station event does not follow right after another dialog.
         s.LastEventSeconds = run.State.GameSeconds;
         if (limited) s.NodeEvents[node] = s.NodeEvents.GetValueOrDefault(node) + 1;
-        return Open(run, sim, chosen, lead: "", carrier, carrierHails: carrier is not null);
+        return Open(run, sim, chosen, lead: "", carrier, carrierHails: carrier is not null, park: true);
     }
 
     /// <summary>A trigger without the cooldown and the per-system cap: Relic (the player chose to fly there).</summary>
@@ -265,9 +300,11 @@ public static class EventRunner
     /// <summary>
     /// carrier: the ship whose comms show the page (spec 767, 768). Without one, an event with a Carrier spawn gets its own ship, which
     /// hails when CarrierHails is on. carrierHails: the given carrier hails the players (a station event).
+    /// park: a page that waits now goes behind this one and comes back when this one closes (spec 2383, S22-1). The caller checks that it
+    /// fits (PageFits, or PageRoom.ForHandOver). Without it, this page replaces the waiting one.
     /// </summary>
     /// <returns>False when the page cannot open: it needs its own carrier and the players have no working ship (spec 1813).</returns>
-    public static bool Open(Run run, SimRoot sim, EventRules e, string lead, ObjectID? carrier = null, bool carrierHails = false)
+    public static bool Open(Run run, SimRoot sim, EventRules e, string lead, ObjectID? carrier = null, bool carrierHails = false, bool park = false)
     {
         if (e.Wreck.Length > 0) throw new InvalidOperationException($"event {e.ID} is a signal wreck (spec 2353): it has no page");
         if (!run.PagesAllowed(sim))
@@ -287,6 +324,12 @@ public static class EventRunner
         {
             int index = Memories.Pick(run, e.Recalls);
             recall = index >= 0 ? s.Memories[index] : throw new InvalidOperationException($"callback {e.ID} opened with no {e.Recalls} memory to recall");
+        }
+        if (park && s.Pending is { } waiting)
+        {
+            if (!Room(run, sim).ForHandOver) throw new InvalidOperationException($"event {e.ID} opened over page {waiting.EventId}, which cannot be parked now");
+            s.Parked = waiting;
+            Log.Info($"event page {waiting.EventId} serial {waiting.Serial} waits behind {e.ID}");
         }
         s.Seen[e.ID] = s.Seen.GetValueOrDefault(e.ID) + 1;
         s.Pending = new PendingEvent
@@ -316,7 +359,7 @@ public static class EventRunner
         }
         s.Pending.Carrier = carrier;
         s.Pending.CarrierNode = carrier is null ? null : sim.NodeId();
-        s.Pending.HailDue = carrier is not null && carrierHails;
+        s.Pending.HailDue = s.Pending.Hails = carrier is not null && carrierHails;
         if (carrier is { } c && carrierHails) EventText.ShowCalling(run.Game, sim.Ships[c]?.Metadata.PlainShipName ?? e.Title);
         Log.Info($"event opened: {e.ID} serial {s.Pending.Serial} tier {s.Pending.Tier} heat {run.State.Heat:0.0} tech {run.State.FleetTech}");
         return true;
@@ -427,14 +470,18 @@ public static class EventRunner
         s.Parked = null;
     }
 
-    /// <summary>Spec 2383: once no page waits, the page that a hand-over line parked comes back. Sim logic.</summary>
+    /// <summary>
+    /// Spec 2383, S22-2: once no page waits, the parked page comes back. Its ship hails again, because a vanilla hail rings only for
+    /// AIHailDuration (10 s) and the players could not answer it meanwhile. Sim logic.
+    /// </summary>
     internal static void RestoreParked(Run run)
     {
         var s = State(run);
         if (s.Pending is not null || s.Parked is not { } parked) return;
         s.Pending = parked;
         s.Parked = null;
-        Log.Info($"event page {parked.EventId} serial {parked.Serial} waits again after the hand-over");
+        parked.HailDue = parked.Hails;
+        Log.Info($"event page {parked.EventId} serial {parked.Serial} waits again");
     }
 
     /// <summary>
