@@ -1,0 +1,54 @@
+# Requirements S22-1, S22-2, 171, 172.
+# A ship's hail that nobody answers does not hold back a chain: the mission result shows in the same system, the next chain page opens
+# over the hail, and the hail comes back and can be answered. Playtest: Quiet Freight ended at 370 s and its result showed at 3066 s.
+newgame
+wait 8
+ev_set Enabled false
+chain_force fence_ledger
+chain_tostation
+chain_accept
+expect chain_accepted == 1
+# Away from the station, so that the result gets its own window and no chain page follows at once.
+openspace 4000
+pause off
+event broken_down
+expect ev_carrier == 1
+chain_abandon
+expectstage debt
+# The result shows in the event window while the hail still waits.
+expectwindow result The Fence's Ledger
+expectevent broken_down
+expect ev_parked == 0
+# At the station the debt page opens over the hail, which waits behind it.
+chain_tostation
+pause off
+wait 2
+expectevent fence_debt
+expect ev_parked == 1
+# Both pages survive a save and load, and the chain still owns its page: it opens once, and its answer moves the chain on.
+save chains_hail
+load chains_hail
+wait 5
+ev_set Enabled false
+expectevent fence_debt
+expect ev_parked == 1
+choose 3
+expectstage collectors
+# The hail is back, its ship hails again, and its page can be answered in comms.
+expectevent broken_down
+expect ev_parked == 0
+# Twice: the ship is in stasis far from the players, and the first arrival brings it back live.
+ev_carrier_goto
+pause off
+wait 2
+ev_carrier_goto
+pause off
+waitfor ev_hailing == 1 10
+ev_mark
+ev_comms carrier Strip their cargo
+expect ev_pending == 0
+expect ev_res_steel_gain >= 30
+wait 2
+expect ev_pending == 0
+expectstage collectors
+quit

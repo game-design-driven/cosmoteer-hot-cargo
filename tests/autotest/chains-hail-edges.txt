@@ -1,0 +1,62 @@
+# Requirements S22-1, S22-2, 770.
+# The edges of a waiting hail: a signal page opens over it, a hail that is open on screen is never replaced, and a parked hail closes
+# when its ship is destroyed or left behind.
+newgame
+wait 8
+ev_set ArrivalEventChance 0
+ev_set StationEventChance 0
+ev_set CourierChance 0
+chain_force black_box
+chain_jump routes
+# 1. The players fly to a signal while a hail waits: the signal page opens, and the hail comes back after it.
+event broken_down
+ev_signal_next old_handshake
+ev_signal
+ev_signal_goto
+pause off
+waitfor ev_parked == 1 10
+expectevent old_handshake
+answer
+expectevent broken_down
+expect ev_parked == 0
+# 2. The players have the hail open in comms: a chain page that is due waits until they close it.
+ev_set Enabled false
+# Twice: the ship is in stasis far from the players, and the first arrival brings it back live.
+ev_carrier_goto
+pause off
+wait 2
+ev_carrier_goto
+pause off
+ev_open carrier
+waitfor ev_on_screen == 1 10
+chain_due
+wait 3
+expectevent broken_down
+expect ev_parked == 0
+dip_close
+waitfor ev_parked == 1 10
+expectevent blackbox_routes
+# 3. The parked ship is destroyed: its page closes, the open page stays, and its result is not overwritten.
+ev_kill_parked
+waitfor ev_parked == 0 10
+expectevent blackbox_routes
+choose 2
+expect ev_pending == 0
+expectwindow result Courier Schedule
+wait 2
+expectwindow result Courier Schedule
+# 4. A jump while a hail is parked: both pages close (spec 474). The hail is gone with its ship, and the chain page opens again after the
+# arrival (Chains.LaterDelaySeconds).
+event broken_down
+chain_force black_box
+chain_jump routes
+chain_due
+waitfor ev_parked == 1 10
+worlds jumpto hc_trade_hub
+pause off
+waitfor ev_pending == 1 30
+expectevent blackbox_routes
+expect ev_parked == 0
+choose 2
+expect ev_pending == 0
+quit

@@ -141,6 +141,33 @@ internal static class ChainsAutotest
             ChainRunner.OnSystemEntered(RequireRun(), firstVisit: false);
             Autotest.Wait(2);
         };
+        // chain_reassign: the stations of this system lose their chains and roll again, like on the first visit.
+        Autotest.Commands["chain_reassign"] = _ =>
+        {
+            var node = RequireSim().NodeId();
+            RequireRun().State.Chains.Instances.RemoveAll(i => i.NodeId == node);
+            RequireRun().State.Chains.AssignedNodes.Remove(node);
+            Autotest.Wait(2);
+        };
+        // Spec S22-1: the page that waits behind another one, and whether a player has the waiting page's ship open in comms.
+        Autotest.Fields["ev_parked"] = () => RequireRun().State.Events.Parked is null ? 0 : 1;
+        Autotest.Fields["ev_on_screen"] = () => RequireRun().State.Events.Pending?.Carrier is { } id && RequireSim().Ships[id] is { } ship
+            && ((Cosmoteer.Modes.Career.CareerSimModeManager)RequireSim().Mode).OpenComms.ContainsKey(ship) ? 1 : 0;
+        Autotest.Commands["ev_kill_parked"] = _ =>
+        {
+            var id = RequireRun().State.Events.Parked?.Carrier ?? throw new InvalidOperationException("no parked page with a carrier");
+            var ship = RequireSim().Ships[id] ?? throw new InvalidOperationException("the parked page's ship is not live");
+            RequireSim().Ships.Remove(ship, dispose: true, handleLostShip: false);
+        };
+        // expectwindow <result|page> <title part>: what the event window shows, for a player who has not closed the last result yet.
+        Autotest.Commands["expectwindow"] = arg =>
+        {
+            var parts = arg.Split(' ', 2, StringSplitOptions.TrimEntries);
+            if (parts is not ["result" or "page", { Length: > 0 }]) throw new InvalidOperationException("expectwindow needs: result|page title");
+            var page = EventView.Current(RequireRun(), RequireSim(), RequireRun().Game.LocalPlayerIndex, lastResultShown: 0); // determinism: autotest helper renders local event view
+            string kind = page is null ? "nothing" : page.Choices.Any(c => c.Index < 0) ? "result" : "page";
+            Autotest.Check(kind == parts[0] && page!.Title.Contains(parts[1], StringComparison.Ordinal), $"the event window shows {arg} (actual {kind} {page?.Title})");
+        };
         Autotest.Commands["chain_mark"] = _ =>
         {
             double marked = Autotest.Fields["chain_reputation"]();
