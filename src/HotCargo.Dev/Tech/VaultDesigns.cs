@@ -139,7 +139,7 @@ static class VaultDesigns
                 _ => throw new InvalidOperationException($"fitanswer: needs fit|asis|cancel, not '{arg}'"),
             };
             button.ClickController.InvokeClicked();
-            Autotest.WaitFor(() => _offer?.IsCompleted == true, 30, "the fit to finish");
+            Autotest.WaitForWork(() => _offer?.IsCompleted == true, 30, "the fit to finish");
         };
         Autotest.Fields["fit_shown"] = () => FitVaults.Shown ? 1 : 0;
         // The result of the pick flow: -1 still open, 0 cancelled, 1 a file whose vaults hold the starting tech, 2 a file whose vaults do not (Start without).
