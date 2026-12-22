@@ -2,9 +2,9 @@
 
 A career mod for [Cosmoteer](https://store.steampowered.com/app/799600/Cosmoteer_Starship_Architect__Commander/) that turns the open-ended career into a short, tense run, like FTL.
 
-You stole corporate tech, and the corporation wants it back. Haul it across about 8 systems to the Buyer at the edge of the map. Every minute you stay, the heat rises and the hunters get closer. Sell a unit to buy a better ship, or hold it all for a bigger score. Talk your way past a hunter, hire a mercenary, or hide your tech on a friendly freighter.
+You stole corporate tech, and the corporation wants it back. Haul it across 3 sectors to the Buyer at the edge of the map. Every minute you stay, the heat rises and the hunters get closer. Sell a unit to buy a better ship, or hold it all for a bigger score. Talk your way past a hunter, hire a mercenary, or hide your tech on a friendly freighter.
 
-Vanilla Cosmoteer lets you build forever. Hot Cargo gives you a goal, a clock and an enemy that learns where you are. A run takes 2 to 3 hours, alone or in co-op.
+Vanilla Cosmoteer lets you build forever. Hot Cargo gives you a goal, a clock and an enemy that learns where you are. A run is made for one evening, alone or in co-op.
 
 <p>
 <img src="docs/screenshots/title.jpg" width="49%" alt="Main menu with the Hot Cargo title">

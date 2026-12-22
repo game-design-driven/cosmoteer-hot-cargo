@@ -537,7 +537,7 @@ public static class EventRunner
             Parts = ships.SelectMany(sh => sh.Parts).Select(pt => pt.Rules.ID.ToString()).ToHashSet(),
             Flags = State(run).Flags,
             FlagSectors = State(run).FlagSectors,
-            SectorsLeft = run.T.Journey.RunSectorCount - run.State.SectorIndex,
+            SectorsLeft = run.Steps - run.Step,
             Wanted = ((Cosmoteer.Modes.Career.CareerSimModeManager)sim.Mode).Wanted.IsLocalPlayerWanted,
         };
     }

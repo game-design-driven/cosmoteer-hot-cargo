@@ -125,7 +125,7 @@ sealed class QuietDefector : Story
 			Title = "Okafor's Friends",
 			Text = "Destroy Okafor's friends from the fleet.\nThey know who sold her.",
 			Where = StageWhere.Arrival,
-			AfterSectors = 2,
+			AfterSectors = 1,
 			Rows =
 			[
 				new() { On = StageResult.Success, Story = "Okafor's friends will not try again.", Effects = new() { Text = "The last of them goes dark. Nobody claims the bodies.", Fame = 0.3f } },

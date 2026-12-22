@@ -86,7 +86,9 @@ wait 2
 expect ms_state == 1
 expect ms_paid == 0
 
-# A real roll at the cap (90%): some outcome.
+# A real roll at the cap (90%): some outcome. The fleet leaves the last site first, as above: else the find step can end before ms_chance.
+ev_goto trade_station
+wait 1
 ms_force rumoured_stash
 ms_age 60
 expect ms_chance == 90

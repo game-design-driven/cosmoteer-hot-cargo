@@ -21,7 +21,7 @@ public sealed record Need
     public IReadOnlyList<string> NotFlags { get; init; } = [];
     /// <summary>Each flag must be set and at least MinSectors sectors old (sector index now minus the sector where it was set).</summary>
     public IReadOnlyList<(string Flag, int MinSectors)> FlagAges { get; init; } = [];
-    /// <summary>Sectors left before the Buyer's sector (RunSectorCount minus the sector index).</summary>
+    /// <summary>Sectors left before the Buyer's sector (the steps of the run minus the current step, spec 2555).</summary>
     public int MinSectorsLeft { get; init; }
     /// <summary>-1 means no limit.</summary>
     public int MaxSectorsLeft { get; init; } = -1;

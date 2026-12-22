@@ -191,7 +191,7 @@ graph LR
   debrief("Debrief")
   insider("Arrival +1: Old Schedules")
   depot["Arrival +0: Okafor's Depot (Depot)"]
-  vengeance["Arrival +2: Okafor's Friends (Ambush)"]
+  vengeance["Arrival +1: Okafor's Friends (Ambush)"]
   extract -->|"success"| debrief
   extract -->|"lost: heat +10, rep -0.5"| END1[END]
   extract -->|"timeout: heat +15"| END2[END]

@@ -33,14 +33,14 @@ public static class RunMapModel
 
     /// <summary>
     /// Spec 2550: systems in a band. The start and the Buyer bands have 1. The others follow a lens, widest (steps − 1) in the middle,
-    /// and at least 2, so every system before the last band can link to 2 systems ahead.
+    /// and at least 3, so the shortest run (3 steps) still has a route choice that the lockdown line can narrow (spec 2558).
     /// </summary>
     public static int Width(int band, int steps)
     {
         int last = LastBand(steps);
         if (band <= 0 || band >= last) return 1;
         double shape = Math.Pow(Math.Sin(Math.PI * band / last), 0.7);
-        return Math.Max(2, 1 + (int)Math.Round((Math.Max(2, steps - 1) - 1) * shape));
+        return Math.Max(3, 1 + (int)Math.Round((Math.Max(2, steps - 1) - 1) * shape));
     }
 
     /// <summary>Spec 2552: the low tier of a band, from tier 1 at the start to <paramref name="finalTier"/> at the Buyer.</summary>

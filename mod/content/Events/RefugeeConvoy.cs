@@ -14,7 +14,7 @@ sealed class RefugeeConvoy : Story
 		{
 			Carrier = EventSpawns.ConvoyLead,
 			Trigger = EventTrigger.Arrival,
-			Need = new() { MinSector = 3 },
+			Need = new() { MinSector = 2 },
 			Title = "Refugee Convoy",
 			Text = "An overloaded crew transport limps along the lane: miners and their families, running from a corporate company town. Its captain hails you. \"The corporation searches every convoy now. Please.\"",
 			Options =

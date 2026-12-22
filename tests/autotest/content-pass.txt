@@ -2,6 +2,8 @@
 # ring while waves come, and lose the pass when it stays empty. The lair: the map shows a search circle, a ship near the lair finds it,
 # then the vanilla defeat. Both offers find the world object they need (the pass ring, the lair station).
 # missions: random
+# The longer map holds every system type; the default run of 3 steps has 5 systems (spec 2550).
+tunablesfile Journey { RunSectorCount = 6; FinalSectorTier = 12 }
 newgame run
 wait 8
 godmode

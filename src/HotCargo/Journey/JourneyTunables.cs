@@ -9,7 +9,7 @@ public sealed class JourneyTunables
     /// Spec 2550: steps from the start to the Buyer's system, both counted. It sets the size of the run map, its width, its tier ramp
     /// and the speed of the lockdown line. New runs only (the galaxy is made once per run); in co-op the galaxy uses the default.
     /// </summary>
-    [Serialize(Optional = true)] public int RunSectorCount = 6;
+    [Serialize(Optional = true)] public int RunSectorCount = 3;
     /// <summary>
     /// Spec 4: mission money and fame × this, on top of the economy difficulty (Fast pays 2× money and 1.5× fame).
     /// 1 = vanilla rates. On Fast, six missions a sector pay about twice what a fleet of even power needs to keep up, and about three
@@ -29,7 +29,7 @@ public sealed class JourneyTunables
     /// Spec 2552: the low tier of the Buyer's system. The tier rises in even steps from 1 at the start. New runs only (the galaxy is
     /// made once per run); in co-op the galaxy uses the default.
     /// </summary>
-    [Serialize(Optional = true)] public int FinalSectorTier = 12;
+    [Serialize(Optional = true)] public int FinalSectorTier = 5;
     /// <summary>Spec 2557: the corporate lockdown line on the run map. Off: no system closes.</summary>
     [Serialize(Optional = true)] public bool LineEnabled = true;
     /// <summary>Spec 2561: game seconds before a choice closes (at the current heat rate) when the first warning comes.</summary>

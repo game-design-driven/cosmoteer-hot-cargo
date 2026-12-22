@@ -12,7 +12,7 @@ sealed class DefectorContact : Story
 		{
 			Trigger = EventTrigger.Arrival,
 			Weight = 30f,
-			Need = new() { MinSector = 5, Flags = [RunFlags.Defector], Tech = 2 },
+			Need = new() { MinSector = 3, Flags = [RunFlags.Defector], Tech = 2 },
 			Title = "Varga's Old Office",
 			Text = "Dr. Varga finds you on the bridge. \"My old research office is in this system. My assistant still has access. He could book a crate back into the company as recovered property. The payment would be very good.\"",
 			Choices =

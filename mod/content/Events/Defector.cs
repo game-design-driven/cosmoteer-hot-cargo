@@ -13,7 +13,7 @@ sealed class Defector : Story
 		{
 			Carrier = EventSpawns.EscapePod,
 			Trigger = EventTrigger.Arrival,
-			Need = new() { MinSector = 3 },
+			Need = new() { MinSector = 2 },
 			Title = "The Defector",
 			Text = "An escape pod with a corporate logo hails you on a private band. \"My name is Dr. Ines Varga. I helped design what you stole. Get me out of here and I can make those tracking tags go quiet.\"",
 			Choices =

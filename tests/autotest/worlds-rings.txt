@@ -1,6 +1,8 @@
 # Smaller systems (spec 105): gates at Scale 0.5 x the vanilla [18750, 22500], trade stations at most SunClearance + 0.5 x 3500 (7000) from the center
 # (inside the gate ring), no station in sun heat, the vanilla military stations fit, and the Buyer finds a place.
 # Checks the start (basic), a binary system (two suns off the center) and a supernova system (no sun, several belts).
+# The longer map holds every system type; the default run of 3 steps has 5 systems (spec 2550).
+tunablesfile Journey { RunSectorCount = 6; FinalSectorTier = 12 }
 newgame run
 wait 8
 ev_set Enabled false
