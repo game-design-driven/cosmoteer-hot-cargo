@@ -25,7 +25,11 @@ public static class Abandoned
     {
         var t = run.T.Events;
         int last = run.Steps - 1;
-        State(run).RelicSector = t.RelicEnabled && last >= t.RelicMinSector ? run.Game.Sim.Rand.Int32(Math.Max(1, t.RelicMinSector), last) : -1;
+        // Exactly one draw in every run: Rand.Int32 draws nothing when only one sector fits, and every later roll of the run would then
+        // depend on the run length and on RelicEnabled.
+        uint roll = run.Game.Sim.Rand.UInt32();
+        int first = Math.Max(1, t.RelicMinSector);
+        State(run).RelicSector = t.RelicEnabled && last >= first ? first + (int)((ulong)roll * (uint)(last - first + 1) >> 32) : -1;
         Log.Info($"relic ship sector: {State(run).RelicSector}");
     }
 

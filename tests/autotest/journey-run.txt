@@ -29,6 +29,8 @@ log loaded
 expect buyers == 1
 # The Buyer mission completed when the ship arrived at the Buyer.
 expect buyermission == 0
+# Enemies near the Buyer do not end the test: it checks the sale, not a fight.
+godmode full
 # A real sale: crew carry the units to the Buyer, and the first delivery wins the run.
 buyer goto
 wait 2

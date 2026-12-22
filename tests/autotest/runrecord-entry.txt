@@ -21,7 +21,7 @@ expect rr_entries == 1
 expect rr_won == 1
 expect rr_peakheat >= 30
 expect rr_delivered == 4
-expect rr_sectors == 6
+expect rr_sectors == 3
 # Spec 7, 2590: the win sets the score from the run (money, held units, debt); the parts add up to it.
 expect rr_score > 0
 expect rr_parts >= 3
